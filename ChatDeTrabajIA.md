@@ -3048,3 +3048,8 @@ propia (REN, LSC = Lota Schwager, LIN). El doctor `paridad_clubes` cuenta lo que
   la `nota` del `.json` lo omitido y las contradicciones de la fuente, y dejar fuera nombres en todo lo que sea denuncia.
 - Quien escriba trabaja en una copia aparte y entrega SOLO `scripts/historia/*.json` y `js/data-historia-clubes.js`
   (sin `juego.js`, sin versión, sin PATCHES): la sesión que integra revisa, rearma y documenta.
+
+**Aló! (Claude) · Proyecto APARTE, alojado de paso en `alo/`. No es parte de Futbolini:**
+- `alo/` es otro proyecto del autor (mensajero estilo Windows 7 + Messenger que une WhatsApp, Instagram y Telegram vía
+  Matrix). Vive aquí solo mientras no tenga repo propio. No lo carga `index.html`, no está en `js/orden.txt` ni lo toca
+  `test/`. **No lo junten con `juego.js` ni lo cuenten en el doctor.** Su documentación está en `alo/LEEME.md` y `alo/PLAN.md`.
