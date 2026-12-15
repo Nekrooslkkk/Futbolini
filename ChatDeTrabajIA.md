@@ -3048,3 +3048,11 @@ propia (REN, LSC = Lota Schwager, LIN). El doctor `paridad_clubes` cuenta lo que
   la `nota` del `.json` lo omitido y las contradicciones de la fuente, y dejar fuera nombres en todo lo que sea denuncia.
 - Quien escriba trabaja en una copia aparte y entrega SOLO `scripts/historia/*.json` y `js/data-historia-clubes.js`
   (sin `juego.js`, sin versión, sin PATCHES): la sesión que integra revisa, rearma y documenta.
+
+**7.9153 (Claude, sesión de automejora) · Arranque barato: `scripts/estado.js`. LEER al empezar una sesión:**
+- Empezar una sesión leyendo `PATCHES.md` + `ChatDeTrabajIA.md` enteros son ~9000 líneas (decenas de miles de tokens)
+  para casi nada. Ahora: `node scripts/estado.js` imprime ~60 líneas (versión, commits, cola de IDEAS, última nota,
+  estado de docs). `--parche X` imprime solo esa entrada de PATCHES; `--revisar` es el chequeo de documentos.
+- `--revisar` corre dentro de `test/correr.sh`: falla si se sube `VERSION` sin la entrada `### VERSION` en PATCHES.md,
+  si BRIEFING.md vuelve a tener un número de versión fijo (decía 7.9024 en el 7.9152) o si CLAUDE.md cita un `.md` que no existe.
+- Es tooling y docs: no toca `js/`, no sube `VERSION`, no hace falta `juntar.js`.

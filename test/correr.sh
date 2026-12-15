@@ -19,6 +19,10 @@ echo "  sintaxis OK ($(ls js/*.js | wc -l | tr -d ' ') archivos js)"
 echo "· node scripts/juntar.js --revisar"
 node scripts/juntar.js --revisar
 
+# 1c) 7.9153 · los documentos no se pudren: PATCHES tiene la entrada de la VERSION, BRIEFING sin número fijo, CLAUDE.md sin links rotos
+echo "· node scripts/estado.js --revisar"
+node scripts/estado.js --revisar
+
 # 2) buscar Chromium
 CHROME_BIN="${CHROME:-}"
 if [ -z "$CHROME_BIN" ]; then

@@ -1,6 +1,6 @@
 # FUTBOLINI — Briefing para agentes de IA (memoria portátil)
 
-> Versión en juego: **7.9024** (penal en la cancha). No es 8.00.
+> Versión en juego: la de `VERSION` en `js/util.js` (o `node scripts/estado.js`). No es 8.00. *(Antes acá había un número fijo y se pudrió: decía 7.9024 en el 7.9152.)*
 
 > Pegá este archivo COMPLETO al inicio de cualquier sesión con otra IA (Grok, Gemini, etc.)
 > junto con `PATCHES.md`. Es la memoria del proyecto: sin esto, la IA "olvida" y rompe el hilo.

@@ -1,8 +1,10 @@
 # CLAUDE.md — contexto auto-cargable de Futbolini
 
 > Si estás leyendo esto al inicio de una sesión: **NO pidas que te re-expliquen el proyecto.**
-> Leé `PATCHES.md` (bitácora completa) y `BRIEFING.md` (memoria) que están en esta misma carpeta,
-> mirá `git log --oneline`, y ya sabés todo. Después seguí con lo que pida el usuario o con `IDEAS.md`.
+> Corré **`node scripts/estado.js`** (~60 líneas: versión, últimos commits, cola de IDEAS, última nota del canal y
+> estado de los documentos). Con eso ya retomás. **No leas `PATCHES.md` (6000+ líneas) ni `ChatDeTrabajIA.md` (3000+)
+> enteros**: pedí una entrada con `node scripts/estado.js --parche 7.9150` o buscá con `grep -n`. `BRIEFING.md` es para
+> pegarle el contexto a *otra* IA. Después seguí con lo que pida el usuario o con `IDEAS.md`.
 
 ## Qué es
 **Futbolini**: simulador de conducción de clubes de fútbol chileno. Vanilla JS puro (ES6),
