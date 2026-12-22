@@ -6159,8 +6159,17 @@ proyectos (solo lectura) para hablar el mismo idioma: cintas de luz, vidrio, cro
 - **El techo de la tribuna principal tapaba media cancha** en los estadios chicos: ahora no se dibuja cuando la cámara está detrás.
 - **Partido en PC:** la cancha usa el alto de la pantalla, estadísticas y apoyo quedan en una columna, sin reloj repetido.
 - **Doctor (`dev-3d.js`):** `estadios_chile`, `gol_en_la_red`, `vuelo_balon_parado`, `tomas_tele`. Probados al revés: todos cazan.
-- **Historias (Sonnet, revisadas):** OHI, HUA, COQ, COB, NUB, CAL, LSE, DCO, UDC, LIM, SLQ, ANT, MAG, REC, PMO, SMA y COP. Van 28 clubes.
+- **Historias (Sonnet, revisadas):** OHI, HUA, COQ, COB, NUB, CAL, LSE, DCO, UDC, LIM, SLQ, ANT, MAG, REC, PMO, SMA, COP, TEM,
+  IQQ, USF, CUR, SCR, RAN y SMO: 24 clubes nuevos. Ya son 35 con historia real y fuente.
 
-**Estado:** ESTADO_AQUI
+- **`bash test/doctor_todos.sh` (nuevo):** el doctor completo dirigiendo a los 32 clubes de Primera y B, de a 4 a la vez (2 min 20 s).
+  Cazó tres cosas que con las 4 partidas de siempre no salían: (1) con dos jugadores del mismo apellido, o el arquero con el apellido
+  del goleador, el gol lo remataba OTRO (`_cvIdxGoleador` compara primero el nombre completo); (2) en los clubes amarillos y celestes
+  la sección elegida del menú no se leía (`_f8Oscuro` baja la luz hasta que el blanco se lea); (3) el propio doctor pedía techo a todo
+  estadio grande (manda la ficha).
+- **Fechas corregidas con fuente:** Limache 2012 (decía 2010), Santiago Morning 1903 (decía 1909), Temuco 1960 (decía 1965 en un archivo
+  y 1960 en otro), y el primer ascenso de Curicó (2008). Las otras 42 diferencias quedaron en `scripts/historia/_contradicciones.json`.
+
+**Estado:** `bash test/todo.sh` todo verde (15 pruebas) y `bash test/doctor_todos.sh` SANO 182/182 en los 32 clubes.
 **Lo que NO se hizo:** dorsales reales del plantel (el juego no tiene ese dato), VAR después de ver el gol, córners y laterales como
 órdenes del motor. No se probó en un celular ni en una tarjeta gráfica de verdad, solo en el navegador de pruebas.

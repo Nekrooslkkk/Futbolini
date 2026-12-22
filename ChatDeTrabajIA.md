@@ -3048,3 +3048,14 @@ propia (REN, LSC = Lota Schwager, LIN). El doctor `paridad_clubes` cuenta lo que
   la `nota` del `.json` lo omitido y las contradicciones de la fuente, y dejar fuera nombres en todo lo que sea denuncia.
 - Quien escriba trabaja en una copia aparte y entrega SOLO `scripts/historia/*.json` y `js/data-historia-clubes.js`
   (sin `juego.js`, sin versión, sin PATCHES): la sesión que integra revisa, rearma y documenta.
+
+**7.9154 (Claude) · 3D chileno e historias completas de Primera y B. LEER si tocan estadios, arco o balón parado:**
+- Un estadio = UNA línea en `E3D_REAL` (`js/data-estadios3d.js`): butacas, escaleras, techos, palcos, pista, letreros y paisaje. No se
+  tocan los `.js` del motor para corregir un estadio. Si agregan un club, agreguen su línea (el doctor `estadios_chile` lo pide).
+- La pelota adentro del arco es `cvPelotaEnRed(st)` (cancha.js) para TODO (partido, penal, tiro libre). No la frenen a mano (`b.vx=0`):
+  la red (`red3d.js`) deja de moverse. Las medidas del arco están en `CV_RED` y `RED3D`: si cambian una, cambien la otra.
+- El camino del tiro libre es `_bpCamino` (línea de puntos, barrera y animación). Una sola cuenta, no la dupliquen.
+- La entrada de la tele retiene el reloj con `P._celHasta` y `Math.max`, como el gol. En pruebas lentas: `E.config.c3dIntro=false`.
+- Antes de subir: `bash test/todo.sh` y, si tocaron algo que dependa del club, `bash test/doctor_todos.sh`.
+- **Historias:** cerrada la cola de Primera y B (35 clubes). Diferencias entre el juego y la fuente en
+  `scripts/historia/_contradicciones.json`: entrenadores y aforos esperan una segunda fuente antes de tocar nada.
