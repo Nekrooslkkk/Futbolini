@@ -2086,7 +2086,7 @@
       ok(/Cuenta en la nube/.test(txt), "Ajustes muestra cuenta");
       /* 7.9119 · con la nube apagada el jugador ve la verdad y no un formulario de admin */
       if(typeof nubeActiva==="function"&&nubeActiva()) ok(/Código al correo|Clave/.test(txt), "login con clave y código");
-      else ok(/llega más adelante/.test(txt)&&!/anon key|Probar conexión/.test(txt), "nube apagada: aviso honesto, sin formulario de admin");
+      else ok(/viven en este aparato/.test(txt)&&!/anon key|Probar conexión/.test(txt), "nube apagada: aviso honesto, sin formulario de admin");
     }, "login en Ajustes");
 
     /* T53 · 7.9001 ligas clonadas jugables + reformas de verdad */
@@ -2802,7 +2802,7 @@
     safe(function(){
       ok(VERSION==="7.9024" || /^7\.9/.test(VERSION), "VERSION 7.9024");
       ok(typeof _abrirEscenaArco==="function" && typeof minijuegoPenal==="function", "API escena 3d");
-      ok(String(minijuegoPenal).indexOf("_abrirEscenaArco")>=0, "penal usa la escena");
+      ok(_docFuente(minijuegoPenal).indexOf("_abrirEscenaArco")>=0, "penal usa la escena");
       var srcAcc="", fAcc=mostrarAccion; while(fAcc){ srcAcc+=String(fAcc); fAcc=fAcc._orig; }   /* 7.9105 · puede venir envuelta */
       ok(srcAcc.indexOf("minijuegoPenal")>=0, "dirigir abre el minijuego");
       nuevaPartida("CC",2026,"historico");

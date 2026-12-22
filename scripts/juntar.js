@@ -15,6 +15,7 @@
    Sin dependencias: Node puro. Se mantiene solo.
    ============================================================ */
 const fs=require("fs"), path=require("path"), vm=require("vm");
+const {limpiar,iguales}=require("./_limpio.js");
 const RAIZ=path.join(__dirname,"..");
 const leer=f=>fs.readFileSync(path.join(RAIZ,f),"utf8");
 const AFUERA=new Set(["js/juego.js","js/boot-pintar.js"]);   /* el paquete mismo y el primer archivo chico del index */
@@ -29,6 +30,7 @@ function armar(){
   /* la cabecera dice la versión y que no se edita a mano; al final, la lista (la usan el doctor y las pruebas) */
   js=js.replace(/^[^\n]*\n[^\n]*\n/,'"use strict";\n/* Futbolini · '+ver+' · '+partes.length+' archivos en uno, armado por scripts/juntar.js '+
     '(mismo código que js/papa-armar.js). NO SE EDITA A MANO: se editan los archivos de js/orden.txt y se corre node scripts/juntar.js */\n');
+  js=js.slice(0,js.indexOf("\n",14)+1)+limpiar(js.slice(js.indexOf("\n",14)+1));   /* 7.9155 · sin comentarios (la cabecera se queda) */
   return js+"self.JUEGO_ARCHIVOS="+JSON.stringify(lista)+";\n";
 }
 
@@ -54,6 +56,12 @@ const versiones=[
   conVersion("index.html",[["<title>Futbolini @V@ ",0],['name="futbolini-version" content="@V@"',0],["Versión @V@<",0],['\\?v=@V@"',0]]),
   conVersion("js/boot-pintar.js",[['var V="@V@"',0]])
 ];
+/* 7.9155 · node --expose-internals scripts/juntar.js --arbol → compara el árbol del código con y sin comentarios (test/correr.sh) */
+if(process.argv.indexOf("--arbol")>=0){
+  const malos=lista.map(u=>{ const t=leer(u), d=iguales(t,limpiar(t)); return d?u+": "+d:""; }).filter(Boolean);
+  if(malos.length){ console.log("❌ al sacar los comentarios cambió el código (scripts/_limpio.js):\n   "+malos.join("\n   ")); process.exit(1); }
+  console.log("  sacar los comentarios no cambia el código ("+lista.length+" archivos)"); process.exit(0);
+}
 const nuevo=armar();
 if(process.argv.indexOf("--revisar")>=0){
   const actual=fs.existsSync(path.join(RAIZ,"js/juego.js"))?leer("js/juego.js"):"";
@@ -63,6 +71,10 @@ if(process.argv.indexOf("--revisar")>=0){
   }
   const malas=versiones.filter(x=>x.viejo!==x.nuevo).map(x=>x.f);
   if(malas.length){ console.log("❌ la versión de "+malas.join(" y ")+" no es la de js/util.js ("+ver+"). Corre: node scripts/juntar.js"); process.exit(1); }
+  /* 7.9155 · presupuesto de peso: lo que baja un celular la primera vez. Si te pasas, revisa qué entró antes de subir el tope */
+  const PESO_MAX=1400, kb=Math.round(require("zlib").gzipSync(nuevo).length/1024);
+  if(kb>PESO_MAX){ console.log("❌ js/juego.js pesa "+kb+" KB comprimido y el tope es "+PESO_MAX+" KB (scripts/juntar.js ▸ PESO_MAX)"); process.exit(1); }
+  console.log("  js/juego.js pesa "+kb+" KB comprimido (tope "+PESO_MAX+")");
   console.log("  js/juego.js al día ("+lista.length+" archivos, "+ver+")");
 } else {
   versiones.forEach(x=>{ if(x.viejo!==x.nuevo){ fs.writeFileSync(path.join(RAIZ,x.f),x.nuevo); console.log("  versión "+ver+" puesta en "+x.f); } });

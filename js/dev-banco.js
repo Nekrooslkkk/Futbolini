@@ -1451,7 +1451,8 @@ if(typeof devDoctorRegistrar==="function"){
     arreglo:"js/bp3d.js _bpDesenlace, _bpVivoIniciar, _bpVivoPaso, BP3D_VIVO · js/cancha.js st.bpVivo, _cvBpGol, _cvSalida (golDentro), noToca",
     fn:function(){
       if(typeof _bpVivoPaso!=="function"||typeof _cvBpGol!=="function") return _dmal("falta la jugada viva (bp3d.js _bpVivoPaso / cancha.js _cvBpGol)");
-      const f=[], m=devBp3dJugadaSigue(50), med=m.tiempos[m.n>>1], tasa=m.gol/m.n;
+      let m=devBp3dJugadaSigue(50); if(!m.gol) m=devBp3dJugadaSigue(250);   /* 7.9155 · es azar: 1 de cada 50 corridas salía sin ningún gol en 200 y el doctor acusaba en falso */
+      const f=[], med=m.tiempos[m.n>>1], tasa=m.gol/m.n;
       if(m.nan) f.push("la simulación se rompe (NaN) en "+m.nan+" jugadas");
       if(m.colgada) f.push(m.colgada+" jugadas no terminan nunca (quedan colgadas)");
       if(med>4.5) f.push("la segunda pelota tarda "+med.toFixed(1)+" s en resolverse (en la cancha, 2–4 s)");
@@ -2594,7 +2595,7 @@ if(typeof devDoctorRegistrar==="function"){
   devDoctorRegistrar({id:"jugada_del_motor", area:"motor", pesado:true,
     n:"El partido es una sola cosa: lo que decide el motor (gol, remate atajado, remate afuera) se JUEGA en la cancha con la misma física, y el marcador y el ¡GOOOL! salen después de verlo",
     arreglo:"js/cancha.js (cvOrdenar, _cvOrdenDecide, _cvOrdenPaso, _cvRematar, cvEventoMotor, cvEsperar/cvRevelar/cvGolSinVer, _cvGuionGol toma y toques) · js/ui-partido.js (pasoEnVivo → _pasoTrasTramo, pintarPartido, actualizarPartidoVivo) · js/cancha3d.js (cartel)",
-    fn:function(){ const r=devJugadaDelMotor(); return r.f.length?_dmal(r.f.length+" problema(s)",r.f.concat(r.det)):_dok(r.det.join(" · ")); }});
+    fn:function(){ return _dazar(function(){ const r=devJugadaDelMotor(); return r.f.length?_dmal(r.f.length+" problema(s)",r.f.concat(r.det)):_dok(r.det.join(" · ")); }); }});
 }
 
 /* 7.9151 · LA TELA DE LOS JUGADORES y el ESTILO CONSOLA. El autor: "siguen siendo maniquís; no se ve ese pixelado que igual

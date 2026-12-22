@@ -6173,3 +6173,32 @@ proyectos (solo lectura) para hablar el mismo idioma: cintas de luz, vidrio, cro
 **Estado:** `bash test/todo.sh` todo verde (15 pruebas) y `bash test/doctor_todos.sh` SANO 182/182 en los 32 clubes.
 **Lo que NO se hizo:** dorsales reales del plantel (el juego no tiene ese dato), VAR después de ver el gol, córners y laterales como
 órdenes del motor. No se probó en un celular ni en una tarjeta gráfica de verdad, solo en el navegador de pruebas.
+
+### 7.9155 — El celular en orden: paneles que se pliegan, Finanzas, Ajustes y Partidas
+Pedido del autor (22 dic 2026): Android "más ordenado, usable, que no sea lento para cargar", partidas guardadas y ajustes ordenados,
+"las platas mejor ordenadas", sin textos de más y sin scroll buggeado.
+
+- **Pesa menos al abrir.** `js/juego.js` va sin comentarios (`scripts/_limpio.js`, lo usa `juntar.js`): 1,51 → 1,28 MB comprimido. Los
+  `js/` de siempre no cambian y los números de línea tampoco. `node --expose-internals scripts/juntar.js --arbol` compara el código con y
+  sin comentarios, archivo por archivo: tiene que ser idéntico (corre en `test/correr.sh`). Y hay un tope de peso: `PESO_MAX`.
+- **Paneles que se pliegan en el celu (`js/plegar.js`).** Mercado medía 7.433 px (nueve pantallas) y ahora parte en 641; Institución
+  6.346 → 3.264; Vida 3.930 → 1.544. Parten abiertos los dos primeros y lo urgente; lo que tú abres o cierras queda así. Los atajos
+  que te llevan a un panel lo abren (`plegarAbrir`). En PC no cambia nada.
+- **Finanzas.** Caja, deuda, resultado semanal y avisos rojos salían en tres paneles. Ahora hay UNO, "¿Cómo estamos de plata?": estado, dos
+  barras (entra / sale), y hasta tres pasos con el botón que te lleva a hacerlos. La deuda va en filas parejas y se puede abonar "Todo".
+  El estado lo decide `estadoPlata()`.
+- **Ajustes.** Seis pestañas con ícono que caben en la pantalla (antes "Trucos" quedaba cortada). "Partido" es nueva: 3D, calidad, jugadores,
+  córners y balón parado eran la mitad de Pantalla. Navegación muestra solo la del aparato que usas. Explicaciones: siempre a la vista o solo
+  con el «?». La ventana ya no cambia de tamaño al cambiar de pestaña.
+- **Mis partidas.** Una tarjeta por partida: escudo, club, año y fecha, UN botón "Continuar" y lo demás en «⋯». Las 6 últimas a la vista.
+  "Borrar todas" era lo primero que se veía, en rojo: ahora está en Más opciones, con guardar a mano y el tiempo jugado.
+- **Calendario por mes:** cada mes se abre y se cierra, con su balance (partidos, G, E, P). Parte abierto el mes del próximo partido.
+- **PLOP en el celu:** se lee de corrido (tenía una caja con scroll dentro de otra que también se movía) y los botones ya no se cortan.
+- **La franja "guardado · tiempo jugado"** tapaba una línea de texto en el celu: ahora está en Ajustes ▸ Partidas. Si algo NO se guardó, aparece igual.
+- **Doctor (`js/dev-orden.js`):** `celu_paneles`, `finanzas_orden`, `calendario_meses`, y `ajustes_orden` más exigente.
+- **Pruebas que se engañaban solas:** tres buscaban `_abrirEscenaArco` en el código y lo encontraban en un COMENTARIO; una acusaba en falso
+  cuando 200 rebotes al azar no daban gol, y otra cuando 6 de 20 remates ordenados se demoraban. Ahora leen el código de verdad
+  (`_docFuente`) y las de azar miden dos veces antes de acusar (`_dazar`).
+
+**Medido (celular simulado: procesador 4 veces más lento):** abrir con 3G baja de 9,2 a 8,2 s; en 4G, 2,2 s. Las secciones se ven en 90–250 ms.
+**Estado:** `bash test/todo.sh` todo verde (15 pruebas) y doctor SANO en los 32 clubes. No se probó en un celular de verdad.

@@ -3059,3 +3059,12 @@ propia (REN, LSC = Lota Schwager, LIN). El doctor `paridad_clubes` cuenta lo que
 - Antes de subir: `bash test/todo.sh` y, si tocaron algo que dependa del club, `bash test/doctor_todos.sh`.
 - **Historias:** cerrada la cola de Primera y B (35 clubes). Diferencias entre el juego y la fuente en
   `scripts/historia/_contradicciones.json`: entrenadores y aforos esperan una segunda fuente antes de tocar nada.
+
+**7.9155 (Claude) · El celular en orden. LEER si tocan ventanas, Ajustes, Finanzas o el armado:**
+- `js/juego.js` va SIN comentarios (`scripts/_limpio.js`). Nunca busquen un comentario con `String(funcion).indexOf(...)`: en el juego no existe.
+  Para revisar código en una prueba: `_docFuente(funcion)`.
+- En el celu los paneles de cada sección se pliegan solos (`js/plegar.js`). Si agregan un botón que lleva a un panel, usen `_resaltar(panel)` o
+  `plegarAbrir(panel)` antes de moverse. Un panel con clase `grave` o `alerta` parte abierto.
+- Ajustes: un ajuste nuevo es un `label.lb` + sus botones, dentro del panel "Ajustes" (Pantalla) o "El partido". La tarjeta se arma sola.
+- ¿Cómo está la plata? Lo responde `estadoPlata()`. No repitan caja, deuda ni resultado semanal en otro panel de Finanzas.
+- Chequeos del doctor que simulan al azar: envuélvanlos en `_dazar(function(){…})`.

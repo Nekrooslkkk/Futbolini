@@ -126,20 +126,24 @@ function _csPartidos(cont){
   pl.cuerpo.appendChild(f);
   const lista=(E.calendario||[]).map((c,i)=>({c:c,i:i})).filter(x=>u.filtro==="todos"||(u.filtro==="liga"?x.c.tipo==="liga":x.c.tipo!=="liga"));
   const mesHoy=prox&&prox.f?prox.f.m:12;
-  let mesAnt=-1, viejos=null;
-  lista.forEach(({c,i})=>{
+  /* 7.9155 · un mes = un bloque que se abre y se cierra, con su balance en el título: eran 4.300 px de lista en el celu */
+  const meses={}; let mesAnt=-1, caja=null;
+  lista.forEach(({c})=>{
     const m=c.f?c.f.m:0;
-    const dest=(m<mesHoy-1)?(viejos||(viejos=el("details","cs-viejos"),viejos.appendChild(el("summary",null,"Meses anteriores")),viejos)):pl.cuerpo;
-    if(m!==mesAnt){ mesAnt=m; dest.appendChild(el("div","cs-mes",_CS_MESES[m]||"")); }
+    if(m!==mesAnt){
+      mesAnt=m; caja=el("details","cs-mesc"); const k=E.anio+"-"+m, ab=(u.meses||{})[k]; caja.open=ab!=null?ab:(m===mesHoy||(m===mesHoy+1&&!esMovil()));
+      caja.addEventListener("toggle",function(){ (u.meses=u.meses||{})[k]=this.open; });
+      meses[m]={caja:caja,sum:el("summary"),n:0,G:0,E:0,P:0}; caja.appendChild(meses[m].sum); pl.cuerpo.appendChild(caja);
+    }
     const loc=c.local?E.club:c.rivalId, vis=c.local?c.rivalId:E.club;
-    const res=c.jugado?(c.gf>c.gc?"G":(c.gf<c.gc?"P":"E")):null;
-    dest.appendChild(_csFila({a:loc,b:vis,na:c.local?E.clubNombre:c.rivalNombre,nb:c.local?c.rivalNombre:E.clubNombre,
+    const res=c.jugado?(c.gf>c.gc?"G":(c.gf<c.gc?"P":"E")):null; meses[m].n++; if(res) meses[m][res]++;
+    caja.appendChild(_csFila({a:loc,b:vis,na:c.local?E.clubNombre:c.rivalNombre,nb:c.local?c.rivalNombre:E.clubNombre,
       ga:c.jugado?(c.local?c.gf:c.gc):null, gb:c.jugado?(c.local?c.gc:c.gf):null, res:res, proximo:c===prox,
       cuando:(c.f?c.f.d+"/"+c.f.m:"")+(typeof nombreDiaDe==="function"&&c.f?"<br><span class='mini'>"+nombreDiaDe(c).slice(0,3)+"</span>":""),
       hora:c.hora||"", tag:_csTagComp(c),
       click:c.jugado&&typeof modalRepeticion==="function"?(()=>modalRepeticion(c)):null}));
   });
-  if(viejos) pl.cuerpo.insertBefore(viejos,pl.cuerpo.children[1]||null);
+  Object.keys(meses).forEach(m=>{ const x=meses[m], ju=x.G+x.E+x.P; x.sum.innerHTML="<b>"+(_CS_MESES[m]||"")+"</b><span>"+x.n+(x.n===1?" partido":" partidos")+(ju?" · "+x.G+"G "+x.E+"E "+x.P+"P":"")+"</span>"; });
   cont.appendChild(pl);
 }
 /* ---------- pestaña: tablas ---------- */
@@ -320,7 +324,7 @@ function vistaCalendarioSofa(){
   const cont=el("div","cs");
   _csBuscador(cont);
   const tabs=el("div","cs-tabs"); tabs.setAttribute("role","tablist");
-  const TABS=[["partidos","Partidos"],["tablas","Tablas"],["copas","Copas"],["amistosos","Amistosos"],["resultados","Resultados"],["temporadas","📼 Temporadas"]];
+  const TABS=[["partidos","Partidos"],["tablas","Tablas"],["copas","Copas"],["amistosos","Amistosos"],["resultados","Resultados"],["temporadas","Temporadas"]];
   if(u.equipo) TABS.push(["equipo",_csNom(u.equipo)]);
   TABS.forEach(([k,n])=>{ const b=el("button","cs-tab"+(u.tab===k?" on":""),escHtml(n)); b.setAttribute("role","tab"); b.setAttribute("aria-selected",u.tab===k?"true":"false");
     b.onclick=()=>{ u.tab=k; irA("calendario"); }; tabs.appendChild(b); });

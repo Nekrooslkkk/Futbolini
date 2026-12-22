@@ -84,7 +84,7 @@ function panelVidaHoy(){
         const nav=el("nav","vh-nav"); nav.setAttribute("aria-label","Ir a");
         paneles.forEach(pn=>{ const cab=pn.querySelector(":scope > .cab"); if(!cab) return;
           const b=el("button","ficha",cab.textContent.trim()); b.type="button";
-          b.onclick=()=>{ try{ pn.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){ pn.scrollIntoView(); } };
+          b.onclick=()=>{ if(typeof plegarAbrir==="function") plegarAbrir(pn); try{ pn.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){ pn.scrollIntoView(); } };
           nav.appendChild(b); });
         hoy.cuerpo.appendChild(nav);
       }

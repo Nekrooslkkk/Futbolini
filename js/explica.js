@@ -25,7 +25,7 @@ function explicaBoton(p){
   if(cab.querySelector(".cab-ayuda")) return;
   const b=el("button","cab-ayuda","?"); b.type="button"; b.title="¿Qué es esto?"; b.setAttribute("aria-label","Mostrar la explicación"); b.setAttribute("aria-expanded","false");
   b.onclick=function(ev){ ev.stopPropagation(); const on=dueno.classList.toggle("ver-ayuda"); b.setAttribute("aria-expanded",on?"true":"false"); };
-  const ctr=cab.querySelector(".so-ctrl"); if(ctr) cab.insertBefore(b,ctr); else cab.appendChild(b);
+  const ctr=cab.querySelector(".so-ctrl,.pleg"); if(ctr) cab.insertBefore(b,ctr); else cab.appendChild(b);
 }
 /* al terminar de pintar una sección: el «?» queda puesto en el mismo cuadro (sin esperar) */
 function explicaTodo(raiz){ [].forEach.call((raiz||document).querySelectorAll(".explica:not(.fija)"),explicaBoton); }

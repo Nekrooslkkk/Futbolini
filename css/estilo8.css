@@ -233,3 +233,58 @@ html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .plop-ie .plopt
 html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .obj-cat{ filter:brightness(.88) }
 
 html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .obj-est{ filter:brightness(.86) } html body.e8:not(#e8)[data-tema="negro"] .obj-est{ filter:none }
+
+/* ============================ 7.9155 · Finanzas ordenadas y paneles que se pliegan ============================ */
+.fin-bars{ margin:10px 0 }
+.fin-bar{ display:grid; grid-template-columns:46px 1fr auto; align-items:center; gap:10px; padding:4px 0; font-size:13px }
+.fin-bar i{ height:14px; border-radius:2px; background:rgba(0,0,0,.18); box-shadow:inset 0 1px 2px rgba(0,0,0,.35); overflow:hidden }
+.fin-bar i b{ display:block; height:100%; border-radius:2px; background:linear-gradient(180deg,#a9ef6f,#4cc42a 48%,#2f9a14 52%,#5fd63a) }
+.fin-bar.menos i b{ background:linear-gradient(180deg,#ff9d8d,#e2452f 48%,#b42411 52%,#ee5c44) }
+.fin-bar strong{ font-variant-numeric:tabular-nums; min-width:76px; text-align:right }
+.fin-neto{ display:flex; justify-content:space-between; gap:10px; margin-top:6px; padding-top:8px; border-top:1px solid rgba(127,140,155,.4); font-size:14px }
+.fin-neto strong{ font-size:16px; font-variant-numeric:tabular-nums }
+.fin-paso{ display:flex; align-items:center; gap:12px; padding:9px 0; border-top:1px solid rgba(127,140,155,.28) }
+.fin-paso p{ flex:1 1 auto; margin:0; font-size:13px; line-height:1.45 }
+.fin-paso .btn-aqua{ flex:none; min-width:84px; margin:0 }
+.fin-fila{ margin:0 0 12px }
+.fin-etq{ display:block; font-size:12px; font-weight:700; margin:0 0 5px }
+.fin-bts{ display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px }
+.fin-bts .btn-aqua{ margin:0; width:100%; min-width:0; padding-left:4px; padding-right:4px; white-space:nowrap }
+.pleg{ display:none }
+@media (max-width:720px){
+  .panel.plegable > .cab{ cursor:pointer; min-height:44px }
+  .panel.plegado > :not(.cab){ display:none !important }
+  .panel.plegado > .cab .cab-ayuda{ display:none }
+  .pleg{ display:block; flex:none; width:28px; height:28px; min-width:28px !important; min-height:28px !important; margin:0 0 0 auto; padding:0 !important; border:0 !important; background:none !important; box-shadow:none !important; color:inherit; position:relative; cursor:pointer }
+  .cab-ayuda + .pleg{ margin-left:8px }
+  .pleg::before{ content:""; position:absolute; left:9px; top:7px; width:9px; height:9px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); opacity:.75 }
+  .pleg[aria-expanded="true"]::before{ top:12px; transform:rotate(-135deg) }
+  .pleg::after{ content:""; position:absolute; inset:-9px }
+}
+/* 7.9155 · Ajustes no salta de tamaño al cambiar de pestaña; en el celu la barra del título de una ventana encima de otra no
+   deja leer lo de atrás (se mezclaban los dos títulos) */
+html body:not(#e8) .modal.ajustes-ventana{ height:min(86vh,760px) !important }
+html body:not(#e8) .modal.ajustes-ventana{ display:flex !important; flex-direction:column } html body:not(#e8) .ajustes-ventana > .so-cuerpo{ flex:1 1 0 !important; min-height:0 !important; height:auto !important; max-height:none !important }
+.cs-mesc{ border-top:1px solid rgba(127,140,155,.32) }
+.cs-mesc > summary{ display:flex; align-items:center; gap:10px; min-height:40px; padding:4px 2px; cursor:pointer; list-style:none }
+.cs-mesc > summary::-webkit-details-marker{ display:none }
+.cs-mesc > summary span{ margin-left:auto; font-size:12px; opacity:.8; font-variant-numeric:tabular-nums }
+.cs-mesc > summary::after{ content:""; flex:none; width:8px; height:8px; margin:0 6px 4px 4px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); opacity:.7 }
+.cs-mesc[open] > summary::after{ margin-bottom:-4px; transform:rotate(-135deg) }
+.plopt-que::after{ content:""; display:block; clear:both } .plopt-que > .resul{ clear:both }
+@media (max-width:720px){
+  html body:not(#e8) .modal.ajustes-ventana{ height:calc(100dvh - 24px) !important; max-height:calc(100dvh - 24px) !important }
+  html body:not(#e8) .modal-fondo .ventana-so > .so-barra{ background-color:#a9c6dd !important }
+  html body:not(#e8)[data-tema="negro"] .modal-fondo .ventana-so > .so-barra{ background-color:#10181c !important }
+  /* PLOP se lee de corrido: una caja con scroll propio dentro de la página que también se mueve era la mitad del "scroll buggeado" */
+  html body:not(#e8) #plopFeed{ max-height:none !important; overflow:visible !important }
+  html body:not(#e8) .plopt-acc{ gap:4px !important }
+  html body:not(#e8) .plopt-acc > .btn-aqua{ flex:1 1 auto; min-width:0 !important; padding:2px 5px !important; font-size:11px !important; white-space:nowrap }
+  /* el reloj y el "guardado" viven en Ajustes ▸ Partidas ▸ Más opciones: en el celu la franja tapaba lo que ibas leyendo. Si algo NO se guardó, aparece igual */
+  html body:not(#e8).con-dock #guardadoTxt:not(.guardado-mal){ display:none !important }
+  /* las seis pestañas del calendario en dos filas de tres */
+  html body:not(#e8) #vista .cs-tabs{ display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3px }
+  html body:not(#e8) .cs-tab{ min-width:0; padding-left:4px; padding-right:4px }
+  /* íconos de la barra al centro de su botón y el globito entero */
+  #barra .barra-acc > .btn-aqua{ justify-content:center !important; overflow:visible !important }
+}

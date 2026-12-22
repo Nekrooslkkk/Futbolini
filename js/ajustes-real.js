@@ -12,12 +12,16 @@
    Cargar después de todos los que envuelven vistaAjustes (dev-editor, pulido, amistosos).
    ============================================================ */
 const AJ_TABS=[
-  {id:"partida", n:"💾 Partida",  re:/Mis partidas|Respaldo|sin internet|Cuenta en la nube|Solo jugar/i},
-  {id:"duelos",  n:"🎮 Duelos",   re:/^Duelos/i},   /* 7.9116 · los duelos van aparte del juego: acá se abren y se elige dónde aparece el acceso */
-  {id:"pantalla",n:"🎨 Pantalla", re:/^Ajustes$|^Pantalla|Animaciones/i},
-  {id:"proyecto",n:"💚 Proyecto", re:/El proyecto|En este momento/i},
-  {id:"trucos",  n:"😇 Trucos",   re:/Modo Dios|Modo desarrollador|Editor de contenido|Editor de la partida/i}
+  {id:"partida", ic:"💾", n:"Partidas", re:/Mis partidas|Respaldo|sin internet|Cuenta en la nube|Solo jugar/i},
+  {id:"pantalla",ic:"🎨", n:"Pantalla", re:/^Ajustes$|^Pantalla|Animaciones/i},
+  {id:"cancha",  ic:"⚽", n:"Partido",  re:/^El partido/i},   /* 7.9155 · 3D, calidad, córners y balón parado: era la mitad de Pantalla */
+  {id:"duelos",  ic:"🎮", n:"Duelos",   re:/^Duelos/i},   /* 7.9116 · los duelos van aparte del juego: acá se abren y se elige dónde aparece el acceso */
+  {id:"proyecto",ic:"💚", n:"Proyecto", re:/El proyecto|En este momento/i},
+  {id:"trucos",  ic:"😇", n:"Trucos",   re:/Modo Dios|Modo desarrollador|Editor de contenido|Editor de la partida/i}
 ];
+/* dentro de Partidas, lo que se usa todos los días va primero */
+const AJ_ORDEN=[/Mis partidas/i,/Respaldo/i,/sin internet|Solo jugar/i,/nube/i];
+function _ajLugar(p){ const t=_tituloPanel(p), i=AJ_ORDEN.findIndex(r=>r.test(t)); return i<0?50:i; }
 function _ajTabGuardada(){ try{ return localStorage.getItem("futbolini3_ajtab")||"partida"; }catch(e){ return "partida"; } }
 function _ajTabSet(t){ try{ localStorage.setItem("futbolini3_ajtab",t); }catch(e){} }
 function _tituloPanel(p){
@@ -33,21 +37,21 @@ function _ajMisPartidas(v){
   if(!cont) return;
   cont.classList.add("mp-lista");
   const q=el("input","mp-buscar"); q.type="search"; q.placeholder="Buscar partida por club o año…"; q.hidden=true;
-  q.oninput=()=>{ const s=q.value.toLowerCase().trim(); cont.querySelectorAll(".fila").forEach(f=>{ f.style.display=(!s||f.textContent.toLowerCase().indexOf(s)>=0)?"":"none"; }); };
+  q.oninput=()=>{ const s=q.value.toLowerCase().trim(); cont.classList.toggle("mp-todas",!!s||!cont.querySelector(".mp-ver")); cont.querySelectorAll(".mp-fila").forEach(f=>{ f.style.display=(!s||f.textContent.toLowerCase().indexOf(s)>=0)?"":"none"; }); };
   cont.parentNode.insertBefore(q,cont);
-  const revisar=()=>{ const n=cont.querySelectorAll(".fila").length; q.hidden=n<=5; const act=[...cont.querySelectorAll(".fila")].find(f=>/actual/.test(f.textContent)); if(act) act.classList.add("mp-actual"); };
+  const revisar=()=>{ q.hidden=cont.querySelectorAll(".mp-fila").length<=6; };
   try{ new MutationObserver(revisar).observe(cont,{childList:true}); }catch(e){}
   revisar();
   /* guardar / borrar la partida actual viven con las partidas, no con el tema visual */
   [...v.querySelectorAll(":scope > .panel button")].filter(b=>/^(Guardar ahora|Borrar esta partida)$/.test(b.textContent.trim())).forEach(b=>{
-    b.style.marginLeft="0"; b.style.marginRight="6px"; b.style.marginTop="8px"; pm.cuerpo.appendChild(b);
+    b.style.marginLeft="0"; (pm.querySelector(".mp-mas-c")||pm.cuerpo).appendChild(b);
   });
 }
 /* ---------- Pantalla: cada ajuste en su tarjeta ---------- */
-function _ajPantalla(v){
-  const pa=[...v.querySelectorAll(":scope > .panel")].find(p=>_tituloPanel(p)==="Ajustes");
+function _ajPantalla(v,tit){
+  const pa=[...v.querySelectorAll(":scope > .panel")].find(p=>_tituloPanel(p)===(tit||"Ajustes"));
   if(!pa||pa._aj) return; pa._aj=true;
-  const cab=pa.querySelector(":scope > .cab span:last-child"); if(cab) cab.textContent="Pantalla";
+  if(!tit){ const cab=pa.querySelector(":scope > .cab span:last-child"); if(cab) cab.textContent="Pantalla"; }
   const cu=pa.cuerpo||pa.querySelector(".cuerpo"); const nodos=[...cu.childNodes];
   const grilla=el("div","aj-grilla"); let g=null;
   const proy=[...v.querySelectorAll(":scope > .panel")].find(p=>/El proyecto/.test(_tituloPanel(p)));
@@ -58,6 +62,8 @@ function _ajPantalla(v){
     g.appendChild(n);
   });
   cu.innerHTML=""; cu.appendChild(grilla);
+  [...grilla.children].forEach(x=>{ if(!x.textContent.trim()) x.remove(); });
+  if(tit) return;
   const an=[...v.querySelectorAll(":scope > .panel")].find(p=>/Animaciones/.test(_tituloPanel(p)));
   if(an){ const c2=an.cuerpo||an.querySelector(".cuerpo"); const g2=el("div","aj-grupo"); g2.appendChild(el("label","lb","Animaciones")); [...c2.childNodes].forEach(n=>g2.appendChild(n)); grilla.appendChild(g2); an.remove(); }
 }
@@ -190,16 +196,17 @@ function panelEditorPartida(){
     try{
       const v=host||$("#vista"); if(!v) return r;
       if(E&&typeof devOn==="function"&&devOn()&&!v.querySelector(".dev-estado")) v.appendChild(panelEditorPartida());
-      _ajMisPartidas(v); _ajPantalla(v); _ajDios(v);
+      _ajMisPartidas(v); _ajPantalla(v); _ajPantalla(v,"El partido"); _ajDios(v);
       const paneles=[...v.querySelectorAll(":scope > .panel")];
       const porTab={}; paneles.forEach(p=>{ const t=pestanaDePanel(_tituloPanel(p)); p.dataset.ajtab=t; (porTab[t]=porTab[t]||[]).push(p); });
       const tabs=AJ_TABS.filter(t=>porTab[t.id]&&porTab[t.id].length);
       let act=_ajTabGuardada(); if(!tabs.some(t=>t.id===act)) act=tabs.length?tabs[0].id:"partida";
       const barra=el("div","aj-tabs"); barra.setAttribute("role","tablist");
       const mostrar=id=>{ act=id; _ajTabSet(id); paneles.forEach(p=>{ p.style.display=p.dataset.ajtab===id?"":"none"; }); barra.querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===id?"true":"false")); };
-      tabs.forEach(t=>{ const b=el("button","aj-tab",t.n); b.dataset.t=t.id; b.setAttribute("role","tab"); b.onclick=()=>{ mostrar(t.id); if(v.scrollTop) v.scrollTop=0; }; barra.appendChild(b); });
+      tabs.forEach(t=>{ const b=el("button","aj-tab","<i>"+((typeof ico8Emoji==="function")?ico8Emoji(t.ic,22):t.ic)+"</i><span>"+t.n+"</span>"); b.type="button"; b.dataset.t=t.id; b.setAttribute("role","tab"); b.onclick=()=>{ mostrar(t.id); if(v.scrollTop) v.scrollTop=0; }; barra.appendChild(b); });
       /* orden dentro de cada pestaña: como estaban, y las pestañas en su orden */
       v.insertBefore(barra,v.firstChild);
+      if(porTab.partida) porTab.partida=porTab.partida.map((p,i)=>[_ajLugar(p),i,p]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]);
       AJ_TABS.forEach(t=>(porTab[t.id]||[]).forEach(p=>v.appendChild(p)));
       [...v.children].filter(n=>n!==barra&&!n.classList.contains("panel")).forEach(n=>v.appendChild(n));
       mostrar(act);
@@ -211,14 +218,19 @@ function panelEditorPartida(){
 if(typeof document!=="undefined"&&!document.getElementById("css-ajustes-real")){
   const st=document.createElement("style"); st.id="css-ajustes-real";
   st.textContent=
-    ".aj-tabs{position:sticky;top:0;z-index:5;display:flex;gap:4px;padding:6px;margin:0 0 8px;border-radius:12px;background:rgba(255,255,255,.85);backdrop-filter:blur(6px);box-shadow:0 1px 4px rgba(0,0,0,.12);overflow-x:auto}"+
-    ".aj-tab{flex:1 0 auto;border:0;border-radius:9px;padding:8px 10px;font-weight:600;font-size:13.5px;background:transparent;cursor:pointer;color:inherit;white-space:nowrap}"+
+    ".aj-tabs{position:sticky;top:0;z-index:5;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;padding:4px;margin:0 0 10px;background:rgba(255,255,255,.96);box-shadow:0 1px 4px rgba(0,0,0,.18)}"+
+    ".aj-tab{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;border:0;padding:6px 2px;font-weight:600;font-size:12px;background:transparent;cursor:pointer;color:inherit;white-space:nowrap}"+
+    ".aj-tab i{font-style:normal;height:22px;line-height:22px;font-size:18px}.aj-tab span{max-width:100%;overflow:hidden;text-overflow:ellipsis}"+
     ".aj-tab[aria-selected=true]{background:linear-gradient(#3d8fe0,#1f63b5);color:#fff}"+
     "body[data-tema=negro] .aj-tabs{background:rgba(20,24,30,.9)}"+
-    "@media (max-width:460px){.aj-tab{flex:1 1 0;font-size:12px;padding:8px 4px}}"+
+    "@media (max-width:460px){.aj-tab{font-size:11px;padding:6px 0}}"+
     ".dios-fila:has(.dios-num) .dios-val{visibility:hidden}"+
-    ".mp-lista{max-height:min(46vh,360px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:8px;border:1px solid rgba(0,0,0,.08);padding:0 6px}"+
-    ".mp-lista .fila.mp-actual{background:rgba(79,191,63,.12);position:sticky;top:0;z-index:1}"+
+    ".mp-lista{margin:10px 0 4px}.mp-fila{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:9px 4px;border-top:1px solid rgba(127,140,155,.3)}"+
+    ".mp-fila.mp-actual{background:rgba(79,191,63,.14)}.mp-lista:not(.mp-todas) .mp-resto{display:none}.mp-esc{flex:none;width:34px;display:grid;place-items:center}"+
+    ".mp-tx{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px}.mp-tx b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mp-fila .btn-aqua{margin:0;flex:none}"+
+    ".mp-jug{flex:none;font-size:12px;font-weight:700;color:#1c7a10}body[data-tema=negro] .mp-jug{color:#8fe36e}"+
+    ".mp-mas-b{flex:none;width:40px;height:40px;border:0;background:none;color:inherit;font-size:22px;line-height:1;cursor:pointer;border-radius:3px}.mp-mas-b[aria-expanded=true]{background:rgba(127,140,155,.25)}"+
+    ".mp-sub{flex:1 0 100%;display:flex;gap:8px;justify-content:flex-end}.mp-sub[hidden]{display:none}.mp-mas{margin-top:8px}.mp-mas-c{display:flex;flex-wrap:wrap;gap:8px;padding-top:6px}.mp-mas-c p{flex:1 0 100%;margin:0}"+
     ".mp-buscar,.dev-filtro{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid rgba(0,0,0,.15);margin:4px 0 6px;font-size:14px}"+
     ".aj-grilla{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px}"+
     ".aj-grupo{background:rgba(0,0,0,.04);border-radius:10px;padding:8px 10px}.aj-grupo>.lb:first-child{margin-top:0}"+

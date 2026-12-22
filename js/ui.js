@@ -1398,6 +1398,40 @@ function sparkNode(hist){
     '<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round"/></svg>';
   return cont;
 }
+/* 7.9155 · fila de botones parejos: etiqueta a la izquierda (arriba en el celu) y las opciones del mismo ancho */
+function _finFila(etq,lista){
+  const d=el("div","fin-fila"); d.appendChild(el("span","fin-etq",etq)); const g=el("div","fin-bts"); d.appendChild(g);
+  lista.forEach(o=>{ const b=el("button","btn-aqua chico "+(o.off?"gris":(o.cls||"")),o.t); b.type="button"; b.disabled=!!o.off; if(o.tit) b.title=o.tit; b.onclick=o.fn; g.appendChild(b); });
+  return d;
+}
+/* el estado de la plata en datos: lo pinta Finanzas y lo revisa el doctor (un solo lugar decide si estás sano o en rojo) */
+function estadoPlata(){
+  const entra=ingresoSemanal(), sale=costoSemanal(), neto=entra-sale, deuda=E.deuda||0, f=E.flags||{};
+  const semanas=neto>=0?99:Math.max(0,Math.floor((E.plata||0)/Math.max(1,-neto))), dir=(E.grupos&&E.grupos.directorio&&E.grupos.directorio.aprob)||0;
+  const rojo=!!(f.sueldosAtrasados||f.clausura||f.tribunaCerrada||semanas<4||(deuda>4500&&dir<-15));
+  return {entra,sale,neto,semanas,deuda,nivel:rojo?"rojo":((neto<0||deuda>1500||semanas<12)?"amarillo":"verde")};
+}
+function _finComoEstamos(){
+  const x=estadoPlata(), f=E.flags||{}, p=panel("¿Cómo estamos de plata?","💰",x.nivel==="rojo"?"grave":(x.nivel==="amarillo"?"alerta":"agua")), c=p.cuerpo;
+  p.classList.add("fin-como");
+  c.appendChild(el("div","resul "+({verde:"bien",rojo:"mal",amarillo:"mitad"})[x.nivel],"<b>"+({verde:"🟢 Finanzas sanas.",rojo:"🔴 Alerta: la plata está apretando.",amarillo:"🟡 Ojo con la caja, pero hay margen."})[x.nivel]+"</b>"+(x.neto<0?" Con este ritmo la caja dura <b>±"+x.semanas+" semanas</b>.":"")));
+  /* dos barras con la misma escala: se ve de una si entra más de lo que sale */
+  const tope=Math.max(1,x.entra,x.sale), barra=(n,val,cls)=>'<div class="fin-bar '+cls+'"><span>'+n+'</span><i><b style="width:'+Math.max(2,Math.round(val/tope*100))+'%"></b></i><strong>'+plata(val)+'</strong></div>';
+  c.appendChild(el("div","fin-bars",barra("Entra",x.entra,"mas")+barra("Sale",x.sale,"menos")+'<div class="fin-neto '+(x.neto<0?"menos":"mas")+'"><span>Resultado de la semana</span><strong>'+(x.neto<0?"−":"+")+plata(Math.abs(x.neto))+"</strong></div>"));
+  if(f.sueldosAtrasados) c.appendChild(el("div","resul mal","<b>Sueldos atrasados:</b> la moral del plantel cae cada semana hasta que ordenes la caja."));
+  if(f.clausura) c.appendChild(el("div","resul mal","<b>Sectores clausurados</b> por la deuda: pierdes aforo y taquilla en cada partido de local."));
+  if(f.tribunaCerrada) c.appendChild(el("div","resul mal","<b>Popular cerrada</b> por el clima de la hinchada: baja el aforo hasta que se calme."));
+  let base=0; try{ if(typeof ingresosAnuales==="function"){ const ia=ingresosAnuales(); base=(ia.tv||0)+(ia.sponsors||0)+(ia.socios||0); } }catch(e){}
+  const pasos=[], paso=(t,bt,fn)=>pasos.push([t,bt,fn]), grave=f.sueldosAtrasados||f.clausura||f.tribunaCerrada;
+  if(base&&planillaAnual()>base) paso("La <b>planilla</b> ("+plata(planillaAnual())+" al año) sola supera la TV, los sponsors y los socios juntos.","Vender",()=>irA("mercado"));
+  else if(grave||E.plata<200&&(x.neto<0||x.deuda>0)) paso("Falta caja: lo más sano es <b>vender o no renovar</b> un sueldo alto. Un crédito te salva hoy, pero sube la deuda 8 %.","Vender",()=>irA("mercado"));
+  if(E.plata>=200&&x.deuda>0) paso("La deuda ("+plata(x.deuda)+") cobra intereses todas las semanas: <b>abona</b> y pagas menos.","Abonar",()=>_irAPanel("Deuda"));
+  if(x.neto<0) paso("Para que entre más: <b>precio de las entradas</b>, sponsors y redes.","Entradas",()=>irA("estadio"));
+  if(!pasos.length) paso(x.nivel==="verde"?"Vas bien: lo que sobre, inviértelo en el club.":"No hay nada urgente.","Invertir",()=>_irAPanel("Inversiones"));
+  pasos.slice(0,3).forEach(q=>{ const d=el("div","fin-paso","<p>"+q[0]+"</p>"), b=el("button","btn-aqua chico",q[1]); b.type="button"; b.onclick=q[2]; d.appendChild(b); c.appendChild(d); });
+  c.appendChild(explica("Los partidos de local suman taquilla aparte. Todos los montos están en millones de pesos de la época."));
+  return p;
+}
 function vistaFinanzas(){
   const v=(typeof envolverVistaSO==="function")
     ? envolverVistaSO("Banco · "+((typeof nombreSociedad==="function")?nombreSociedad():"Sociedad"),"🏦")
@@ -1407,7 +1441,7 @@ function vistaFinanzas(){
   /* 7.9991 · "banco": las cuentas de un vistazo, como ventanilla Aero */
   const banco=el("div","banco-cuentas");
   const accs=[
-    {k:"Caja del club", ir:"Banco ·", v:plata(E.plata), cls:"corriente", d:"Cuenta corriente del club. Con esto se pagan sueldos e intereses."},
+    {k:"Caja del club", ir:"¿Cómo estamos", v:plata(E.plata), cls:"corriente", d:"Cuenta corriente del club. Con esto se pagan sueldos e intereses."},
     {k:"Deuda", ir:"Deuda", v:plata(E.deuda), cls:(E.deuda||0)>1500?"pasivo mal":"pasivo", d:"Pasivo. Cada semana come intereses."},
     {k:"Tu bolsillo", ir:"Bolsa de valores", v:plata((E.personal&&E.personal.bolsillo)||0), cls:"personal", d:"Plata tuya. No es de la tesorería."},
     {k:"Acciones", ir:"Bolsa de valores", v:(E.bolsa&&typeof valorTenencia==="function")?plata(Math.round(valorTenencia())):"—", cls:"inversion", d:"Lo que tienes en la sociedad anónima del club."}
@@ -1423,61 +1457,9 @@ function vistaFinanzas(){
   });
   v.appendChild(banco);
 
-  const p=panel("Banco · "+((typeof nombreSociedad==="function")?nombreSociedad():"Sociedad Anónima"),"💰","agua");
-  p.cuerpo.appendChild(fila("Disponible",plata(E.plata)));
-  p.cuerpo.appendChild(fila("Deuda total",plata(E.deuda)));
-  p.cuerpo.appendChild(fila("Planilla anual",plata(planillaAnual())));
-  p.cuerpo.appendChild(fila("Entra por semana",plata(ingresoSemanal())));
-  p.cuerpo.appendChild(fila("Sale por semana",plata(costoSemanal())));
-  const neto=ingresoSemanal()-costoSemanal();
-  p.cuerpo.appendChild(fila("Resultado semanal",plata(neto),neto<0?"":""));
-  const neto0=ingresoSemanal()-costoSemanal();
-  const semanas=neto0>=0?99:Math.max(0,Math.floor((E.plata||0)/Math.max(1,-neto0)));
-  if(semanas<8) p.cuerpo.appendChild(el("div","resul mal","Con este ritmo la caja dura ±"+semanas+" semanas. La planilla te come vivo."));
-  else if(neto0<0) p.cuerpo.appendChild(el("p","mini","Estás en rojo semanal, pero hay colchón para un rato."));
-  if(E.flags&&E.flags.sueldosAtrasados) p.cuerpo.appendChild(el("div","resul mal","⚠ Sueldos atrasados: la moral del plantel cae cada semana hasta que regularices la caja."));
-  if(E.flags&&E.flags.clausura) p.cuerpo.appendChild(el("div","resul mal","⚠ Estadio con sectores clausurados por la deuda: pierdes aforo y taquilla."));
-  if(E.flags&&E.flags.tribunaCerrada) p.cuerpo.appendChild(el("div","resul mal","⚠ Popular clausurada por el clima de la hinchada: baja el aforo hasta que se calme."));
-  p.cuerpo.appendChild(explica("Los partidos de local suman taquilla aparte. Todos los montos están en millones de pesos de la época."));
-  v.appendChild(p);
-
-  /* --- 7.15 · EXPLICADOR: qué pasa con la plata, por qué, y qué hacer paso a paso --- */
-  (function(){
-    const neto=ingresoSemanal()-costoSemanal();
-    const semanas=neto>=0?99:Math.max(0,Math.floor((E.plata||0)/Math.max(1,-neto)));
-    const atras=!!(E.flags&&E.flags.sueldosAtrasados), claus=!!(E.flags&&E.flags.clausura);
-    const trib=!!(E.flags&&E.flags.tribunaCerrada);
-    const dir=(E.grupos&&E.grupos.directorio&&E.grupos.directorio.aprob)||0;
-    const deuda=E.deuda||0;
-    let nivel, verd;
-    if(atras||claus||trib||semanas<4||(deuda>4500&&dir<-15)){ nivel="rojo"; verd="🔴 Alerta: la plata está apretando."; }
-    else if(neto<0||deuda>1500||semanas<12){ nivel="amarillo"; verd="🟡 Ojo con la caja, pero hay margen."; }
-    else { nivel="verde"; verd="🟢 Finanzas sanas."; }
-    const pe=panel("¿Cómo estamos de plata?","🧭",nivel==="rojo"?"grave":(nivel==="amarillo"?"alerta":"agua"));
-    pe.cuerpo.appendChild(el("div","resul "+(nivel==="verde"?"bien":(nivel==="rojo"?"mal":"mitad")),"<b>"+verd+"</b>"));
-    const por=[];
-    if(neto<0) por.push("Cada semana <b>sale más de lo que entra</b> ("+plata(-neto)+" en rojo). Con este ritmo la caja dura ±"+semanas+" semanas.");
-    else por.push("Cada semana te quedan <b>+"+plata(neto)+"</b>: por flujo, la caja no corre peligro.");
-    let ingBase=0; try{ if(typeof ingresosAnuales==="function"){ const ia=ingresosAnuales(); ingBase=(ia.tv||0)+(ia.sponsors||0)+(ia.socios||0); } }catch(e){}
-    if(ingBase && planillaAnual()>ingBase) por.push("La <b>planilla</b> (sueldos) es lo que más te pesa: sola ya supera lo que entra por TV+sponsors+socios.");
-    if(deuda>3000) por.push("La <b>deuda</b> ("+plata(deuda)+") es alta: los intereses te comen caja cada semana y calientan al directorio.");
-    else if(deuda>0) por.push("Tienes una deuda de "+plata(deuda)+" pagando intereses todas las semanas.");
-    if(atras) por.push("🔴 <b>Sueldos atrasados</b>: la moral del plantel cae cada semana hasta que regularices la caja.");
-    if(claus) por.push("🔴 <b>Sectores clausurados</b> por la deuda: pierdes aforo y taquilla en cada partido de local.");
-    if(trib) por.push("🔴 <b>Popular cerrada</b>: la hinchada está caliente y baja el aforo.");
-    const ul=el("div","mini"); ul.style.lineHeight="1.5"; ul.innerHTML=por.map(x=>"• "+x).join("<br>"); pe.cuerpo.appendChild(ul);
-    const pasos=[];
-    if(atras||claus||trib) pasos.push("Consigue caja YA y baja la deuda: vende un jugador en <b>Mercado</b> (la plata más sana), o pide un <b>crédito</b> acá abajo si es urgente.");
-    if(E.plata>=200 && deuda>0) pasos.push("Tienes "+plata(E.plata)+" disponible: <b>abona a la deuda</b> (botones abajo) para pagar menos intereses cada semana.");
-    if(E.plata<200 && (neto<0||deuda>0)) pasos.push("Poca caja: lo más sano es <b>vender o no renovar</b> un sueldo alto en <b>Mercado</b>. El <b>crédito</b> te salva hoy pero sube la deuda 8%.");
-    if(neto<0) pasos.push("Para dejar de perder cada semana: baja <b>planilla</b> (vender/no renovar) o sube ingresos (precio de <b>entradas</b> en Estadio, sponsors, contratar CM).");
-    if(nivel==="verde") pasos.push("Vas bien. Si quieres soltar las manos en el mercado, abona deuda; si sobra, invierte en el club.");
-    if(!pasos.length) pasos.push("No hay nada urgente. Mantén el flujo positivo y abona deuda cuando sobre.");
-    pe.cuerpo.appendChild(el("h3","sub","Qué hacer, paso a paso"));
-    pasos.forEach((s,i)=>pe.cuerpo.appendChild(el("div","resul mitad","<b>"+(i+1)+".</b> "+s)));
-    pe.cuerpo.appendChild(explica("Regla de oro: siempre hay salida. Si te quedas sin caja, un crédito te da aire (sube la deuda) y vender un jugador es la forma más sana de ordenar."));
-    v.appendChild(pe);
-  })();
+  /* 7.9155 · un solo panel responde "¿cómo estamos?": antes el banco, el explicador y el flujo repetían caja, deuda, resultado
+     semanal y los avisos rojos. Cada paso trae el botón que te lleva a hacerlo. */
+  v.appendChild(_finComoEstamos());
 
   /* --- flujo de caja semanal itemizado --- */
   if(typeof ingresosAnuales==="function" && typeof egresosAnuales==="function"){
@@ -1585,24 +1567,14 @@ function vistaFinanzas(){
 
   const pd=panel("Deuda","🏦",E.deuda>3000?"grave":"");
   pd.cuerpo.appendChild(explica("Los intereses se pagan todas las semanas y no perdonan. Puedes abonar cuando tengas caja."));
-  [200,500,1000].forEach(m=>{
-    const b=el("button","btn-aqua chico"+(E.plata<m?" gris":""),"Abonar "+plata(m));
-    b.style.marginRight="6px";
-    b.disabled=E.plata<m||E.deuda<=0;
-    b.onclick=()=>{ const pagar=Math.min(m,E.deuda); aplicarEfectos({plata:-pagar,deuda:-pagar});
-      aplicarGrupos({directorio:3}); guardar(); render(); aviso("Abonaste "+plata(pagar)); };
-    pd.cuerpo.appendChild(b);
-  });
+  /* 7.9155 · una fila por acción, botones parejos; "Todo" paga lo que alcance la caja */
+  const tope=Math.max(0,Math.min(E.deuda||0,Math.floor(E.plata||0)));
+  const abonar=m=>{ const pagar=Math.min(m,E.deuda); aplicarEfectos({plata:-pagar,deuda:-pagar}); aplicarGrupos({directorio:3}); guardar(); render(); aviso("Abonaste "+plata(pagar)); };
+  pd.cuerpo.appendChild(_finFila("Abonar",[200,500,1000].map(m=>({t:plata(m),off:E.plata<m||E.deuda<=0,fn:()=>abonar(m)})).concat({t:"Todo",tit:tope?"Paga "+plata(tope):"No hay caja o no hay deuda",off:tope<=0,fn:()=>{ if(confirm("¿Abonar "+plata(tope)+" a la deuda? Es toda la caja que alcanza.")) abonar(tope); }})));
   /* préstamo estructurado: caja ahora a cambio de más deuda */
   if(typeof tomarPrestamo==="function"){
     pd.cuerpo.appendChild(explica("¿Necesitas caja ya? Pide un crédito: entra plata al toque, pero la deuda sube con recargo (8%) y los intereses corren igual."));
-    const pr=el("div");
-    [300,600,1000].forEach(m=>{
-      const b=el("button","btn-aqua chico amarillo","Pedir "+plata(m)); b.style.marginRight="6px";
-      b.onclick=()=>{ tomarPrestamo(m); guardar(); render(); aviso("Crédito por "+plata(m)); };
-      pr.appendChild(b);
-    });
-    pd.cuerpo.appendChild(pr);
+    pd.cuerpo.appendChild(_finFila("Pedir crédito",[300,600,1000].map(m=>({t:plata(m),cls:"amarillo",fn:()=>{ tomarPrestamo(m); guardar(); render(); aviso("Crédito por "+plata(m)); }}))));
   }
   /* 7.58 · refinanciar: baja el interés semanal estirando el total (explicado) */
   if(typeof refinanciarDeuda==="function" && typeof previewRefinanciar==="function"){
@@ -1611,7 +1583,7 @@ function vistaFinanzas(){
       pd.cuerpo.appendChild(el("div","resul mitad","<b>Deuda refinanciada</b> — el interés semanal está más bajo por unos años. No se puede volver a refinanciar mientras esté activo."));
     } else {
       pd.cuerpo.appendChild(explica("¿La deuda te ahoga cada semana? <b>Refinanciar</b> baja el interés semanal a cambio de estirar el total (te sale más caro en total, pero respiras ahora)."));
-      const br=el("button","btn-aqua chico"+(pv.puede?"":" gris"),"🔁 Refinanciar la deuda");
+      const br=el("button","btn-aqua chico ancho"+(pv.puede?"":" gris"),"🔁 Refinanciar la deuda");
       br.disabled=!pv.puede;
       br.title=pv.puede?"":"Necesitas al menos "+plata(300)+" de deuda para que valga la pena.";
       br.onclick=()=>{
@@ -1656,9 +1628,8 @@ function vistaFinanzas(){
     }
     pd.cuerpo.appendChild(dl);
   }
-  const anclaBanco=v.querySelector(".banco-cuentas");
-  if(anclaBanco) v.insertBefore(pd, anclaBanco.nextSibling);
-  else v.appendChild(pd);
+  const ancla=v.querySelector(".fin-como");   /* 7.9155 · primero cómo estamos, al tiro la deuda */
+  if(ancla) v.insertBefore(pd,ancla.nextSibling); else v.appendChild(pd);
   /* fondos desviados / redención (Bloque 2) */
   /* 6.10 · camarín descontento: reconquistar caras largas con plata */
   if(typeof jugadoresDescontentos==="function"){
@@ -3455,66 +3426,63 @@ async function borrarPartidaUI(id,nombre){
   render(); aviso("Partida borrada");
   setTimeout(function(){ try{ if(typeof _ajVentana!=="undefined"&&_ajVentana&&_ajVentana.isConnected) _ajVentana.scrollTop=st; else window.scrollTo(0,y); }catch(e){} },80);
 }
+const MP_A_LA_VISTA=6;
 function panelMisPartidas(v){
   const pm=panel("Mis partidas","🗂️");
   pm.cuerpo.appendChild(explica("Puedes tener varias carreras a la vez. Cambia de club cuando quieras: la partida actual se guarda sola en su propia ranura."));
+  /* 7.9155 · orden: nueva partida · la lista · y lo que se usa una vez al año (guardar a mano, permisos, borrar) en "Más opciones" */
+  const bNueva=el("button","btn-aqua ancho verde","➕ Nueva partida"); bNueva.onclick=cambiarDeClub; pm.cuerpo.appendChild(bNueva);
   const cont=el("div"); pm.cuerpo.appendChild(cont);
   cont.appendChild(el("p","mini","Cargando partidas…"));
-  const bNueva=el("button","btn-aqua chico verde","➕ Nueva partida (elegir otro club)"); bNueva.style.marginTop="8px";
-  bNueva.onclick=cambiarDeClub;
-  pm.cuerpo.appendChild(bNueva);
+  const mas=el("details","mp-mas"); mas.appendChild(el("summary",null,"Más opciones")); const masC=el("div","mp-mas-c"); mas.appendChild(masC);
   /* 7.9125 · dónde viven y cuánto ocupan (y pedirle al navegador que no las borre) */
-  const info=el("p","mini mp-info"); pm.cuerpo.appendChild(info);
+  const reloj=el("p","mini"); reloj.id="relojAjustes"; masC.appendChild(reloj); if(typeof relojAjustesTxt==="function") reloj.textContent=relojAjustesTxt();
+  const info=el("p","mini mp-info"); masC.appendChild(info);
   const pintarInfo=()=>{ info.textContent=(typeof partidasResumenTxt==="function")?partidasResumenTxt():""; };
   pintarInfo();
   if(typeof partidasMantener==="function"&&!(PARTIDAS.estado)) partidasMantener().then(pintarInfo).catch(()=>{});
   if(typeof navigator!=="undefined"&&navigator.storage&&navigator.storage.persist){
-    const bp=el("button","btn-aqua chico"); bp.textContent="🛡️ Que el navegador no borre mis partidas"; bp.style.marginTop="6px";
-    bp.onclick=async()=>{ const r=await partidasPedirPersistencia(true); aviso(r?"Listo: el navegador no las va a borrar para hacer espacio.":"El navegador no lo concedió (pasa si el juego no está instalado). Descarga tus partidas de vez en cuando.",6000); };
-    pm.cuerpo.appendChild(bp);
+    const bp=el("button","btn-aqua chico"); bp.textContent="🛡️ Que el navegador no borre mis partidas";
+    bp.onclick=async()=>{ const r=await partidasPedirPersistencia(true); aviso(r?"Listo: el navegador no las va a borrar para hacer espacio.":"El navegador no lo concedió (pasa si el juego no está instalado). Descarga tus partidas de vez en cuando.",5500); };
+    masC.appendChild(bp);
   }
+  const bTodas=el("button","btn-aqua chico rojo","Borrar todas"); bTodas.hidden=true;
+  bTodas.onclick=async()=>{
+    if(!confirm("¿Borrar todas las partidas guardadas? No se puede deshacer.")) return;
+    if(typeof borrarTodasLasPartidas==="function") await borrarTodasLasPartidas();
+    E=null; SEC="escritorio"; render();
+    aviso("Se borraron todas las partidas");
+  };
+  masC.appendChild(bTodas); pm.cuerpo.appendChild(mas);
   v.appendChild(pm);
   slotsLista().then(lista=>{
     cont.innerHTML="";
     if(!lista.length){ cont.appendChild(el("p","mini","Todavía no hay partidas guardadas.")); return; }
-    const bTodas=el("button","btn-aqua chico rojo","Borrar todas");
-    bTodas.style.margin="0 0 8px";
-    bTodas.onclick=async()=>{
-      if(!confirm("¿Borrar todas las partidas guardadas? No se puede deshacer.")) return;
-      if(typeof borrarTodasLasPartidas==="function") await borrarTodasLasPartidas();
-      E=null; SEC="escritorio"; render();
-      aviso("Se borraron todas las partidas");
-    };
-    cont.appendChild(bTodas);
+    bTodas.hidden=false;
     const ord=lista.slice().sort((a,b)=>(b.guardado||0)-(a.guardado||0));
     const rotas=(PARTIDAS.estado&&PARTIDAS.estado.sinDatos)||[];
-    ord.forEach(s=>{
+    /* 7.9155 · una tarjeta por partida: escudo, club, año y fecha, UN botón grande y lo demás en "⋯". Las 6 últimas a la vista */
+    if(E&&E._slot) ord.sort((a,b)=>(b.id===E._slot)-(a.id===E._slot));
+    ord.forEach((s,i)=>{
       const esAct=(E&&E._slot===s.id), rota=!esAct&&rotas.indexOf(s.id)>=0;
-      const fila=el("div","fila"+(rota?" mp-rota":""));
-      const etq=(s.epoca||("Año "+s.anio))+(s.gen>1?" · gen "+s.gen:"");
-      const cuando=s.guardado?fechaCorta(s.guardado):"";
-      const sp=el("span");
-      if(esAct) sp.appendChild(document.createTextNode("▶ "));
-      if(rota) sp.appendChild(document.createTextNode("⚠️ "));
-      const bn=el("b"); bn.textContent=s.clubNombre||s.club||"";
-      sp.appendChild(bn);
-      const mini=el("span","mini"); mini.textContent=" "+etq+(cuando?" · "+cuando:"")+(esAct?" · actual":"")+(rota?" · sin datos guardados (el navegador no la alcanzó a guardar)":"");
-      sp.appendChild(mini);
-      fila.appendChild(sp);
-      const acc=el("span","");
-      if(!esAct&&!rota){
-        const bc=el("button","btn-aqua chico","Continuar"); bc.onclick=()=>continuarPartida(s.id); acc.appendChild(bc);
-      }
+      const f=el("div","mp-fila"+(esAct?" mp-actual":"")+(rota?" mp-rota":"")); if(i>=MP_A_LA_VISTA) f.classList.add("mp-resto");
+      const esc=el("span","mp-esc"); try{ esc.innerHTML=(typeof escudoHTML==="function")?escudoHTML(s.club,34,"⚽"):"⚽"; }catch(e){ esc.textContent="⚽"; }
+      const tx=el("span","mp-tx"), bn=el("b"), mini=el("span","mini"), cuando=s.guardado?fechaCorta(s.guardado):"";
+      bn.textContent=s.clubNombre||s.club||""; mini.textContent=(s.epoca||("Año "+s.anio))+(s.gen>1?" · gen "+s.gen:"")+(cuando?" · "+cuando:"")+(rota?" · sin datos: el navegador no la alcanzó a guardar":"");
+      tx.appendChild(bn); tx.appendChild(mini); f.appendChild(esc); f.appendChild(tx);
+      if(esAct) f.appendChild(el("span","mp-jug","Jugando"));
+      else if(!rota){ const bc=el("button","btn-aqua chico","Continuar"); bc.type="button"; bc.onclick=()=>continuarPartida(s.id); f.appendChild(bc); }
+      const sub=el("div","mp-sub"); sub.hidden=true;
       if(!rota){   /* 7.9125 · bajar CUALQUIER partida (sirve para rescatar una que no abre y mandársela al autor) */
-        const bb=el("button","btn-aqua chico"); bb.textContent="⬇"; bb.title="Descargar esta partida"; bb.setAttribute("aria-label","Descargar esta partida"); bb.style.marginLeft="6px";
-        bb.onclick=()=>{ if(esAct&&typeof descargarPartida==="function") descargarPartida(); else descargarPartidaDe(s.id); };
-        acc.appendChild(bb);
+        const bb=el("button","btn-aqua chico","⬇ Descargar"); bb.type="button";
+        bb.onclick=()=>{ if(esAct&&typeof descargarPartida==="function") descargarPartida(); else descargarPartidaDe(s.id); }; sub.appendChild(bb);
       }
-      const bd=el("button","btn-aqua chico rojo"); bd.textContent="🗑"; bd.title=rota?"Quitar de la lista":"Borrar"; bd.style.marginLeft="6px";
-      bd.onclick=()=>borrarPartidaUI(s.id,s.clubNombre||s.club); acc.appendChild(bd);
-      fila.appendChild(acc);
-      cont.appendChild(fila);
+      const bd=el("button","btn-aqua chico rojo",rota?"Quitar de la lista":"🗑 Borrar"); bd.type="button"; bd.onclick=()=>borrarPartidaUI(s.id,s.clubNombre||s.club); sub.appendChild(bd);
+      const bm=el("button","mp-mas-b","⋯"); bm.type="button"; bm.setAttribute("aria-label","Descargar o borrar esta partida"); bm.setAttribute("aria-expanded","false");
+      bm.onclick=()=>{ sub.hidden=!sub.hidden; bm.setAttribute("aria-expanded",sub.hidden?"false":"true"); };
+      f.appendChild(bm); f.appendChild(sub); cont.appendChild(f);
     });
+    if(ord.length>MP_A_LA_VISTA){ const bv=el("button","btn-aqua chico gris ancho mp-ver","Ver las "+ord.length+" partidas"); bv.type="button"; bv.onclick=()=>{ cont.classList.add("mp-todas"); bv.remove(); }; cont.appendChild(bv); }
   }).catch(()=>{ cont.innerHTML=""; cont.appendChild(el("p","mini","No se pudieron leer las partidas.")); });
 }
 function fechaCorta(ts){
@@ -3707,7 +3675,7 @@ function panelCuentaNube(v, enVentana){
     const pn=panel("Cuenta en la nube","☁️");
     if(!nubeActiva()&&!(typeof devOn==="function"&&devOn())){
       /* 7.9119 · sin nube encendida el jugador no ve un formulario de admin: ve la verdad y cómo no perder su partida */
-      pn.cuerpo.appendChild(explica("La cuenta en la nube llega más adelante. Por ahora tu partida vive <b>en este aparato</b> y el juego funciona entero sin internet. Para no perderla (o llevarla a otro equipo), usa <b>Descargar partida</b> en la pestaña Partida: te bajas un archivo y lo cargas donde quieras."));
+      pn.cuerpo.appendChild(el("p","mini","Todavía no hay cuentas en línea: tus partidas viven <b>en este aparato</b> y el juego funciona entero sin internet. Para llevarlas a otro equipo, descárgalas."));
     }else if(!nubeActiva()){
       /* aún sin configurar: formulario para pegar URL + anon key (admin, solo en modo dev) */
       pn.cuerpo.appendChild(el("p","mini","Para prender el login (gratis, con Supabase) pega acá la <b>URL</b> y la <b>llave pública (anon)</b> de tu proyecto. Los pasos para crear el proyecto están en <b>SETUP_NUBE.md</b>. La llave anon es <b>pública a propósito</b>: es seguro dejarla acá. La que NUNCA se pega es la <i>service_role</i>."));
@@ -3778,10 +3746,7 @@ function vistaAjustes(host){
   if(nVistos) don.cuerpo.appendChild(el("p","mini",(typeof T==="function"?T("don_aviso_n","Avisos vistos esta partida"):"Avisos vistos")+": <b>"+nVistos+"</b>"));
   v.appendChild(don);
   panelMisPartidas(v);
-  const p=panel("Ajustes","⚙️");
-  const relojAj=el("p","mini"); relojAj.id="relojAjustes";
-  p.cuerpo.appendChild(relojAj);
-  if(typeof relojPintar==="function") relojPintar();
+  let p=panel("Ajustes","⚙️");
   p.cuerpo.appendChild(el("label","lb","Tema visual"));
   const f=el("div","fichas");
   [["aero","Frutiger Aero"],["negro","Dark Aero"],["claro","Claro"],["insano","Insano"]].forEach(([k,n])=>{
@@ -3791,30 +3756,32 @@ function vistaAjustes(host){
     f.appendChild(b);
   });
   p.cuerpo.appendChild(f);
-  /* 7.9015 · Navegación: PC y celular en el MISMO panel, no 3 ventanas */
+  /* 7.9155 · las explicaciones (el «?» de cada panel) siempre a la vista, para quien recién empieza */
+  if(typeof ayudasPoner==="function"){
+    p.cuerpo.appendChild(el("label","lb","Explicaciones"));
+    const fx=el("div","fichas");
+    [[false,"Solo si toco el «?»"],[true,"Siempre a la vista"]].forEach(([on,n])=>{ const b=el("button","ficha",n); b.setAttribute("aria-pressed",ayudasOn()===on?"true":"false"); b.onclick=()=>{ ayudasPoner(on); render(); }; fx.appendChild(b); });
+    p.cuerpo.appendChild(fx);
+  }
+  /* 7.9015 · Navegación · 7.9155: solo la del aparato que tienes en la mano (la otra no hacía nada a la vista) */
   p.cuerpo.appendChild(el("label","lb", typeof T==="function"?T("aj_nav","Navegación"):"Navegación"));
-  p.cuerpo.appendChild(el("p","mini", typeof T==="function"?T("aj_nav_pc","En el computador"):"En el computador"));
-  const fnav=el("div","fichas");
-  const lateralOn=document.body.classList.contains("nav-lateral");
-  [[true,"Barra lateral (Wii)"],[false,"Pestañas arriba"]].forEach(([on,n])=>{
-    const b=el("button","ficha",n);
-    b.setAttribute("aria-pressed",lateralOn===on?"true":"false");
-    b.onclick=()=>{ document.body.classList.toggle("nav-lateral",on); Store.set("futbolini3_lateral",on); render(); };
-    fnav.appendChild(b);
-  });
-  p.cuerpo.appendChild(fnav);
-  p.cuerpo.appendChild(el("p","mini", typeof T==="function"?T("aj_nav_cel","En el celular"):"En el celular"));
-  const fdock=el("div","fichas");
-  const compact=document.body.classList.contains("dock-mas");
-  [[false, typeof T==="function"?T("aj_nav_cinta","Cinta (todas las secciones)"):"Cinta (todas las secciones)"],
-   [true, typeof T==="function"?T("aj_nav_mas","Compacto (4 + Más)"):"Compacto (4 + Más)"]].forEach(([on,n])=>{
-    const b=el("button","ficha",n);
-    b.setAttribute("aria-pressed",compact===on?"true":"false");
-    b.onclick=()=>{ document.body.classList.toggle("dock-mas",on); Store.set("futbolini3_dockmas",on); if(typeof pintarDock==="function") pintarDock(); render(); };
-    fdock.appendChild(b);
-  });
-  p.cuerpo.appendChild(fdock);
-  p.cuerpo.appendChild(el("p","mini", typeof T==="function"?T("aj_nav_txt","Computador: barra a la izquierda (como la Wii) o pestañas arriba. Celular: la cinta de abajo se desliza con el dedo. El modo compacto deja cuatro atajos y un Más. Ajustes siempre está en ⚙️, no en el menú."):"Computador: barra a la izquierda o pestañas arriba. Celular: la cinta de abajo se desliza. El compacto deja cuatro atajos y un Más. Ajustes siempre está en ⚙️."));
+  if(!esMovil()){
+    const fnav=el("div","fichas"), lateralOn=document.body.classList.contains("nav-lateral");
+    [[true,"Barra lateral (Wii)"],[false,"Pestañas arriba"]].forEach(([on,n])=>{
+      const b=el("button","ficha",n); b.setAttribute("aria-pressed",lateralOn===on?"true":"false");
+      b.onclick=()=>{ document.body.classList.toggle("nav-lateral",on); Store.set("futbolini3_lateral",on); render(); };
+      fnav.appendChild(b);
+    });
+    p.cuerpo.appendChild(fnav);
+  } else {
+    const fdock=el("div","fichas"), compact=document.body.classList.contains("dock-mas");
+    [[false, typeof T==="function"?T("aj_nav_cinta","Cinta (todas las secciones)"):"Cinta (todas las secciones)"],[true, typeof T==="function"?T("aj_nav_mas","Compacto (4 + Más)"):"Compacto (4 + Más)"]].forEach(([on,n])=>{
+      const b=el("button","ficha",n); b.setAttribute("aria-pressed",compact===on?"true":"false");
+      b.onclick=()=>{ document.body.classList.toggle("dock-mas",on); Store.set("futbolini3_dockmas",on); if(typeof pintarDock==="function") pintarDock(); render(); };
+      fdock.appendChild(b);
+    });
+    p.cuerpo.appendChild(fdock);
+  }
   /* 7.68 · modo rendimiento (para que corra en cualquier equipo) */
   p.cuerpo.appendChild(el("label","lb","Rendimiento"));
   const fperf=el("div","fichas");
@@ -3835,6 +3802,8 @@ function vistaAjustes(host){
   p.cuerpo.appendChild(fperf);
   if(typeof papaEstadoTxt==="function"){ const pe=el("p","mini",papaEstadoTxt()); pe.id="papaEstado"; p.cuerpo.appendChild(pe); }
   p.cuerpo.appendChild(explica("🥔 <b>Modo papa</b>: para celus flacos. El juego carga hasta 5× más rápido (se junta en un solo archivo en tu equipo), nada se anima, sin sombras, cancha liviana y balón parado en dibujo. Es el mismo juego y la misma partida; vuelves a full cuando quieras."));
+  p.cuerpo.appendChild(explica("El modo liviano apaga burbujas, desenfoques y animaciones pesadas: el juego vuela en equipos lentos o celulares viejos. Se autoenciende solo si detecta un equipo flaco."));
+  const pantalla=p; p=panel("El partido","⚽");   /* 7.9155 · todo lo de la cancha va en su propia pestaña */
   /* 7.9122 · cancha del partido: cenital 2D (lo de siempre) o 3D con cámara estilo FIFA (nuevo, en pulido) */
   if(typeof cancha3dSoportado==="function" && cancha3dSoportado()){
     p.cuerpo.appendChild(el("label","lb","Cancha del partido en vivo"));
@@ -3921,7 +3890,7 @@ function vistaAjustes(host){
   });
   p.cuerpo.appendChild(f3d);
   if(typeof arcoGLLento==="function"&&arcoGLLento()) p.cuerpo.appendChild(el("p","mini","⚠️ El 3D se apagó solo porque en este equipo iba lento. Si quieres probar de nuevo, aprieta «3D real»."));
-  p.cuerpo.appendChild(explica("El modo liviano apaga burbujas, desenfoques y animaciones pesadas: el juego vuela en equipos lentos o celulares viejos. Se autoenciende solo si detecta un equipo flaco."));
+  const partidoP=p; p=pantalla;
   /* 7.69 · idioma / registro (neutro · chilensis · português) */
   if(typeof IDIOMAS_DISPONIBLES!=="undefined" && typeof setIdioma==="function"){
     p.cuerpo.appendChild(el("label","lb",(typeof T==="function"?T("aj_idioma","Idioma"):"Idioma")));
@@ -3953,7 +3922,7 @@ function vistaAjustes(host){
   } else {
     p.cuerpo.appendChild(explica("Estás en Ajustes sin una partida abierta. Desde acá puedes borrar guardados (arriba), cambiar el tema o cargar un respaldo — sin tener que entrar a un club."));
   }
-  v.appendChild(p);
+  v.appendChild(p); v.appendChild(partidoP);
 
   /* ---- Respaldo de partida (archivo, 100% offline) ---- */
   const pr=panel("Respaldo de partida","💾");
@@ -4231,6 +4200,7 @@ function modalCierreTemporada(){
 /* 7.9006 · resalta 2s un elemento recién renderizado (para "atiende" y metas). */
 function _resaltar(elm){
   if(!elm) return;
+  if(typeof plegarAbrir==="function") plegarAbrir(elm);   /* 7.9155 · en el celu el panel puede estar plegado */
   try{ elm.scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){ try{ elm.scrollIntoView(); }catch(e2){} }
   elm.classList.add("resaltado");
   setTimeout(function(){ try{ elm.classList.remove("resaltado"); }catch(e){} },2100);

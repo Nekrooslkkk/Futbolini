@@ -74,7 +74,7 @@ function barraComandosVista(win){
     const sp=p.querySelectorAll(":scope > .cab > span"), t=sp.length?sp[sp.length-1].textContent.trim():"";
     if(!t) return;
     const b=el("button","so-cmd-b",escHtml(t.length>22?t.slice(0,21)+"…":t)); b.type="button"; b.title=t;
-    b.onclick=()=>{ try{ p.scrollIntoView({block:"start",behavior:document.body.classList.contains("anim-off")?"auto":"smooth"}); window.scrollBy(0,-70); }catch(e){} };
+    b.onclick=()=>{ if(typeof plegarAbrir==="function") plegarAbrir(p); try{ p.scrollIntoView({block:"start",behavior:document.body.classList.contains("anim-off")?"auto":"smooth"}); window.scrollBy(0,-70); }catch(e){} };
     cmd.appendChild(b);
   });
 }

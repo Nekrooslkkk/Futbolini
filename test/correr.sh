@@ -18,6 +18,7 @@ echo "  sintaxis OK ($(ls js/*.js | wc -l | tr -d ' ') archivos js)"
 # 1b) 7.9146 · el juego entra en UN archivo (js/juego.js): tiene que estar armado con los js/ de hoy
 echo "· node scripts/juntar.js --revisar"
 node scripts/juntar.js --revisar
+node --expose-internals scripts/juntar.js --arbol   # 7.9155 · el paquete va sin comentarios: el código tiene que ser el mismo
 
 # 2) buscar Chromium
 CHROME_BIN="${CHROME:-}"

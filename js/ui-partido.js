@@ -187,7 +187,7 @@ function pantallaPrevia(part){
   [["📺 Ver en vivo","seguir","Lo ves minuto a minuto. Adentro puedes saltar al resultado."],
    ["🎯 Dirigir","dirigir","Tú mandas: plan en vivo, entretiempo, penales, cambios."]].forEach(([n,m,d])=>{
     const b=el("button","btn-aqua ancho cta-jugar"+(m==="dirigir"?" verde":""),
-      n+" · <span class='cta-d'>"+d+"</span>");
+      n+"<span class='cta-d'>"+d+"</span>");
     b.onclick=()=>arrancarPartido(part,m);
     bar.appendChild(b);
   });

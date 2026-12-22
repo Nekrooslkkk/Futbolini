@@ -34,6 +34,9 @@ function devDoctorRegistrar(c){
 }
 function _dok(txt,detalle){ return {ok:true, txt:txt||"", detalle:detalle||[]}; }
 function _dmal(txt,detalle){ return {ok:false, txt:txt||"", detalle:detalle||[]}; }
+/* 7.9155 · para los chequeos que tiran los dados (simulan jugadas al azar): si sale mal, se mide otra vez desde cero y solo
+   falla si sale mal las DOS veces. Algo roto de verdad falla siempre; una racha rara, no (acusaba en falso 1 de cada ~50) */
+function _dazar(fn){ const a=fn(); if(a.ok) return a; const b=fn(); if(b.ok) b.txt+=" (segunda medición)"; return b; }
 /* 7.9076 · el código de una función con todas sus envolturas (cada wrap guarda _orig): así un
    chequeo que busca algo en el fuente no se engaña cuando alguien la envuelve */
 function _docFuente(fn){ let s="", f=fn, n=0; while(f&&n<12){ s+=String(f)+"\n"; f=f._orig; n++; } return s; }
@@ -1386,7 +1389,7 @@ devDoctorRegistrar({id:"historia_carrera", area:"interfaz", n:"Historia, Carrera
   if(temaAviso({t:"Te lesionaste",d:""})==="plata") falta.push("el registro clasifica mal por el detalle");
   return falta.length?_dmal(falta.length+" problema(s)",falta):_dok(ids.length+" clubes con nombre · "+(ids.length-sinFicha.length)+" con ficha (ciudad o estadio) · récords y reputación por temporada");
 }});
-devDoctorRegistrar({id:"ajustes_orden", area:"interfaz", n:"Ajustes en pestañas, partidas con scroll propio y Modo Dios editable", fn:function(){
+devDoctorRegistrar({id:"ajustes_orden", area:"interfaz", n:"Ajustes en pestañas, partidas en tarjetas y Modo Dios editable", fn:function(){
   if(typeof document==="undefined"||!document.body) return _dok("sin DOM");
   if(typeof AJ_TABS==="undefined") return _dmal("Ajustes sin pestañas");
   var falta=[], snap=clonarPartida(E), host=document.createElement("div");
@@ -1400,14 +1403,18 @@ devDoctorRegistrar({id:"ajustes_orden", area:"interfaz", n:"Ajustes en pestañas
     if(sin.length) falta.push(sin.length+" paneles sin pestaña");
     var vis=pans.filter(function(p){ return p.style.display!=="none"; }).map(function(p){ return p.dataset.ajtab; });
     if(vis.some(function(t){ return t!==vis[0]; })) falta.push("se ven paneles de dos pestañas a la vez");
-    if(!host.querySelector(".mp-lista")) falta.push("la lista de partidas no tiene scroll propio");
+    if(!host.querySelector(".mp-lista")) falta.push("la lista de partidas no está en Ajustes");
+    if(tabs.length!==AJ_TABS.length) falta.push("se ven "+tabs.length+" pestañas y son "+AJ_TABS.length);
+    [].forEach.call(host.querySelectorAll(".aj-grupo"),function(g){ if(!g.querySelector(".lb")) falta.push("un grupo de ajustes sin nombre: "+g.textContent.trim().slice(0,40)); });
+    if(!pans.some(function(p){ return p.dataset.ajtab==="cancha"&&/Cancha del partido|Penales/.test(p.textContent); })) falta.push("lo del partido (3D, balón parado) no está en su pestaña");
+    if([].some.call(host.querySelectorAll('.panel[data-ajtab="partida"] > .cuerpo > .btn-aqua.rojo'),function(b){ return !b.hidden; })) falta.push("un botón de borrar quedó suelto al lado de las partidas (va en Más opciones)");
     if(!host.querySelector(".dios-editor input")) falta.push("el Modo Dios no deja editar valores a mano");
     var trucos=pans.filter(function(p){ return p.dataset.ajtab==="trucos"; }).map(_tituloPanel).join(",");
     if(!/Modo Dios/.test(trucos)) falta.push("el Modo Dios no está en Trucos");
     var m0=E.ind.moral; if(!devSetRuta("ind.moral",m0===50?51:50)||E.ind.moral===m0) falta.push("el editor de la partida no escribe en E");
   } catch(e){ falta.push("Ajustes se cae: "+e.message); }
   finally { host.remove(); restaurarPartida(snap); }
-  return falta.length?_dmal(falta.length+" problema(s)",falta):_dok(AJ_TABS.length+" pestañas · partidas con scroll · Dios y estado editables");
+  return falta.length?_dmal(falta.length+" problema(s)",falta):_dok(AJ_TABS.length+" pestañas · partidas en tarjetas · Dios y estado editables");
 }});
 devDoctorRegistrar({id:"arco_3d", area:"interfaz", n:"Arco 3D: cámara real (arco 3:1), traducción exacta al dedo y escenario que no crece", fn:function(){
   var falta=[];
@@ -2222,6 +2229,7 @@ devDoctorRegistrar({id:"scroll_estable", area:"interfaz", n:"Apretar un botón n
     if(alto<=200){ var vv=document.getElementById("vista"); if(vv){ vv.style.minHeight=(innerHeight+800)+"px"; alto=document.documentElement.scrollHeight-innerHeight; } }
     if(alto>200){
       window.scrollTo(0,Math.min(300,alto)); var y1=window.scrollY; render();
+      var vv2=document.getElementById("vista"); if(vv2&&!vv2.children.length) falta.push("repintar dejó la sección vacía");   /* con la página corta el alto sostenido escondía esto */
       if(Math.abs(window.scrollY-y1)>2) falta.push("probado en vivo: render() movió el scroll de "+y1+" a "+window.scrollY);
       window.scrollTo(0,y0);
     }
