@@ -769,7 +769,7 @@ function modalConferencia(part){
   });
 }
 function arrancarPartido(part,modo){
-  if(modo!=="simular"&&typeof sonar==="function") sonar("pitazo");
+  if(modo!=="simular"&&typeof sonar==="function"&&!(typeof c3dEntradaQuiere==="function"&&c3dEntradaQuiere())) sonar("pitazo");   /* con la entrada de la tele, el pitazo suena al final de la toma */
   P_ACTUAL=iniciarPartido(part,modo);
   PAUSADO=false; MOMENTO_OPS=[];
   if(P_ACTUAL){ P_ACTUAL._holdUI=null; P_ACTUAL._holdKind=null; P_ACTUAL._holdEv=null; }
@@ -1250,15 +1250,11 @@ function _pintarPartidoCuerpo(P){
   }
   const tramoTxt=(typeof textoReloj==="function")?textoReloj(P,PAUSADO):(P.terminado?"Final del partido":((PAUSADO?"⏸ ":"")+"Minuto "+P.min+" · "+(P.min<=45?"1T":(P.min<90?"2T":"FT"))));
   p.cuerpo.appendChild(el("div","reloj"+(P._descDicho&&!P.terminado?" desc":""),tramoTxt));
-  if(P.arbitro){
-    const filaA=el("div","fila-meta centro");
-    const ca=chipArbitro(P.part,P.arbitro); if(ca) filaA.appendChild(ca);
-    p.cuerpo.appendChild(filaA);
-  }
-  if(typeof canalDelPartido==="function"){
-    const ch=canalDelPartido(P.part);
-    p.cuerpo.appendChild(el("div","mini centro canal-live","📺 "+ch.n+" · "+ch.d));
-  }
+  /* 7.9154 · árbitro y canal en una sola línea bajo la cancha (eran dos bloques) */
+  const filaA=el("div","fila-meta centro partido-meta");
+  if(P.arbitro){ const ca=chipArbitro(P.part,P.arbitro); if(ca) filaA.appendChild(ca); }
+  if(typeof canalDelPartido==="function"){ const ch=canalDelPartido(P.part), sp=el("span","mini canal-live","📺 "+ch.n); sp.title=ch.d; filaA.appendChild(sp); }
+  if(filaA.firstChild) p.cuerpo.appendChild(filaA);
   if(!P.terminado&&P.modo!=="simular"){
     const hsRow=el("div","hot-swap");
     hsRow.setAttribute("role","group");
@@ -1352,8 +1348,7 @@ function _pintarPartidoCuerpo(P){
       p.cuerpo.appendChild(bap);
     }
     const stam=clamp(100-P.cansancio*6,0,100);
-    p.cuerpo.appendChild(el("div","mini","Físico del equipo"));
-    p.cuerpo.appendChild(el("div",null,barrita(stam,stam>50?"#4fbf3f":(stam>25?"#e0a92a":"#c9392c"))));
+    P._fisico=stam;   /* 7.9154 · el físico va con las otras barras del partido (era un bloque aparte) */
     const cansados=(P.once||[]).filter(j=>(j.cansancio||0)>=16).sort((a,b)=>(b.cansancio||0)-(a.cansancio||0));
     if(cansados.length){
       p.cuerpo.appendChild(el("div","strip-cans","🥵 Piernas pesadas: "+cansados.slice(0,4).map(j=>j.n+" "+Math.round(j.cansancio)).join(" · ")+(cansados.length>4?"…":"")));
@@ -1376,10 +1371,12 @@ function _pintarPartidoCuerpo(P){
           (efa[k]?"<span class='apoyo-ef mini'>→ "+efa[k]+"</span>":"");
         ap.appendChild(row);
       });
-      const ay=el("details","apoyo-ayuda");
-      ay.innerHTML="<summary>¿Qué son estas barras?</summary><p class='mini'><b>Ánimo hinchada</b>: la gente. Arriba de 70 empuja (+llegadas, más de local). "+
+      if(P._fisico!=null&&!P.terminado){ const f=P._fisico, rf=el("div","apoyo-row apoyo-fis"); rf.title="El físico del equipo: baja con la presión y el ritmo. Los cambios lo recuperan.";
+        rf.innerHTML="<span class='apoyo-n'>🫁 Físico</span>"+barrita(f,f>50?"#4fbf3f":(f>25?"#e0a92a":"#c9392c"))+"<span class='apoyo-v'>"+Math.round(f)+"</span>"; ap.appendChild(rf); }
+      const ay=el("div","apoyo-ayuda"), ayTxt="<b>Ánimo hinchada</b>: la gente. Arriba de 70 empuja (+llegadas, más de local). "+
         "<b>Confianza plantel</b>: si el camarín te cree. Alta, aguantan mejor atrás; baja, se desarman. "+
-        "<b>Criterio DT</b>: tu lectura del partido. Sube cada vez que tomas una decisión en vivo y hace que tus correcciones pesen más.</p>";
+        "<b>Criterio DT</b>: tu lectura del partido. Sube cada vez que tomas una decisión en vivo y hace que tus correcciones pesen más.";
+      if(typeof explica==="function") ay.appendChild(explica(ayTxt)); else ay.innerHTML="<p class='mini'>"+ayTxt+"</p>";
       ap.appendChild(ay);
       if(!P.terminado){
         const bb=el("button","btn-aqua chico"+(P._arengo?" gris":" verde"),P._arengo?"📣 La barra ya está a full":"📣 Arengar a la barra (1 vez)");
@@ -1516,8 +1513,9 @@ function actualizarPartidoVivo(P){
   }
   if(P.apoyo){
     const vals=v.querySelectorAll(".apoyo-v");
-    const nums=[P.apoyo.hinchada,P.apoyo.plantel,P.apoyo.criterio];
-    vals.forEach(function(nodo,i){ if(nums[i]!=null) nodo.textContent=String(Math.round(nums[i])); });
+    const nums=[P.apoyo.hinchada,P.apoyo.plantel,P.apoyo.criterio,clamp(100-P.cansancio*6,0,100)];
+    vals.forEach(function(nodo,i){ if(nums[i]==null) return; nodo.textContent=String(Math.round(nums[i]));
+      const bi=nodo.parentNode&&nodo.parentNode.querySelector(".barrita i"); if(bi) bi.style.width=Math.round(nums[i])+"%"; });   /* 7.9154 · la barra se mueve con su número (solo cambiaba el número) */
   }
 }
 /* Loop fluido: el reloj corre y se auto-pausa SOLO cuando hay una jugada de

@@ -311,3 +311,31 @@ body.cancha-cine #guardadoTxt, body.cancha-cine #avisos{display:none !important}
 @media (orientation:portrait) and (max-width:720px){
   body.cancha-cine .partido-cancha.cancha-grande{width:100vh; width:100dvh; height:100vw; left:100vw; transform-origin:0 0; transform:rotate(90deg)}
 }
+
+/* ============================================================
+   7.9154 · PARTIDO EN VIVO: la cancha manda (js/interfaz-aero.js partidoDosColumnas)
+   ============================================================ */
+/* el minuto ya va en el marcador: la línea suelta de abajo solo sale en el descuento */
+.marcador-vivo ~ .reloj:not(.desc){display:none}
+.partido-meta{display:flex; justify-content:center; align-items:center; gap:12px; flex-wrap:wrap; margin:6px 0 !important}
+.partido-meta .canal-live{margin:0}
+.apoyo-row .apoyo-ef{display:block}
+@media (min-width:1100px){
+  body.pv-2col .partido-hud{display:block; margin:6px 0}
+  body.pv-2col .partido-cancha.cancha-grande{height:clamp(280px,calc(100vh - 322px),640px); border-radius:6px; overflow:hidden; background:#0b1118}
+  body.pv-2col:not(.cancha-cine) .partido-cancha.cancha-grande canvas.cancha3d{width:100% !important; height:100% !important; max-height:none !important; margin:0 !important; border-radius:6px}
+  body.pv-2col .partido-wrap .marcador-vivo{padding-top:5px !important; padding-bottom:5px !important; margin:0 0 6px !important}
+  body.pv-2col .partido-wrap .marcador-vivo .eq{display:flex; align-items:center; justify-content:center; gap:10px}
+  body.pv-2col .partido-wrap .marcador-vivo .go{font-size:30px; line-height:1.05}
+  body.pv-2col .partido-wrap .hot-swap{margin:6px 0 4px}
+  body.pv-2col .partido-wrap .ctrlPartido{margin:4px 0 0}
+  body.pv-2col .pv-datos{border-radius:6px; border:1px solid rgba(80,140,210,.35); background:rgba(244,250,255,.92); padding:9px 11px}
+  body.pv-2col .pv-datos .partido-stats{margin:0 0 8px}
+  body.pv-2col .pv-datos .apoyo-live{margin:0; padding:7px 0 0; border:0; border-top:1px solid rgba(80,140,210,.25); border-radius:0; background:none !important; box-shadow:none !important}
+  body.pv-2col:not([data-tema=negro]):not([data-tema=insano]) .pv-datos :is(.apoyo-n,.apoyo-v,.apoyo-ef){color:#15324d !important; text-shadow:none !important; opacity:1}
+  body.en-partido.pv-2col #guardadoTxt:not(.guardado-mal){display:none !important}   /* el reloj de sesión se montaba sobre la posesión */
+  body[data-tema=negro].pv-2col .pv-datos{background:rgba(14,18,24,.92); border-color:rgba(255,255,255,.14)}
+}
+/* las órdenes de mentalidad: la elegida se nota, las otras son vidrio neutro (tres verdes seguidos no decían cuál estaba puesta) */
+html body.en-partido[data-tema=aero] .hot-b:not(.on){color:#14324b; text-shadow:0 1px 0 rgba(255,255,255,.7); border-color:rgba(40,90,130,.4); background:linear-gradient(180deg,#fff,#eaf3fa 48%,#d3e3ef 52%,#e9f3fa)}
+html body.en-partido[data-tema=aero] .hot-b.on{color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.55); background:linear-gradient(180deg,#5fbf72,#1f8f41 49%,#0f6d2b 51%,#1c8a3e); box-shadow:0 0 0 1px #0d5c25 inset}

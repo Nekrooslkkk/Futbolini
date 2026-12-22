@@ -144,7 +144,7 @@ function _cvRematar(st,o,res){
   if(gol){ const kL=(x1-b0.x)/((_cvX(o.mio,1)-b0.x)||1e-6); y1=b0.y+(0.5+dy-b0.y)*kL; }
   _cvPasar(st,gk,x1,y1,1.3);
   if(st.pase){ const q=st.pase; q.tiro=true; q.afuera=afuera; q.gol=gol;   /* 7.9111 · el arquero se estira a buscarla */
-    q.zFin=gol?_cvRnd(0.01,0.12):(afuera?(porArriba?_cvRnd(0.25,0.36):_cvRnd(0.01,0.12)):_cvRnd(0.01,0.19));
+    q.zFin=gol?(Math.random()<0.28?_cvRnd(0.13,0.195):_cvRnd(0.01,0.12)):(afuera?(porArriba?_cvRnd(0.25,0.36):_cvRnd(0.01,0.12)):_cvRnd(0.01,0.19));
     /* 7.9127 · patada de remate: ~24–30 m/s con la vertical justa para llegar a esa altura (tiro parabólico) */
     const dxm=(q.x1-q.x0)*CV_FIS.L, dym=(q.y1-q.y0)*CV_FIS.A, D=Math.hypot(dxm,dym), v=_cvRnd(24,30);
     q.dur=_cvCl(D/v,0.45,1.1); const T=q.dur, h=q.zFin*CV_FIS.alto;
@@ -225,7 +225,7 @@ function _cvOrdenPaso(st,P,dt){
 /* la pelota entró: festejo, saque del medio y repetición con la maquinaria del gol de siempre (st.seq ya "en la red") */
 function _cvOrdenGolListo(st,od){
   const b=st.ball, a=_cvA({mio:od.mio},b.x), r=od.rematador>=0?od.rematador:od.gol;
-  st.golDentro=false; st.orden=null; st.ordenes=(st.ordenes||0)+1; st.pase=null; st.own=-1; st.persigue=null; b.vx=b.vy=b.vz=0;
+  st.golDentro=false; st.orden=null; st.ordenes=(st.ordenes||0)+1; st.pase=null; st.own=-1; st.persigue=null;
   const K=[{a:a,y:b.y,z:0,d:0,t:0},{a:a,y:b.y,z:0,d:0,t:0}];
   st.seq={tipo:"gol",lado:od.mio?1:-1,t:0,dur:od.mio?1.5:0.9,tGol:0,mio:od.mio,red:true,fisico:true,
     guion:{tipo:"jugada",K:K,R:[],dueno:-1,fin:r,mio:od.mio}, goleador:r, golTipo:"jugada", A:-1, B:-1, C:r, cartel:od.cartel||""};
@@ -376,6 +376,18 @@ function _cvFisicaPelota(st,dt){
   }
   b.x+=b.vx*dt/F.L; b.y+=b.vy*dt/F.A; b.z=z/F.alto;
 }
+/* 7.9154 · LA PELOTA ADENTRO DEL ARCO: sigue viva hasta la red (antes se frenaba en seco apenas cruzaba la línea y nunca la
+   tocaba). La red la frena, la devuelve apenas y la pelota cae y queda botando adentro. Mismas medidas que la red 3D. */
+const CV_RED={techo:1.2,fondo:1.85,alto:2.38,ancho:3.66,cede:0.28};
+function cvPelotaEnRed(st){
+  const b=st.ball, F=CV_FIS, R=CV_RED, lado=b.x>0.5?1:-1, h=(b.z||0)*F.alto, m=(b.y-0.5)*F.A;
+  let prof=(lado>0?b.x-1:-b.x)*F.L; const tope=R.fondo-(R.fondo-R.techo)*Math.min(1,h/R.alto)-0.11+R.cede;
+  if(prof>tope){ prof=tope; if(!st.redToco){ st.redToco=true; st.redVibra=1; st.redLado=lado; } b.vx=-Math.sign(b.vx||lado)*Math.min(1.5,Math.abs(b.vx)*0.07); b.vy*=0.35; b.vz=Math.min(0.4,(b.vz||0)*0.4); }
+  else if(prof<0.2&&b.vx*lado<0){ prof=Math.max(prof,0.12); b.vx=0; }
+  b.x=lado>0?1+prof/F.L:-prof/F.L;
+  if(Math.abs(m)>R.ancho-0.14){ b.y=0.5+Math.sign(m)*(R.ancho-0.14)/F.A; b.vy*=-0.2; b.vx*=0.6; }
+  if(h>R.alto-0.12){ b.z=(R.alto-0.12)/F.alto; b.vz=-Math.abs(b.vz||0)*0.15; b.vx*=0.7; }
+}
 function _cvDistM(p,b){ return Math.hypot((p.x-b.x)*CV_FIS.L,(p.y-b.y)*CV_FIS.A); }
 /* el que llega la controla: primer toque que la duerme (si viene alta, con el pecho o de cabeza baja) */
 function _cvControlar(st,i){
@@ -472,7 +484,7 @@ function _cvSalida(st){
   if(st.golDentro) return true;
   if(st.pase&&st.pase.gol&&(b.x>1||b.x<0)&&Math.abs((b.y-0.5)*CV_FIS.A)<3.66&&(b.z||0)*CV_FIS.alto<2.44){
     st.golDentro=true; st.golDe=st.pase.de; st.pase=null; st.own=-1; st.persigue=null;
-    b.x=b.x>1?Math.min(b.x,1+1.6/CV_FIS.L):Math.max(b.x,-1.6/CV_FIS.L); b.vx=0; b.vy*=0.15; b.vz=Math.min(0,b.vz||0); st.redVibra=1; st.redLado=b.x>1?1:-1;
+    st.redToco=false; cvPelotaEnRed(st);   /* 7.9154 · sigue con su velocidad hasta la red */
     return true;
   }
   const ult=st.ultToque!=null?st.ultToque:true, q={t:1.0};
@@ -737,8 +749,10 @@ function _cvPasoGol(st,dt){
   let j=1; while(j<K.length-1&&s.t>K[j].t) j++;
   const k0=K[j-1], k1=K[j], u=Math.max(0,Math.min(1,(s.t-k0.t)/Math.max(0.001,k1.t-k0.t)));
   const p0=P(k0.a,k0.y), p1=P(k1.a,k1.y);
-  if(s.t<s.tGol){ b.x=p0.x+(p1.x-p0.x)*u; b.y=p0.y+(p1.y-p0.y)*u; b.z=(k0.z||0)+((k1.z||0)-(k0.z||0))*u+(k1.arco||0)*Math.sin(u*Math.PI); }
-  else { const q=P(K[K.length-1].a,K[K.length-1].y); b.x=q.x; b.y=q.y; b.z=0; if(!s.red){ s.red=true; st.redVibra=1; st.redLado=mio?1:-1; } }
+  if(s.fisico||s.red){ _cvFisicaPelota(st,dt); cvPelotaEnRed(st); }   /* 7.9154 · ya entró: la pelota sigue con su física adentro del arco */
+  else if(s.t<s.tGol){ b.x=p0.x+(p1.x-p0.x)*u; b.y=p0.y+(p1.y-p0.y)*u; b.z=(k0.z||0)+((k1.z||0)-(k0.z||0))*u+(k1.arco||0)*Math.sin(u*Math.PI); }
+  else { const n=K.length, q=P(K[n-1].a,K[n-1].y), a=P(K[n-2].a,K[n-2].y), T=Math.max(0.12,K[n-1].t-K[n-2].t); b.x=q.x; b.y=q.y; b.z=K[n-1].z||0; s.red=true; st.redToco=false;
+    b.vx=(q.x-a.x)*CV_FIS.L/T; b.vy=(q.y-a.y)*CV_FIS.A/T; b.vz=((K[n-1].z||0)-(K[n-2].z||0))*CV_FIS.alto/T-1; cvPelotaEnRed(st); }
   /* los que la juegan: cada uno a su punto antes de su toque */
   J.forEach(p=>{ if(p._acc){ p._acc.t+=dt; if(p._acc.t>=p._acc.dur) p._acc=null; } });
   g.R.forEach(r=>{ if(r.i<0||!J[r.i]) return; const q=P(r.a,r.y), tk=K[r.k].t;

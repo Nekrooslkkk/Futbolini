@@ -3886,7 +3886,9 @@ function vistaAjustes(host){
       { const cons=E.config.c3dLook==="consola", bc=el("button","ficha",cons?"🎮 Estilo consola (pixelado): SÍ":"🎮 Estilo consola (pixelado)");
         bc.setAttribute("aria-pressed",cons?"true":"false");
         bc.onclick=()=>{ E.config.c3dLook=cons?"":"consola"; guardar(); render(); aviso(cons?"Estilo consola apagado: imagen nítida":"🎮 Estilo consola: el partido se dibuja a 640 puntos de ancho, con el pixel a la vista, como en la PS2",3800); };
-        const fc=el("div","fichas"); fc.appendChild(bc); p.cuerpo.appendChild(fc);
+        const ent=E.config.c3dIntro!==false, be=el("button","ficha",ent?"📺 Entrada de la tele: SÍ":"📺 Entrada de la tele"); be.setAttribute("aria-pressed",ent?"true":"false");
+        be.onclick=()=>{ E.config.c3dIntro=!ent; guardar(); render(); aviso(ent?"El partido parte directo, sin la toma del estadio":"📺 Antes del pitazo, la tele muestra el estadio (6 segundos, se puede saltar)",3800); };
+        const fc=el("div","fichas"); fc.appendChild(bc); fc.appendChild(be); p.cuerpo.appendChild(fc);
         p.cuerpo.appendChild(explica("<b>Estilo consola</b>: los mismos jugadores y el mismo estadio, dibujados con la resolución de una consola de 2004 y sin suavizado. Es un gusto, no un ahorro (aunque de paso corre más liviano).")); }
       if(document.documentElement.classList.contains("papa")){
         const bp=el("button","ficha",E.config.cancha3dPapa?"🕹️ 3D antiguo en Modo papa: SÍ":"🕹️ Usar el 3D antiguo en Modo papa");

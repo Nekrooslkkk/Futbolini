@@ -1,5 +1,5 @@
 "use strict";
-/* Futbolini · 7.9153 · 150 archivos en uno, armado por scripts/juntar.js (mismo código que js/papa-armar.js). NO SE EDITA A MANO: se editan los archivos de js/orden.txt y se corre node scripts/juntar.js */
+/* Futbolini · 7.9154 · 154 archivos en uno, armado por scripts/juntar.js (mismo código que js/papa-armar.js). NO SE EDITA A MANO: se editan los archivos de js/orden.txt y se corre node scripts/juntar.js */
 
 /* ==== js/util.js ==== */
 "use strict";
@@ -9,7 +9,7 @@
    ============================================================ */
 
 /* Versión única del juego (una sola fuente de verdad). */
-var VERSION="7.9153";
+var VERSION="7.9154";
 try{ if(typeof document!=="undefined") document.title="Futbolini "+VERSION+" — Conducción de clubes chilenos"; }catch(e){}
 var $=(s,c)=>(c||document).querySelector(s);
 var $$=(s,c)=>Array.from((c||document).querySelectorAll(s));
@@ -20433,7 +20433,7 @@ function modalConferencia(part){
   });
 }
 function arrancarPartido(part,modo){
-  if(modo!=="simular"&&typeof sonar==="function") sonar("pitazo");
+  if(modo!=="simular"&&typeof sonar==="function"&&!(typeof c3dEntradaQuiere==="function"&&c3dEntradaQuiere())) sonar("pitazo");   /* con la entrada de la tele, el pitazo suena al final de la toma */
   P_ACTUAL=iniciarPartido(part,modo);
   PAUSADO=false; MOMENTO_OPS=[];
   if(P_ACTUAL){ P_ACTUAL._holdUI=null; P_ACTUAL._holdKind=null; P_ACTUAL._holdEv=null; }
@@ -20914,15 +20914,11 @@ function _pintarPartidoCuerpo(P){
   }
   const tramoTxt=(typeof textoReloj==="function")?textoReloj(P,PAUSADO):(P.terminado?"Final del partido":((PAUSADO?"⏸ ":"")+"Minuto "+P.min+" · "+(P.min<=45?"1T":(P.min<90?"2T":"FT"))));
   p.cuerpo.appendChild(el("div","reloj"+(P._descDicho&&!P.terminado?" desc":""),tramoTxt));
-  if(P.arbitro){
-    const filaA=el("div","fila-meta centro");
-    const ca=chipArbitro(P.part,P.arbitro); if(ca) filaA.appendChild(ca);
-    p.cuerpo.appendChild(filaA);
-  }
-  if(typeof canalDelPartido==="function"){
-    const ch=canalDelPartido(P.part);
-    p.cuerpo.appendChild(el("div","mini centro canal-live","📺 "+ch.n+" · "+ch.d));
-  }
+  /* 7.9154 · árbitro y canal en una sola línea bajo la cancha (eran dos bloques) */
+  const filaA=el("div","fila-meta centro partido-meta");
+  if(P.arbitro){ const ca=chipArbitro(P.part,P.arbitro); if(ca) filaA.appendChild(ca); }
+  if(typeof canalDelPartido==="function"){ const ch=canalDelPartido(P.part), sp=el("span","mini canal-live","📺 "+ch.n); sp.title=ch.d; filaA.appendChild(sp); }
+  if(filaA.firstChild) p.cuerpo.appendChild(filaA);
   if(!P.terminado&&P.modo!=="simular"){
     const hsRow=el("div","hot-swap");
     hsRow.setAttribute("role","group");
@@ -21016,8 +21012,7 @@ function _pintarPartidoCuerpo(P){
       p.cuerpo.appendChild(bap);
     }
     const stam=clamp(100-P.cansancio*6,0,100);
-    p.cuerpo.appendChild(el("div","mini","Físico del equipo"));
-    p.cuerpo.appendChild(el("div",null,barrita(stam,stam>50?"#4fbf3f":(stam>25?"#e0a92a":"#c9392c"))));
+    P._fisico=stam;   /* 7.9154 · el físico va con las otras barras del partido (era un bloque aparte) */
     const cansados=(P.once||[]).filter(j=>(j.cansancio||0)>=16).sort((a,b)=>(b.cansancio||0)-(a.cansancio||0));
     if(cansados.length){
       p.cuerpo.appendChild(el("div","strip-cans","🥵 Piernas pesadas: "+cansados.slice(0,4).map(j=>j.n+" "+Math.round(j.cansancio)).join(" · ")+(cansados.length>4?"…":"")));
@@ -21040,10 +21035,12 @@ function _pintarPartidoCuerpo(P){
           (efa[k]?"<span class='apoyo-ef mini'>→ "+efa[k]+"</span>":"");
         ap.appendChild(row);
       });
-      const ay=el("details","apoyo-ayuda");
-      ay.innerHTML="<summary>¿Qué son estas barras?</summary><p class='mini'><b>Ánimo hinchada</b>: la gente. Arriba de 70 empuja (+llegadas, más de local). "+
+      if(P._fisico!=null&&!P.terminado){ const f=P._fisico, rf=el("div","apoyo-row apoyo-fis"); rf.title="El físico del equipo: baja con la presión y el ritmo. Los cambios lo recuperan.";
+        rf.innerHTML="<span class='apoyo-n'>🫁 Físico</span>"+barrita(f,f>50?"#4fbf3f":(f>25?"#e0a92a":"#c9392c"))+"<span class='apoyo-v'>"+Math.round(f)+"</span>"; ap.appendChild(rf); }
+      const ay=el("div","apoyo-ayuda"), ayTxt="<b>Ánimo hinchada</b>: la gente. Arriba de 70 empuja (+llegadas, más de local). "+
         "<b>Confianza plantel</b>: si el camarín te cree. Alta, aguantan mejor atrás; baja, se desarman. "+
-        "<b>Criterio DT</b>: tu lectura del partido. Sube cada vez que tomas una decisión en vivo y hace que tus correcciones pesen más.</p>";
+        "<b>Criterio DT</b>: tu lectura del partido. Sube cada vez que tomas una decisión en vivo y hace que tus correcciones pesen más.";
+      if(typeof explica==="function") ay.appendChild(explica(ayTxt)); else ay.innerHTML="<p class='mini'>"+ayTxt+"</p>";
       ap.appendChild(ay);
       if(!P.terminado){
         const bb=el("button","btn-aqua chico"+(P._arengo?" gris":" verde"),P._arengo?"📣 La barra ya está a full":"📣 Arengar a la barra (1 vez)");
@@ -21180,8 +21177,9 @@ function actualizarPartidoVivo(P){
   }
   if(P.apoyo){
     const vals=v.querySelectorAll(".apoyo-v");
-    const nums=[P.apoyo.hinchada,P.apoyo.plantel,P.apoyo.criterio];
-    vals.forEach(function(nodo,i){ if(nums[i]!=null) nodo.textContent=String(Math.round(nums[i])); });
+    const nums=[P.apoyo.hinchada,P.apoyo.plantel,P.apoyo.criterio,clamp(100-P.cansancio*6,0,100)];
+    vals.forEach(function(nodo,i){ if(nums[i]==null) return; nodo.textContent=String(Math.round(nums[i]));
+      const bi=nodo.parentNode&&nodo.parentNode.querySelector(".barrita i"); if(bi) bi.style.width=Math.round(nums[i])+"%"; });   /* 7.9154 · la barra se mueve con su número (solo cambiaba el número) */
   }
 }
 /* Loop fluido: el reloj corre y se auto-pausa SOLO cuando hay una jugada de
@@ -22933,7 +22931,7 @@ function _cvRematar(st,o,res){
   if(gol){ const kL=(x1-b0.x)/((_cvX(o.mio,1)-b0.x)||1e-6); y1=b0.y+(0.5+dy-b0.y)*kL; }
   _cvPasar(st,gk,x1,y1,1.3);
   if(st.pase){ const q=st.pase; q.tiro=true; q.afuera=afuera; q.gol=gol;   /* 7.9111 · el arquero se estira a buscarla */
-    q.zFin=gol?_cvRnd(0.01,0.12):(afuera?(porArriba?_cvRnd(0.25,0.36):_cvRnd(0.01,0.12)):_cvRnd(0.01,0.19));
+    q.zFin=gol?(Math.random()<0.28?_cvRnd(0.13,0.195):_cvRnd(0.01,0.12)):(afuera?(porArriba?_cvRnd(0.25,0.36):_cvRnd(0.01,0.12)):_cvRnd(0.01,0.19));
     /* 7.9127 · patada de remate: ~24–30 m/s con la vertical justa para llegar a esa altura (tiro parabólico) */
     const dxm=(q.x1-q.x0)*CV_FIS.L, dym=(q.y1-q.y0)*CV_FIS.A, D=Math.hypot(dxm,dym), v=_cvRnd(24,30);
     q.dur=_cvCl(D/v,0.45,1.1); const T=q.dur, h=q.zFin*CV_FIS.alto;
@@ -23014,7 +23012,7 @@ function _cvOrdenPaso(st,P,dt){
 /* la pelota entró: festejo, saque del medio y repetición con la maquinaria del gol de siempre (st.seq ya "en la red") */
 function _cvOrdenGolListo(st,od){
   const b=st.ball, a=_cvA({mio:od.mio},b.x), r=od.rematador>=0?od.rematador:od.gol;
-  st.golDentro=false; st.orden=null; st.ordenes=(st.ordenes||0)+1; st.pase=null; st.own=-1; st.persigue=null; b.vx=b.vy=b.vz=0;
+  st.golDentro=false; st.orden=null; st.ordenes=(st.ordenes||0)+1; st.pase=null; st.own=-1; st.persigue=null;
   const K=[{a:a,y:b.y,z:0,d:0,t:0},{a:a,y:b.y,z:0,d:0,t:0}];
   st.seq={tipo:"gol",lado:od.mio?1:-1,t:0,dur:od.mio?1.5:0.9,tGol:0,mio:od.mio,red:true,fisico:true,
     guion:{tipo:"jugada",K:K,R:[],dueno:-1,fin:r,mio:od.mio}, goleador:r, golTipo:"jugada", A:-1, B:-1, C:r, cartel:od.cartel||""};
@@ -23165,6 +23163,18 @@ function _cvFisicaPelota(st,dt){
   }
   b.x+=b.vx*dt/F.L; b.y+=b.vy*dt/F.A; b.z=z/F.alto;
 }
+/* 7.9154 · LA PELOTA ADENTRO DEL ARCO: sigue viva hasta la red (antes se frenaba en seco apenas cruzaba la línea y nunca la
+   tocaba). La red la frena, la devuelve apenas y la pelota cae y queda botando adentro. Mismas medidas que la red 3D. */
+var CV_RED={techo:1.2,fondo:1.85,alto:2.38,ancho:3.66,cede:0.28};
+function cvPelotaEnRed(st){
+  const b=st.ball, F=CV_FIS, R=CV_RED, lado=b.x>0.5?1:-1, h=(b.z||0)*F.alto, m=(b.y-0.5)*F.A;
+  let prof=(lado>0?b.x-1:-b.x)*F.L; const tope=R.fondo-(R.fondo-R.techo)*Math.min(1,h/R.alto)-0.11+R.cede;
+  if(prof>tope){ prof=tope; if(!st.redToco){ st.redToco=true; st.redVibra=1; st.redLado=lado; } b.vx=-Math.sign(b.vx||lado)*Math.min(1.5,Math.abs(b.vx)*0.07); b.vy*=0.35; b.vz=Math.min(0.4,(b.vz||0)*0.4); }
+  else if(prof<0.2&&b.vx*lado<0){ prof=Math.max(prof,0.12); b.vx=0; }
+  b.x=lado>0?1+prof/F.L:-prof/F.L;
+  if(Math.abs(m)>R.ancho-0.14){ b.y=0.5+Math.sign(m)*(R.ancho-0.14)/F.A; b.vy*=-0.2; b.vx*=0.6; }
+  if(h>R.alto-0.12){ b.z=(R.alto-0.12)/F.alto; b.vz=-Math.abs(b.vz||0)*0.15; b.vx*=0.7; }
+}
 function _cvDistM(p,b){ return Math.hypot((p.x-b.x)*CV_FIS.L,(p.y-b.y)*CV_FIS.A); }
 /* el que llega la controla: primer toque que la duerme (si viene alta, con el pecho o de cabeza baja) */
 function _cvControlar(st,i){
@@ -23261,7 +23271,7 @@ function _cvSalida(st){
   if(st.golDentro) return true;
   if(st.pase&&st.pase.gol&&(b.x>1||b.x<0)&&Math.abs((b.y-0.5)*CV_FIS.A)<3.66&&(b.z||0)*CV_FIS.alto<2.44){
     st.golDentro=true; st.golDe=st.pase.de; st.pase=null; st.own=-1; st.persigue=null;
-    b.x=b.x>1?Math.min(b.x,1+1.6/CV_FIS.L):Math.max(b.x,-1.6/CV_FIS.L); b.vx=0; b.vy*=0.15; b.vz=Math.min(0,b.vz||0); st.redVibra=1; st.redLado=b.x>1?1:-1;
+    st.redToco=false; cvPelotaEnRed(st);   /* 7.9154 · sigue con su velocidad hasta la red */
     return true;
   }
   const ult=st.ultToque!=null?st.ultToque:true, q={t:1.0};
@@ -23526,8 +23536,10 @@ function _cvPasoGol(st,dt){
   let j=1; while(j<K.length-1&&s.t>K[j].t) j++;
   const k0=K[j-1], k1=K[j], u=Math.max(0,Math.min(1,(s.t-k0.t)/Math.max(0.001,k1.t-k0.t)));
   const p0=P(k0.a,k0.y), p1=P(k1.a,k1.y);
-  if(s.t<s.tGol){ b.x=p0.x+(p1.x-p0.x)*u; b.y=p0.y+(p1.y-p0.y)*u; b.z=(k0.z||0)+((k1.z||0)-(k0.z||0))*u+(k1.arco||0)*Math.sin(u*Math.PI); }
-  else { const q=P(K[K.length-1].a,K[K.length-1].y); b.x=q.x; b.y=q.y; b.z=0; if(!s.red){ s.red=true; st.redVibra=1; st.redLado=mio?1:-1; } }
+  if(s.fisico||s.red){ _cvFisicaPelota(st,dt); cvPelotaEnRed(st); }   /* 7.9154 · ya entró: la pelota sigue con su física adentro del arco */
+  else if(s.t<s.tGol){ b.x=p0.x+(p1.x-p0.x)*u; b.y=p0.y+(p1.y-p0.y)*u; b.z=(k0.z||0)+((k1.z||0)-(k0.z||0))*u+(k1.arco||0)*Math.sin(u*Math.PI); }
+  else { const n=K.length, q=P(K[n-1].a,K[n-1].y), a=P(K[n-2].a,K[n-2].y), T=Math.max(0.12,K[n-1].t-K[n-2].t); b.x=q.x; b.y=q.y; b.z=K[n-1].z||0; s.red=true; st.redToco=false;
+    b.vx=(q.x-a.x)*CV_FIS.L/T; b.vy=(q.y-a.y)*CV_FIS.A/T; b.vz=((K[n-1].z||0)-(K[n-2].z||0))*CV_FIS.alto/T-1; cvPelotaEnRed(st); }
   /* los que la juegan: cada uno a su punto antes de su toque */
   J.forEach(p=>{ if(p._acc){ p._acc.t+=dt; if(p._acc.t>=p._acc.dur) p._acc=null; } });
   g.R.forEach(r=>{ if(r.i<0||!J[r.i]) return; const q=P(r.a,r.y), tk=K[r.k].t;
@@ -28060,7 +28072,9 @@ function vistaAjustes(host){
       { const cons=E.config.c3dLook==="consola", bc=el("button","ficha",cons?"🎮 Estilo consola (pixelado): SÍ":"🎮 Estilo consola (pixelado)");
         bc.setAttribute("aria-pressed",cons?"true":"false");
         bc.onclick=()=>{ E.config.c3dLook=cons?"":"consola"; guardar(); render(); aviso(cons?"Estilo consola apagado: imagen nítida":"🎮 Estilo consola: el partido se dibuja a 640 puntos de ancho, con el pixel a la vista, como en la PS2",3800); };
-        const fc=el("div","fichas"); fc.appendChild(bc); p.cuerpo.appendChild(fc);
+        const ent=E.config.c3dIntro!==false, be=el("button","ficha",ent?"📺 Entrada de la tele: SÍ":"📺 Entrada de la tele"); be.setAttribute("aria-pressed",ent?"true":"false");
+        be.onclick=()=>{ E.config.c3dIntro=!ent; guardar(); render(); aviso(ent?"El partido parte directo, sin la toma del estadio":"📺 Antes del pitazo, la tele muestra el estadio (6 segundos, se puede saltar)",3800); };
+        const fc=el("div","fichas"); fc.appendChild(bc); fc.appendChild(be); p.cuerpo.appendChild(fc);
         p.cuerpo.appendChild(explica("<b>Estilo consola</b>: los mismos jugadores y el mismo estadio, dibujados con la resolución de una consola de 2004 y sin suavizado. Es un gusto, no un ahorro (aunque de paso corre más liviano).")); }
       if(document.documentElement.classList.contains("papa")){
         const bp=el("button","ficha",E.config.cancha3dPapa?"🕹️ 3D antiguo en Modo papa: SÍ":"🕹️ Usar el 3D antiguo en Modo papa");
@@ -52799,6 +52813,84 @@ if(typeof devDoctorRegistrar==="function"){
 }
 
 ;
+/* ==== js/dev-3d.js ==== */
+"use strict";
+/* ============================================================
+   FUTBOLINI · dev-3d.js — 7.9154 · EL DOCTOR DEL 3D
+   Vigila lo que se arregló en 7.9154: que cada club chileno tenga SU estadio y su paisaje, que la pelota del gol llegue a la red
+   y la mueva, que el vuelo del tiro libre (roce y rosca) sea el mismo que se ve, que ningún techo tape la cámara de la tele y
+   que la entrada de la tele no deje el reloj trabado.
+   ============================================================ */
+function devEstadiosChile(){
+  const f=[], det=[]; if(typeof E3D_REAL==="undefined"||typeof e3dPaisajeDe!=="function") return {f:["falta js/data-estadios3d.js"],det:det};
+  const hex=/^#[0-9a-f]{6}$/i, lista=[].concat(typeof LIGA_2026!=="undefined"?LIGA_2026:[],typeof LIGA_B_2026!=="undefined"?LIGA_B_2026:[]).map(c=>c.id);
+  const sin=lista.filter(id=>!E3D_REAL[id]); if(sin.length) f.push(sin.length+" club(es) sin estadio propio (salen genéricos): "+sin.join(", "));
+  const usados={}; Object.keys(E3D_REAL).forEach(id=>{ const R=E3D_REAL[id];
+    if(!CLUB_META[id]) f.push(id+": no existe en CLUB_META (¿sigla mal escrita?)");
+    if(!R.s||!R.s.length||R.s.some(c=>!hex.test(c))) f.push(id+": butacas sin color válido");
+    if(R.r&&!E3D_PAISAJE[R.r]) f.push(id+": el paisaje «"+R.r+"» no existe"); usados[R.r||"?"]=(usados[R.r||"?"]||0)+1;
+    ["f","tc","pal"].forEach(k=>{ if(R[k]) Object.keys(R[k]).forEach(l=>{ if(["pac","and","oes","est"].indexOf(l)<0) f.push(id+": lado «"+l+"» no existe en "+k); }); }); });
+  const CC=E3D_REAL.CC; if(!CC||CC.r!=="macul"||!CC.pal) f.push("el Monumental perdió sus palcos o la vista a la cordillera desde Macul");
+  det.push(lista.length+" clubes de Primera y B · "+Object.keys(E3D_REAL).length+" estadios con ficha · "+Object.keys(usados).length+" paisajes en uso");
+  return {f:f,det:det};
+}
+/* el gol: la pelota cruza la línea a varias alturas y velocidades. Tiene que tocar la red, no atravesarla y no volver a la cancha */
+async function devPelotaEnRed(){
+  if(typeof THREE==="undefined"&&typeof cargarThree==="function"){ try{ await Promise.race([cargarThree(),new Promise(ok=>setTimeout(ok,8000))]); }catch(e){} }
+  const f=[], det=[]; if(typeof cvPelotaEnRed!=="function"||typeof _cvFisicaPelota!=="function") return {f:["falta cvPelotaEnRed (js/cancha.js)"],det:det};
+  let tocaron=0, n=0, hondo=0; const F=CV_FIS;
+  [1,-1].forEach(lado=>[8,18,30].forEach(v=>[0.1,1.1,2.2].forEach(h=>[0,-3.3,3.3].forEach(x=>{ n++;
+    const st={jug:[],ball:{x:lado>0?1.0005:-0.0005,y:0.5+x/F.A,z:h/F.alto,vx:v*lado,vy:x*0.8,vz:0},redToco:false,own:-1}, b=st.ball;
+    for(let i=0;i<120;i++){ _cvFisicaPelota(st,1/60); cvPelotaEnRed(st); const p=(lado>0?b.x-1:-b.x)*F.L; hondo=Math.max(hondo,p);
+      if(p>CV_RED.fondo+0.25){ f.push("a "+v+" m/s y "+h+" m la pelota atraviesa la red ("+p.toFixed(2)+" m)"); break; }
+      if(p<0){ f.push("a "+v+" m/s y "+h+" m la pelota del gol vuelve a la cancha"); break; }
+      if(Math.abs(b.y-0.5)*F.A>CV_RED.ancho||(b.z||0)*F.alto>CV_RED.alto+0.05){ f.push("a "+v+" m/s la pelota sale por el costado o el techo del arco"); break; } }
+    if(st.redToco) tocaron++; }))));
+  if(tocaron<n*0.66) f.push("solo "+tocaron+" de "+n+" goles tocan la red: se frena antes de llegar");
+  det.push(tocaron+" de "+n+" goles tocan la red · fondo máximo "+hondo.toFixed(2)+" m");
+  if(typeof red3dCrear==="function"&&typeof THREE!=="undefined"){
+    try{ const g=new THREE.Group(), N=red3dCrear(g,1), est={redes:[N],bola:{position:new THREE.Vector3(1,1,52.9)}}; let max=0;
+      for(let i=0;i<60;i++){ const b=est.bola.position; b.z=Math.min(54.2,b.z+18/60); red3dCuadro(est,1/60); max=Math.max(max,N.max); }
+      if(!N.golpes||max<0.12) f.push("el gol no infla la red 3D (se movió "+max.toFixed(2)+" m)"); if(max>1.4) f.push("la red se estira "+max.toFixed(2)+" m: explotó el resorte");
+      for(let i=0;i<300;i++) red3dCuadro(est,1/60); est.bola.position.set(0,0.1,0); for(let i=0;i<300;i++) red3dCuadro(est,1/60);
+      if(N.max>0.02||N.viva>0) f.push("la red no se queda quieta después del gol (gasta cálculo todo el partido)");
+      det.push("la red 3D se infla "+max.toFixed(2)+" m y se calma"); N.geo.dispose();
+    }catch(e){ f.push("la red 3D explotó: "+e.message); } }
+  return {f:f,det:det};
+}
+/* el tiro libre: la línea de puntos, la barrera y lo que se ve usan el mismo camino */
+function devVueloBalonParado(){
+  const f=[], det=[]; if(typeof _bpCamino!=="function") return {f:["falta _bpCamino (js/bp3d.js)"],det:det};
+  const Z=BP3D.ARCO.z, b={x:2,z:Z-22,lado:1}, d={x:-2.8,y:2,z:Z}, V=_bpVuelo(Math.hypot(d.x-b.x,d.z-b.z),d.y,21);
+  [0,1.8,-1.8].forEach(r=>{ const a=_bpCamino(b,d,V,r,0), z=_bpCamino(b,d,V,r,1); if(Math.hypot(a.x-b.x,a.z-b.z)>0.02) f.push("con rosca "+r+" la pelota no parte de donde está"); if(Math.hypot(z.x-d.x,z.z-d.z,z.y-d.y)>0.05) f.push("con rosca "+r+" la pelota no llega a la mira"); });
+  const u=_bpFracInv(9.15/Math.hypot(d.x-b.x,d.z-b.z)), recta=_bpCamino(b,d,V,0,u), der=_bpCamino(b,d,V,1.8,u), abre=recta.x-der.x;
+  if(abre<1) f.push("la rosca a la derecha se abre "+abre.toFixed(2)+" m en la barrera (menos de 1 m no la esquiva)");
+  const v0=_bpCamino(b,d,V,0,0.05).z-b.z, v1=d.z-_bpCamino(b,d,V,0,0.95).z; if(!(v1<v0*0.92)) f.push("la pelota no pierde velocidad en el aire");
+  const malo=_bpRosca({rosca:1,pat:{nivel:55,rasgos:[]}}), crack=_bpRosca({rosca:1,pat:{nivel:55,rasgos:["tiro libre"]}}); if(!(crack>malo*1.5)) f.push("al que sabe pegarle la pelota le dobla lo mismo que al que no");
+  det.push("rosca: "+abre.toFixed(2)+" m en la barrera · llega al "+Math.round(v1/v0*100)+"% de la velocidad de salida · mal pateador "+malo.toFixed(1)+" m, especialista "+crack.toFixed(1)+" m");
+  return {f:f,det:det};
+}
+/* la entrada de la tele y los techos que tapaban la cámara */
+function devTomasTele(){
+  const f=[], det=[]; if(typeof c3dEntradaQuiere!=="function") return {f:["falta js/entrada3d.js"],det:det};
+  const c=E.config||(E.config={}), g=c.c3dIntro, P={min:0}, est={P:P,perfil:{},estadio:{plan:{}}};
+  try{ delete c.c3dIntro; if(!c3dEntradaQuiere(est)) f.push("la entrada de la tele no parte al empezar el partido");
+    P._entrada=true; if(c3dEntradaQuiere(est)) f.push("la entrada de la tele se repite en el mismo partido"); P._entrada=false; P.min=20; if(c3dEntradaQuiere(est)) f.push("la entrada de la tele parte con el partido andando");
+    P.min=0; c.c3dIntro=false; if(c3dEntradaQuiere(est)) f.push("Ajustes apaga la entrada y sale igual");
+  } finally { if(g===undefined) delete c.c3dIntro; else c.c3dIntro=g; }
+  if(ENTRADA3D.dur>8) f.push("la entrada dura "+ENTRADA3D.dur+" s: más de 8 aburre"); det.push("entrada "+ENTRADA3D.dur+" s, una vez por partido y se puede apagar");
+  const e=typeof C3D!=="undefined"&&C3D.est; if(e&&e.estadio&&e.estadio.techoPac&&!e.entrada&&!e.rep&&!e.bp){ const p=e.camGL.position; if(p.x>E3_LAT&&e.estadio.techoPac.visible) f.push("el techo de la tribuna principal tapa la cancha a la cámara de la tele"); else det.push("el techo de la tribuna principal no tapa la cámara"); }
+  return {f:f,det:det};
+}
+if(typeof devDoctorRegistrar==="function"){
+  const _d3=(id,n,arreglo,mide)=>devDoctorRegistrar({id:id,area:"interfaz",n:n,arreglo:arreglo,asinc:mide===devPelotaEnRed,fn:function(){ const di=r=>r.f.length?_dmal(r.f.length+" problema(s)",r.f.slice(0,12).concat(r.det)):_dok(r.det.join(" · ")), r=mide(); return r&&r.then?r.then(di):di(r); }});
+  _d3("estadios_chile","Cada club de Primera y Primera B tiene su estadio 3D (butacas, techos, palcos) y el paisaje de su ciudad","js/data-estadios3d.js: una línea por club en E3D_REAL",devEstadiosChile);
+  _d3("gol_en_la_red","En el gol la pelota llega a la red, la infla y queda adentro del arco","js/cancha.js cvPelotaEnRed/CV_RED · js/red3d.js · js/bp3d.js (A.red)",devPelotaEnRed);
+  _d3("vuelo_balon_parado","Tiro libre y penal: el aire frena la pelota, la rosca se abre y vuelve, y la barrera usa el mismo camino que se ve","js/bp3d.js _bpCamino/_bpFrac/_bpRosca",devVueloBalonParado);
+  _d3("tomas_tele","La entrada de la tele sale una vez, se puede apagar y ningún techo tapa la cámara","js/entrada3d.js · js/estadio3d.js (S.techoPac)",devTomasTele);
+}
+
+;
 /* ==== js/dev-diseno.js ==== */
 "use strict";
 /* ============================================================
@@ -58419,7 +58511,7 @@ function estadioCompleto(){ return etapaEstadio()>=5 && ((E&&E.ind&&E.ind.estadi
 var ETAPAS_ESTADIO=["Recinto venido a menos","Recinto recuperado","Recinto ordenado","Estadio moderno","Estadio de primer nivel","Estadio completo"];
 function _edColores(){
   let a="#c8102e", b="#ffffff";
-  try{ const m=(typeof CLUBES_META!=="undefined"&&CLUBES_META[E.club])||null; if(m&&m.colores){ a=m.colores[0]||a; b=m.colores[1]||b; } }catch(e){}
+  try{ const m=(typeof CLUB_META!=="undefined"&&CLUB_META[E.club])||null; if(m&&m.colores){ a=m.colores[0]||a; b=m.colores[1]||b; } }catch(e){}
   try{ const ic=(typeof infoClub==="function")&&infoClub(E.club); if(ic&&ic.color) a=ic.color; }catch(e){}
   return {a:a,b:b};
 }
@@ -62450,6 +62542,10 @@ function partidoDosColumnas(){
   /* 7.9105 · PC: la pregunta arriba en la columna derecha, al lado de la cancha (antes iba bajo el marcador y
      empujaba la cancha fuera de la pantalla). Compacta: título + efecto por opción, sin cortarse. */
   moms.forEach(mom=>{ if(mom.parentNode!==der||der.firstElementChild!==mom) der.insertBefore(mom,der.firstChild); });
+  /* 7.9154 · LA CANCHA MANDA: las estadísticas y las barras pasan a la derecha y la cancha usa todo el ancho de la izquierda
+     (en un notebook era una estampilla de 595×298 con media pantalla vacía al lado) */
+  const st0=v.querySelector(".partido-wrap .partido-stats"), ap0=v.querySelector(".partido-wrap .apoyo-live"), datos=(st0||ap0)?el("div","pv-datos"):null;
+  if(datos){ if(st0) datos.appendChild(st0); if(ap0) datos.appendChild(ap0); der.appendChild(datos); }
   const chat=v.querySelector(".partido-wrap .chat-vivo"), rel=v.querySelector(".partido-wrap .relato");
   if(chat&&chat.parentNode!==der) der.appendChild(chat);
   if(rel&&rel.parentNode!==der){ const caja=el("div","pv-relato"); caja.appendChild(el("div","pv-relato-t","🎙️ Relato")); caja.appendChild(rel); der.appendChild(caja); }
@@ -62487,7 +62583,7 @@ if(typeof document!=="undefined"&&!document.getElementById("css-partido-2col")){
       "body.pv-2col .pv-der .chat-lista{max-height:min(46vh,420px) !important}"+
       "body.pv-2col .pv-relato{border-radius:12px;overflow:hidden;border:1px solid rgba(80,140,210,.35);background:rgba(236,246,255,.9)}"+
       "body.pv-2col .pv-relato-t{padding:6px 10px;font:700 13px system-ui;color:#0d2c4d;background:linear-gradient(180deg,#f7fbff,#d7e8f8);border-bottom:1px solid rgba(80,140,210,.3)}"+
-      "body.pv-2col .pv-relato .relato{max-height:240px;overflow-y:auto;margin:0;padding:4px 8px}"+
+      "body.pv-2col .pv-relato .relato{max-height:max(150px,calc(100vh - 560px));overflow-y:auto;margin:0;padding:4px 8px}"+
       "body[data-tema=aero].pv-2col .pv-relato,body[data-tema=negro].pv-2col .pv-relato{background:rgba(12,28,50,.9);border-color:rgba(120,170,240,.25)}"+
       "body[data-tema=aero].pv-2col .pv-relato-t,body[data-tema=negro].pv-2col .pv-relato-t{background:linear-gradient(180deg,#1e3c64,#12294a);color:#e3f0ff}"+
       "body[data-tema=aero].pv-2col .pv-relato .rel,body[data-tema=negro].pv-2col .pv-relato .rel{color:#dbe9fb;border-bottom-color:rgba(120,170,240,.18)}"+
@@ -65745,6 +65841,80 @@ if(typeof document!=="undefined"&&!document.getElementById("css-arco-gl")){
 }
 
 ;
+/* ==== js/red3d.js ==== */
+"use strict";
+/* ============================================================
+   FUTBOLINI · red3d.js — 7.9154 · LA RED DEL ARCO SE MUEVE
+   Pedido del autor (22 dic 2026): "que cuando tiren al arco de verdad llegue al arco, que se mueva el arco".
+   La red es una tela de verdad: cada nudo tiene su resorte y tira de sus vecinos. Donde pega la pelota se infla, la onda corre
+   hasta los palos y se apaga sola. Sirve para el partido, la repetición y los balones parados (mira la pelota, no la jugada).
+   Una lámina entera (techo + fondo) y dos costados; se dibuja con una textura de malla en UNA llamada por arco. Quieta no
+   cuesta nada: solo calcula cuando algo la tocó.
+   ============================================================ */
+var RED3D={ techo:1.2, fondo:1.85, altoAtras:2.38, W:3.66, H:2.44, nx:30, nt:5, nf:9, k0:70, kv:4200, roce:1.9, malla:0.125 };
+function _r3Textura(){
+  if(RED3D.tex) return RED3D.tex;
+  const c=document.createElement("canvas"); c.width=c.height=64; const x=c.getContext("2d");
+  x.strokeStyle="rgba(255,255,255,.95)"; x.lineWidth=7; x.beginPath(); x.moveTo(0,0); x.lineTo(64,0); x.moveTo(0,0); x.lineTo(0,64); x.moveTo(0,64); x.lineTo(64,64); x.moveTo(64,0); x.lineTo(64,64); x.stroke();
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=4; t.encoding=THREE.sRGBEncoding; return RED3D.tex=t;
+}
+/* arma la red de un arco. Devuelve {sg, n, q (reposo), p, v, lig (vecinos), fijo, geo, t} */
+function red3dCrear(g,sg){
+  const R=RED3D, z0=52.5*sg, q=[], uv=[], fijo=[], cols=R.nx+1, filas=R.nt+R.nf+1, idx=[], vec=[];
+  /* lámina principal: fila 0 en el travesaño, nt en la esquina de arriba-atrás, última en el suelo */
+  let largo=0, ant=null;
+  for(let f=0;f<filas;f++){ const enTecho=f<=R.nt, k=enTecho?f/R.nt:(f-R.nt)/R.nf;
+    const d=enTecho?R.techo*k:R.techo+(R.fondo-R.techo)*k, y=enTecho?R.H+(R.altoAtras-R.H)*k-0.09*Math.sin(k*Math.PI):R.altoAtras*(1-k);
+    if(ant) largo+=Math.hypot(d-ant[0],y-ant[1]); ant=[d,y];
+    for(let c=0;c<cols;c++){ const x=-R.W+2*R.W*c/R.nx, panza=0.06*Math.sin(c/R.nx*Math.PI)*(enTecho?0:Math.sin(k*Math.PI));
+      q.push(x,y,z0+(d+panza)*sg); uv.push(x/R.malla,largo/R.malla); fijo.push(f===0||f===filas-1?1:(c===0||c===cols-1||f===R.nt?0.65:0)); } }
+  const cuadro=(a,b,c,d)=>{ idx.push(a,b,c, a,c,d); };
+  for(let f=0;f<filas-1;f++) for(let c=0;c<cols-1;c++) cuadro(f*cols+c,f*cols+c+1,(f+1)*cols+c+1,(f+1)*cols+c);
+  for(let f=0;f<filas;f++) for(let c=0;c<cols;c++) vec.push([f>0?(f-1)*cols+c:-1,f<filas-1?(f+1)*cols+c:-1,c>0?f*cols+c-1:-1,c<cols-1?f*cols+c+1:-1]);
+  /* costados: del palo hasta el fondo (5 columnas), a las mismas alturas del fondo */
+  const nc=5; [-1,1].forEach(s=>{ const b=q.length/3;
+    for(let f=0;f<=R.nf;f++){ const k=f/R.nf, y=R.altoAtras*(1-k), d=R.techo+(R.fondo-R.techo)*k;
+      for(let c=0;c<=nc;c++){ q.push(s*R.W,y+(R.H-R.altoAtras)*(1-c/nc)*(1-k),z0+d*c/nc*sg); uv.push(d*c/nc/R.malla,y/R.malla); fijo.push(c===0||f===R.nf||f===0?1:(c===nc?0.65:0)); } }
+    const w=nc+1; for(let f=0;f<R.nf;f++) for(let c=0;c<nc;c++) cuadro(b+f*w+c,b+f*w+c+1,b+(f+1)*w+c+1,b+(f+1)*w+c);
+    for(let f=0;f<=R.nf;f++) for(let c=0;c<w;c++) vec.push([f>0?b+(f-1)*w+c:-1,f<R.nf?b+(f+1)*w+c:-1,c>0?b+f*w+c-1:-1,c<nc?b+f*w+c+1:-1]); });
+  const n=q.length/3, geo=new THREE.BufferGeometry(), pos=new Float32Array(q);
+  geo.setAttribute("position",new THREE.BufferAttribute(pos,3)); geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2)); geo.setIndex(idx); geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,1.2,z0+sg),6);
+  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:_r3Textura(),transparent:true,depthWrite:false,side:THREE.DoubleSide,opacity:0.8})); m.renderOrder=3; g.add(m);
+  const lig=new Int32Array(n*4); vec.forEach((w,i)=>w.forEach((j,e)=>{ lig[i*4+e]=j; }));
+  return {sg:sg, n:n, q:new Float32Array(q), p:pos, d:new Float32Array(n*3), v:new Float32Array(n*3), fijo:new Float32Array(fijo), lig:lig, geo:geo, viva:0, dentro:false, max:0, golpes:0};
+}
+/* el golpe: velocidad (m/s) hacia afuera, repartida alrededor de donde pegó */
+function red3dGolpe(N,x,y,z,vx,vy,vz){
+  for(let i=0;i<N.n;i++){ const dx=N.q[i*3]-x, dy=N.q[i*3+1]-y, dz=N.q[i*3+2]-z, e=Math.exp(-(dx*dx+dy*dy+dz*dz*0.5)/0.32)*(1-N.fijo[i]);
+    if(e>0.01){ N.v[i*3]+=vx*e*0.4; N.v[i*3+1]+=vy*e*0.4; N.v[i*3+2]+=vz*e; } }
+  N.viva=3.2; N.golpes++;
+}
+function _r3Paso(N,h,b){
+  const R=RED3D, d=N.d, v=N.v, L=N.lig, n=N.n;
+  for(let i=0;i<n;i++){ const f=N.fijo[i]; if(f>=1) continue;
+    for(let e=0;e<3;e++){ let s=0, c=0; for(let k=0;k<4;k++){ const j=L[i*4+k]; if(j>=0){ s+=d[j*3+e]; c++; } }
+      const q=i*3+e; v[q]+=h*(R.kv*0.25*(s-c*d[q])-(R.k0+f*2600)*d[q]-R.roce*v[q]); } }
+  for(let q=0;q<n*3;q++) d[q]+=h*v[q];
+  /* la pelota no atraviesa la tela: los nudos de alrededor quedan por fuera de ella */
+  if(b) for(let i=0;i<n;i++){ if(N.fijo[i]>=1) continue; const dx=N.q[i*3]-b.x, dy=N.q[i*3+1]+d[i*3+1]-b.y, r2=dx*dx+dy*dy; if(r2>0.16||Math.abs(N.q[i*3])>R.W-0.01) continue;
+    const falta=(b.z*N.sg+0.13*(1-r2/0.16))-(N.q[i*3+2]+d[i*3+2])*N.sg; if(falta>0&&falta<1.1&&(N.q[i*3+2]*N.sg-52.5)>0.9){ d[i*3+2]+=falta*N.sg*0.6*(1-r2/0.16); if(v[i*3+2]*N.sg<0) v[i*3+2]=0; } }
+}
+/* cada cuadro: mira la pelota. Entró al arco → golpe con su velocidad; adentro → la red se apoya en ella */
+function red3dCuadro(est,dt){
+  const redes=est.redes; if(!redes||!redes.length||!est.bola) return;
+  const b=est.bola.position, u=est.r3Ult||(est.r3Ult=b.clone()), t=Math.max(dt,1e-3), salto=b.distanceTo(u)>6;
+  const vx=(b.x-u.x)/t, vy=(b.y-u.y)/t, vz=(b.z-u.z)/t; u.copy(b); if(!(dt>0)) return;
+  redes.forEach(N=>{ const prof=b.z*N.sg-52.5, adentro=prof>0.1&&prof<2.6&&Math.abs(b.x)<RED3D.W&&b.y<RED3D.H+0.1;
+    const toca=adentro&&prof>RED3D.fondo-0.45-(RED3D.fondo-RED3D.techo)*b.y/RED3D.altoAtras;
+    if(toca&&!N.dentro&&!salto){ const w=Math.min(1,16/Math.max(1,Math.hypot(vx,vy,vz))); red3dGolpe(N,b.x,b.y,b.z+0.2*N.sg,vx*w,Math.max(-3,vy*w),Math.max(5,Math.abs(vz)*w)*N.sg); }
+    N.dentro=toca; if(toca) N.viva=Math.max(N.viva,0.5);
+    if(N.viva<=0) return;
+    N.viva-=dt; let r=Math.min(dt,0.05); while(r>0){ const h=Math.min(r,1/90); _r3Paso(N,h,adentro?b:null); r-=h; }
+    let m=0; const fin=N.viva<=0; for(let q=0;q<N.n*3;q++){ if(fin){ N.d[q]=0; N.v[q]=0; } const a=Math.abs(N.d[q]); if(a>m) m=a; N.p[q]=N.q[q]+N.d[q]; }
+    N.max=m; N.geo.attributes.position.needsUpdate=true; });
+}
+
+;
 /* ==== js/cancha3d.js ==== */
 "use strict";
 /* ============================================================
@@ -65869,7 +66039,7 @@ function _c3dPastoCanvas(px){
 function _c3dCancha(scene,perfil){
   const g=new THREE.Group();
   const fondo=new THREE.Mesh(new THREE.PlaneGeometry(170,140),new THREE.MeshLambertMaterial({color:c3dCol(0x2f6e2a)}));
-  fondo.rotation.x=-Math.PI/2; fondo.position.y=-0.02; g.add(fondo);
+  fondo.rotation.x=-Math.PI/2; fondo.position.y=-0.02; g.add(fondo); g.userData.fondo=fondo;
   const tex=new THREE.CanvasTexture(_c3dPastoCanvas(perfil.tex));
   tex.encoding=THREE.sRGBEncoding; tex.anisotropy=perfil.plano?1:8;
   if(perfil.plano){ tex.magFilter=THREE.NearestFilter; tex.generateMipmaps=false; tex.minFilter=THREE.LinearFilter; }
@@ -65881,20 +66051,17 @@ function _c3dCancha(scene,perfil){
   scene.add(g);
   return g;
 }
-/* un arco en el fondo sg (±1): palos, travesaño y red en una sola malla de líneas */
+/* un arco en el fondo sg (±1): palos, travesaño, los fierros de atrás y la red (7.9154: red3d.js, una tela que se mueve) */
 function _c3dArco(g,sg){
-  const W=3.66, H=2.44, z0=52.5*sg, zb=z0+2.0*sg;
-  const mPalo=new THREE.MeshLambertMaterial({color:0xf8f8f8});
-  const barra=(xa,ya,za,xb,yb,zb2)=>{ const a=new THREE.Vector3(xa,ya,za), b=new THREE.Vector3(xb,yb,zb2), len=a.distanceTo(b);
-    const m=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,len,8),mPalo); m.position.copy(a).add(b).multiplyScalar(0.5);
+  const W=3.66, H=2.44, z0=52.5*sg, A=(typeof RED3D!=="undefined")?RED3D:{techo:1.2,fondo:1.85,altoAtras:2.38};
+  const mPalo=new THREE.MeshLambertMaterial({color:0xf8f8f8}), mFierro=new THREE.MeshLambertMaterial({color:0xb9c0c7});
+  const barra=(xa,ya,za,xb,yb,zb2,r,m0)=>{ const a=new THREE.Vector3(xa,ya,za), b=new THREE.Vector3(xb,yb,zb2), len=a.distanceTo(b);
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(r||0.06,r||0.06,len,r?5:10),m0||mPalo); m.position.copy(a).add(b).multiplyScalar(0.5);
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.clone().sub(a).normalize()); g.add(m); };
-  barra(-W,0,z0,-W,H,z0); barra(W,0,z0,W,H,z0); barra(-W,H,z0,W,H,z0);
-  const pts=[], paso=0.3;
-  for(let x=-W;x<=W+1e-6;x+=paso){ pts.push(x,H,z0, x,H*0.85,zb); pts.push(x,H*0.85,zb, x,0,zb); }
-  for(let y=0;y<=H*0.85+1e-6;y+=paso){ pts.push(-W,y,zb, W,y,zb); }
-  for(let z=0;z<=2;z+=paso){ const zz=z0+z*sg, hh=H-(H*0.15)*z/2; pts.push(-W,0,zz,-W,hh,zz); pts.push(W,0,zz,W,hh,zz); pts.push(-W,hh,zz,W,hh,zz); }
-  const geo=new THREE.BufferGeometry(); geo.setAttribute("position",new THREE.Float32BufferAttribute(pts,3));
-  g.add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0xeef3f8,transparent:true,opacity:0.55})));
+  barra(-W,0,z0,-W,H,z0); barra(W,0,z0,W,H,z0); barra(-W-0.06,H,z0,W+0.06,H,z0);
+  [-W,W].forEach(x=>{ barra(x,H,z0,x,A.altoAtras,z0+A.techo*sg,0.022,mFierro); barra(x,A.altoAtras,z0+A.techo*sg,x,0,z0+A.fondo*sg,0.022,mFierro); });
+  barra(-W,0.02,z0+A.fondo*sg,W,0.02,z0+A.fondo*sg,0.025,mFierro);
+  if(typeof red3dCrear==="function") (g.userData.redes=g.userData.redes||[]).push(red3dCrear(g,sg));
 }
 /* 7.9128 · público pintado (como en el PES 2006): una textura de gente sentada con los colores del local, sobre la
    rampa de cada tribuna. Más barata que 1800 cubos y se ve como una galería llena, no como cajas sueltas. */
@@ -66345,7 +66512,7 @@ function _c3dConstruir(host,P){
   if(perfil.sombras){ sol.castShadow=true; sol.shadow.mapSize.set(2048,2048); const sc=sol.shadow.camera; sc.left=-62; sc.right=62; sc.top=45; sc.bottom=-45; sc.near=10; sc.far=160;
     sol.shadow.bias=-0.0006; sol.shadow.normalBias=0.02; sc.updateProjectionMatrix(); }
   const col=(typeof _cvColores==="function")?_cvColores(P):{mio:"#eef3ff",riv:"#e5484d"};
-  _c3dCancha(scene,perfil);
+  const gCancha=_c3dCancha(scene,perfil);
   /* 7.9135 · el estadio ya no se arma acá: sale del partido (estadio3d.js, en _c3dPartido) */
   const piezas=_c3dPiezas(scene,perfil);
   /* sombras de mancha: 22 jugadores + pelota */
@@ -66361,6 +66528,7 @@ function _c3dConstruir(host,P){
   camGL.position.set(CAM3D_TV.ancha.lado,CAM3D_TV.ancha.alto,0); camGL.lookAt(0,1,0);
   const hud=document.createElement("div"); hud.className="c3d-hud"; hud.setAttribute("aria-live","polite");
   const est={ host:null, canvas:canvas, hud:hud, renderer:renderer, scene:scene, camGL:camGL, piezas:piezas, sombras:sombras, bola:bola,
+    fondoPasto:gCancha.userData.fondo, redes:gCancha.userData.redes||[],
     P:null, st:null, camPos:new THREE.Vector3(CAM3D_TV.ancha.lado,CAM3D_TV.ancha.alto,0), mira:new THREE.Vector3(0,CAM3D.mira_alto,0), fov:CAM3D.fov,
     calidad:calidad, clave:c3dClave(), consola:consola, perfil:perfil, pr:pr0, raf:0, W0:0, H0:0, franjas:[], pelados:[], gk:[], ultT:0, dtProm:16, prAjuste:0, carteles:"",
     hemi:hemi, sol:sol, colEstadio:[P&&P.part&&P.part.local===false?col.riv:col.mio] };
@@ -66391,6 +66559,7 @@ function montarCancha3D(host, P){
   /* 7.9127 · con un balón parado 3D en juego el canvas vive en la capa grande: no se lo robamos (vuelve al cerrar) */
   if(!est.bp) host.appendChild(est.canvas);
   host.appendChild(est.hud);
+  if(typeof c3dEntradaPartir==="function"){ try{ if(est.entrada&&est.entHud) host.appendChild(est.entHud); else c3dEntradaPartir(est); }catch(e){ est.entrada=null; } }   /* 7.9154 · la entrada de la tele */
   _c3dCuadroUno(est);   /* nunca se ve un canvas vacío */
   if(!est.raf){ est.ultT=performance.now(); est.raf=requestAnimationFrame(t=>_c3dCuadro(est,t)); }
   return est;
@@ -66408,8 +66577,10 @@ function _c3dSincronizar(est,dt){
   S.jug.forEach((p,i)=>{
     const x=wx(p.y), z=wz(p.x);
     /* 7.9128 · el cuerpo gira suave hacia donde mira (antes daba vuelta de golpe: muy robótico) */
-    const ang=(typeof p._ang==="number")?p._ang:0, g0=est.giro[i]!=null?est.giro[i]:ang, dg=Math.atan2(Math.sin(ang-g0),Math.cos(ang-g0));
-    const giro=est.giro[i]=g0+dg*Math.min(1,dt*(p._acc?16:9));
+    /* 7.9154 · el arquero que se tira queda de frente a la cancha mientras vuela. Antes seguía girando para mirar la pelota y,
+       cuando le pasaba por al lado, el cuerpo se daba vuelta en el aire (la cabeza a un lado y al cuadro siguiente al otro) */
+    const vuela=p.rol==="gk"&&p._diveT!=null, ang=vuela?(z>0?Math.PI:0):((typeof p._ang==="number")?p._ang:0), g0=est.giro[i]!=null?est.giro[i]:ang, dg=Math.atan2(Math.sin(ang-g0),Math.cos(ang-g0));
+    const giro=est.giro[i]=g0+dg*Math.min(1,dt*(vuela?28:(p._acc?16:9)));
     const v=(p._vel||0)/0.14;   /* _vel es la velocidad suavizada ×0,14 (cancha.js _cvAnimar) */
     /* 7.9129 · el ritmo de los pasos sale de la velocidad (1,6 pasos/s caminando → 4,6 picando) y la inclinación de la
        curva, de cuánto gira yendo rápido */
@@ -66453,6 +66624,7 @@ function _c3dSincronizar(est,dt){
   Object.keys(est.piezas).forEach(n=>{ est.piezas[n].instanceMatrix.needsUpdate=true; });
   sombras.instanceMatrix.needsUpdate=true;
   /* 7.9127 · balón parado en la cancha (bp3d.js): la cámara la manda la jugada (detrás del pateador o del banderín) */
+  if(est.entrada){ const c=est.entrada.cam; est.camPos.copy(c.pos); est.mira.copy(c.mira); est.fov=c.fov; est.camGL.fov=c.fov; est.camGL.updateProjectionMatrix(); est.camGL.position.copy(c.pos); est.camGL.lookAt(c.mira); return; }
   if(est.bp&&est.bp.cam){
     const c=est.bp.cam, kb=Math.min(1,dt*(c.suave||4));
     est.camPos.lerp(c.pos,kb); est.mira.lerp(c.mira,kb);
@@ -66721,12 +66893,14 @@ function _c3dCuadro(est,t){
     const quieto=!(est.bp&&est.bp.paso)&&typeof cvCongelada==="function"&&cvCongelada(est.P), dtv=quieto?0:dt;
     /* 7.9135 · la repetición nunca arranca dentro de la capa del balón parado (se agrandaba): espera a que se cierre */
     if(est.repPendiente!=null&&!est.rep&&!est.bp){ est.repPendiente-=dtv; if(est.repPendiente<=0){ est.repPendiente=null; c3dRepetir(est,{}); } }
-    if(est.rep) _c3dRepPintar(est,dtv);   /* 7.9129 · repetición del gol: el partido y la simulación esperan */
+    if(est.entrada){ c3dEntradaCuadro(est,dtv); _c3dSincronizar(est,dtv); }   /* 7.9154 · los equipos formados, la cámara recorre el estadio */
+    else if(est.rep) _c3dRepPintar(est,dtv);   /* 7.9129 · repetición del gol: el partido y la simulación esperan */
     else {
       if(est.bp&&est.bp.paso) est.bp.paso(dt);   /* balón parado: la jugada mueve a todos, la simulación espera */
       else if(typeof cvPasoVisible==="function"&&!(est.P&&est.P.terminado&&!(_cvSt&&_cvSt.seq))) cvPasoVisible(est.P,dt);
       _c3dSincronizar(est,dtv);
     }
+    if(typeof red3dCuadro==="function") red3dCuadro(est,dtv);   /* 7.9154 · la red se infla donde entra la pelota */
     if(typeof c3dEstadioCuadro==="function") c3dEstadioCuadro(est,dtv);   /* 7.9135 · cielo, marcador y la hinchada que salta */
     _c3dLod(est);
     est.renderer.render(est.scene,est.camGL); }
@@ -66788,6 +66962,9 @@ if(typeof document!=="undefined"&&!document.getElementById("css-cancha3d")){
     "canvas.cancha3d.c3d-antigua{image-rendering:pixelated}"+
     /* 7.9129 · repetición: franjas de cine, cartel de la cámara, botón para saltar y un corte al cambiar de cámara */
     ".c3d-rep{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;z-index:3}.c3d-rep.on{opacity:1}"+
+    ".c3d-entrada{position:absolute;inset:0;z-index:5;pointer-events:none;transition:opacity .3s}.c3d-entrada.fuera{opacity:0}.c3d-entrada .c3d-rep-saltar{pointer-events:auto;top:8px;right:8px;bottom:auto}"+
+    ".c3d-ent-caja{position:absolute;left:4%;bottom:9%;max-width:72%;color:#fff;font-family:Selawik,'Segoe UI',sans-serif;border-left:5px solid var(--cl1,#fff);background:linear-gradient(90deg,rgba(4,8,14,.88),rgba(4,8,14,.55) 70%,transparent);padding:9px 46px 10px 14px;animation:c3dEnt .5s ease-out both}@keyframes c3dEnt{from{transform:translateX(-24px);opacity:0}}"+
+    ".c3d-ent-est{font-size:clamp(16px,3.1vw,27px);font-weight:600;line-height:1.12}.c3d-ent-dat{font-size:clamp(12px,1.7vw,15px);opacity:.85;margin-top:3px}"+
     ".c3d-rep-barra{position:absolute;left:0;right:0;height:7%;background:#000}.c3d-rep-barra.a{top:0}.c3d-rep-barra.b{bottom:0}"+
     ".c3d-rep-tag{position:absolute;left:14px;top:calc(7% + 10px);display:flex;gap:10px;align-items:center;padding:5px 12px;border-radius:999px;"+
       "background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.06) 50%,rgba(0,0,0,.2) 51%),rgba(150,20,30,.85);color:#fff;"+
@@ -66798,6 +66975,141 @@ if(typeof document!=="undefined"&&!document.getElementById("css-cancha3d")){
     ".c3d-rep.corte::after{content:'';position:absolute;inset:0;background:#fff;animation:c3dCorte .35s ease-out forwards}"+
     "@keyframes c3dCorte{from{opacity:.55}to{opacity:0}}";
   document.head.appendChild(st);
+}
+
+;
+/* ==== js/entrada3d.js ==== */
+"use strict";
+/* ============================================================
+   FUTBOLINI · entrada3d.js — 7.9154 · LA ENTRADA DE LA TELE
+   Antes del pitazo, la transmisión muestra DÓNDE se juega: una toma aérea del estadio con su paisaje, otra a ras de cancha con
+   los equipos formados y de ahí a la cámara del partido. Seis segundos, una vez por partido, se salta tocando. El reloj del
+   partido espera (P._celHasta) y la jugada no parte hasta que termina. Ajustes ▸ Cancha 3D la apaga (E.config.c3dIntro).
+   ============================================================ */
+var ENTRADA3D={ dur:6.4, corte1:3.3, corte2:5.5 };
+function c3dEntradaQuiere(est){
+  if(typeof E==="undefined"||!E||(E.config&&E.config.c3dIntro===false)) return false;
+  if(est) return !!(est.estadio&&est.estadio.plan&&!est.perfil.plano&&est.P&&!est.P._entrada&&est.P.modo!=="simular"&&!est.P.terminado&&!((est.P.min||0)>0));
+  return typeof cancha3dPreferido==="function"&&cancha3dPreferido()&&cancha3dSoportado()&&c3dCalidad()!=="antigua";
+}
+function c3dEntradaPartir(est){
+  if(est.entrada||est.bp||est.rep||!c3dEntradaQuiere(est)) return false;
+  est.P._entrada=true; est.entrada={t:0,plano:-1,cam:{pos:new THREE.Vector3(),mira:new THREE.Vector3(),fov:50}};
+  const S=est.estadio, plan=S.plan, h=est.entHud||(est.entHud=document.createElement("div")); h.className="c3d-entrada";
+  const lin=(c,t)=>{ const d=document.createElement("div"); d.className=c; d.textContent=t; return d; };
+  h.textContent=""; const caja=document.createElement("div"); caja.className="c3d-ent-caja"; h.appendChild(caja);
+  caja.appendChild(lin("c3d-ent-est",plan.nombre||"Estadio"));
+  caja.appendChild(lin("c3d-ent-dat",[plan.ciudad,plan.gente>0?(plan.fuente==="estimada"?"unas ":"")+Math.round(plan.fuente==="estimada"?Math.round(plan.gente/100)*100:plan.gente).toLocaleString("es-CL")+" personas":""].filter(Boolean).join(" · ")));
+  const b=document.createElement("button"); b.type="button"; b.className="c3d-rep-saltar"; b.textContent="⏭ Saltar"; b.onclick=function(ev){ ev.stopPropagation(); c3dEntradaFin(est); }; h.appendChild(b);
+  if(est.canvas.parentNode) est.canvas.parentNode.appendChild(h);
+  c3dEntradaCuadro(est,0);
+  return true;
+}
+function c3dEntradaFin(est){
+  const e=est&&est.entrada; if(!e) return; est.entrada=null;
+  if(est.P) est.P._celHasta=Date.now()+300;
+  const TV=c3dCamTV(est); est.camPos.set(TV.lado,TV.alto,0); est.mira.set(0,CAM3D.mira_alto,0); est.fov=TV.fov; est.camGL.fov=est.fov; est.camGL.updateProjectionMatrix();
+  if(est.entHud){ const h=est.entHud; h.classList.add("fuera"); setTimeout(function(){ if(!est.entrada&&h.parentNode) h.parentNode.removeChild(h); },350); }
+  if(typeof sonar==="function") sonar("pitazo");
+}
+/* cada cuadro (dt = 0 en pausa: la toma también se detiene) */
+function c3dEntradaCuadro(est,dt){
+  const e=est.entrada; if(!e) return; const P=est.P, D=ENTRADA3D, c=e.cam;
+  if(!P||P.terminado||(P.min||0)>1||est.bp){ c3dEntradaFin(est); return; }
+  e.t+=dt; P._celHasta=Math.max(P._celHasta||0,Date.now()+500);
+  if(e.t>=D.dur){ c3dEntradaFin(est); return; }
+  const L=est.estadio.plan.lados, V=(L.pac.filas||0)*E3D.fila, Y=E3D.muro+(L.pac.filas||0)*E3D.alza*(L.pac.doble?1.35:1), s=u=>u*u*(3-2*u);
+  if(e.t<D.corte1){ const u=s(e.t/D.corte1); c.pos.set(E3_LAT+V+36-u*20,Y+30-u*7,18-u*22); c.mira.set(-24,Y*0.5+u*4,-14+u*10); c.fov=54;   /* entre las torres, no a través de ellas */ }
+  else if(e.t<D.corte2){ const u=(e.t-D.corte1)/(D.corte2-D.corte1); c.pos.set(20-u*3,1.75,27-u*6); c.mira.set(-30,7.5,-9-u*4); c.fov=48; }
+  else { const u=s((e.t-D.corte2)/(D.dur-D.corte2)), TV=c3dCamTV(est); c.pos.set(TV.lado+7-u*7,TV.alto+7-u*7,0); c.mira.set(-6+u*6,CAM3D.mira_alto+2-u*2,0); c.fov=TV.fov+14-u*14; }
+}
+
+;
+/* ==== js/data-estadios3d.js ==== */
+"use strict";
+/* ============================================================
+   FUTBOLINI · data-estadios3d.js — 7.9154 · CÓMO ES CADA ESTADIO DE CHILE (para el 3D)
+   Pedido del autor (22 dic 2026): "los estadios, más detalles realistas, que se vean como los estadios de Chile. Que el
+   Monumental se vea más del Monumental, y el paisaje como los paisajes del Monumental".
+   La referencia son las fotos con crédito que ya trae el juego (img/estadios, img/FUENTES.md): butacas, escaleras, techos,
+   torres y lo que se ve detrás. Es una maqueta parecida, no un plano: medidas y detalles aproximados.
+   Agregar o corregir un estadio es UNA línea acá:
+     s  butacas: colores en hex, del que más hay al que menos     p  dibujo: salpicado · bloques · filas · liso
+     e  color de las escaleras                                    f  cada lado: 0 talud · 1 sin techo · 2 con techo · 3 dos bandejas
+     tc techo corto: qué parte del largo cubre (0 a 1)            l  letras hechas con butacas, por lado (y su color)
+     pal palcos: franja blanca arriba de la tribuna (qué parte del largo)
+     pista 1 = pista atlética alrededor                           t  color de las torres de luz
+     aro 1 = letreros arriba de la tribuna del frente             r  paisaje (E3D_PAISAJE); si falta, sale de la ciudad
+   Lados: pac = la principal (la cámara de la tele) · and = la del frente · oes y est = detrás de los arcos.
+   Sin línea propia, un estadio usa los colores del club y el tamaño por aforo, como siempre.
+   ============================================================ */
+var E3D_REAL={
+  /* Primera */
+  CC: {s:["#eceeee","#16181b"], p:"salpicado", e:"#d8a51d", f:{pac:1,and:1,oes:1,est:1}, pal:{and:.5,pac:.62}, t:"#eef1f3", aro:1, r:"macul"},
+  UCH:{s:["#c5282f","#eff1f2","#1f4fa3"], p:"bloques", e:"#dfe3e6", f:{pac:2,and:1,oes:1,est:1}, tc:{pac:.6}, pista:1, t:"#e6eaed", r:"santiago"},
+  UC: {s:["#f1f4f6","#1d3f8f"], p:"bloques", e:"#c9d0d6", f:{pac:2,and:2,oes:2,est:2}, r:"precordillera"},
+  UES:{s:["#b5141f","#efb51a"], p:"bloques", e:"#e6b31c", f:{pac:2,and:1,oes:1,est:1}, l:{and:["U  E","#f3bd1d","#b5141f"]}, t:"#d9dee2", aro:1, r:"santiago"},
+  PAL:{s:["#1f8a3c","#f1f1f1","#c7252b"], p:"bloques", e:"#8d9297", r:"santiago"},
+  AUD:{s:["#1c7a43","#eef1ee"], p:"bloques", e:"#d5dadd", f:{pac:2,and:2,oes:1,est:1}, r:"precordillera"},
+  EVE:{s:["#2f7fd0","#f2c21a","#eef2f5"], p:"salpicado", e:"#efc01c", f:{pac:2,and:1,oes:1,est:1}, t:"#cfd6db", r:"vina"},
+  COQ:{s:["#f0c01b","#17191c"], p:"bloques", e:"#c9ced2", f:{pac:3,and:3,oes:2,est:2}, borde:"#7c3a2c", r:"coquimbo"},
+  LSE:{s:["#8c1f2f","#efe9e2"], p:"bloques", e:"#d8d2ca", f:{pac:2,and:2,oes:2,est:2}, r:"coquimbo"},
+  HUA:{s:["#1d57b5","#17191d"], p:"bloques", e:"#e2b51c", f:{pac:2,and:2,oes:1,est:1}, t:"#4d7dba", r:"biobio"},
+  DCO:{s:["#1d4fa8","#f0c01b"], p:"salpicado", e:"#d5dadd", f:{pac:2,and:2,oes:2,est:2}, pista:1, r:"biobio"},
+  UDC:{s:["#1d4fa8","#f0c01b"], p:"salpicado", e:"#d5dadd", f:{pac:2,and:2,oes:2,est:2}, pista:1, r:"biobio"},
+  OHI:{s:["#5fb4e6","#f1f5f7"], p:"salpicado", e:"#cdd5da", f:{pac:2,and:2,oes:1,est:1}, r:"valle"},
+  NUB:{s:["#c4202a","#f1f1f1"], p:"bloques", e:"#dadfe2", f:{pac:2,and:2,oes:2,est:2}, r:"valle"},
+  CAL:{s:["#c8202b","#d63a42"], p:"liso", e:"#d9dcdf", f:{pac:2,and:1,oes:0,est:0}, r:"aconcagua"},
+  LIM:{s:["#b8232c","#1a1c1f"], p:"bloques", e:"#9a9fa3", r:"aconcagua"},
+  COB:{s:["#d9601f","#eee7dc"], p:"bloques", e:"#b9a88c", f:{pac:2,and:1,oes:1,est:1}, r:"desierto"},
+  /* Primera B */
+  SW: {s:["#0f7a45","#f2f5f2"], p:"bloques", e:"#d8dedb", f:{pac:2,and:2,oes:1,est:1}, r:"valparaiso"},
+  CBL:{s:["#ee7a1a","#f2ebe0"], p:"bloques", e:"#d9cbb5", f:{pac:2,and:2,oes:1,est:1}, r:"desierto"},
+  ANT:{s:["#3aa0d8","#f0f3f5","#2a4f7c"], p:"salpicado", e:"#d9d4c8", f:{pac:2,and:2,oes:2,est:2}, pista:1, r:"nortecosta"},
+  IQQ:{s:["#2f9fd6","#f1f4f5"], p:"bloques", e:"#d9d4c8", f:{pac:2,and:2,oes:1,est:1}, r:"nortecosta"},
+  SMA:{s:["#1d6fc0","#f1f3f5"], p:"bloques", e:"#d9cfbd", f:{pac:2,and:1,oes:1,est:1}, pista:1, r:"nortecosta"},
+  COP:{s:["#1f8a4c","#eef1ee"], p:"liso", e:"#d5d0c4", f:{pac:2,and:1,oes:0,est:0}, r:"desierto"},
+  TEM:{s:["#1f7a44","#f0f3f0"], p:"bloques", e:"#ccd3d0", f:{pac:2,and:2,oes:1,est:1}, pista:1, r:"araucania"},
+  PMO:{s:["#2475b8","#eef2f4"], p:"bloques", e:"#c9d2d6", f:{pac:2,and:1,oes:1,est:1}, r:"lagos"},
+  RAN:{s:["#c2222b","#17191c"], p:"bloques", e:"#c9ced2", f:{pac:2,and:1,oes:1,est:1}, pista:1, r:"valle"},
+  CUR:{s:["#c2222b","#f1f1f1"], p:"bloques", e:"#c9ced2", r:"valle"},
+  SLQ:{s:["#efc01c","#1a1c1f"], p:"bloques", e:"#c9ced2", f:{pac:2,and:2,oes:1,est:1}, r:"aconcagua"},
+  USF:{s:["#c2222b","#f1f1f1"], p:"bloques", e:"#c9ced2", r:"andes"},
+  MAG:{s:["#7fc4ea","#f1f4f6"], p:"bloques", e:"#b9bfc4", r:"valle"},
+  REC:{s:["#e2b51c","#17191c"], p:"bloques", e:"#b9bfc4", r:"santiago"},
+  SCR:{s:["#c2222b","#f1f1f1"], p:"bloques", e:"#b9bfc4", r:"valle"},
+  SMO:{s:["#1a1c1f","#f1f1f1"], p:"filas", e:"#b9bfc4", r:"santiago"},
+  OSO:{s:["#1d57b5","#f1f3f5"], p:"bloques", e:"#c9d0d4", r:"lagos"}
+};
+/* los paisajes: andes = alto de la cordillera (0 a 1) · nieve · cerros = lomas cercanas (alto) · suelo = cómo son
+   (verde: bosque · seco: matorral · arena: desierto) · mar · volcan · ciudad (edificios) · arboles */
+var E3D_PAISAJE={
+  macul:        {andes:.86, nieve:1, cerros:.2,  suelo:"seco",  ciudad:.55, arboles:.5},
+  santiago:     {andes:.72, nieve:1, cerros:.16, suelo:"seco",  ciudad:.8,  arboles:.4},
+  precordillera:{andes:.97, nieve:1, cerros:.42, suelo:"seco",  ciudad:.35, arboles:.6},
+  andes:        {andes:.82, nieve:1, cerros:.4,  suelo:"seco",  ciudad:.12, arboles:.6},
+  valle:        {andes:.6,  nieve:1, cerros:.14, suelo:"verde", ciudad:.18, arboles:.95},
+  aconcagua:    {andes:.42, nieve:1, cerros:.46, suelo:"seco",  ciudad:.14, arboles:.7},
+  vina:         {andes:0,   nieve:0, cerros:.46, suelo:"verde", ciudad:.4,  arboles:1, mar:1},
+  valparaiso:   {andes:0,   nieve:0, cerros:.52, suelo:"seco",  ciudad:.95, arboles:.4, mar:1, casas:1},
+  coquimbo:     {andes:.2,  nieve:0, cerros:.34, suelo:"arena", ciudad:.45, arboles:.2, mar:1, casas:1},
+  desierto:     {andes:.44, nieve:0, cerros:.4,  suelo:"arena", ciudad:.08, arboles:0},
+  nortecosta:   {andes:0,   nieve:0, cerros:.74, suelo:"arena", ciudad:.5,  arboles:.05, mar:1},
+  biobio:       {andes:0,   nieve:0, cerros:.4,  suelo:"verde", ciudad:.4,  arboles:1, mar:1},
+  araucania:    {andes:.3,  nieve:1, cerros:.3,  suelo:"verde", ciudad:.2,  arboles:1, volcan:1},
+  lagos:        {andes:.34, nieve:1, cerros:.28, suelo:"verde", ciudad:.15, arboles:1, volcan:1, mar:1},
+  mendoza:      {andes:.8,  nieve:1, cerros:.12, suelo:"seco",  ciudad:.35, arboles:.7},
+  llano:        {andes:0,   nieve:0, cerros:.03, suelo:"verde", ciudad:.7,  arboles:.8}
+};
+/* una ciudad sin estadio en la tabla: su paisaje */
+var E3D_CIUDAD=[[/^(Santiago|San Bernardo|Colina|Puente Alto|Buin)$/,"santiago"],[/^(Los Andes|San Felipe)$/,"andes"],
+  [/^(Rancagua|Rengo|San Fernando|San Vicente|Santa Cruz|Curicó|Talca|Linares|Chillán)$/,"valle"],[/^(La Calera|Limache|Quillota|Ovalle|Salamanca)$/,"aconcagua"],
+  [/^(Viña del Mar|Concón)$/,"vina"],[/^Valparaíso$/,"valparaiso"],[/^(Coquimbo|La Serena)$/,"coquimbo"],[/^(Calama|El Salvador|Copiapó)$/,"desierto"],
+  [/^(Antofagasta|Iquique|Arica)$/,"nortecosta"],[/^(Concepción|Talcahuano|Coronel|Lota)$/,"biobio"],[/^Temuco$/,"araucania"],[/^(Osorno|Puerto Montt|Valdivia)$/,"lagos"],[/^Mendoza$/,"mendoza"],
+  [/^(Buenos Aires|La Plata|Avellaneda|Lanús|Banfield|Florencio Varela|Florida Este|Rosario|Santa Fe|Junín|Mar del Plata|Río Cuarto|Santiago del Estero|Córdoba|Victoria|Vicente López)$/,"llano"]];
+function e3dPaisajeDe(casa,ciudad){
+  const R=casa&&E3D_REAL[casa]; if(R&&R.r&&E3D_PAISAJE[R.r]) return R.r;
+  const c=E3D_CIUDAD.find(x=>x[0].test(String(ciudad||""))); return c?c[1]:"valle";
 }
 
 ;
@@ -66834,6 +67146,8 @@ if(typeof document!=="undefined"&&!document.getElementById("css-cancha3d")){
 var E3D={ fila:0.8, alza:0.42, muro:1.4, dLat:40, dFon:59.5, esq:6.5, filasTex:16 };
 /* lados (los ids de la maqueta de estadio-dibujo.js): pac = lateral del lado de la cámara (la principal) ·
    and = lateral del frente (la que se ve en la transmisión) · oes = detrás del arco z<0 · est = detrás del arco z>0 */
+/* 7.9154 · con pista atlética las tribunas quedan más lejos: distancia de la mitad de la cancha a cada tribuna (la fija _e3Armar) */
+var E3_LAT=E3D.dLat, E3_FON=E3D.dFon;
 var E3D_LADOS=["pac","and","oes","est"];
 var E3D_LARGO={ chico:{pac:56,and:76,oes:46,est:46}, mediano:{pac:92,and:92,oes:52,est:52},
   grande:{pac:106,and:106,oes:70,est:70}, olla:{pac:106,and:106,oes:67,est:67} };
@@ -66856,7 +67170,7 @@ function _e3Hora(part){ const m=/^(\d{1,2})(?::(\d{2}))?/.exec(String((part&&par
 function _e3Ambiente(part){ const h=_e3Hora(part); return h==null?"noche":(h<17?"dia":(h<19.5?"tarde":"noche")); }
 function _e3Relieve(ciudad){ const c=String(ciudad||""); return E3D_CORDILLERA.test(c)?"cordillera":(E3D_LLANO.test(c)?"llano":"cerros"); }
 function _e3ColoresClub(id,resp){
-  const m=(typeof CLUBES_META!=="undefined"&&id&&CLUBES_META[id])||null, c=(m&&m.colores)||[];
+  const m=(typeof CLUB_META!=="undefined"&&id&&CLUB_META[id])||null, c=(m&&m.colores)||[];
   return [c[0]||resp||"#2a3550", c[1]||"#f2f2f2"];
 }
 /* qué tiene cada lado según el aforo: 0 talud · 1 tribuna o galería · 2 con techo · 3 dos bandejas (los números de la maqueta) */
@@ -66875,28 +67189,36 @@ function c3dPlanEstadio(P){
   let aforo=propio&&typeof aforoActual==="function"?aforoActual():((typeof aforoDe==="function"&&aforoDe(casa))||club.aforo);
   aforo=Math.round(Math.max(800,Math.min(95000,(+aforo)||6000)));
   const tam=_e3Tamano(aforo), forma=_e3Forma(tam,aforo);
+  /* 7.9154 · la ficha del estadio (js/data-estadios3d.js): qué lados tiene y cuáles llevan techo de verdad */
+  const R=(typeof E3D_REAL!=="undefined"&&casa&&E3D_REAL[casa])||{}, tc=R.tc||{};
+  if(R.f) E3D_LADOS.forEach(id=>{ if(R.f[id]!=null) forma[id]=R.f[id]; });
   let etapa=null;
   if(propio&&typeof etapaEstadio==="function"&&typeof _edTrib==="function"){
-    etapa=etapaEstadio(); E3D_LADOS.forEach(id=>{ forma[id]=Math.max(forma[id],_edTrib(etapa,id)||0); }); }
+    etapa=etapaEstadio();
+    /* las obras solo agregan. Con ficha real, el punto de partida es el estadio de verdad: recién se nota lo que TÚ construiste */
+    const e0=R.f?Math.min(etapa,etapa-(((typeof E!=="undefined"&&E&&E.obrasHechas)||[]).length)):-1;
+    E3D_LADOS.forEach(id=>{ const ed=_edTrib(etapa,id)||0; if(!R.f||ed>(_edTrib(Math.max(0,e0),id)||0)) forma[id]=Math.max(forma[id],ed); }); }
   const olla=tam==="olla", lados={}, con=E3D_LADOS.filter(id=>forma[id]>0);
   const pesoT=con.reduce((s,id)=>s+E3D_PESO[id],0)/(olla?0.9:1);
   E3D_LADOS.forEach(id=>{
     const t=forma[id], largo=E3D_LARGO[tam][id];
     let filas=0;
     if(t>0){ filas=Math.round(aforo*(E3D_PESO[id]/pesoT)/(largo*2)); filas=Math.max(t===3?18:4,Math.min(44,filas)); }
-    lados[id]={id:id, tipo:t, largo:largo, filas:filas, techo:t>=2, doble:t===3||(!olla&&filas>30),
+    lados[id]={id:id, tipo:t, largo:largo, filas:filas, techo:t>=2||(t===1&&!!tc[id]), techoLargo:tc[id]||1, doble:t===3||(!olla&&filas>30),
       galeria:id==="oes"||id==="est"||(tam==="chico"&&id==="and"), ocup:0, cerrada:false};
   });
-  const ciudad=club.ciudad||((typeof CLUBES_META!=="undefined"&&casa&&CLUBES_META[casa])||{}).ciudad||"";
+  const ciudad=club.ciudad||((typeof CLUB_META!=="undefined"&&casa&&CLUB_META[casa])||{}).ciudad||((typeof ciudadDeClub==="function"&&casa)?ciudadDeClub(casa):"")||"";
   const plan={casa:casa, visitaId:visita, local:local, propio:propio, aforo:aforo, tamano:tam, olla:olla, etapa:etapa, lados:lados,
-    nombre:(typeof estadioNombre==="function"&&estadioNombre(casa))||club.est||"", ciudad:ciudad, relieve:_e3Relieve(ciudad),
-    ambiente:_e3Ambiente(part), colores:_e3ColoresClub(casa), coloresVisita:_e3ColoresClub(visita,"#c8102e"),
+    nombre:(typeof estadioNombre==="function"&&estadioNombre(casa))||club.est||"", ciudad:ciudad, relieve:_e3Relieve(ciudad), ficha:R, pista:!!R.pista, paisaje:(typeof e3dPaisajeDe==="function")?e3dPaisajeDe(casa,ciudad):"valle",
+    nieve:_e3Nieve(part), ambiente:_e3Ambiente(part), colores:_e3ColoresClub(casa), coloresVisita:_e3ColoresClub(visita,"#c8102e"),
     gente:0, fuente:"", visita:null};
   _e3Ocupacion(plan,P);
-  plan.clave=[casa,aforo,plan.ambiente,E3D_LADOS.map(id=>{ const l=lados[id]; return l.tipo+"/"+l.filas+"/"+Math.round(l.ocup*20)+(l.cerrada?"c":""); }).join(","),
+  plan.clave=[casa,aforo,plan.ambiente,plan.paisaje,plan.nieve,plan.pista?1:0,E3D_LADOS.map(id=>{ const l=lados[id]; return l.tipo+"/"+l.filas+"/"+Math.round(l.ocup*20)+(l.cerrada?"c":""); }).join(","),
     plan.visita?plan.visita.lado+plan.visita.ancho:"-",plan.colores.join(""),plan.coloresVisita.join("")].join("|");
   return plan;
 }
+/* 7.9154 · la nieve de la cordillera según el mes del partido: en invierno baja hasta media montaña, en verano quedan las cumbres */
+function _e3Nieve(part){ const m=(part&&part.f&&part.f.m)||(typeof proximoPartido==="function"&&typeof E!=="undefined"&&E&&(proximoPartido()||{}).f||{}).m||8; return [0.3,0.25,0.25,0.3,0.55,0.8,1,1,0.9,0.75,0.55,0.4][Math.max(0,Math.min(11,m-1))]; }
 function _e3TipoSector(s){ return (s&&s.tipo)||(/galer|popular/i.test((s&&s.n)||"")?"popular":(/pref|vip|palco|premium|marques/i.test((s&&s.n)||"")?"premium":"tribuna")); }
 function _e3Ocupacion(plan,P){
   const part=(P&&P.part)||{}, L=plan.lados, hay=id=>L[id].tipo>0;
@@ -66988,51 +67310,63 @@ function _e3Marco(id,d0){
   const lat=id==="pac"||id==="and", s=(id==="pac"||id==="est")?1:-1;
   return lat?(u,y,v)=>[s*(d0+v),y,u]:(u,y,v)=>[u,y,s*(d0+v)];
 }
-function _e3Dist(id){ return (id==="pac"||id==="and")?E3D.dLat:E3D.dFon; }
+function _e3Dist(id){ return (id==="pac"||id==="and")?E3_LAT:E3_FON; }
 function _e3Dir(F,a,b,c){ return _e3Resta(F(a,b,c),F(0,0,0)); }
 
 /* ---------- texturas dibujadas acá (sin internet, sin archivos) ---------- */
 function _e3Rnd(sem){ let s=(sem>>>0)||7; return ()=>{ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; }
 function _e3Semilla(txt){ let s=7; String(txt||"").split("").forEach(c=>{ s=(s*31+c.charCodeAt(0))>>>0; }); return s; }
 function _e3Tex(c,rep){ const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; if(rep){ t.wrapS=t.wrapT=THREE.RepeatWrapping; } return t; }
-/* público: 16 filas × nA asientos de 0,5 m. Cada persona ocupa su asiento (antes 0,22 m: de lejos era estática) */
-function _e3TexPublico(o){
-  const nF=E3D.filasTex, nA=o.nA, aw=o.aw, fh=aw*2, W=nA*aw, H=nF*fh;
-  const c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d"), rnd=_e3Rnd(o.semilla);
-  const gal=o.tipo==="galeria", C=o.cols;
-  /* 7.9148 · de lejos la gente era CONFETI (cuadritos de colores sobre cemento claro). Una hinchada de verdad es una masa
-     oscura con los colores del club: más camisetas del club, el resto ropa de calle apagada, el cemento en sombra y cada
-     persona con las piernas oscurecidas (da volumen a la fila) */
-  const camis=[C[0],C[0],C[0],C[0],C[0],C[1],C[1],C[1],"#e4e4e4","#1d1f24","#2a2d34","#3b4350","#59606b","#5a3a2c","#2b4a7a","#7d838d"];
+/* público · 7.9154: antes una muestra de 16 filas se repetía (la misma persona cada 8 metros y butacas a bloques). Ahora cada
+   tribuna tiene SU textura entera: cada butaca con el color real del estadio (ficha E3D_REAL), letras hechas con butacas,
+   escaleras pintadas y una persona distinta por asiento. La gente sale de 48 dibujitos ya hechos (sello), así pintar 30.000
+   asientos cuesta una fracción de segundo. o = {tipo, ocup, cols, asientos, dibujo, escalera, letras, espejo, nA, filas, aw, semilla,
+   fase, vacioIzq, vacioDer, bajoTecho} */
+function _e3Gente(o,rnd){
+  const aw=o.aw, fh=Math.round(aw*1.9), N=48, cw=Math.ceil(aw*2), ch=Math.ceil(fh*1.5), gal=o.tipo==="galeria", C=o.cols;
+  const c=document.createElement("canvas"); c.width=cw*N; c.height=ch; const x=c.getContext("2d");
+  /* 7.9148 · una hinchada de verdad es una masa con los colores del club y ropa de calle apagada */
+  const camis=[C[0],C[0],C[0],C[0],C[0],C[1],C[1],C[1],"#dfe1e3","#1d1f24","#2a2d34","#3b4350","#59606b","#5a3a2c","#2b4a7a","#7d838d"];
   const pieles=["#e8b98f","#c99067","#a87250","#7a4a32","#f1cfae"], pelos=["#1b1410","#2c2018","#4a3524","#7a5a3a","#111"];
+  for(let i=0;i<N;i++){ const cx=i*cw+cw/2+(rnd()-0.5)*aw*0.16, y0=ch-fh, w=aw*(0.7+rnd()*0.2), top=y0+fh*(gal?-0.04:0.08), piel=pieles[(rnd()*5)|0], col=camis[(rnd()*camis.length)|0];
+    x.fillStyle=col; x.beginPath(); x.moveTo(cx-w/2,ch); x.lineTo(cx-w/2,top+fh*0.44); x.quadraticCurveTo(cx-w/2,top+fh*0.3,cx,top+fh*0.3); x.quadraticCurveTo(cx+w/2,top+fh*0.3,cx+w/2,top+fh*0.44); x.lineTo(cx+w/2,ch); x.fill();
+    x.fillStyle="rgba(0,0,0,.2)"; x.fillRect(cx-w/2,y0+fh*0.68,w,fh*0.32); x.fillStyle="rgba(255,255,255,.14)"; x.fillRect(cx-w/2,top+fh*0.34,w*0.4,fh*0.3);
+    x.fillStyle=piel; x.beginPath(); x.arc(cx,top+fh*0.18,aw*0.24,0,Math.PI*2); x.fill();
+    if(rnd()<0.84){ x.fillStyle=rnd()<0.14?C[0]:pelos[(rnd()*5)|0]; x.beginPath(); x.arc(cx,top+fh*0.15,aw*0.255,Math.PI,0); x.fill(); }
+    if(rnd()<(gal?0.34:0.1)){ x.strokeStyle=rnd()<0.5?piel:col; x.lineWidth=Math.max(1,aw*0.14); x.beginPath(); x.moveTo(cx-w*0.42,top+fh*0.4); x.lineTo(cx-w*0.62,top-fh*0.12); x.moveTo(cx+w*0.42,top+fh*0.4); x.lineTo(cx+w*0.62,top-fh*0.12); x.stroke(); } }
+  return {c:c, cw:cw, ch:ch, N:N};
+}
+/* las letras hechas con butacas: el texto dibujado a un pixel por asiento */
+function _e3Letras(txt,nA,filas,espejo){
+  const c=document.createElement("canvas"); c.width=nA; c.height=filas; const x=c.getContext("2d");
+  x.fillStyle="#000"; x.fillRect(0,0,nA,filas); x.fillStyle="#fff"; x.textAlign="center"; x.textBaseline="middle";
+  x.save(); if(espejo){ x.translate(nA,0); x.scale(-1,1); }
+  x.translate(nA/2,filas*0.54); x.scale(1.5,1); x.font="900 "+Math.round(filas*0.86)+"px Arial, sans-serif"; x.fillText(txt,0,0); x.restore();
+  const d=x.getImageData(0,0,nA,filas).data; return (a,f)=>d[((filas-1-f)*nA+a)*4]>120;
+}
+function _e3TexPublico(o){
+  const nF=o.filas||E3D.filasTex, nA=o.nA, aw=o.aw, fh=Math.round(aw*1.9), W=nA*aw, H=nF*fh;
+  const c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d"), rnd=_e3Rnd(o.semilla), gal=o.tipo==="galeria";
+  const S=(o.asientos&&o.asientos.length?o.asientos:[o.cols[0],o.cols[1]]), dib=o.dibujo||"bloques", esc=o.escalera||(gal?"#80848c":"#8a9099"), G=_e3Gente(o,rnd), hayButaca=!gal||!!o.asientos;
+  const letra=o.letras?_e3Letras(o.letras[0],nA,nF,o.espejo):null;
   x.fillStyle=gal?"#44484f":"#30353e"; x.fillRect(0,0,W,H);
-  for(let f=0;f<nF;f++){ const y0=f*fh;
-    x.fillStyle=gal?"#585c64":"#3c424d"; x.fillRect(0,y0+fh*0.76,W,fh*0.24);
-    x.fillStyle="rgba(0,0,0,.42)"; x.fillRect(0,y0+fh*0.74,W,Math.max(1,fh*0.05)); }
-  const persona=(x0,y0)=>{
-    const w=aw*(0.64+rnd()*0.2), cx=x0+aw/2+(rnd()-0.5)*aw*0.22, top=y0+fh*(gal?0.0:0.1), piel=pieles[(rnd()*pieles.length)|0];
-    x.fillStyle=camis[(rnd()*camis.length)|0];
-    x.beginPath(); x.moveTo(cx-w/2,y0+fh*0.97); x.lineTo(cx-w/2,top+fh*0.44);
-    x.quadraticCurveTo(cx-w/2,top+fh*0.3,cx,top+fh*0.3); x.quadraticCurveTo(cx+w/2,top+fh*0.3,cx+w/2,top+fh*0.44);
-    x.lineTo(cx+w/2,y0+fh*0.97); x.fill();
-    x.fillStyle="rgba(0,0,0,.26)"; x.fillRect(cx-w/2,y0+fh*0.66,w,fh*0.31);
-    x.fillStyle=piel; x.beginPath(); x.arc(cx,top+fh*0.18,aw*0.23,0,Math.PI*2); x.fill();
-    if(rnd()<0.82){ x.fillStyle=pelos[(rnd()*pelos.length)|0]; x.beginPath(); x.arc(cx,top+fh*0.15,aw*0.24,Math.PI,0); x.fill(); }
-    if(rnd()<(gal?0.16:0.05)){ x.strokeStyle=piel; x.lineWidth=Math.max(1,aw*0.13); x.beginPath();
-      x.moveTo(cx-w*0.42,top+fh*0.38); x.lineTo(cx-w*0.62,top-fh*0.06); x.moveTo(cx+w*0.42,top+fh*0.38); x.lineTo(cx+w*0.62,top-fh*0.06); x.stroke(); }
-    if(gal&&rnd()<0.035){ x.fillStyle="#d8d2c4"; x.fillRect(cx-0.5,top-fh*0.6,Math.max(1,aw*0.07),fh*0.8);
-      x.fillStyle=C[0]; x.fillRect(cx,top-fh*0.6,aw*1.6,fh*0.32); x.fillStyle=C[1]; x.fillRect(cx,top-fh*0.49,aw*1.6,fh*0.1); }
-  };
-  for(let f=0;f<nF;f++){ const y0=f*fh;
+  for(let f=0;f<nF;f++){ const y0=(nF-1-f)*fh, k=nF>1?f/(nF-1):0;   /* fila 0 = la de abajo */
+    x.fillStyle=gal?"#585c64":"#454b55"; x.fillRect(0,y0+fh*0.76,W,fh*0.24);
     for(let a=0;a<nA;a++){ const x0=a*aw;
-      if(a%16===8){ x.fillStyle=gal?"#80848c":"#727985"; x.fillRect(x0+aw*0.08,y0,aw*0.84,fh);
-        x.fillStyle="rgba(0,0,0,.32)"; x.fillRect(x0+aw*0.08,y0+fh*0.74,aw*0.84,Math.max(1,fh*0.06)); continue; }   /* escalera */
-      if(o.vacioIzq!=null&&(a<o.vacioIzq||a>=nA-o.vacioDer)) continue;   /* el colchón vacío alrededor de la visita */
-      if(!gal){ x.fillStyle=((a>>4)&1)?C[1]:C[0]; x.globalAlpha=0.85;
-        x.fillRect(x0+aw*0.16,y0+fh*0.12,aw*0.68,fh*0.36); x.fillRect(x0+aw*0.12,y0+fh*0.5,aw*0.76,fh*0.22); x.globalAlpha=1; }   /* butaca */
-      const p=o.ocup*(1+0.6*Math.sin(a*0.23+f*0.11+o.fase)*Math.sin(a*0.047+o.fase*0.5));   /* la gente se junta: manchas llenas y vacías */
-      if(rnd()<p) persona(x0,y0);
-    } }
+      if(a%16===8){ x.fillStyle=esc; x.fillRect(x0,y0,aw,fh); x.fillStyle="rgba(0,0,0,.34)"; x.fillRect(x0,y0+fh*0.42,aw,Math.max(1,fh*0.1)); x.fillRect(x0,y0+fh*0.88,aw,Math.max(1,fh*0.12)); continue; }
+      const libre=o.vacioIzq!=null&&(a<o.vacioIzq||a>=nA-o.vacioDer);
+      if(hayButaca){ let i=0;
+        if(letra) i=-1; else if(dib==="salpicado") i=rnd()<0.74-0.66*k?1:(S[2]&&rnd()<0.22?2:0); else if(dib==="filas") i=((f/5)|0)%S.length; else if(dib==="liso") i=rnd()<0.08?1:0; else i=((a+8)>>4)%S.length;
+        x.fillStyle=i<0?(letra(a,f)?o.letras[1]:o.letras[2]):(S[i]||S[0]); x.fillRect(x0+aw*0.1,y0+fh*0.14,aw*0.8,fh*0.4); x.fillStyle="rgba(0,0,0,.22)"; x.fillRect(x0+aw*0.1,y0+fh*0.46,aw*0.8,fh*0.1);
+        x.fillStyle=i<0?(letra(a,f)?o.letras[1]:o.letras[2]):(S[i]||S[0]); x.fillRect(x0+aw*0.08,y0+fh*0.56,aw*0.84,fh*0.18); }
+      if(libre) continue;
+      const p=o.ocup*(1+0.5*Math.sin(a*0.23+f*0.31+o.fase)*Math.sin(a*0.047+o.fase*0.5));   /* la gente se junta: manchas llenas y vacías */
+      if(rnd()<p) x.drawImage(G.c,((rnd()*G.N)|0)*G.cw,0,G.cw,G.ch,x0+aw/2-G.cw/2,y0+fh-G.ch,G.cw,G.ch);
+    }
+    x.fillStyle="rgba(0,0,0,.3)"; x.fillRect(0,y0+fh-Math.max(1,fh*0.07),W,Math.max(1,fh*0.07)); }
+  if(gal&&o.ocup>0.25&&aw>=6){ /* banderas de la barra */
+    for(let i=0;i<nA/9;i++){ const bx=rnd()*W, by=H*(0.15+rnd()*0.7), bw=aw*(2.4+rnd()*3), bh=bw*0.6, inc=(rnd()-0.5)*0.5; x.save(); x.translate(bx,by); x.rotate(inc);
+      x.fillStyle="#cfc8b8"; x.fillRect(-1,-bh*0.2,Math.max(1,aw*0.12),bh*1.9); x.fillStyle=o.cols[0]; x.fillRect(0,-bh*0.2,bw,bh); x.fillStyle=o.cols[1]; x.fillRect(0,bh*0.14,bw,bh*0.32); x.fillStyle="rgba(0,0,0,.16)"; x.fillRect(bw*0.32,-bh*0.2,bw*0.2,bh); x.fillRect(bw*0.76,-bh*0.2,bw*0.16,bh); x.restore(); } }
   return c;
 }
 function _e3TexReja(){
@@ -67073,35 +67407,83 @@ function _e3TexLienzos(C){
   x.strokeStyle="rgba(0,0,0,.35)"; x.lineWidth=3; [0,64,128,192].forEach(y=>x.strokeRect(1.5,y+1.5,253,61));
   return c;
 }
-/* el horizonte: cordillera nevada, cerros o el llano con la ciudad (un anillo de 360°) */
+/* ruido suave que calza en los bordes (el anillo de 360° no puede tener costura) */
+function _e3Ruido(sem){
+  const T=new Float32Array(4096), r=_e3Rnd(sem); for(let i=0;i<4096;i++) T[i]=r();
+  const h=(x,y)=>T[((x*374761+y*668265)>>>0)&4095];
+  const n2=(x,y,per)=>{ const xi=Math.floor(x), yi=Math.floor(y), fx=x-xi, fy=y-yi, u=fx*fx*(3-2*fx), v=fy*fy*(3-2*fy), a=((xi%per)+per)%per, b=(a+1)%per;
+    return (h(a,yi)*(1-u)+h(b,yi)*u)*(1-v)+(h(a,yi+1)*(1-u)+h(b,yi+1)*u)*v; };
+  return {n2:n2, cresta:(u,f0,oct,y)=>{ let s=0,a=0.5,f=f0,t=0; for(let o=0;o<oct;o++){ const v=1-Math.abs(2*n2(u*f,(y||0)+o*17.3,f)-1); s+=v*a; t+=a; a*=0.5; f*=2; } return s/t; },
+    suave:(u,f0,oct,y)=>{ let s=0,a=0.5,f=f0,t=0; for(let o=0;o<oct;o++){ s+=n2(u*f,(y||0)+o*9.1,f)*a; t+=a; a*=0.5; f*=2; } return s/t; }};
+}
+/* el horizonte · 7.9154: el paisaje de verdad de cada ciudad (E3D_PAISAJE). La cordillera va donde está: al ORIENTE, detrás de la
+   tribuna del frente (u = 0,75), y al poniente la costa. Los cerros son GEOMETRÍA (filos, quebradas, luz y nieve por vértice):
+   nítidos a cualquier resolución y más baratos que la textura borrosa de antes. Los edificios, casas, árboles y el mar van en
+   una textura delante; las nubes, en otra atrás. */
+function _e3LuzPaisaje(amb){
+  return {dia:{roca:"#6d7383",roca2:"#8b8078",nieve:"#fbfdff",bruma:"#a9c6de",k:1,tinte:[1,1,1],sol:[0.45,0.62,-0.5]}, tarde:{roca:"#6b5061",roca2:"#a5735c",nieve:"#ffd9bd",bruma:"#d09a80",k:0.86,tinte:[1.12,0.84,0.7],sol:[0.85,0.35,-0.3]},
+    noche:{roca:"#151d2e",roca2:"#1f283b",nieve:"#5a6c8c",bruma:"#1a2740",k:0.24,tinte:[0.8,0.95,1.35],sol:[0.3,0.8,0.4]}}[amb]||null;
+}
+function _e3Zona(plan){ return (typeof E3D_PAISAJE!=="undefined"&&E3D_PAISAJE[plan.paisaje])||{andes:0.6,nieve:1,cerros:0.2,suelo:"seco",ciudad:0.4,arboles:0.5}; }
+var _e3Dif=(u,c)=>Math.abs(((u-c+1.5)%1)-0.5);
+/* cuánto mar se ve en cada dirección (0 a 1): solo al poniente */
+function _e3Mar(Z,u){ const d=_e3Dif(u,0.25); return Z.mar&&d<0.17?Math.min(1,(0.17-d)/0.04):0; }
+/* un cordón de cerros de 360°: nC columnas × nF filas, de la falda (cerca) a la cumbre (lejos) */
+function _e3Cordon(plan,amb,tipo,nC,nF){
+  const Z=_e3Zona(plan), L=_e3LuzPaisaje(amb), R=_e3Ruido(_e3Semilla(plan.ciudad||plan.casa)+(tipo==="andes"?0:77)), and=tipo==="andes";
+  const r0=and?300:236, r1=and?345:292, P=new Float32Array((nC+1)*(nF+1)*3), sale=and?26:12;
+  for(let c=0;c<=nC;c++){ const u=(c%nC)/nC; let h;
+    if(and){ const d=_e3Dif(u,0.75), w=d<0.3?Math.pow(Math.cos(d/0.3*Math.PI/2),1.1):0, pico=Math.max(0,Math.min(1,(R.cresta(u,13,6,3)-0.3)/0.5)); h=84*Z.andes*Math.max(w*(0.34+0.72*Math.pow(pico,1.25)),0.17+0.16*Math.pow(pico,1.4));
+      if(Z.volcan){ const v=60-Math.pow(_e3Dif(u,0.71)*2073*0.62,0.94); h=Math.max(h,v+R.suave(u,80,3,8)*2.2); } }
+    else h=(4+44*Z.cerros*Math.pow(0.25+0.75*R.suave(u,Z.suelo==="arena"?8:12,5,71),1.25))*(1-_e3Mar(Z,u))-2*_e3Mar(Z,u);
+    for(let f=0;f<=nF;f++){ const t=f/nF, a=u*Math.PI*2;
+      /* los filos bajan de la cumbre a la falda, torciéndose: por eso el ruido se corre con la altura */
+      const e=(R.cresta(u+0.011*t*Math.sin(u*Math.PI*34)+0.006*(R.suave(u,40,2,5+t*3)-0.5),and?74:46,4,2+t*1.9)-0.5)*Math.sin(Math.PI*Math.min(1,t*0.92+0.08)), r=r0+(r1-r0)*t-e*sale;
+      const y=h*(and?Math.pow(t,1.12):Math.sin(t*Math.PI/2))+(f>0&&f<nF?e*h*0.2:0)-1.5, q=(c*(nF+1)+f)*3; P[q]=Math.sin(a)*r; P[q+1]=y; P[q+2]=Math.cos(a)*r;   /* igual que un cilindro de three: u = 0,75 es −x, detrás de la tribuna del frente */ } }
+  const col=new Float32Array(P.length), idx=[], C=new THREE.Color(), lin=h=>{ C.set(h).convertSRGBToLinear(); return [C.r,C.g,C.b]; }, ks=k=>Math.pow(k,2.2);
+  const roca=lin(L.roca), roca2=lin(L.roca2), nieve=lin(L.nieve), bruma=lin(L.bruma), tie={verde:["#4c6a3b","#2d4a26"],seco:["#a08d62","#6f6e42"],arena:["#c29b69","#93704a"]}[Z.suelo].map(h=>lin(h).map((v,i)=>v*ks(L.k)*ks(L.tinte[i])));
+  const ls=Math.hypot(L.sol[0],L.sol[1],L.sol[2]), at=(c,f)=>{ c=((c%nC)+nC)%nC; f=Math.max(0,Math.min(nF,f)); const q=(c*(nF+1)+f)*3; return [P[q],P[q+1],P[q+2]]; };
+  for(let c=0;c<=nC;c++) for(let f=0;f<=nF;f++){ const q=(c*(nF+1)+f)*3, u=(c%nC)/nC, t=f/nF, n=_e3Cruz(_e3Resta(at(c+1,f),at(c-1,f)),_e3Resta(at(c,f+1),at(c,f-1))), ln=Math.hypot(n[0],n[1],n[2])||1, sg=n[1]<0?-1:1;
+    const luz=Math.max(0,(n[0]*L.sol[0]+n[1]*L.sol[1]+n[2]*L.sol[2])*sg/ln/ls), empina=Math.abs(n[1])/ln, g=R.n2(u*nC*0.35,t*9,Math.round(nC*0.35)), k=0.34+1.05*luz; let v;
+    if(and){ const nv=Z.nieve?Math.max(0,Math.min(1,(P[q+1]/78/Math.max(0.3,Z.andes)-(0.94-0.62*Z.nieve*plan.nieve)+(g-0.5)*0.2+(empina-0.5)*0.5)*7)):0; v=[0,1,2].map(e=>((roca[e]*(1-g*0.6)+roca2[e]*g*0.6)*k)*(1-nv)+nieve[e]*(0.5+0.62*luz)*nv); }
+    else { const m=R.n2(u*nC*0.8,t*22,Math.round(nC*0.8)), p=Z.suelo==="verde"?(m>0.4?1:0.4):(m>0.62?0.9:0.1); v=[0,1,2].map(e=>(tie[0][e]*(1-p)+tie[1][e]*p)*k*1.15); }
+    const br=and?0.12+0.6*Math.pow(1-t,1.7):0.16+0.2*(1-t); for(let e=0;e<3;e++) col[q+e]=v[e]+(bruma[e]-v[e])*br; }
+  for(let c=0;c<nC;c++) for(let f=0;f<nF;f++){ const a=c*(nF+1)+f, b=(c+1)*(nF+1)+f; idx.push(a,b,b+1,a,b+1,a+1); }
+  const geo=new THREE.BufferGeometry(); geo.setAttribute("position",new THREE.BufferAttribute(P,3)); geo.setAttribute("color",new THREE.BufferAttribute(col,3)); geo.setIndex(idx);
+  return new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,fog:false}));
+}
+function _e3TexNubes(plan,amb){
+  const W=2048, H=256, c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d"), rnd=_e3Rnd(_e3Semilla(plan.casa+"n")), kk=amb==="tarde"?"255,206,176":"255,255,255";
+  for(let k=0;k<22;k++){ const cx=rnd()*W, cy=H*(0.12+rnd()*0.7), rx=40+rnd()*110, ry=3+rnd()*9; for(let q=0;q<7;q++) [-W,0,W].forEach(dx=>{ const g=x.createRadialGradient(0,0,0,0,0,1); g.addColorStop(0,"rgba("+kk+",.26)"); g.addColorStop(1,"rgba("+kk+",0)"); x.save(); x.translate(cx+dx+(q-3)*rx*0.24,cy+Math.sin(q*2+k)*ry*0.6); x.scale(rx*(0.35+((q*37)%10)/16),ry*(0.6+((q*53)%10)/10)); x.fillStyle=g; x.fillRect(-1,-1,2,2); x.restore(); }); }
+  return c;
+}
+/* lo que está al pie de los cerros: mar, casas en las lomas, edificios y árboles */
 function _e3TexHorizonte(plan,amb,px){
-  const W=px, H=Math.round(px/16), c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d"), rnd=_e3Rnd(_e3Semilla(plan.ciudad||plan.casa));
-  const tono={noche:["#0d1424","#1b2538","#8d9bb3"], tarde:["#5d4b63","#7d6a7c","#f1c8b4"], dia:["#6f879c","#8ea3b5","#f3f6fa"]}[amb];
-  const alto=new Float32Array(W);
-  const ruido=(i,f,a)=>Math.sin(i*f+rnd()*0)*a;
-  let f1=rnd()*6, f2=rnd()*6, f3=rnd()*6;
-  for(let i=0;i<W;i++){ const u=i/W;
-    let h=0.18+0.08*Math.sin(u*Math.PI*2*3+f1)+0.05*Math.sin(u*Math.PI*2*7+f2)+0.03*Math.sin(u*Math.PI*2*17+f3);
-    if(plan.relieve==="cordillera"){ const d=Math.abs(((u-0.75+1.5)%1)-0.5); if(d<0.2){ const k=Math.cos(d/0.2*Math.PI/2);
-      h=Math.max(h,k*(0.55+0.18*Math.sin(u*90+f1)+0.12*Math.abs(Math.sin(u*230+f2))+0.06*Math.sin(u*610))); } }
-    if(plan.relieve==="llano") h=0.05+(((i*7919)%97)<45?((i*31)%7)*0.012:0);
-    alto[i]=Math.max(0.02,Math.min(0.95,h)); }
-  for(let i=0;i<W;i++){ const y=H*(1-alto[i]);
-    const g=x.createLinearGradient(0,y,0,H); g.addColorStop(0,tono[1]); g.addColorStop(1,tono[0]); x.fillStyle=g; x.fillRect(i,y,1,H-y);
-    if(plan.relieve==="cordillera"&&alto[i]>0.42){ x.fillStyle=tono[2]; x.fillRect(i,y,1,(alto[i]-0.42)*H*0.55+1); } }
-  if(amb!=="dia"){ /* la ciudad al pie: lucecitas */
-    for(let k=0;k<W*0.6;k++){ const i=(rnd()*W)|0, y=H*(1-Math.min(alto[i],0.16)*rnd())-1;
-      x.fillStyle=rnd()<0.8?"rgba(255,206,140,.9)":"rgba(220,235,255,.85)"; x.fillRect(i,y,1,1); } }
+  const W=px, H=Math.round(px/16), c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d"), rnd=_e3Rnd(_e3Semilla(plan.ciudad||plan.casa)+5), Z=_e3Zona(plan), L=_e3LuzPaisaje(amb), noche=amb==="noche", S=W/4096*1.25;
+  const rgb=h=>{ const n=parseInt(h.slice(1),16); return [(n>>16)&255,(n>>8)&255,n&255]; }, osc=(h,f)=>"rgb("+rgb(h).map((k,i)=>Math.min(255,Math.round(k*(f||1)*L.k*L.tinte[i]))).join(",")+")";
+  if(Z.mar){ const yM=H*0.9, g=x.createLinearGradient(0,yM,0,H); g.addColorStop(0,osc("#8fbdd6")); g.addColorStop(1,osc("#2b6a92")); x.fillStyle=g;
+    for(let i=0;i<W;i++){ const m=_e3Mar(Z,i/W); if(m>0){ x.globalAlpha=m; x.fillRect(i,yM,1,H-yM); } } x.globalAlpha=1; x.fillStyle="rgba(255,255,255,"+(noche?0.1:0.4)+")"; for(let k=0;k<W/12;k++){ const u=0.09+rnd()*0.32; if(_e3Mar(Z,u)>0.6) x.fillRect(u*W,yM+rnd()*(H-yM),2+rnd()*7,1); } }
+  const casas=["#d9694a","#e8c15a","#5fa3c4","#e9e4d6","#7fb27a","#c9807a","#d8d2c0"];
+  if(Z.casas) for(let k=0;k<W*0.42;k++){ const u=rnd(); if(_e3Mar(Z,u)>0.2) continue; const i=u*W, y=H*(0.97-Math.pow(rnd(),1.4)*0.62*Z.cerros*1.7), w=(4+rnd()*5)*S, h=(4+rnd()*4)*S; x.fillStyle=osc(casas[(rnd()*7)|0],0.95); x.fillRect(i,y,w,h); x.fillStyle=osc("#7a3f30",0.8); x.fillRect(i-0.5,y-1.3*S,w+1,1.6*S); if(noche&&rnd()<0.5){ x.fillStyle="#ffd98a"; x.fillRect(i+w*0.4,y+h*0.4,1.6*S,1.6*S); } }
+  const grupos=[]; for(let k=0;k<9;k++) grupos.push(rnd());
+  for(let k=0,nE=Math.round(W/8*Z.ciudad);k<nE;k++){ const u=rnd()<0.6?(grupos[(rnd()*9)|0]+(rnd()-0.5)*0.05+1)%1:rnd(); if(_e3Mar(Z,u)>0.3) continue; const i=u*W, alto=(rnd()<0.26?34+rnd()*48:8+rnd()*16)*S*(0.55+0.6*Z.ciudad), w=(7+rnd()*11)*S, y=H-alto-2*S;
+    x.fillStyle=osc(["#c9c4ba","#b7bcc2","#d8d3c8","#a9a59c","#c4a98e"][(rnd()*5)|0],noche?1.5:0.98); x.fillRect(i,y,w,alto+3*S); x.fillStyle="rgba(0,0,0,.22)"; x.fillRect(i+w*0.68,y,w*0.32,alto+3*S);
+    for(let q=0;q<alto/(3.4*S)-1;q++) for(let v=0;v<w/(3*S)-1;v++){ const luz=noche?rnd()<0.42:(amb==="tarde"&&rnd()<0.2); if(!luz&&S<0.7) continue; x.fillStyle=luz?(rnd()<0.8?"#ffdc92":"#e6f0ff"):"rgba(30,44,60,.45)"; x.fillRect(i+(1+v*3)*S,y+(1.4+q*3.4)*S,1.6*S,1.7*S); } }
+  const nT=Math.round(W/3.2*Z.arboles), alamo=/valle|aconcagua|andes/.test(plan.paisaje)?0.3:0.06;
+  for(let k=0;k<nT;k++){ const u=rnd(); if(_e3Mar(Z,u)>0.4) continue; const al=rnd()<alamo, h=(al?18+rnd()*15:6+rnd()*11)*S, w=(al?2.4:4.4+rnd()*4)*S; x.fillStyle=osc(Z.suelo==="verde"?"#2f4f28":"#46552f",0.75+rnd()*0.5); x.beginPath(); x.ellipse(u*W,H-h*0.55,w,h*0.6,0,0,Math.PI*2); x.fill(); x.fillStyle="rgba(255,255,220,.07)"; x.beginPath(); x.ellipse(u*W-w*0.25,H-h*0.75,w*0.5,h*0.3,0,0,Math.PI*2); x.fill(); }
+  if(noche) for(let k=0;k<W*0.35*Z.ciudad;k++){ x.fillStyle=rnd()<0.8?"rgba(255,206,140,.9)":"rgba(220,235,255,.85)"; x.fillRect(rnd()*W,H-(1+rnd()*12)*S,1.3,1.3); }
   return c;
 }
 function _e3TexMarcador(){ const c=document.createElement("canvas"); c.width=512; c.height=160; return c; }
-function _e3PintarMarcador(S,a,b,ga,gb,min){
+function _e3PintarMarcador(S,a,b,ga,gb,min,nombre){
   const x=S.ctx, c=S.canvas; x.fillStyle="#06080b"; x.fillRect(0,0,c.width,c.height);
   x.strokeStyle="#3b4250"; x.lineWidth=6; x.strokeRect(3,3,c.width-6,c.height-6);
-  x.textBaseline="middle"; x.font="bold 34px monospace"; x.fillStyle="#f4f6f8";
-  x.textAlign="left"; x.fillText(a,18,42); x.textAlign="right"; x.fillText(b,c.width-18,42);
-  x.textAlign="center"; x.font="bold 76px monospace"; x.fillStyle="#ffb21a"; x.fillText(ga+" - "+gb,c.width/2,100);
-  x.font="bold 28px monospace"; x.fillStyle="#7fe08a"; x.fillText(min,c.width/2,145);
+  /* 7.9154 · arriba, el nombre del estadio (como el marcador del Monumental) */
+  x.fillStyle="#1a1f27"; x.fillRect(6,6,c.width-12,30); x.textBaseline="middle"; x.textAlign="center"; x.fillStyle="#e9edf1"; x.font="bold 19px Arial, sans-serif"; x.fillText(String(nombre||"").toUpperCase().slice(0,44),c.width/2,22,c.width-30);
+  x.font="bold 30px monospace"; x.fillStyle="#f4f6f8";
+  x.textAlign="left"; x.fillText(a,18,58); x.textAlign="right"; x.fillText(b,c.width-18,58);
+  x.textAlign="center"; x.font="bold 68px monospace"; x.fillStyle="#ffb21a"; x.fillText(ga+" - "+gb,c.width/2,104);
+  x.font="bold 24px monospace"; x.fillStyle="#7fe08a"; x.fillText(min,c.width/2,146);
 }
 
 /* ---------- las piezas ---------- */
@@ -67111,14 +67493,14 @@ function _e3Grada(M,plan,id,info){
   const caja=(cu,cy,cv,sx,sy,sz,col,ar,ab)=>_e3Caja(M.cem,(x,y,z)=>F(cu+x,cy+y,cv+z),sx,sy,sz,col,ar,ab);
   const tr=[];
   if(L.doble){ const r1=Math.ceil(L.filas*0.55), y1=h0+r1*E3D.alza, v1=r1*E3D.fila;
-    tr.push({v0:0,y0:h0,filas:r1,alza:E3D.alza}); tr.push({v0:v1-2.5,y0:y1+3.6,filas:L.filas-r1,alza:0.5,banda:y1+0.3}); }
-  else tr.push({v0:0,y0:h0,filas:L.filas,alza:E3D.alza});
+    tr.push({v0:0,y0:h0,filas:r1,alza:E3D.alza,f0:0}); tr.push({v0:v1-2.5,y0:y1+3.6,filas:L.filas-r1,alza:0.5,banda:y1+0.3,f0:r1}); }
+  else tr.push({v0:0,y0:h0,filas:L.filas,alza:E3D.alza,f0:0});
   tr.forEach(t=>{ t.v1=t.v0+t.filas*E3D.fila; t.y1=t.y0+t.filas*t.alza; });
   const fin=tr[tr.length-1], V=fin.v1, Y=fin.y1, pub=M.pubDe[id];
   caja(0,h0/2,-0.15,L.largo,h0,0.3,K.muro);
   tr.forEach(t=>{
-    const uM=L.largo/(M.nA*0.5), vM=t.filas/E3D.filasTex;
-    _e3Quad(pub.m,F(-a,t.y0+0.3,t.v0+0.1),F(a,t.y0+0.3,t.v0+0.1),F(a,t.y1+0.3,t.v1-0.1),F(-a,t.y1+0.3,t.v1-0.1),[1,1,1],_e3Dir(F,0,1,-0.5),[[0,0],[uM,0],[uM,vM],[0,vM]]);
+    const w0=t.f0/L.filas, w1=(t.f0+t.filas)/L.filas;   /* 7.9154 · la textura es la tribuna entera: cada bandeja toma sus filas */
+    _e3Quad(pub.m,F(-a,t.y0+0.3,t.v0+0.1),F(a,t.y0+0.3,t.v0+0.1),F(a,t.y1+0.3,t.v1-0.1),F(-a,t.y1+0.3,t.v1-0.1),[1,1,1],_e3Dir(F,0,1,-0.5),[[0,w0],[1,w0],[1,w1],[0,w1]]);
     [-1,1].forEach(sg=>{ const Q=(y,v)=>F(sg*a,y,v);
       _e3Quad(M.cem,Q(0,t.v0-0.3),Q(t.y0+0.3,t.v0-0.3),Q(t.y1+1.2,t.v1+0.4),Q(0,t.v1+0.4),K.tapa,_e3Dir(F,sg,0,0)); });
     if(t.banda!=null){
@@ -67132,12 +67514,18 @@ function _e3Grada(M,plan,id,info){
   });
   caja(0,(Y+1.2)/2,V+0.2,L.largo,Y+1.2,0.4,K.cem);
   for(let u=-a+4;u<=a-4;u+=8) caja(u,(Y+1.2)/2,V+0.65,0.8,Y+1.2,0.5,K.muro);   /* pilares por fuera */
+  /* 7.9154 · la baranda de adelante y la de arriba (tubo claro), y los letreros sobre la tribuna del frente (como en el Monumental) */
+  _e3Caja(M.cem,(x,y,z)=>F(x,h0+0.62+y,-0.12+z),L.largo,0.07,0.07,K.baranda); for(let u=-a;u<=a+0.01;u+=4) caja(u,h0+0.3,-0.12,0.06,0.62,0.06,K.baranda);
+  _e3Caja(M.cem,(x,y,z)=>F(x,Y+1.95+y,V+0.2+z),L.largo,0.08,0.08,K.baranda); for(let u=-a;u<=a+0.01;u+=4) caja(u,Y+1.55,V+0.2,0.07,0.8,0.07,K.baranda);
+  /* los palcos: la franja blanca y baja arriba de la tribuna, con su ventanal (en la foto del Monumental se ve entera) */
+  const pal=plan.ficha.pal&&plan.ficha.pal[id]; if(pal){ const w=L.largo*pal; caja(0,Y+2.5,V+1.6,w,2.6,3.2,K.palco,K.techoArriba); caja(0,Y+2.6,V-0.02,w-0.6,1.1,0.08,K.vidrio); caja(0,Y+4,V+1.2,w+1.2,0.24,4.4,K.palco,K.palco); }
+  if(plan.ficha.aro&&id==="and") for(let u=-a+9;u<a*0.2;u+=19){ const n=_e3Dir(F,0,0,-1), ln=Math.hypot(n[0],n[2]), w=14; _e3Vertical(M.cartel.m,F(u,Y+2.5,V+0.05),[n[0]/ln,0,n[2]/ln],w,1.7,[1,1,1],[[0,0],[w/16,0],[w/16,1],[0,1]]); caja(u,Y+2.4,V+0.3,w+0.3,2,0.18,K.marco); }
   info.gradas++;
   return {F:F,V:V,Y:Y,a:a,tr:tr};
 }
 /* techo en voladizo: plancha, frontis blanco, vigas y pilares que bajan al suelo (antes flotaba) */
 function _e3Techo(M,plan,id,g,info){
-  const L=plan.lados[id], F=g.F, a=g.a, V=g.V, Y=g.Y, K=M.col, chico=plan.tamano==="chico";
+  const kL=plan.lados[id].techoLargo||1, L={largo:plan.lados[id].largo*kL}, F=g.F, a=g.a*kL, V=g.V, Y=g.Y, K=M.col, chico=plan.tamano==="chico";   /* 7.9154 · techo corto: cubre solo el centro */
   const vF=chico?Math.max(1,V*0.05):Math.max(1.5,V*0.12), yF=Y+(chico?3.4:6.2), vB=V+0.6, yB=Y+(chico?2.9:4.4);
   const ang=Math.atan2(yB-yF,vB-vF), co=Math.cos(ang), si=Math.sin(ang), vm=(vF+vB)/2, ym=(yF+yB)/2, lt=Math.hypot(vB-vF,yB-yF);
   const inc=(cu,cv,cy,sx,sy,sz,col,ar,ab)=>_e3Caja(M.cem,(x,y,z)=>F(cu+x,cy+z*si+y*co,cv+z*co-y*si),sx,sy,sz,col,ar,ab);
@@ -67154,8 +67542,8 @@ function _e3Techo(M,plan,id,g,info){
       caja(u,yB+2.2,vB+0.25,0.4,4.4,0.4,K.acero);
       _e3Barra(M.cem,F(u,yB+4.2,vB+0.25),F(u,yF+0.1,vF+(vB-vF)*0.3),0.16,K.acero); }
   }
-  /* luces bajo el frontis (estadios grandes) */
-  if(plan.tamano==="grande"||plan.tamano==="olla") for(let u=-a+3;u<=a-3;u+=6){
+  /* luces bajo el frontis (estadios grandes). La de la principal no: la cámara de la tele está justo ahí y salían flotando */
+  if(id!=="pac") if(plan.tamano==="grande"||plan.tamano==="olla") for(let u=-a+3;u<=a-3;u+=6){
     const c0=F(u,yF-1.4,vF+0.2), dirP=_e3Dir(F,0,-0.9,-1);
     M.focosTecho.push([c0,dirP]); }
   info.techos++;
@@ -67164,13 +67552,13 @@ function _e3Techo(M,plan,id,g,info){
 /* esquinas de la olla: cuartos de anillo que cierran el estadio (sin esto, cuatro tribunas sueltas) */
 function _e3Esquinas(M,plan,info){
   const La=plan.lados.and, Lo=plan.lados.oes; if(!La.tipo||!Lo.tipo) return;
-  const filas=Math.min(La.filas,Lo.filas), V=filas*E3D.fila, Y=E3D.muro+filas*E3D.alza, r0=E3D.esq, cx=E3D.dLat-r0, cz=E3D.dFon-r0, K=M.col, pub=M.pubDe.and;
+  const filas=Math.min(La.filas,Lo.filas), V=filas*E3D.fila, Y=E3D.muro+filas*E3D.alza, r0=E3D.esq, cx=E3_LAT-r0, cz=E3_FON-r0, K=M.col, pub=M.pubDe.esq||M.pubDe.and;
   const seg=8, an=8;
   [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(s=>{ const sx=s[0], sz=s[1];
     const P=(th,r,y)=>[sx*(cx+Math.cos(th)*r),y,sz*(cz+Math.sin(th)*r)];
     for(let i=0;i<seg;i++){ const t0=i/seg*Math.PI/2, t1=(i+1)/seg*Math.PI/2, tm=(t0+t1)/2, adentro=[-sx*Math.cos(tm),0,-sz*Math.sin(tm)];
       for(let k=0;k<an;k++){ const v0=k/an*V, v1=(k+1)/an*V, ra=r0+v0, rb=r0+v1, ya=E3D.muro+0.3+v0/E3D.fila*E3D.alza, yb=E3D.muro+0.3+v1/E3D.fila*E3D.alza;
-        const rm=(ra+rb)/2, u0=t0*rm/(M.nA*0.5), u1=t1*rm/(M.nA*0.5), w0=v0/E3D.fila/E3D.filasTex, w1=v1/E3D.fila/E3D.filasTex;
+        const rm=(ra+rb)/2, u0=t0*rm/(pub.nA*0.5), u1=t1*rm/(pub.nA*0.5), w0=v0/E3D.fila/pub.filas, w1=v1/E3D.fila/pub.filas;
         _e3Quad(pub.m,P(t0,ra,ya),P(t1,ra,ya),P(t1,rb,yb),P(t0,rb,yb),[1,1,1],[adentro[0],2,adentro[2]],[[u0,w0],[u1,w0],[u1,w1],[u0,w1]]); }
       _e3Quad(M.cem,P(t0,r0-0.3,0),P(t1,r0-0.3,0),P(t1,r0-0.3,E3D.muro+0.3),P(t0,r0-0.3,E3D.muro+0.3),K.muro,adentro);
       _e3Quad(M.cem,P(t0,r0+V+0.1,Y+0.3),P(t1,r0+V+0.1,Y+0.3),P(t1,r0+V+0.1,Y+1.2),P(t0,r0+V+0.1,Y+1.2),K.cem,adentro);
@@ -67207,13 +67595,16 @@ function _e3Luces(M,plan,G,info){
   const t=plan.tamano, K=M.col, maxY=Math.max(8,...Object.keys(G).map(id=>G[id].Y+(G[id].techo||0)));
   const pos=[];
   if(t==="chico"){
-    [-1,1].forEach(s=>{ const id=s>0?"pac":"and", g=G[id], x=s*(E3D.dLat+(g?g.V+3:2.5));
+    [-1,1].forEach(s=>{ const id=s>0?"pac":"and", g=G[id], x=s*(E3_LAT+(g?g.V+3:2.5));
       [-30,0,30].forEach(z=>pos.push({x:x,z:z,h:Math.max(20,maxY+12),w:3.4,hh:2.2,nx:3,ny:2,base:0.45})); });
   } else if(plan.olla){
     const Vm=G.and?G.and.V:20, d=E3D.esq+Vm+8;
-    [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(s=>pos.push({x:s[0]*(E3D.dLat-E3D.esq+d*0.7071),z:s[1]*(E3D.dFon-E3D.esq+d*0.7071),h:Math.max(44,maxY+20),w:8,hh:5.2,nx:6,ny:4,base:1.7}));
+    /* 7.9154 · en el Monumental las torres van detrás de las tribunas largas, dos por lado (se ven sobre la del frente) */
+    if(plan.ficha.aro&&plan.casa==="CC") [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(s=>pos.push({x:s[0]*(E3_LAT+Vm+7),z:s[1]*31,h:Math.max(44,maxY+22),w:7.4,hh:5.4,nx:6,ny:4,base:1.5}));
+    else
+    [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(s=>pos.push({x:s[0]*(E3_LAT-E3D.esq+d*0.7071),z:s[1]*(E3_FON-E3D.esq+d*0.7071),h:Math.max(44,maxY+20),w:8,hh:5.2,nx:6,ny:4,base:1.7}));
   } else {
-    [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(s=>pos.push({x:s[0]*(E3D.dLat+4.5),z:s[1]*(E3D.dFon+4.5),h:Math.max(t==="grande"?40:32,maxY+16),w:t==="grande"?7.5:6,hh:t==="grande"?5:4,nx:t==="grande"?6:5,ny:4,base:t==="grande"?1.6:1.3}));
+    [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(s=>pos.push({x:s[0]*(E3_LAT+4.5),z:s[1]*(E3_FON+4.5),h:Math.max(t==="grande"?40:32,maxY+16),w:t==="grande"?7.5:6,hh:t==="grande"?5:4,nx:t==="grande"?6:5,ny:4,base:t==="grande"?1.6:1.3}));
   }
   pos.forEach(q=>{
     /* el cuerpo: tronco de pirámide con reticulado (4 caras) */
@@ -67247,29 +67638,49 @@ function _e3Carteles(M){
     _e3CajaM(M.cem,c[0]+atras[0],0.47,c[1]+atras[2],c[3]==="z"?c[2]:0.2,0.94,c[3]==="z"?0.2:c[2],M.col.marco);
   });
 }
-/* las bancas de suplentes, del lado de la tribuna principal */
-function _e3Bancas(M){
-  const K=M.col;
-  [-9,9].forEach(z0=>{
-    _e3CajaM(M.cem,37.15,1.05,z0,0.15,2.1,7,K.banca);
-    _e3CajaM(M.cem,36.3,2.12,z0,1.9,0.12,7,K.banca,K.bancaTecho);
-    [-3.5,3.5].forEach(dz=>_e3CajaM(M.cem,36.3,1.05,z0+dz,1.9,2.1,0.1,K.banca));
-    _e3CajaM(M.cem,36.75,0.45,z0,0.55,0.12,6.6,_e3Col("#4a5568"));
-  });
+/* las bancas de suplentes, del lado de la tribuna principal: techo curvo de acrílico, fierros, butacas y los suplentes sentados */
+function _e3Bancas(M,plan){
+  const K=M.col, club=[_e3Col(plan.colores[0]),_e3Col(plan.coloresVisita[0])], acr=_e3Col("#a9c3d2"), piel=_e3Col("#b98260");
+  [-9,9].forEach((z0,b)=>{ const L=8.4, col=club[b];
+    _e3CajaM(M.cem,37.25,0.42,z0,0.1,0.84,L,col);
+    [[37.2,0.84,37.02,1.55],[37.02,1.55,36.55,2.0],[36.55,2.0,35.75,2.14]].forEach(q=>{ _e3Quad(M.cem,[q[0],q[1],z0-L/2],[q[0],q[1],z0+L/2],[q[2],q[3],z0+L/2],[q[2],q[3],z0-L/2],acr,[1,0.6,0]); _e3Quad(M.cem,[q[0]-0.03,q[1]-0.03,z0-L/2],[q[0]-0.03,q[1]-0.03,z0+L/2],[q[2]-0.03,q[3]-0.03,z0+L/2],[q[2]-0.03,q[3]-0.03,z0-L/2],K.vidrio,[-1,-0.6,0]); });
+    for(let k=0;k<=4;k++){ const z=z0-L/2+k*L/4; _e3Barra(M.cem,[37.22,0,z],[37.05,1.56,z],0.07,K.baranda); _e3Barra(M.cem,[37.05,1.56,z],[36.55,2.02,z],0.07,K.baranda); _e3Barra(M.cem,[36.55,2.02,z],[35.75,2.16,z],0.07,K.baranda); }
+    for(let k=0;k<9;k++){ const z=z0-L/2+0.55+k*(L-1.1)/8; _e3CajaM(M.cem,36.75,0.45,z,0.5,0.1,0.55,K.acero); _e3CajaM(M.cem,37,0.75,z,0.1,0.6,0.55,K.acero);
+      if(k===4||(k===7&&b)) continue; _e3CajaM(M.cem,36.8,0.82,z,0.26,0.62,0.42,col); _e3CajaM(M.cem,36.8,1.25,z,0.2,0.24,0.2,piel); _e3CajaM(M.cem,36.52,0.56,z,0.5,0.16,0.34,K.vom); } });
 }
-/* el suelo de afuera y el pasillo de cemento entre los carteles y las tribunas */
-function _e3Suelo(M){
-  const K=M.col, y=-0.012, ix=37.9, iz=56.9, ox=E3D.dLat+0.4, oz=E3D.dFon+0.4;
-  _e3Quad(M.cem,[-450,-0.06,-450],[450,-0.06,-450],[450,-0.06,450],[-450,-0.06,450],K.suelo,[0,1,0]);
-  _e3Quad(M.cem,[ix,y,-oz],[ox,y,-oz],[ox,y,oz],[ix,y,oz],K.pista,[0,1,0]);
-  _e3Quad(M.cem,[-ox,y,-oz],[-ix,y,-oz],[-ix,y,oz],[-ox,y,oz],K.pista,[0,1,0]);
-  _e3Quad(M.cem,[-ix,y,iz],[ix,y,iz],[ix,y,oz],[-ix,y,oz],K.pista,[0,1,0]);
-  _e3Quad(M.cem,[-ix,y,-oz],[ix,y,-oz],[ix,y,-iz],[-ix,y,-iz],K.pista,[0,1,0]);
+/* el suelo de afuera, el pasillo de cemento y, donde la hay, la pista atlética con sus carriles */
+function _e3Suelo(M,plan){
+  const K=M.col, y=-0.012, ix=37.9, iz=56.9, ox=E3_LAT+0.4, oz=E3_FON+0.4, Z=(typeof E3D_PAISAJE!=="undefined"&&E3D_PAISAJE[plan.paisaje])||{};
+  const afuera=_e3Col({verde:"#33442b",seco:"#514c38",arena:"#8c7350"}[Z.suelo]||"#262d27"), piso=plan.pista?_e3Col("#8d3b2d"):(plan.ficha.borde?_e3Col(plan.ficha.borde):K.pista);
+  _e3Quad(M.cem,[-450,-0.06,-450],[450,-0.06,-450],[450,-0.06,450],[-450,-0.06,450],afuera,[0,1,0]);
+  _e3Quad(M.cem,[ix,y,-oz],[ox,y,-oz],[ox,y,oz],[ix,y,oz],piso,[0,1,0]);
+  _e3Quad(M.cem,[-ox,y,-oz],[-ix,y,-oz],[-ix,y,oz],[-ox,y,oz],piso,[0,1,0]);
+  _e3Quad(M.cem,[-ix,y,iz],[ix,y,iz],[ix,y,oz],[-ix,y,oz],piso,[0,1,0]);
+  _e3Quad(M.cem,[-ix,y,-oz],[ix,y,-oz],[ix,y,-iz],[-ix,y,-iz],piso,[0,1,0]);
+  if(plan.pista) [-1,1].forEach(s=>{ for(let k=0;k<7;k++){ const x=s*(38.6+k*1.22); _e3Quad(M.cem,[x-0.04,0.004,-iz],[x+0.04,0.004,-iz],[x+0.04,0.004,iz],[x-0.04,0.004,iz],[0.85,0.85,0.85],[0,1,0]); } });
+}
+/* 7.9154 · EL BARRIO: casas, edificios y árboles alrededor (se ven en la toma de entrada, en las repeticiones y por las
+   esquinas abiertas de los estadios chicos). Siempre el mismo para el mismo estadio. */
+function _e3Barrio(M,plan,G){
+  const Z=(typeof E3D_PAISAJE!=="undefined"&&E3D_PAISAJE[plan.paisaje])||{ciudad:0.4,arboles:0.5}, rnd=_e3Rnd(_e3Semilla("barrio"+plan.casa)), K=M.col;
+  const Vx=Math.max(8,G.and?G.and.V:0,G.pac?G.pac.V:0)+E3_LAT+16, Vz=Math.max(8,G.oes?G.oes.V:0,G.est?G.est.V:0)+E3_FON+16;
+  const lugar=()=>{ for(let k=0;k<12;k++){ const a=rnd()*Math.PI*2, d=1+Math.pow(rnd(),0.8)*1.5, x=Math.cos(a)*Vx*1.15*d, z=Math.sin(a)*Vz*1.05*d; if(Math.abs(x)>Vx||Math.abs(z)>Vz) return [x,z]; } return null; };
+  const luzV=_e3Col("#ffd88a"), muros=["#c9c1b2","#b9b3a8","#d6cfc0","#a88f78","#9fa7ad"].map(_e3Col), techos=["#7c4334","#5a5f66","#6d4a3c"].map(_e3Col);
+  for(let i=0;i<Math.round(18+Z.ciudad*46);i++){ const p=lugar(); if(!p) continue; const alto=rnd()<Z.ciudad*0.22, h=alto?16+rnd()*26:3+rnd()*3.4, w=alto?10+rnd()*8:8+rnd()*9, l=alto?10+rnd()*8:8+rnd()*12;
+    _e3CajaM(M.cem,p[0],h/2,p[1],w,h,l,muros[(rnd()*5)|0],alto?K.techoArriba:techos[(rnd()*3)|0]);
+    /* un piso, una franja de ventanas (con las luces prendidas de noche) */
+    for(let y=alto?2:1.4;y<h-1;y+=2.9){ const ven=plan.ambiente!=="dia"&&rnd()<0.6?luzV:K.vidrio; [[0,1],[0,-1],[1,0],[-1,0]].forEach(d=>{ const la=(d[0]?l:w)*0.42, cx=p[0]+d[0]*(w/2+0.04), cz=p[1]+d[1]*(l/2+0.04), ax=d[0]?0:la, az=d[0]?la:0;
+      _e3Quad(M.cem,[cx-ax,y,cz-az],[cx+ax,y,cz+az],[cx+ax,y+1.1,cz+az],[cx-ax,y+1.1,cz-az],ven,[d[0],0,d[1]]); }); } }
+  const hoja=[Z.suelo==="verde"?"#2f5126":"#49582f",Z.suelo==="verde"?"#3b6230":"#5a6638"].map(_e3Col);
+  for(let i=0;i<Math.round(Z.arboles*70);i++){ const p=lugar(); if(!p) continue; const h=5+rnd()*7, r=1.8+rnd()*1.8, c=hoja[(rnd()*2)|0];
+    _e3CajaM(M.cem,p[0],h*0.18,p[1],0.5,h*0.36,0.5,K.tronco);
+    for(let k=0;k<5;k++){ const a0=k/5*Math.PI*2, a1=(k+1)/5*Math.PI*2, A=[p[0]+Math.cos(a0)*r,h*0.55,p[1]+Math.sin(a0)*r], B=[p[0]+Math.cos(a1)*r,h*0.55,p[1]+Math.sin(a1)*r], n=[Math.cos((a0+a1)/2),0.4,Math.sin((a0+a1)/2)];
+      _e3Quad(M.cem,A,B,[p[0],h,p[1]],[p[0],h,p[1]],c,n); _e3Quad(M.cem,A,B,[p[0],h*0.26,p[1]],[p[0],h*0.26,p[1]],c,[n[0],-0.3,n[2]]); } }
 }
 /* el marcador: arriba de la tribuna del frente (la que se ve en la transmisión), hacia el arco sur, en sus patas */
 function _e3Marcador(M,plan,G){
   const t=plan.tamano, w=t==="olla"||t==="grande"?15:(t==="mediano"?11:7), h=w*0.31, K=M.col, g=G.and;
-  const F=g?g.F:_e3Marco("and",E3D.dLat), uc=g?g.a*0.55:22, v=g?g.V+0.9:3, yb=g?g.Y+(g.techo?g.techo+0.8:1.6):3.2;
+  const F=g?g.F:_e3Marco("and",E3_LAT), uc=g?g.a*0.55:22, v=g?g.V+(plan.ficha.pal?4.2:0.9):3, yb=g?g.Y+(g.techo?g.techo+0.8:(plan.ficha.pal?5:1.6)):3.2;
   const n=_e3Dir(F,0,0,-1), ln=Math.hypot(n[0],n[1],n[2]), nn=[n[0]/ln,0,n[2]/ln];
   _e3Caja(M.cem,(x,y,z)=>F(uc+x,yb+h/2+y,v+0.35+z),w+0.8,h+0.8,0.5,K.marco);
   [-w/2+1,w/2-1].forEach(du=>_e3Caja(M.cem,(x,y,z)=>F(uc+du+x,yb/2+y,v+0.8+z),0.5,yb,0.5,K.acero));
@@ -67279,7 +67690,7 @@ function _e3Marcador(M,plan,G){
 function _e3Visita(M,plan,G){
   const v=plan.visita, g=v&&G[v.lado]; if(!g) return;
   const F=g.F, t=g.tr[0], w=v.ancho+4, u1=g.a-1, u0=u1-w, off=0.06;
-  const vM=t.filas/E3D.filasTex;
+  const vM=1;
   _e3Quad(M.visita.m,F(u0,t.y0+0.3+off,t.v0+0.1),F(u1,t.y0+0.3+off,t.v0+0.1),F(u1,t.y1+0.3+off,t.v1-0.1),F(u0,t.y1+0.3+off,t.v1-0.1),[1,1,1],_e3Dir(F,0,1,-0.5),[[0,0],[1,0],[1,vM],[0,vM]]);
   /* las rejas que la separan del resto */
   [u0,u1].forEach(u=>_e3Quad(M.reja.m,F(u,t.y0,t.v0),F(u,t.y0,t.v1),F(u,t.y1+2.6,t.v1),F(u,t.y0+2.6,t.v0),[1,1,1],_e3Dir(F,1,0,0),[[0,0],[t.v1/1.2,0],[t.v1/1.2,3],[0,3]]));
@@ -67297,23 +67708,24 @@ function _e3Lienzos(M,plan,G,id){
 /* ---------- armar el estadio entero ---------- */
 function _e3Armar(est,plan){
   const perf=est.perfil, plano=!!perf.plano, alta=perf.tex>=2048, amb=E3D_AMB[plan.ambiente]||E3D_AMB.noche;
-  const M={cem:_e3Malla(), nA:alta?128:64, aw:alta?16:(plano?4:8), nAv:32, pubDe:{}, pubs:{}, focosTecho:[], brillos:[], brillosChicos:[], col:{}};
+  E3_LAT=plan.pista?47:E3D.dLat; E3_FON=plan.pista?67:E3D.dFon;
+  const R=plan.ficha||{}, M={cem:_e3Malla(), techoPac:_e3Malla(), aw:alta?9:(plano?3:6), pubDe:{}, pubs:{}, focosTecho:[], brillos:[], brillosChicos:[], col:{}};
   ["reti","foco","reja","lienzo","cartel","marc","visita"].forEach(k=>M[k]={m:_e3Malla()});
   Object.keys(E3D_COL).forEach(k=>M.col[k]=_e3Col(E3D_COL[k]));
   const info={gradas:0, techos:0, pilares:0, torres:0, focos:0, esquinas:0, llamadas:0, plan:plan};
-  /* la gente: una textura por (tipo, techo, ocupación); las tribunas que se parecen la comparten */
-  E3D_LADOS.forEach(id=>{ const L=plan.lados[id]; if(!L.tipo) return;
-    const k=(L.galeria?"g":"t")+(L.techo?"T":"")+Math.round(L.ocup*10);
-    if(!M.pubs[k]) M.pubs[k]={m:_e3Malla(), techo:L.techo, canvas:_e3TexPublico({tipo:L.galeria?"galeria":"tribuna", ocup:L.ocup, cols:plan.colores,
-      nA:M.nA, aw:M.aw, semilla:_e3Semilla(plan.casa+k), fase:(_e3Semilla(k)%628)/100})};
-    M.pubDe[id]=M.pubs[k]; });
+  /* 7.9154 · la gente: una textura por tribuna, del largo y las filas de esa tribuna, con las butacas de ese estadio */
+  M.col.baranda=_e3Col("#c4ccd4"); M.col.palco=_e3Col("#dfe4e8");
+  const pubDe=(k,L,semi,extra)=>{ const nA=Math.max(16,Math.round(L.largo/0.5)); return {m:_e3Malla(), techo:L.techo&&(L.techoLargo||1)>=1, nA:nA, filas:L.filas, canvas:_e3TexPublico(Object.assign({tipo:L.galeria?"galeria":"tribuna", ocup:L.ocup, cols:plan.colores,
+      asientos:R.s||(L.galeria?null:plan.colores), dibujo:R.p, escalera:R.e, nA:nA, filas:L.filas, aw:M.aw, semilla:_e3Semilla(plan.casa+semi), fase:(_e3Semilla(semi)%628)/100},extra||{}))}; };
+  E3D_LADOS.forEach(id=>{ const L=plan.lados[id]; if(!L.tipo) return; M.pubDe[id]=M.pubs[id]=pubDe(id,L,id,R.l&&R.l[id]?{letras:R.l[id], espejo:id==="and"||id==="est"}:null); });
+  if(plan.olla&&plan.lados.and.tipo&&plan.lados.oes.tipo){ const A=plan.lados.and, O=plan.lados.oes; M.pubDe.esq=M.pubs.esq=pubDe("esq",{largo:64,filas:Math.min(A.filas,O.filas),techo:false,galeria:false,ocup:(A.ocup+O.ocup)/2},"esq"); }
   const G={};
   E3D_LADOS.forEach(id=>{ const L=plan.lados[id];
-    if(L.tipo){ G[id]=_e3Grada(M,plan,id,info); if(L.techo) G[id].techo=_e3Techo(M,plan,id,G[id],info)-G[id].Y; }
+    if(L.tipo){ G[id]=_e3Grada(M,plan,id,info); if(L.techo){ const cem0=M.cem; if(id==="pac") M.cem=M.techoPac; G[id].techo=_e3Techo(M,plan,id,G[id],info)-G[id].Y; M.cem=cem0; } }
     else _e3Talud(M,plan,id); });
   if(plan.olla) _e3Esquinas(M,plan,info);
   _e3Luces(M,plan,G,info);
-  _e3Carteles(M); _e3Bancas(M); _e3Suelo(M); _e3Marcador(M,plan,G);
+  _e3Carteles(M); _e3Bancas(M,plan); _e3Suelo(M,plan); _e3Marcador(M,plan,G); if(!plano) _e3Barrio(M,plan,G);
   if(plan.visita) _e3Visita(M,plan,G);
   E3D_LADOS.forEach(id=>{ const L=plan.lados[id];
     if(L.tipo&&L.galeria&&!plano){ _e3Reja(M,G[id].F,-G[id].a,G[id].a,-0.3,E3D.muro,2.6); }
@@ -67325,11 +67737,12 @@ function _e3Armar(est,plan){
   const malla=(m,mat,orden)=>{ if(!m.p.length){ mat.dispose(); return null; } const o=new THREE.Mesh(_e3Geo(m),mat); o.matrixAutoUpdate=false; o.updateMatrix(); if(orden!=null) o.renderOrder=orden; grupo.add(o); info.llamadas++; return o; };
   malla(M.cem,new THREE.MeshLambertMaterial({vertexColors:true}));
   const S={plan:plan, info:info, grupo:grupo, pubs:[], amb:plan.ambiente};
-  Object.keys(M.pubs).forEach(k=>{ const p=M.pubs[k], t=_e3Tex(p.canvas,true); t.anisotropy=alta?4:1;
+  S.techoPac=M.techoPac.p.length?malla(M.techoPac,new THREE.MeshLambertMaterial({vertexColors:true})):null;
+  Object.keys(M.pubs).forEach(k=>{ const p=M.pubs[k], t=_e3Tex(p.canvas,k==="esq"); t.anisotropy=alta?8:2;
     const mat=new THREE.MeshLambertMaterial({map:t,color:p.techo?0xc4c4c4:0xffffff}); malla(p.m,mat); S.pubs.push(t); });
-  if(plan.visita&&M.visita.m.p.length){ const c=_e3TexPublico({tipo:"galeria", ocup:plan.visita.ocup, cols:plan.coloresVisita, nA:M.nAv, aw:M.aw, semilla:_e3Semilla("v"+plan.visitaId), fase:1.3, vacioIzq:4, vacioDer:4});
-    const t=_e3Tex(c,true); S.texVisita=t; malla(M.visita.m,new THREE.MeshLambertMaterial({map:t})); }
-  const ret=_e3Tex(_e3TexReticula(),true); malla(M.reti.m,new THREE.MeshLambertMaterial({map:ret,alphaTest:0.5,side:THREE.DoubleSide,color:0x9aa2ae}));
+  if(plan.visita&&M.visita.m.p.length){ const gv=G[plan.visita.lado], c=_e3TexPublico({tipo:"galeria", ocup:plan.visita.ocup, cols:plan.coloresVisita, asientos:R.s, dibujo:R.p, escalera:R.e, nA:Math.round((plan.visita.ancho+4)/0.5), filas:gv?gv.tr[0].filas:16, aw:M.aw, semilla:_e3Semilla("v"+plan.visitaId), fase:1.3, vacioIzq:4, vacioDer:4});
+    const t=_e3Tex(c,false); S.texVisita=t; malla(M.visita.m,new THREE.MeshLambertMaterial({map:t})); }
+  const ret=_e3Tex(_e3TexReticula(),true); malla(M.reti.m,new THREE.MeshLambertMaterial({map:ret,alphaTest:0.5,side:THREE.DoubleSide,color:new THREE.Color(R.t||"#9aa2ae").convertSRGBToLinear()}));
   const focos=_e3Tex(_e3TexFocos(6,4),false); S.matFocos=new THREE.MeshBasicMaterial({map:focos,color:amb.focos?0xffffff:0x6a6a6a,fog:false}); malla(M.foco.m,S.matFocos);
   if(M.reja.m.p.length) malla(M.reja.m,new THREE.MeshLambertMaterial({map:_e3Tex(_e3TexReja(),true),alphaTest:0.45,side:THREE.DoubleSide,color:0xb8c0cc}));
   if(M.lienzo.m.p.length) malla(M.lienzo.m,new THREE.MeshLambertMaterial({map:_e3Tex(_e3TexLienzos(plan.colores),false),side:THREE.DoubleSide}));
@@ -67358,9 +67771,13 @@ function _e3Armar(est,plan){
       const g2=new THREE.BufferGeometry(); g2.setAttribute("position",new THREE.Float32BufferAttribute(sp,3));
       const st=new THREE.Points(g2,new THREE.PointsMaterial({color:0xdfe8ff,size:1.6,sizeAttenuation:false,transparent:true,opacity:0.75,fog:false,depthWrite:false}));
       st.renderOrder=-9; S.cielo.add(st); info.llamadas++; }
-    const ht=_e3Tex(_e3TexHorizonte(plan,plan.ambiente,alta?4096:2048),false); ht.wrapS=THREE.RepeatWrapping;
-    S.cerros=new THREE.Mesh(new THREE.CylinderGeometry(330,330,62,72,1,true),new THREE.MeshBasicMaterial({map:ht,transparent:true,depthWrite:false,fog:false,side:THREE.BackSide}));
-    S.cerros.renderOrder=-8; grupo.add(S.cerros); info.llamadas++;
+    /* 7.9154 · de atrás hacia adelante: nubes, cordillera, cerros cercanos y la ciudad con sus árboles */
+    S.cerros=new THREE.Group(); grupo.add(S.cerros); const Zp=_e3Zona(plan);
+    const anillo=(r,h,y,canvas,ord,rep)=>{ const t=_e3Tex(canvas,false); t.wrapS=THREE.RepeatWrapping; if(rep) t.repeat.x=rep; const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,64,1,true),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,fog:false,side:THREE.BackSide})); m.position.y=y; m.renderOrder=ord; S.cerros.add(m); info.llamadas++; };
+    if(!amb.estrellas) anillo(352,120,96,_e3TexNubes(plan,plan.ambiente),-9);
+    if(Zp.andes||Zp.volcan){ const m=_e3Cordon(plan,plan.ambiente,"andes",alta?900:420,alta?16:9); m.renderOrder=-8; S.cerros.add(m); info.llamadas++; }
+    { const m=_e3Cordon(plan,plan.ambiente,"cerros",alta?600:300,alta?9:6); m.renderOrder=-7; S.cerros.add(m); info.llamadas++; }
+    anillo(230,230*Math.PI*2/16,230*Math.PI/16-2,_e3TexHorizonte(plan,plan.ambiente,alta?4096:2048),-6);
   }
   S.colorNiebla=new THREE.Color(amb.niebla).convertSRGBToLinear();
   return S;
@@ -67384,6 +67801,7 @@ function c3dEstadioMontar(est,P){
   if(est.estadio&&est.estadio.clave===clave){ est.estadio.plan=plan; return true; }
   const S=_e3Armar(est,plan); S.clave=clave;
   _e3Quitar(est);
+  if(est.fondoPasto) est.fondoPasto.scale.set(75.7/170,113.7/140,1);   /* 7.9154 · el verde termina donde empieza la tribuna (salía un pasto flúor por fuera del estadio) */
   if(est.estadioViejo){ try{ est.scene.remove(est.estadioViejo); }catch(e){} est.estadioViejo=null; }
   est.scene.add(S.grupo); est.estadio=S;
   _e3Ambientar(est,S);
@@ -67396,7 +67814,9 @@ function c3dEstadioCuadro(est,dt){
   const S=est&&est.estadio; if(!S) return;
   const cam=est.camGL.position;
   if(S.cielo) S.cielo.position.copy(cam);
-  if(S.cerros) S.cerros.position.set(cam.x,26,cam.z);
+  /* 7.9154 · la cámara de la tele va arriba de la tribuna principal: en los estadios chicos su propio techo tapaba media cancha */
+  if(S.techoPac) S.techoPac.visible=!!est.entrada||cam.x<E3_LAT-2;
+  if(S.cerros) S.cerros.position.set(cam.x,Math.min(9,cam.y*0.35),cam.z);
   const P=est.P, gl=(P&&P.gl)||0, gv=(P&&P.gv)||0;
   if(S.ult&&dt>0){ if(gl>S.ult[0]) S.salto.casa=4.5; if(gv>S.ult[1]) S.salto.visita=4.5; }
   if(!S.ult||dt>0||!S.marcador.txt) S.ult=[gl,gv];
@@ -67413,7 +67833,7 @@ function _e3ActualizarMarcador(est,S){
   const ga=(P&&P.gl)||0, gb=(P&&P.gv)||0, min=P&&P.min!=null?Math.min(90,Math.floor(P.min))+"'":"";
   const txt=a+" "+ga+" - "+gb+" "+b+" "+min;
   if(txt===m.txt) return;
-  m.txt=txt; m.ga=ga; m.gb=gb; m.a=a; m.b=b; _e3PintarMarcador(m,a,b,ga,gb,min); m.tex.needsUpdate=true;
+  m.txt=txt; m.ga=ga; m.gb=gb; m.a=a; m.b=b; _e3PintarMarcador(m,a,b,ga,gb,min,plan.nombre); m.tex.needsUpdate=true;
 }
 /* para el doctor y el laboratorio: qué se armó */
 function c3dEstadioInforme(est){
@@ -67988,7 +68408,9 @@ function bp3dJugar(tipo,P,opts){
   /* (adentro del estadio: detrás del banderín pero antes de la tribuna) */
   /* 7.9129 · más cerca y un poco más baja: el área llena la pantalla (antes los jugadores se veían chicos arriba a la derecha) */
   if(tipo==="corner"){ cam.set(bola.lado*32,7,Z+3.4); mira.set(bola.lado*2,0.2,Z-9.5); }
-  else { const dx=bola.x, dz=bola.z-Z, d=Math.hypot(dx,dz)||1, lejos=tipo==="tl"?9.5:9; cam.set(bola.x+dx/d*lejos-0.6,tipo==="tl"?3.1:2.3,bola.z+dz/d*lejos); }
+  else { /* 7.9154 · como la transmisión: un poco al lado del que patea (no tapa el arco) y con el arco grande en la pantalla */
+    const dx=bola.x, dz=bola.z-Z, d=Math.hypot(dx,dz)||1, lejos=tipo==="tl"?10.5:8.5, parada=innerWidth<innerHeight, al=parada?0.9:(tipo==="tl"?2.3:1.9);   /* parada = celular vertical: más centrada, o la pelota queda cortada en el borde */
+    cam.set(bola.x+dx/d*lejos+dz/d*al,tipo==="tl"?2.7:2.2,bola.z+dz/d*lejos-dx/d*al); mira.set(bola.x*(parada?0.35:0.12)*(tipo==="tl"?1:0),parada?-1.6:(tipo==="tl"?0.7:0.85),Z); }
   /* la escena se agranda: capa sobre la página con el mismo canvas del partido */
   const capa=document.createElement("div"); capa.className="bp3d-capa"; capa.setAttribute("role","dialog");
   capa.setAttribute("aria-label",{penal:"Penal",tl:"Tiro libre",corner:"Córner"}[tipo]);
@@ -68003,7 +68425,7 @@ function bp3dJugar(tipo,P,opts){
   /* textos de siempre */
   const tit=document.createElement("div"); tit.className="bp3d-tit";
   const etq=(typeof introBalonParado==="function")?introBalonParado(tipo,P,tipo==="corner"?cabeceador:pat,ARQ):"";
-  tit.innerHTML=(opts.tanda?"Tanda · patea <b>"+escHtml(pat.n)+"</b>":etq)+"<span class='bp3d-instr'>"+(("ontouchstart" in window)?"Arrastra el dedo para apuntar · toca ¡Patear! cuando la línea esté en verde":"Click donde quieres la pelota (o flechas) · Espacio o ¡Patear! para la línea: verde bien, roja muy fuerte")+"</span>";
+  tit.innerHTML=(opts.tanda?"Tanda · patea <b>"+escHtml(pat.n)+"</b>":etq)+"<span class='bp3d-instr'>"+(("ontouchstart" in window)?"Arrastra para apuntar · toca ¡Patear! con la línea en verde":"Click o flechas: dónde va · Espacio: pegarle"+(tipo==="tl"?" · A y D: rosca":""))+"</span>";
   hud.appendChild(tit);
   const presion=!!opts.tanda||((P.min||0)>=85&&Math.abs((P.gl||0)-(P.gv||0))<=1);
   const med=medidorPotencia((tipo==="corner"?(pat&&pat.nivel):(pat&&pat.nivel))||70,presion);
@@ -68015,6 +68437,12 @@ function bp3dJugar(tipo,P,opts){
     bPic.onclick=()=>{ efecto=efecto==="picadita"?"normal":"picadita"; bPic.classList.toggle("gris",efecto!=="picadita"); }; fila.appendChild(bPic); }
   const bSolo=el("button","btn-aqua chico gris"); bSolo.type="button"; bSolo.textContent="✕ Que se juegue solo";
   const bPat=el("button","btn-aqua verde bp3d-patear"); bPat.type="button"; bPat.textContent=tipo==="corner"?"¡Cobrar!":"¡Patear!";
+  /* la rosca: para dónde se abre la pelota antes de volver al arco (esquivar la barrera). PC: A y D */
+  let ponerRosca=null;
+  if(tipo==="tl"){ const g=document.createElement("div"); g.className="bp3d-rosca"; g.setAttribute("role","group"); g.setAttribute("aria-label","Rosca");
+    const bs=[[-1,"↶","Rosca: se abre a la izquierda y vuelve"],[0,"Recta","Sin rosca"],[1,"↷","Rosca: se abre a la derecha y vuelve"]].map(q=>{ const x=el("button","bp3d-rb"); x.type="button"; x.textContent=q[1]; x.title=q[2]; x.setAttribute("aria-label",q[2]); x.onclick=()=>ponerRosca(q[0]); g.appendChild(x); return [q[0],x]; });
+    ponerRosca=v=>{ if(jug.tirado) return; jug.rosca=v; bs.forEach(q=>{ q[1].classList.toggle("on",q[0]===v); q[1].setAttribute("aria-pressed",q[0]===v); }); };
+    fila.appendChild(g); }
   fila.appendChild(bSolo);
   hud.appendChild(barra); hud.appendChild(fila); hud.appendChild(bPat);
   /* la mira: un aro sobre el arco (o en el área, en el córner) */
@@ -68024,17 +68452,23 @@ function bp3dJugar(tipo,P,opts){
   est.scene.add(aro); est.scene.add(punto);
   const matG=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.35,depthTest:false});
   const aroG=new THREE.Mesh(new THREE.RingGeometry(0.2,0.27,24),matG); aroG.renderOrder=9; aroG.visible=false; est.scene.add(aroG);
+  /* 7.9154 · la línea de puntos: el primer tramo del vuelo (por dónde pasa la barrera), con la rosca de este pateador */
+  const guiaN=16, puntos=tipo==="penal"?null:new THREE.InstancedMesh(new THREE.SphereGeometry(0.085,6,5),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.8}),guiaN);
+  if(puntos){ puntos.frustumCulled=false; est.scene.add(puntos); }
+  const _mP=new THREE.Matrix4(), ponerPuntos=()=>{ if(!puntos||!jug) return; puntos.visible=!jug.tirado; if(jug.tirado) return;
+    const dst={x:mira3.x,y:Math.max(0.12,mira3.y),z:mira3.z}, V=_bpVuelo(Math.hypot(dst.x-bola.x,dst.z-bola.z),dst.y,_bpVel(tipo,"colocado",0.5)), r=tipo==="corner"?-bola.lado*1.5:_bpRosca(jug), hasta=tipo==="corner"?0.8:0.62;
+    for(let i=0;i<guiaN;i++){ const q=_bpCamino(bola,dst,V,r,(i+1.4)/guiaN*hasta), e=1-0.55*i/guiaN; _mP.makeScale(e,e,e); _mP.setPosition(q.x,q.y,q.z); puntos.setMatrixAt(i,_mP); } puntos.instanceMatrix.needsUpdate=true; };
   const mira3={x:tipo==="corner"?0:0, y:tipo==="corner"?1.8:1.2, z:tipo==="corner"?Z-8:Z};
   const ponerMira=()=>{ aro.position.set(mira3.x,mira3.y,mira3.z-0.02); punto.position.copy(aro.position); aro.lookAt(est.camPos); punto.lookAt(est.camPos);
     const g=jug&&jug.guia; aroG.visible=!!(g&&jug.guiaVisible&&!jug.tirado&&Math.hypot(g.x-mira3.x,g.y-mira3.y,g.z-mira3.z)>0.25);
     if(aroG.visible){ aroG.position.set(g.x,g.y,g.z-0.02); aroG.lookAt(est.camPos); } };
   BP3D.TECLA.x=0; BP3D.TECLA.y=mira3.y;
   const jug={tipo:tipo, P:P, opts:opts, est:est, S:S, capa:capa, bola:bola, idx:idx, pat:pat, ARQ:ARQ, cabeceador:cabeceador, mira:mira3,
-    tirado:false, fin:false, anim:null, t:0, aro:aro, punto:punto, aroG:aroG, carga:null};
+    tirado:false, fin:false, anim:null, t:0, aro:aro, punto:punto, aroG:aroG, puntos:puntos, rosca:0, carga:null};
   BP3D.activo=jug;
   /* ⏩ Adelantar: la misma jugada, 5 veces más rápido (pasos chicos: la física no cambia) */
-  est.bp={cam:{pos:cam, mira:mira, fov:tipo==="corner"?31:40, suave:3.5}, paso:function(dt){ const n=jug.rapido?5:1; for(let i=0;i<n&&!jug.fin;i++) _bpPaso(jug,dt); ponerMira(); }};
-  ponerMira();
+  est.bp={cam:{pos:cam, mira:mira, fov:tipo==="corner"?31:_bpFov(est,tipo==="tl"?25:19,cam.distanceTo(mira)), suave:3.5}, paso:function(dt){ const n=jug.rapido?5:1; for(let i=0;i<n&&!jug.fin;i++) _bpPaso(jug,dt); ponerMira(); ponerPuntos(); }};
+  ponerMira(); ponerPuntos();
   /* apuntar con el dedo / mouse: rayo desde la cámara hasta el plano del arco (o de la altura de cabeza en el córner) */
   const ray=new THREE.Raycaster(), v2=new THREE.Vector2();
   const plano=tipo==="corner"?new THREE.Plane(new THREE.Vector3(0,1,0),-1.8):new THREE.Plane(new THREE.Vector3(0,0,1),-Z);
@@ -68060,7 +68494,7 @@ function bp3dJugar(tipo,P,opts){
     if(apretado) apuntar(ev); else if(ev.pointerType==="mouse") fantasma(ev); });
   escena.addEventListener("pointerup",()=>{ apretado=false; });
   escena.addEventListener("pointercancel",()=>{ apretado=false; });
-  jug.guia=guia; jug.bPat=bPat; jug.bSolo=bSolo;
+  jug.guia=guia; jug.bPat=bPat; jug.bSolo=bSolo; jug.ponerRosca=ponerRosca; if(ponerRosca) ponerRosca(0);
   bPat.onclick=()=>_bpPatear(jug,med.parar(),efecto);
   bSolo.onclick=()=>_bpCerrar(jug,"solo");
   /* teclado (PC) */
@@ -68078,6 +68512,7 @@ function bp3dJugar(tipo,P,opts){
         mira3.x=Math.max(-12,Math.min(12,mira3.x+d.x*0.9)); mira3.z=Math.max(Z-17,Math.min(Z-1,mira3.z+d.z*0.9)); }
       else { mira3.x=Math.max(-6,Math.min(6,mira3.x+mov[0]*T.paso)); mira3.y=Math.max(0.1,Math.min(3.6,mira3.y+mov[1]*T.paso*0.7)); }
       return; }
+    if(ponerRosca&&/^[ad]$/i.test(k)){ e.preventDefault(); e.stopPropagation(); const v=/a/i.test(k)?-1:1; ponerRosca(jug.rosca===v?0:v); return; }
     if(k===" "){ e.preventDefault(); e.stopPropagation(); if(!e.repeat) bPat.click(); return; }
     if(k==="Enter"){ e.preventDefault(); e.stopPropagation(); bPat.click(); }
     if(k==="Escape"){ e.preventDefault(); _bpCerrar(jug,"solo"); }
@@ -68090,6 +68525,15 @@ function bp3dJugar(tipo,P,opts){
   return true;
 }
 function _bpRnd(a,b){ return a+Math.random()*(b-a); }
+/* el zoom para que entren `ancho` metros a esa distancia, sea la pantalla ancha (PC) o parada (celular) */
+function _bpFov(est,ancho,dist){ const as=(est.camGL&&est.camGL.aspect)||1.6; return Math.max(24,Math.min(56,2*Math.atan(ancho/2/Math.max(5,dist)/as)*180/Math.PI)); }
+/* mientras vuela, la cámara se acerca al arco siguiendo la pelota (antes se quedaba quieta y el gol se veía chiquito) */
+function _bpCamaraVuelo(jug){
+  const c=jug.est&&jug.est.bp&&jug.est.bp.cam, A=jug.anim, Z=BP3D.ARCO.z; if(!c||!c.pos.isVector3||jug.tipo==="corner"||jug.out.res==="barrera") return;
+  if(!A.camV){ const b=jug.bola, dx=-b.x, dz=Z-b.z, d=Math.hypot(dx,dz)||1, al=(innerWidth<innerHeight?0.45:1)*(jug.tipo==="tl"?4.2:3.2), av=jug.tipo==="tl"?0.42:-0.05;
+    A.camV=new THREE.Vector3(b.x+dx*av-dz/d*al,jug.tipo==="tl"?3.4:2.7,b.z+dz*av+dx/d*al); c.suave=2.6; }
+  c.pos.copy(A.camV); c.mira.set(A.dest.x*0.45,1.05,Z); c.fov=_bpFov(jug.est,innerWidth<innerHeight?11:13,A.camV.distanceTo(c.mira));
+}
 /* una flecha en la pantalla → una dirección sobre el pasto (derecha/arriba de la cámara, aplanadas al suelo) */
 function _bpFlechaSuelo(cam,dx,dy){
   const f=new THREE.Vector3(); cam.getWorldDirection(f); f.y=0; f.normalize();
@@ -68106,6 +68550,19 @@ function _bpVuelo(D,y,v){
   return {T:T, vy:vy, altura:u=>{ const t=u*T; return 0.11+vy*t-0.5*g*t*t; }};
 }
 
+/* 7.9154 · EL VUELO DE VERDAD: el aire la frena (sale fuerte y llega más lenta) y la rosca la hace abrirse y volver.
+   Una sola cuenta para todo: la línea de puntos que ves antes de pegarle, la barrera y la animación usan este mismo camino.
+   `u` = parte del TIEMPO de vuelo (0 a 1) · `f` = parte de la DISTANCIA · rosca en metros: positiva se abre a la derecha. */
+var BP3D_AIRE={roce:0.32, rosca:1.8};
+function _bpFrac(u){ const k=BP3D_AIRE.roce; return (1-Math.exp(-k*u))/(1-Math.exp(-k)); }
+function _bpFracInv(f){ const k=BP3D_AIRE.roce; return -Math.log(1-f*(1-Math.exp(-k)))/k; }
+/* cuánto dobla de verdad: el que sabe pegarle le saca la rosca entera; al que no, casi no le dobla */
+function _bpRosca(jug){ const r=jug.rosca||0; if(!r) return 0; const p=jug.pat||{}, sabe=p.rasgos&&p.rasgos.indexOf("tiro libre")>=0;
+  return r*BP3D_AIRE.rosca*(sabe?1:Math.max(0.35,Math.min(1,0.35+((p.nivel||70)-55)/45))); }
+function _bpCamino(b,dest,vuelo,rosca,u){
+  const f=_bpFrac(u), dx=dest.x-b.x, dz=dest.z-b.z, D=Math.hypot(dx,dz)||1, o=(rosca||0)*4*f*(1-f);
+  return {x:b.x+dx*f-dz/D*o, z:b.z+dz*f+dx/D*o, y:Math.max(0.11,vuelo.altura(u))};
+}
 /* ---------- patear: resolver con las reglas de siempre y animar con física ---------- */
 function _bpPatear(jug,pot,efectoBoton){
   if(jug.tirado||jug.fin) return; jug.tirado=true;
@@ -68113,6 +68570,7 @@ function _bpPatear(jug,pot,efectoBoton){
   if(efectoBoton==="picadita"&&pot<A3_POT.potente) ef.efecto="picadita";
   jug.pot=pot; jug.zona=medidorZona(pot).k;
   /* el HUD cambia: ya no se cobra; "Que se juegue solo" (que resolvería otra vez lo que ya pateaste) pasa a ⏩ Adelantar */
+  if(jug.hud) jug.hud.style.minHeight=jug.hud.offsetHeight+"px";   /* al cambiar los botones el panel no se achica: la cancha no pega el salto */
   if(jug.bPat){ jug.bPat.disabled=true; jug.bPat.textContent=jug.tipo==="corner"?"Va el centro…":"Va el remate…"; }
   if(jug.bSolo){ jug.bSolo.textContent="⏩ Adelantar"; jug.bSolo.onclick=function(){ jug.rapido=true; jug.bSolo.disabled=true; }; }
   const m=jug.mira, Z=BP3D.ARCO.z;
@@ -68148,8 +68606,8 @@ function _bpResolver(jug,efecto){
     const cl=tlClasificar({cx:aim.cx,cy:aim.cy,fuera:aim.fuera,tercio:aim.tercio,alt:aim.alt});
     /* la barrera también es física: si la línea pelota→mira pasa bajo 2,1 m por donde está la barrera, pega */
     /* la altura sale de la MISMA parábola que se anima (la pelota sube y baja): para pasarla hay que apuntar alto o por el lado */
-    const b=jug.bola, Z=BP3D.ARCO.z, k=9.15/Math.max(9.2,Math.hypot(b.x,Z-b.z)), xb=b.x+(m.x-b.x)*k;
-    const yb=_bpVuelo(Math.hypot(m.x-b.x,Z-b.z),Math.max(0.12,m.y),_bpVel("tl",efecto,jug.pot)).altura(k);
+    const b=jug.bola, Z=BP3D.ARCO.z, k=9.15/Math.max(9.2,Math.hypot(b.x,Z-b.z));
+    const dm={x:m.x,y:Math.max(0.12,m.y),z:Z}, enB=_bpCamino(b,dm,_bpVuelo(Math.hypot(m.x-b.x,Z-b.z),dm.y,_bpVel("tl",efecto,jug.pot)),_bpRosca(jug),_bpFracInv(k)), xb=enB.x, yb=enB.y;
     const wallX=b.x+(-b.x)*k+b.lado*0.4, tapa=Math.abs(xb-wallX)<1.45&&yb<2.0;
     jug.barrera={yb:yb,dx:xb-wallX};
     if(cl.res==="afuera") return {res:"afuera",motivo:cl.motivo};
@@ -68188,7 +68646,7 @@ function _bpAnimar(jug,out,efecto){
   let dest;
   if(jug.tipo==="corner") dest={x:m.x, y:1.9, z:m.z};
   else if(out.res==="palo"){ const lado=m.x>=0?1:-1; dest=Math.abs(m.x)>2.6?{x:lado*BP3D.ARCO.ancho,y:Math.min(Math.max(m.y,0.3),2.2),z:Z}:{x:m.x,y:BP3D.ARCO.alto,z:Z}; }
-  else if(out.res==="barrera"){ const k=9.15/Math.max(9.2,Math.hypot(b.x,Z-b.z)); dest={x:b.x+(m.x-b.x)*k,y:1.7,z:b.z+(Z-b.z)*k}; }
+  else if(out.res==="barrera"){ const k=9.15/Math.max(9.2,Math.hypot(b.x,Z-b.z)); dest={x:b.x+(m.x-b.x)*k,y:Math.max(0.5,Math.min(1.9,(jug.barrera&&jug.barrera.yb)||1.7)),z:b.z+(Z-b.z)*k}; }
   else dest={x:m.x,y:Math.max(0.12,m.y),z:Z};
   const D=Math.hypot(dest.x-b.x,dest.z-b.z), V=_bpVuelo(D,dest.y,_bpVel(jug.tipo,efecto,jug.pot)), T=V.T, vy=V.vy;
   /* el arquero: en el penal adivina (penArqueroTira); en el tiro libre y el córner va a la pelota. Si ataja, llega justo;
@@ -68199,7 +68657,8 @@ function _bpAnimar(jug,out,efecto){
   if(ataja) kx=dest.x;
   else if(reacciona) kx=(out.res==="gol"||out.res==="palo")?dest.x*0.62:(out.res==="barrera"?dest.x*0.25:dest.x*0.4);
   else kx=out.kdir==="izq"?2.4:(out.kdir==="der"?-2.4:0);
-  const A=jug.anim={t:0, T:T, x0:b.x, z0:b.z, dest:dest, vy:vy, kx:kx, gk:gk, ataja:ataja, fase:"carrera", reaccion:reacciona?0.16:0, post:0, tc:0};
+  const A=jug.anim={t:0, T:T, x0:b.x, z0:b.z, dest:dest, vy:vy, kx:kx, gk:gk, ataja:ataja, fase:"carrera", reaccion:reacciona?0.16:0, post:0, tc:0,
+    vuelo:V, rosca:out.res==="barrera"?0:(jug.tipo==="corner"?-b.lado*1.5:_bpRosca(jug))};   /* el córner va con rosca hacia el arco */
   /* la carrera: desde donde está parado hasta pisar al lado de la pelota, a ritmo de 3–4 pasos (≈1 s) */
   const pj=jug.idx.pat>=0?S.jug[jug.idx.pat]:null;
   if(pj){ const c=_bpCarrera(b,{x:dest.x-b.x,z:dest.z-b.z},0.42,0.28);
@@ -68231,8 +68690,11 @@ function _bpPaso(jug,dt){
   }
   if(A.fase==="vuelo"){
     A.t+=dt; const u=Math.min(1,A.t/A.T), d=A.dest;
-    const x=A.x0+(d.x-A.x0)*u, z=A.z0+(d.z-A.z0)*u, y=Math.max(0.11,0.11+A.vy*A.t-0.5*9.81*A.t*A.t);
-    b.x=_bpSX(z); b.y=_bpSY(x); b.z=(y-0.11)/11;
+    const q=_bpCamino({x:A.x0,z:A.z0},d,A.vuelo,A.rosca,u);
+    b.x=_bpSX(q.z); b.y=_bpSY(q.x); b.z=(q.y-0.11)/11;
+    _bpCamaraVuelo(jug);
+    /* la barrera salta apenas sale el tiro */
+    if(jug.tipo==="tl"&&!A.salto&&A.t>0.1){ A.salto=true; jug.idx.rivs.slice(0,4).forEach((i,n)=>{ S.jug[i]._acc={tipo:"salto",t:-0.03*n,dur:0.62,salto:0.38}; }); }
     if(A.gk&&A.t>=A.reaccion){ const gk=A.gk, gx=_bpWX(gk.y);
       if(jug.tipo==="corner"){
         /* 7.9132 · en el córner no se tira de costado: sale a buscarla y salta con los brazos arriba si va a él */
@@ -68259,7 +68721,7 @@ function _bpPaso(jug,dt){
     /* la pelota sigue con física (gol a la red, o en la tanda, el rebote que ya no vale) */
     A.post+=dt;
     if(typeof _cvFisicaPelota==="function") _cvFisicaPelota(S,dt);
-    if(A.red&&_bpWZ(b.x)>BP3D.ARCO.z+1.6){ b.x=_bpSX(BP3D.ARCO.z+1.6); b.vx=0; b.vy*=0.3; }
+    if(A.red) cvPelotaEnRed(S);   /* 7.9154 · la frena la red, no una pared invisible */
     if(A.post>(A.red?2.2:1.6)&&!jug.fin) _bpTerminar(jug);
     return;
   }
@@ -68271,7 +68733,7 @@ function _bpPaso(jug,dt){
   if(A.fase==="fin"){
     /* un respiro para ver cómo terminó (el gol de rebote, más) */
     A.post+=dt; _bpVivoCamara(jug,dt);
-    if(jug.vivo&&jug.vivo.fin==="gol"&&typeof _cvFisicaPelota==="function"){ _cvFisicaPelota(S,dt); if(_bpWZ(b.x)>BP3D.ARCO.z+1.6){ b.x=_bpSX(BP3D.ARCO.z+1.6); b.vx=0; } }
+    if(jug.vivo&&jug.vivo.fin==="gol"&&typeof _cvFisicaPelota==="function"){ _cvFisicaPelota(S,dt); cvPelotaEnRed(S); }
     if(A.post>(jug.vivo&&jug.vivo.fin==="gol"?2.2:1.2)&&!jug.fin) _bpTerminar(jug);
   }
 }
@@ -68292,7 +68754,8 @@ function _bpDesenlace(jug){
   S.pase=null; S.own=-1; S.persigue=null; S.atajada=null;
   /* velocidades en el plano de la sim: vx a lo largo (+ = hacia el arco), vy a lo ancho (+ = x del mundo) */
   let det="";
-  if(gol){ A.red=true; pat([16,(d.x-A.x0)*0.3,-1]); }
+  if(gol){ A.red=true; S.redToco=false;   /* entra con la velocidad y la dirección que traía */
+    const q0=_bpCamino({x:A.x0,z:A.z0},d,A.vuelo,A.rosca,0.97), h=A.T*0.03; pat([Math.max(9,(d.z-q0.z)/h),(d.x-q0.x)/h,(d.y-q0.y)/h]); }
   else if(res==="atajado"){
     /* la retiene, la da al medio o la manda al córner (en el penal casi siempre da rebote: viene muy fuerte) */
     const r=Math.random(), retiene=r<(jug.tipo==="penal"?0.3:(jug.tipo==="tl"?0.5:0.65));
@@ -68379,6 +68842,7 @@ function _bpCerrar(jug,modo){
   document.removeEventListener("keydown",jug.tecla,true); document.removeEventListener("keyup",jug.teclaArriba,true);
   const est=jug.est, P=jug.P, S=jug.S;
   try{ est.scene.remove(jug.aro); est.scene.remove(jug.punto); jug.aro.geometry.dispose(); jug.punto.geometry.dispose(); jug.aro.material.dispose();
+    if(jug.puntos){ est.scene.remove(jug.puntos); jug.puntos.geometry.dispose(); jug.puntos.material.dispose(); }
     if(jug.aroG){ est.scene.remove(jug.aroG); jug.aroG.geometry.dispose(); jug.aroG.material.dispose(); } }catch(e){}
   est.bp=null; BP3D.activo=null;
   /* la cancha vuelve a su lugar en la pantalla del partido */
@@ -68495,6 +68959,8 @@ if(typeof document!=="undefined"&&!document.getElementById("css-bp3d")){
     ".bp3d-med-b .aguja{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:#fff;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 10px rgba(255,255,255,.9)}"+
     ".bp3d-med.parado .aguja{width:6px;margin-left:-3px;background:#fffbe0}"+
     ".bp3d-fila{display:flex;gap:6px;flex-wrap:wrap}"+
+    ".bp3d-rosca{display:inline-flex;border:1px solid rgba(255,255,255,.4);border-radius:10px;overflow:hidden}"+
+    ".bp3d-rb{min-width:44px;min-height:38px;padding:0 10px;border:0;background:rgba(8,30,62,.7);color:#dcebff;font:700 14px system-ui;cursor:pointer}.bp3d-rb+.bp3d-rb{border-left:1px solid rgba(255,255,255,.25)}.bp3d-rb.on{background:linear-gradient(180deg,#bfe6ff,#4aa3e6 55%,#2b7fc4);color:#04203c}"+
     ".bp3d-patear{flex:1 1 160px;min-height:46px;font-size:1.05rem}"+
     ".bp3d-res{position:absolute;left:50%;top:18%;transform:translateX(-50%);font-size:clamp(22px,6vw,40px);padding:6px 18px;border-radius:14px;z-index:2}";
   document.head.appendChild(st);
@@ -69932,4 +70398,4 @@ window.addEventListener("resize",function(){
 
 ;
 ;self.__papaOK=1;
-self.JUEGO_ARCHIVOS=["js/util.js","js/iconos8.js","js/fondo8.js","js/explica.js","js/donar.js","js/idiomas.js","js/data-liga.js","js/data-escudos.js","js/data-plantel.js","js/data-grok.js","js/data-historia.js","js/data-periodistas.js","js/data-grupos.js","js/data-storylines.js","js/data-decisiones.js","js/data-decisiones-plus.js","js/data-eventos.js","js/data-proc.js","js/motor.js","js/partidas.js","js/data-estadios.js","js/data-clubes2026.js","js/data-grok-plus.js","js/data-b2026.js","js/data-segunda2026.js","js/data-clubes-meta.js","js/liga-registrar.js","js/data-argentina2026.js","js/data-2006.js","js/data-1925.js","js/data-1991-plus.js","js/partido.js","js/carrera.js","js/mercado.js","js/ia.js","js/data-copas2026.js","js/redes.js","js/reputacion.js","js/retrato.js","js/casino.js","js/bolsa.js","js/memoria.js","js/barra.js","js/logros.js","js/storylines.js","js/nube.js","js/servidor.js","js/ui-partido.js","js/data-kits.js","js/cancha.js","js/data-proximamente.js","js/ui.js","js/ventanas.js","js/multi.js","js/data-voz.js","js/data-tuits.js","js/data-tuits-76.js","js/plop-motor.js","js/data-grok-beta.js","js/data-32.js","js/data-35.js","js/data-36.js","js/data-historico.js","js/data-superprompt-83.js","js/data-formato2026.js","js/mundo.js","js/pulido.js","js/data-voz-76.js","js/data-epocas-78.js","js/federacion.js","js/federacion-poder.js","js/epoca-intro.js","js/data-tarea-e.js","js/data-huecos-87.js","js/data-planteles.js","js/data-caza-97.js","js/data-caza-98.js","js/data-plop-equipo.js","js/data-planteles-epoca.js","js/data-rigor-801.js","js/data-996.js","js/data-998.js","js/data-999.js","js/dev-esquema.js","js/dev-auditor.js","js/dev-editor.js","js/dev-clonar.js","js/dev-cobertura.js","js/dev-doctor.js","js/data-fixture2026.js","js/dev-decisiones.js","js/dev-banco.js","js/dev-diseno.js","js/data-afa-rigor.js","js/data-alma-9012.js","js/data-alma-9013.js","js/data-alma-9014.js","js/ui-jornada.js","js/data-preguntas-92.js","js/mundo-vivo.js","js/data-alma-arg.js","js/data-epocas-alma.js","js/copas-vivas.js","js/copas-epocas.js","js/mundo-epoca.js","js/offline.js","js/papa-armar.js","js/papa.js","js/vida-ui.js","js/calendario-real.js","js/noticias-relevantes.js","js/estadio-dibujo.js","js/plop-mejoras.js","js/economia-real.js","js/vida-real.js","js/amistosos.js","js/conmebol-ko.js","js/calendario-sofa.js","js/data-respuestas.js","js/prensa-real.js","js/historia-carrera.js","js/ajustes-real.js","js/arco3d.js","js/interfaz-aero.js","js/data-alma-9077.js","js/data-historia-clubes.js","js/poder-sombra.js","js/vida-hoy.js","js/metas-real.js","js/temporadas-archivo.js","js/data-ranuras.js","js/aero7.js","js/plop-perfil.js","js/data-plop-banco.js","js/plop-vivo.js","js/pizarra-auto.js","js/arco-realismo.js","js/arco-gl.js","js/cancha3d.js","js/estadio3d.js","js/modelo3d.js","js/bp3d.js","js/arranque-justo.js","js/extranjeros.js","js/rendimiento.js","js/ayudante.js","js/estrellas.js","js/sonido.js","js/correo.js","js/escritorio-vista.js"];
+self.JUEGO_ARCHIVOS=["js/util.js","js/iconos8.js","js/fondo8.js","js/explica.js","js/donar.js","js/idiomas.js","js/data-liga.js","js/data-escudos.js","js/data-plantel.js","js/data-grok.js","js/data-historia.js","js/data-periodistas.js","js/data-grupos.js","js/data-storylines.js","js/data-decisiones.js","js/data-decisiones-plus.js","js/data-eventos.js","js/data-proc.js","js/motor.js","js/partidas.js","js/data-estadios.js","js/data-clubes2026.js","js/data-grok-plus.js","js/data-b2026.js","js/data-segunda2026.js","js/data-clubes-meta.js","js/liga-registrar.js","js/data-argentina2026.js","js/data-2006.js","js/data-1925.js","js/data-1991-plus.js","js/partido.js","js/carrera.js","js/mercado.js","js/ia.js","js/data-copas2026.js","js/redes.js","js/reputacion.js","js/retrato.js","js/casino.js","js/bolsa.js","js/memoria.js","js/barra.js","js/logros.js","js/storylines.js","js/nube.js","js/servidor.js","js/ui-partido.js","js/data-kits.js","js/cancha.js","js/data-proximamente.js","js/ui.js","js/ventanas.js","js/multi.js","js/data-voz.js","js/data-tuits.js","js/data-tuits-76.js","js/plop-motor.js","js/data-grok-beta.js","js/data-32.js","js/data-35.js","js/data-36.js","js/data-historico.js","js/data-superprompt-83.js","js/data-formato2026.js","js/mundo.js","js/pulido.js","js/data-voz-76.js","js/data-epocas-78.js","js/federacion.js","js/federacion-poder.js","js/epoca-intro.js","js/data-tarea-e.js","js/data-huecos-87.js","js/data-planteles.js","js/data-caza-97.js","js/data-caza-98.js","js/data-plop-equipo.js","js/data-planteles-epoca.js","js/data-rigor-801.js","js/data-996.js","js/data-998.js","js/data-999.js","js/dev-esquema.js","js/dev-auditor.js","js/dev-editor.js","js/dev-clonar.js","js/dev-cobertura.js","js/dev-doctor.js","js/data-fixture2026.js","js/dev-decisiones.js","js/dev-banco.js","js/dev-3d.js","js/dev-diseno.js","js/data-afa-rigor.js","js/data-alma-9012.js","js/data-alma-9013.js","js/data-alma-9014.js","js/ui-jornada.js","js/data-preguntas-92.js","js/mundo-vivo.js","js/data-alma-arg.js","js/data-epocas-alma.js","js/copas-vivas.js","js/copas-epocas.js","js/mundo-epoca.js","js/offline.js","js/papa-armar.js","js/papa.js","js/vida-ui.js","js/calendario-real.js","js/noticias-relevantes.js","js/estadio-dibujo.js","js/plop-mejoras.js","js/economia-real.js","js/vida-real.js","js/amistosos.js","js/conmebol-ko.js","js/calendario-sofa.js","js/data-respuestas.js","js/prensa-real.js","js/historia-carrera.js","js/ajustes-real.js","js/arco3d.js","js/interfaz-aero.js","js/data-alma-9077.js","js/data-historia-clubes.js","js/poder-sombra.js","js/vida-hoy.js","js/metas-real.js","js/temporadas-archivo.js","js/data-ranuras.js","js/aero7.js","js/plop-perfil.js","js/data-plop-banco.js","js/plop-vivo.js","js/pizarra-auto.js","js/arco-realismo.js","js/arco-gl.js","js/red3d.js","js/cancha3d.js","js/entrada3d.js","js/data-estadios3d.js","js/estadio3d.js","js/modelo3d.js","js/bp3d.js","js/arranque-justo.js","js/extranjeros.js","js/rendimiento.js","js/ayudante.js","js/estrellas.js","js/sonido.js","js/correo.js","js/escritorio-vista.js"];

@@ -310,6 +310,10 @@ function partidoDosColumnas(){
   /* 7.9105 · PC: la pregunta arriba en la columna derecha, al lado de la cancha (antes iba bajo el marcador y
      empujaba la cancha fuera de la pantalla). Compacta: título + efecto por opción, sin cortarse. */
   moms.forEach(mom=>{ if(mom.parentNode!==der||der.firstElementChild!==mom) der.insertBefore(mom,der.firstChild); });
+  /* 7.9154 · LA CANCHA MANDA: las estadísticas y las barras pasan a la derecha y la cancha usa todo el ancho de la izquierda
+     (en un notebook era una estampilla de 595×298 con media pantalla vacía al lado) */
+  const st0=v.querySelector(".partido-wrap .partido-stats"), ap0=v.querySelector(".partido-wrap .apoyo-live"), datos=(st0||ap0)?el("div","pv-datos"):null;
+  if(datos){ if(st0) datos.appendChild(st0); if(ap0) datos.appendChild(ap0); der.appendChild(datos); }
   const chat=v.querySelector(".partido-wrap .chat-vivo"), rel=v.querySelector(".partido-wrap .relato");
   if(chat&&chat.parentNode!==der) der.appendChild(chat);
   if(rel&&rel.parentNode!==der){ const caja=el("div","pv-relato"); caja.appendChild(el("div","pv-relato-t","🎙️ Relato")); caja.appendChild(rel); der.appendChild(caja); }
@@ -347,7 +351,7 @@ if(typeof document!=="undefined"&&!document.getElementById("css-partido-2col")){
       "body.pv-2col .pv-der .chat-lista{max-height:min(46vh,420px) !important}"+
       "body.pv-2col .pv-relato{border-radius:12px;overflow:hidden;border:1px solid rgba(80,140,210,.35);background:rgba(236,246,255,.9)}"+
       "body.pv-2col .pv-relato-t{padding:6px 10px;font:700 13px system-ui;color:#0d2c4d;background:linear-gradient(180deg,#f7fbff,#d7e8f8);border-bottom:1px solid rgba(80,140,210,.3)}"+
-      "body.pv-2col .pv-relato .relato{max-height:240px;overflow-y:auto;margin:0;padding:4px 8px}"+
+      "body.pv-2col .pv-relato .relato{max-height:max(150px,calc(100vh - 560px));overflow-y:auto;margin:0;padding:4px 8px}"+
       "body[data-tema=aero].pv-2col .pv-relato,body[data-tema=negro].pv-2col .pv-relato{background:rgba(12,28,50,.9);border-color:rgba(120,170,240,.25)}"+
       "body[data-tema=aero].pv-2col .pv-relato-t,body[data-tema=negro].pv-2col .pv-relato-t{background:linear-gradient(180deg,#1e3c64,#12294a);color:#e3f0ff}"+
       "body[data-tema=aero].pv-2col .pv-relato .rel,body[data-tema=negro].pv-2col .pv-relato .rel{color:#dbe9fb;border-bottom-color:rgba(120,170,240,.18)}"+

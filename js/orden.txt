@@ -94,6 +94,7 @@ js/dev-doctor.js
 js/data-fixture2026.js
 js/dev-decisiones.js
 js/dev-banco.js
+js/dev-3d.js
 js/dev-diseno.js
 js/data-afa-rigor.js
 js/data-alma-9012.js
@@ -140,7 +141,10 @@ js/plop-vivo.js
 js/pizarra-auto.js
 js/arco-realismo.js
 js/arco-gl.js
+js/red3d.js
 js/cancha3d.js
+js/entrada3d.js
+js/data-estadios3d.js
 js/estadio3d.js
 js/modelo3d.js
 js/bp3d.js

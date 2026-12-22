@@ -18,7 +18,7 @@ function estadioCompleto(){ return etapaEstadio()>=5 && ((E&&E.ind&&E.ind.estadi
 const ETAPAS_ESTADIO=["Recinto venido a menos","Recinto recuperado","Recinto ordenado","Estadio moderno","Estadio de primer nivel","Estadio completo"];
 function _edColores(){
   let a="#c8102e", b="#ffffff";
-  try{ const m=(typeof CLUBES_META!=="undefined"&&CLUBES_META[E.club])||null; if(m&&m.colores){ a=m.colores[0]||a; b=m.colores[1]||b; } }catch(e){}
+  try{ const m=(typeof CLUB_META!=="undefined"&&CLUB_META[E.club])||null; if(m&&m.colores){ a=m.colores[0]||a; b=m.colores[1]||b; } }catch(e){}
   try{ const ic=(typeof infoClub==="function")&&infoClub(E.club); if(ic&&ic.color) a=ic.color; }catch(e){}
   return {a:a,b:b};
 }

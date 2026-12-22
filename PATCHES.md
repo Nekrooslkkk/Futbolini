@@ -6134,3 +6134,33 @@ proyectos (solo lectura) para hablar el mismo idioma: cintas de luz, vidrio, cro
   `legibilidad_ui` estima el fondo con lo mismo; `textos_pasado_rival` ya no se queja de sí mismo cuando diriges a Palestino.
 - **Estado:** `bash test/todo.sh` todo verde — core 1186/1186, saves 12/12, doctor SANO 178/178 en 4 partidas + celular, dev 595/595,
   banco 255, cancha 3D en 5 casos, escritorio, partidas, duelo, papa y servidores.
+
+### 7.9154 — El 3D se ve como Chile y la pelota llega a la red
+**Archivos nuevos:** `js/data-estadios3d.js`, `js/red3d.js`, `js/entrada3d.js`, `js/dev-3d.js` · **Tocados:** `js/estadio3d.js`,
+`js/cancha3d.js`, `js/cancha.js`, `js/bp3d.js`, `js/ui-partido.js`, `js/interfaz-aero.js`, `js/estadio-dibujo.js`, `js/ui.js`, `css/interfaz-club.css`
+
+- **Cada club chileno con SU estadio (`E3D_REAL`, una línea por club).** Los 32 de Primera y B: color y dibujo de las butacas,
+  color de las escaleras, techos por lado, palcos, pista atlética, letreros, torres y el paisaje de su ciudad (14 paisajes:
+  Macul con la cordillera nevada, Temuco con volcán, Antofagasta con cerros pelados, Viña con mar…). La nieve cambia según el mes.
+  Son maquetas aproximadas mirando fotos, no planos. El Monumental: olla blanca y negra, escaleras amarillas, palcos, sin techo.
+  *Para corregir un estadio se edita su línea en `js/data-estadios3d.js` y nada más.*
+- **Bug viejo cazado:** `estadio3d.js` preguntaba por `CLUBES_META`, que no existe (es `CLUB_META`): los estadios nunca supieron
+  la ciudad ni los colores del dueño de casa.
+- **La red se mueve (`red3d.js`).** Es una tela de resortes: se infla donde pega la pelota, la onda corre y se calma. Quieta no gasta.
+- **El gol entra de verdad (`cvPelotaEnRed` en `cancha.js`).** Antes la pelota se frenaba en seco a 1,3 m de la línea, en el aire.
+  Ahora sigue con su física, la frena la red, cae y queda adentro. Uno de cada cuatro goles va arriba. La usan partido y balón parado.
+- **El arquero ya no se da vuelta en el aire:** seguía mirando la pelota mientras volaba y el cuerpo giraba 180°.
+- **Tiro libre, penal y córner (`bp3d.js`):** la pelota pierde velocidad en el aire, **rosca** (↶ Recta ↷, o A y D) que dobla según lo
+  bueno que sea el que patea, línea de puntos con el primer tramo, la barrera salta, el arco se ve grande y la cámara sigue el tiro.
+  En el celular vertical la toma va centrada y el panel no cambia de alto al patear (la cancha pegaba un salto).
+  Puntos, barrera y animación usan el MISMO camino (`_bpCamino`). Sin rosca, las probabilidades son las de antes.
+- **La entrada de la tele (`entrada3d.js`):** seis segundos antes del pitazo con el estadio, los equipos y el público. Una vez por
+  partido, se salta tocando y se apaga en Ajustes.
+- **El techo de la tribuna principal tapaba media cancha** en los estadios chicos: ahora no se dibuja cuando la cámara está detrás.
+- **Partido en PC:** la cancha usa el alto de la pantalla, estadísticas y apoyo quedan en una columna, sin reloj repetido.
+- **Doctor (`dev-3d.js`):** `estadios_chile`, `gol_en_la_red`, `vuelo_balon_parado`, `tomas_tele`. Probados al revés: todos cazan.
+- **Historias (Sonnet, revisadas):** OHI, HUA, COQ, COB, NUB, CAL, LSE, DCO, UDC, LIM, SLQ, ANT, MAG, REC, PMO, SMA y COP. Van 28 clubes.
+
+**Estado:** ESTADO_AQUI
+**Lo que NO se hizo:** dorsales reales del plantel (el juego no tiene ese dato), VAR después de ver el gol, córners y laterales como
+órdenes del motor. No se probó en un celular ni en una tarjeta gráfica de verdad, solo en el navegador de pruebas.

@@ -113,7 +113,9 @@ function bp3dJugar(tipo,P,opts){
   /* (adentro del estadio: detrás del banderín pero antes de la tribuna) */
   /* 7.9129 · más cerca y un poco más baja: el área llena la pantalla (antes los jugadores se veían chicos arriba a la derecha) */
   if(tipo==="corner"){ cam.set(bola.lado*32,7,Z+3.4); mira.set(bola.lado*2,0.2,Z-9.5); }
-  else { const dx=bola.x, dz=bola.z-Z, d=Math.hypot(dx,dz)||1, lejos=tipo==="tl"?9.5:9; cam.set(bola.x+dx/d*lejos-0.6,tipo==="tl"?3.1:2.3,bola.z+dz/d*lejos); }
+  else { /* 7.9154 · como la transmisión: un poco al lado del que patea (no tapa el arco) y con el arco grande en la pantalla */
+    const dx=bola.x, dz=bola.z-Z, d=Math.hypot(dx,dz)||1, lejos=tipo==="tl"?10.5:8.5, parada=innerWidth<innerHeight, al=parada?0.9:(tipo==="tl"?2.3:1.9);   /* parada = celular vertical: más centrada, o la pelota queda cortada en el borde */
+    cam.set(bola.x+dx/d*lejos+dz/d*al,tipo==="tl"?2.7:2.2,bola.z+dz/d*lejos-dx/d*al); mira.set(bola.x*(parada?0.35:0.12)*(tipo==="tl"?1:0),parada?-1.6:(tipo==="tl"?0.7:0.85),Z); }
   /* la escena se agranda: capa sobre la página con el mismo canvas del partido */
   const capa=document.createElement("div"); capa.className="bp3d-capa"; capa.setAttribute("role","dialog");
   capa.setAttribute("aria-label",{penal:"Penal",tl:"Tiro libre",corner:"Córner"}[tipo]);
@@ -128,7 +130,7 @@ function bp3dJugar(tipo,P,opts){
   /* textos de siempre */
   const tit=document.createElement("div"); tit.className="bp3d-tit";
   const etq=(typeof introBalonParado==="function")?introBalonParado(tipo,P,tipo==="corner"?cabeceador:pat,ARQ):"";
-  tit.innerHTML=(opts.tanda?"Tanda · patea <b>"+escHtml(pat.n)+"</b>":etq)+"<span class='bp3d-instr'>"+(("ontouchstart" in window)?"Arrastra el dedo para apuntar · toca ¡Patear! cuando la línea esté en verde":"Click donde quieres la pelota (o flechas) · Espacio o ¡Patear! para la línea: verde bien, roja muy fuerte")+"</span>";
+  tit.innerHTML=(opts.tanda?"Tanda · patea <b>"+escHtml(pat.n)+"</b>":etq)+"<span class='bp3d-instr'>"+(("ontouchstart" in window)?"Arrastra para apuntar · toca ¡Patear! con la línea en verde":"Click o flechas: dónde va · Espacio: pegarle"+(tipo==="tl"?" · A y D: rosca":""))+"</span>";
   hud.appendChild(tit);
   const presion=!!opts.tanda||((P.min||0)>=85&&Math.abs((P.gl||0)-(P.gv||0))<=1);
   const med=medidorPotencia((tipo==="corner"?(pat&&pat.nivel):(pat&&pat.nivel))||70,presion);
@@ -140,6 +142,12 @@ function bp3dJugar(tipo,P,opts){
     bPic.onclick=()=>{ efecto=efecto==="picadita"?"normal":"picadita"; bPic.classList.toggle("gris",efecto!=="picadita"); }; fila.appendChild(bPic); }
   const bSolo=el("button","btn-aqua chico gris"); bSolo.type="button"; bSolo.textContent="✕ Que se juegue solo";
   const bPat=el("button","btn-aqua verde bp3d-patear"); bPat.type="button"; bPat.textContent=tipo==="corner"?"¡Cobrar!":"¡Patear!";
+  /* la rosca: para dónde se abre la pelota antes de volver al arco (esquivar la barrera). PC: A y D */
+  let ponerRosca=null;
+  if(tipo==="tl"){ const g=document.createElement("div"); g.className="bp3d-rosca"; g.setAttribute("role","group"); g.setAttribute("aria-label","Rosca");
+    const bs=[[-1,"↶","Rosca: se abre a la izquierda y vuelve"],[0,"Recta","Sin rosca"],[1,"↷","Rosca: se abre a la derecha y vuelve"]].map(q=>{ const x=el("button","bp3d-rb"); x.type="button"; x.textContent=q[1]; x.title=q[2]; x.setAttribute("aria-label",q[2]); x.onclick=()=>ponerRosca(q[0]); g.appendChild(x); return [q[0],x]; });
+    ponerRosca=v=>{ if(jug.tirado) return; jug.rosca=v; bs.forEach(q=>{ q[1].classList.toggle("on",q[0]===v); q[1].setAttribute("aria-pressed",q[0]===v); }); };
+    fila.appendChild(g); }
   fila.appendChild(bSolo);
   hud.appendChild(barra); hud.appendChild(fila); hud.appendChild(bPat);
   /* la mira: un aro sobre el arco (o en el área, en el córner) */
@@ -149,17 +157,23 @@ function bp3dJugar(tipo,P,opts){
   est.scene.add(aro); est.scene.add(punto);
   const matG=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.35,depthTest:false});
   const aroG=new THREE.Mesh(new THREE.RingGeometry(0.2,0.27,24),matG); aroG.renderOrder=9; aroG.visible=false; est.scene.add(aroG);
+  /* 7.9154 · la línea de puntos: el primer tramo del vuelo (por dónde pasa la barrera), con la rosca de este pateador */
+  const guiaN=16, puntos=tipo==="penal"?null:new THREE.InstancedMesh(new THREE.SphereGeometry(0.085,6,5),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.8}),guiaN);
+  if(puntos){ puntos.frustumCulled=false; est.scene.add(puntos); }
+  const _mP=new THREE.Matrix4(), ponerPuntos=()=>{ if(!puntos||!jug) return; puntos.visible=!jug.tirado; if(jug.tirado) return;
+    const dst={x:mira3.x,y:Math.max(0.12,mira3.y),z:mira3.z}, V=_bpVuelo(Math.hypot(dst.x-bola.x,dst.z-bola.z),dst.y,_bpVel(tipo,"colocado",0.5)), r=tipo==="corner"?-bola.lado*1.5:_bpRosca(jug), hasta=tipo==="corner"?0.8:0.62;
+    for(let i=0;i<guiaN;i++){ const q=_bpCamino(bola,dst,V,r,(i+1.4)/guiaN*hasta), e=1-0.55*i/guiaN; _mP.makeScale(e,e,e); _mP.setPosition(q.x,q.y,q.z); puntos.setMatrixAt(i,_mP); } puntos.instanceMatrix.needsUpdate=true; };
   const mira3={x:tipo==="corner"?0:0, y:tipo==="corner"?1.8:1.2, z:tipo==="corner"?Z-8:Z};
   const ponerMira=()=>{ aro.position.set(mira3.x,mira3.y,mira3.z-0.02); punto.position.copy(aro.position); aro.lookAt(est.camPos); punto.lookAt(est.camPos);
     const g=jug&&jug.guia; aroG.visible=!!(g&&jug.guiaVisible&&!jug.tirado&&Math.hypot(g.x-mira3.x,g.y-mira3.y,g.z-mira3.z)>0.25);
     if(aroG.visible){ aroG.position.set(g.x,g.y,g.z-0.02); aroG.lookAt(est.camPos); } };
   BP3D.TECLA.x=0; BP3D.TECLA.y=mira3.y;
   const jug={tipo:tipo, P:P, opts:opts, est:est, S:S, capa:capa, bola:bola, idx:idx, pat:pat, ARQ:ARQ, cabeceador:cabeceador, mira:mira3,
-    tirado:false, fin:false, anim:null, t:0, aro:aro, punto:punto, aroG:aroG, carga:null};
+    tirado:false, fin:false, anim:null, t:0, aro:aro, punto:punto, aroG:aroG, puntos:puntos, rosca:0, carga:null};
   BP3D.activo=jug;
   /* ⏩ Adelantar: la misma jugada, 5 veces más rápido (pasos chicos: la física no cambia) */
-  est.bp={cam:{pos:cam, mira:mira, fov:tipo==="corner"?31:40, suave:3.5}, paso:function(dt){ const n=jug.rapido?5:1; for(let i=0;i<n&&!jug.fin;i++) _bpPaso(jug,dt); ponerMira(); }};
-  ponerMira();
+  est.bp={cam:{pos:cam, mira:mira, fov:tipo==="corner"?31:_bpFov(est,tipo==="tl"?25:19,cam.distanceTo(mira)), suave:3.5}, paso:function(dt){ const n=jug.rapido?5:1; for(let i=0;i<n&&!jug.fin;i++) _bpPaso(jug,dt); ponerMira(); ponerPuntos(); }};
+  ponerMira(); ponerPuntos();
   /* apuntar con el dedo / mouse: rayo desde la cámara hasta el plano del arco (o de la altura de cabeza en el córner) */
   const ray=new THREE.Raycaster(), v2=new THREE.Vector2();
   const plano=tipo==="corner"?new THREE.Plane(new THREE.Vector3(0,1,0),-1.8):new THREE.Plane(new THREE.Vector3(0,0,1),-Z);
@@ -185,7 +199,7 @@ function bp3dJugar(tipo,P,opts){
     if(apretado) apuntar(ev); else if(ev.pointerType==="mouse") fantasma(ev); });
   escena.addEventListener("pointerup",()=>{ apretado=false; });
   escena.addEventListener("pointercancel",()=>{ apretado=false; });
-  jug.guia=guia; jug.bPat=bPat; jug.bSolo=bSolo;
+  jug.guia=guia; jug.bPat=bPat; jug.bSolo=bSolo; jug.ponerRosca=ponerRosca; if(ponerRosca) ponerRosca(0);
   bPat.onclick=()=>_bpPatear(jug,med.parar(),efecto);
   bSolo.onclick=()=>_bpCerrar(jug,"solo");
   /* teclado (PC) */
@@ -203,6 +217,7 @@ function bp3dJugar(tipo,P,opts){
         mira3.x=Math.max(-12,Math.min(12,mira3.x+d.x*0.9)); mira3.z=Math.max(Z-17,Math.min(Z-1,mira3.z+d.z*0.9)); }
       else { mira3.x=Math.max(-6,Math.min(6,mira3.x+mov[0]*T.paso)); mira3.y=Math.max(0.1,Math.min(3.6,mira3.y+mov[1]*T.paso*0.7)); }
       return; }
+    if(ponerRosca&&/^[ad]$/i.test(k)){ e.preventDefault(); e.stopPropagation(); const v=/a/i.test(k)?-1:1; ponerRosca(jug.rosca===v?0:v); return; }
     if(k===" "){ e.preventDefault(); e.stopPropagation(); if(!e.repeat) bPat.click(); return; }
     if(k==="Enter"){ e.preventDefault(); e.stopPropagation(); bPat.click(); }
     if(k==="Escape"){ e.preventDefault(); _bpCerrar(jug,"solo"); }
@@ -215,6 +230,15 @@ function bp3dJugar(tipo,P,opts){
   return true;
 }
 function _bpRnd(a,b){ return a+Math.random()*(b-a); }
+/* el zoom para que entren `ancho` metros a esa distancia, sea la pantalla ancha (PC) o parada (celular) */
+function _bpFov(est,ancho,dist){ const as=(est.camGL&&est.camGL.aspect)||1.6; return Math.max(24,Math.min(56,2*Math.atan(ancho/2/Math.max(5,dist)/as)*180/Math.PI)); }
+/* mientras vuela, la cámara se acerca al arco siguiendo la pelota (antes se quedaba quieta y el gol se veía chiquito) */
+function _bpCamaraVuelo(jug){
+  const c=jug.est&&jug.est.bp&&jug.est.bp.cam, A=jug.anim, Z=BP3D.ARCO.z; if(!c||!c.pos.isVector3||jug.tipo==="corner"||jug.out.res==="barrera") return;
+  if(!A.camV){ const b=jug.bola, dx=-b.x, dz=Z-b.z, d=Math.hypot(dx,dz)||1, al=(innerWidth<innerHeight?0.45:1)*(jug.tipo==="tl"?4.2:3.2), av=jug.tipo==="tl"?0.42:-0.05;
+    A.camV=new THREE.Vector3(b.x+dx*av-dz/d*al,jug.tipo==="tl"?3.4:2.7,b.z+dz*av+dx/d*al); c.suave=2.6; }
+  c.pos.copy(A.camV); c.mira.set(A.dest.x*0.45,1.05,Z); c.fov=_bpFov(jug.est,innerWidth<innerHeight?11:13,A.camV.distanceTo(c.mira));
+}
 /* una flecha en la pantalla → una dirección sobre el pasto (derecha/arriba de la cámara, aplanadas al suelo) */
 function _bpFlechaSuelo(cam,dx,dy){
   const f=new THREE.Vector3(); cam.getWorldDirection(f); f.y=0; f.normalize();
@@ -231,6 +255,19 @@ function _bpVuelo(D,y,v){
   return {T:T, vy:vy, altura:u=>{ const t=u*T; return 0.11+vy*t-0.5*g*t*t; }};
 }
 
+/* 7.9154 · EL VUELO DE VERDAD: el aire la frena (sale fuerte y llega más lenta) y la rosca la hace abrirse y volver.
+   Una sola cuenta para todo: la línea de puntos que ves antes de pegarle, la barrera y la animación usan este mismo camino.
+   `u` = parte del TIEMPO de vuelo (0 a 1) · `f` = parte de la DISTANCIA · rosca en metros: positiva se abre a la derecha. */
+const BP3D_AIRE={roce:0.32, rosca:1.8};
+function _bpFrac(u){ const k=BP3D_AIRE.roce; return (1-Math.exp(-k*u))/(1-Math.exp(-k)); }
+function _bpFracInv(f){ const k=BP3D_AIRE.roce; return -Math.log(1-f*(1-Math.exp(-k)))/k; }
+/* cuánto dobla de verdad: el que sabe pegarle le saca la rosca entera; al que no, casi no le dobla */
+function _bpRosca(jug){ const r=jug.rosca||0; if(!r) return 0; const p=jug.pat||{}, sabe=p.rasgos&&p.rasgos.indexOf("tiro libre")>=0;
+  return r*BP3D_AIRE.rosca*(sabe?1:Math.max(0.35,Math.min(1,0.35+((p.nivel||70)-55)/45))); }
+function _bpCamino(b,dest,vuelo,rosca,u){
+  const f=_bpFrac(u), dx=dest.x-b.x, dz=dest.z-b.z, D=Math.hypot(dx,dz)||1, o=(rosca||0)*4*f*(1-f);
+  return {x:b.x+dx*f-dz/D*o, z:b.z+dz*f+dx/D*o, y:Math.max(0.11,vuelo.altura(u))};
+}
 /* ---------- patear: resolver con las reglas de siempre y animar con física ---------- */
 function _bpPatear(jug,pot,efectoBoton){
   if(jug.tirado||jug.fin) return; jug.tirado=true;
@@ -238,6 +275,7 @@ function _bpPatear(jug,pot,efectoBoton){
   if(efectoBoton==="picadita"&&pot<A3_POT.potente) ef.efecto="picadita";
   jug.pot=pot; jug.zona=medidorZona(pot).k;
   /* el HUD cambia: ya no se cobra; "Que se juegue solo" (que resolvería otra vez lo que ya pateaste) pasa a ⏩ Adelantar */
+  if(jug.hud) jug.hud.style.minHeight=jug.hud.offsetHeight+"px";   /* al cambiar los botones el panel no se achica: la cancha no pega el salto */
   if(jug.bPat){ jug.bPat.disabled=true; jug.bPat.textContent=jug.tipo==="corner"?"Va el centro…":"Va el remate…"; }
   if(jug.bSolo){ jug.bSolo.textContent="⏩ Adelantar"; jug.bSolo.onclick=function(){ jug.rapido=true; jug.bSolo.disabled=true; }; }
   const m=jug.mira, Z=BP3D.ARCO.z;
@@ -273,8 +311,8 @@ function _bpResolver(jug,efecto){
     const cl=tlClasificar({cx:aim.cx,cy:aim.cy,fuera:aim.fuera,tercio:aim.tercio,alt:aim.alt});
     /* la barrera también es física: si la línea pelota→mira pasa bajo 2,1 m por donde está la barrera, pega */
     /* la altura sale de la MISMA parábola que se anima (la pelota sube y baja): para pasarla hay que apuntar alto o por el lado */
-    const b=jug.bola, Z=BP3D.ARCO.z, k=9.15/Math.max(9.2,Math.hypot(b.x,Z-b.z)), xb=b.x+(m.x-b.x)*k;
-    const yb=_bpVuelo(Math.hypot(m.x-b.x,Z-b.z),Math.max(0.12,m.y),_bpVel("tl",efecto,jug.pot)).altura(k);
+    const b=jug.bola, Z=BP3D.ARCO.z, k=9.15/Math.max(9.2,Math.hypot(b.x,Z-b.z));
+    const dm={x:m.x,y:Math.max(0.12,m.y),z:Z}, enB=_bpCamino(b,dm,_bpVuelo(Math.hypot(m.x-b.x,Z-b.z),dm.y,_bpVel("tl",efecto,jug.pot)),_bpRosca(jug),_bpFracInv(k)), xb=enB.x, yb=enB.y;
     const wallX=b.x+(-b.x)*k+b.lado*0.4, tapa=Math.abs(xb-wallX)<1.45&&yb<2.0;
     jug.barrera={yb:yb,dx:xb-wallX};
     if(cl.res==="afuera") return {res:"afuera",motivo:cl.motivo};
@@ -313,7 +351,7 @@ function _bpAnimar(jug,out,efecto){
   let dest;
   if(jug.tipo==="corner") dest={x:m.x, y:1.9, z:m.z};
   else if(out.res==="palo"){ const lado=m.x>=0?1:-1; dest=Math.abs(m.x)>2.6?{x:lado*BP3D.ARCO.ancho,y:Math.min(Math.max(m.y,0.3),2.2),z:Z}:{x:m.x,y:BP3D.ARCO.alto,z:Z}; }
-  else if(out.res==="barrera"){ const k=9.15/Math.max(9.2,Math.hypot(b.x,Z-b.z)); dest={x:b.x+(m.x-b.x)*k,y:1.7,z:b.z+(Z-b.z)*k}; }
+  else if(out.res==="barrera"){ const k=9.15/Math.max(9.2,Math.hypot(b.x,Z-b.z)); dest={x:b.x+(m.x-b.x)*k,y:Math.max(0.5,Math.min(1.9,(jug.barrera&&jug.barrera.yb)||1.7)),z:b.z+(Z-b.z)*k}; }
   else dest={x:m.x,y:Math.max(0.12,m.y),z:Z};
   const D=Math.hypot(dest.x-b.x,dest.z-b.z), V=_bpVuelo(D,dest.y,_bpVel(jug.tipo,efecto,jug.pot)), T=V.T, vy=V.vy;
   /* el arquero: en el penal adivina (penArqueroTira); en el tiro libre y el córner va a la pelota. Si ataja, llega justo;
@@ -324,7 +362,8 @@ function _bpAnimar(jug,out,efecto){
   if(ataja) kx=dest.x;
   else if(reacciona) kx=(out.res==="gol"||out.res==="palo")?dest.x*0.62:(out.res==="barrera"?dest.x*0.25:dest.x*0.4);
   else kx=out.kdir==="izq"?2.4:(out.kdir==="der"?-2.4:0);
-  const A=jug.anim={t:0, T:T, x0:b.x, z0:b.z, dest:dest, vy:vy, kx:kx, gk:gk, ataja:ataja, fase:"carrera", reaccion:reacciona?0.16:0, post:0, tc:0};
+  const A=jug.anim={t:0, T:T, x0:b.x, z0:b.z, dest:dest, vy:vy, kx:kx, gk:gk, ataja:ataja, fase:"carrera", reaccion:reacciona?0.16:0, post:0, tc:0,
+    vuelo:V, rosca:out.res==="barrera"?0:(jug.tipo==="corner"?-b.lado*1.5:_bpRosca(jug))};   /* el córner va con rosca hacia el arco */
   /* la carrera: desde donde está parado hasta pisar al lado de la pelota, a ritmo de 3–4 pasos (≈1 s) */
   const pj=jug.idx.pat>=0?S.jug[jug.idx.pat]:null;
   if(pj){ const c=_bpCarrera(b,{x:dest.x-b.x,z:dest.z-b.z},0.42,0.28);
@@ -356,8 +395,11 @@ function _bpPaso(jug,dt){
   }
   if(A.fase==="vuelo"){
     A.t+=dt; const u=Math.min(1,A.t/A.T), d=A.dest;
-    const x=A.x0+(d.x-A.x0)*u, z=A.z0+(d.z-A.z0)*u, y=Math.max(0.11,0.11+A.vy*A.t-0.5*9.81*A.t*A.t);
-    b.x=_bpSX(z); b.y=_bpSY(x); b.z=(y-0.11)/11;
+    const q=_bpCamino({x:A.x0,z:A.z0},d,A.vuelo,A.rosca,u);
+    b.x=_bpSX(q.z); b.y=_bpSY(q.x); b.z=(q.y-0.11)/11;
+    _bpCamaraVuelo(jug);
+    /* la barrera salta apenas sale el tiro */
+    if(jug.tipo==="tl"&&!A.salto&&A.t>0.1){ A.salto=true; jug.idx.rivs.slice(0,4).forEach((i,n)=>{ S.jug[i]._acc={tipo:"salto",t:-0.03*n,dur:0.62,salto:0.38}; }); }
     if(A.gk&&A.t>=A.reaccion){ const gk=A.gk, gx=_bpWX(gk.y);
       if(jug.tipo==="corner"){
         /* 7.9132 · en el córner no se tira de costado: sale a buscarla y salta con los brazos arriba si va a él */
@@ -384,7 +426,7 @@ function _bpPaso(jug,dt){
     /* la pelota sigue con física (gol a la red, o en la tanda, el rebote que ya no vale) */
     A.post+=dt;
     if(typeof _cvFisicaPelota==="function") _cvFisicaPelota(S,dt);
-    if(A.red&&_bpWZ(b.x)>BP3D.ARCO.z+1.6){ b.x=_bpSX(BP3D.ARCO.z+1.6); b.vx=0; b.vy*=0.3; }
+    if(A.red) cvPelotaEnRed(S);   /* 7.9154 · la frena la red, no una pared invisible */
     if(A.post>(A.red?2.2:1.6)&&!jug.fin) _bpTerminar(jug);
     return;
   }
@@ -396,7 +438,7 @@ function _bpPaso(jug,dt){
   if(A.fase==="fin"){
     /* un respiro para ver cómo terminó (el gol de rebote, más) */
     A.post+=dt; _bpVivoCamara(jug,dt);
-    if(jug.vivo&&jug.vivo.fin==="gol"&&typeof _cvFisicaPelota==="function"){ _cvFisicaPelota(S,dt); if(_bpWZ(b.x)>BP3D.ARCO.z+1.6){ b.x=_bpSX(BP3D.ARCO.z+1.6); b.vx=0; } }
+    if(jug.vivo&&jug.vivo.fin==="gol"&&typeof _cvFisicaPelota==="function"){ _cvFisicaPelota(S,dt); cvPelotaEnRed(S); }
     if(A.post>(jug.vivo&&jug.vivo.fin==="gol"?2.2:1.2)&&!jug.fin) _bpTerminar(jug);
   }
 }
@@ -417,7 +459,8 @@ function _bpDesenlace(jug){
   S.pase=null; S.own=-1; S.persigue=null; S.atajada=null;
   /* velocidades en el plano de la sim: vx a lo largo (+ = hacia el arco), vy a lo ancho (+ = x del mundo) */
   let det="";
-  if(gol){ A.red=true; pat([16,(d.x-A.x0)*0.3,-1]); }
+  if(gol){ A.red=true; S.redToco=false;   /* entra con la velocidad y la dirección que traía */
+    const q0=_bpCamino({x:A.x0,z:A.z0},d,A.vuelo,A.rosca,0.97), h=A.T*0.03; pat([Math.max(9,(d.z-q0.z)/h),(d.x-q0.x)/h,(d.y-q0.y)/h]); }
   else if(res==="atajado"){
     /* la retiene, la da al medio o la manda al córner (en el penal casi siempre da rebote: viene muy fuerte) */
     const r=Math.random(), retiene=r<(jug.tipo==="penal"?0.3:(jug.tipo==="tl"?0.5:0.65));
@@ -504,6 +547,7 @@ function _bpCerrar(jug,modo){
   document.removeEventListener("keydown",jug.tecla,true); document.removeEventListener("keyup",jug.teclaArriba,true);
   const est=jug.est, P=jug.P, S=jug.S;
   try{ est.scene.remove(jug.aro); est.scene.remove(jug.punto); jug.aro.geometry.dispose(); jug.punto.geometry.dispose(); jug.aro.material.dispose();
+    if(jug.puntos){ est.scene.remove(jug.puntos); jug.puntos.geometry.dispose(); jug.puntos.material.dispose(); }
     if(jug.aroG){ est.scene.remove(jug.aroG); jug.aroG.geometry.dispose(); jug.aroG.material.dispose(); } }catch(e){}
   est.bp=null; BP3D.activo=null;
   /* la cancha vuelve a su lugar en la pantalla del partido */
@@ -620,6 +664,8 @@ if(typeof document!=="undefined"&&!document.getElementById("css-bp3d")){
     ".bp3d-med-b .aguja{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:#fff;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 10px rgba(255,255,255,.9)}"+
     ".bp3d-med.parado .aguja{width:6px;margin-left:-3px;background:#fffbe0}"+
     ".bp3d-fila{display:flex;gap:6px;flex-wrap:wrap}"+
+    ".bp3d-rosca{display:inline-flex;border:1px solid rgba(255,255,255,.4);border-radius:10px;overflow:hidden}"+
+    ".bp3d-rb{min-width:44px;min-height:38px;padding:0 10px;border:0;background:rgba(8,30,62,.7);color:#dcebff;font:700 14px system-ui;cursor:pointer}.bp3d-rb+.bp3d-rb{border-left:1px solid rgba(255,255,255,.25)}.bp3d-rb.on{background:linear-gradient(180deg,#bfe6ff,#4aa3e6 55%,#2b7fc4);color:#04203c}"+
     ".bp3d-patear{flex:1 1 160px;min-height:46px;font-size:1.05rem}"+
     ".bp3d-res{position:absolute;left:50%;top:18%;transform:translateX(-50%);font-size:clamp(22px,6vw,40px);padding:6px 18px;border-radius:14px;z-index:2}";
   document.head.appendChild(st);

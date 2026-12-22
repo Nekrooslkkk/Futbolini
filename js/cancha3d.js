@@ -121,7 +121,7 @@ function _c3dPastoCanvas(px){
 function _c3dCancha(scene,perfil){
   const g=new THREE.Group();
   const fondo=new THREE.Mesh(new THREE.PlaneGeometry(170,140),new THREE.MeshLambertMaterial({color:c3dCol(0x2f6e2a)}));
-  fondo.rotation.x=-Math.PI/2; fondo.position.y=-0.02; g.add(fondo);
+  fondo.rotation.x=-Math.PI/2; fondo.position.y=-0.02; g.add(fondo); g.userData.fondo=fondo;
   const tex=new THREE.CanvasTexture(_c3dPastoCanvas(perfil.tex));
   tex.encoding=THREE.sRGBEncoding; tex.anisotropy=perfil.plano?1:8;
   if(perfil.plano){ tex.magFilter=THREE.NearestFilter; tex.generateMipmaps=false; tex.minFilter=THREE.LinearFilter; }
@@ -133,20 +133,17 @@ function _c3dCancha(scene,perfil){
   scene.add(g);
   return g;
 }
-/* un arco en el fondo sg (±1): palos, travesaño y red en una sola malla de líneas */
+/* un arco en el fondo sg (±1): palos, travesaño, los fierros de atrás y la red (7.9154: red3d.js, una tela que se mueve) */
 function _c3dArco(g,sg){
-  const W=3.66, H=2.44, z0=52.5*sg, zb=z0+2.0*sg;
-  const mPalo=new THREE.MeshLambertMaterial({color:0xf8f8f8});
-  const barra=(xa,ya,za,xb,yb,zb2)=>{ const a=new THREE.Vector3(xa,ya,za), b=new THREE.Vector3(xb,yb,zb2), len=a.distanceTo(b);
-    const m=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,len,8),mPalo); m.position.copy(a).add(b).multiplyScalar(0.5);
+  const W=3.66, H=2.44, z0=52.5*sg, A=(typeof RED3D!=="undefined")?RED3D:{techo:1.2,fondo:1.85,altoAtras:2.38};
+  const mPalo=new THREE.MeshLambertMaterial({color:0xf8f8f8}), mFierro=new THREE.MeshLambertMaterial({color:0xb9c0c7});
+  const barra=(xa,ya,za,xb,yb,zb2,r,m0)=>{ const a=new THREE.Vector3(xa,ya,za), b=new THREE.Vector3(xb,yb,zb2), len=a.distanceTo(b);
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(r||0.06,r||0.06,len,r?5:10),m0||mPalo); m.position.copy(a).add(b).multiplyScalar(0.5);
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.clone().sub(a).normalize()); g.add(m); };
-  barra(-W,0,z0,-W,H,z0); barra(W,0,z0,W,H,z0); barra(-W,H,z0,W,H,z0);
-  const pts=[], paso=0.3;
-  for(let x=-W;x<=W+1e-6;x+=paso){ pts.push(x,H,z0, x,H*0.85,zb); pts.push(x,H*0.85,zb, x,0,zb); }
-  for(let y=0;y<=H*0.85+1e-6;y+=paso){ pts.push(-W,y,zb, W,y,zb); }
-  for(let z=0;z<=2;z+=paso){ const zz=z0+z*sg, hh=H-(H*0.15)*z/2; pts.push(-W,0,zz,-W,hh,zz); pts.push(W,0,zz,W,hh,zz); pts.push(-W,hh,zz,W,hh,zz); }
-  const geo=new THREE.BufferGeometry(); geo.setAttribute("position",new THREE.Float32BufferAttribute(pts,3));
-  g.add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0xeef3f8,transparent:true,opacity:0.55})));
+  barra(-W,0,z0,-W,H,z0); barra(W,0,z0,W,H,z0); barra(-W-0.06,H,z0,W+0.06,H,z0);
+  [-W,W].forEach(x=>{ barra(x,H,z0,x,A.altoAtras,z0+A.techo*sg,0.022,mFierro); barra(x,A.altoAtras,z0+A.techo*sg,x,0,z0+A.fondo*sg,0.022,mFierro); });
+  barra(-W,0.02,z0+A.fondo*sg,W,0.02,z0+A.fondo*sg,0.025,mFierro);
+  if(typeof red3dCrear==="function") (g.userData.redes=g.userData.redes||[]).push(red3dCrear(g,sg));
 }
 /* 7.9128 · público pintado (como en el PES 2006): una textura de gente sentada con los colores del local, sobre la
    rampa de cada tribuna. Más barata que 1800 cubos y se ve como una galería llena, no como cajas sueltas. */
@@ -597,7 +594,7 @@ function _c3dConstruir(host,P){
   if(perfil.sombras){ sol.castShadow=true; sol.shadow.mapSize.set(2048,2048); const sc=sol.shadow.camera; sc.left=-62; sc.right=62; sc.top=45; sc.bottom=-45; sc.near=10; sc.far=160;
     sol.shadow.bias=-0.0006; sol.shadow.normalBias=0.02; sc.updateProjectionMatrix(); }
   const col=(typeof _cvColores==="function")?_cvColores(P):{mio:"#eef3ff",riv:"#e5484d"};
-  _c3dCancha(scene,perfil);
+  const gCancha=_c3dCancha(scene,perfil);
   /* 7.9135 · el estadio ya no se arma acá: sale del partido (estadio3d.js, en _c3dPartido) */
   const piezas=_c3dPiezas(scene,perfil);
   /* sombras de mancha: 22 jugadores + pelota */
@@ -613,6 +610,7 @@ function _c3dConstruir(host,P){
   camGL.position.set(CAM3D_TV.ancha.lado,CAM3D_TV.ancha.alto,0); camGL.lookAt(0,1,0);
   const hud=document.createElement("div"); hud.className="c3d-hud"; hud.setAttribute("aria-live","polite");
   const est={ host:null, canvas:canvas, hud:hud, renderer:renderer, scene:scene, camGL:camGL, piezas:piezas, sombras:sombras, bola:bola,
+    fondoPasto:gCancha.userData.fondo, redes:gCancha.userData.redes||[],
     P:null, st:null, camPos:new THREE.Vector3(CAM3D_TV.ancha.lado,CAM3D_TV.ancha.alto,0), mira:new THREE.Vector3(0,CAM3D.mira_alto,0), fov:CAM3D.fov,
     calidad:calidad, clave:c3dClave(), consola:consola, perfil:perfil, pr:pr0, raf:0, W0:0, H0:0, franjas:[], pelados:[], gk:[], ultT:0, dtProm:16, prAjuste:0, carteles:"",
     hemi:hemi, sol:sol, colEstadio:[P&&P.part&&P.part.local===false?col.riv:col.mio] };
@@ -643,6 +641,7 @@ function montarCancha3D(host, P){
   /* 7.9127 · con un balón parado 3D en juego el canvas vive en la capa grande: no se lo robamos (vuelve al cerrar) */
   if(!est.bp) host.appendChild(est.canvas);
   host.appendChild(est.hud);
+  if(typeof c3dEntradaPartir==="function"){ try{ if(est.entrada&&est.entHud) host.appendChild(est.entHud); else c3dEntradaPartir(est); }catch(e){ est.entrada=null; } }   /* 7.9154 · la entrada de la tele */
   _c3dCuadroUno(est);   /* nunca se ve un canvas vacío */
   if(!est.raf){ est.ultT=performance.now(); est.raf=requestAnimationFrame(t=>_c3dCuadro(est,t)); }
   return est;
@@ -660,8 +659,10 @@ function _c3dSincronizar(est,dt){
   S.jug.forEach((p,i)=>{
     const x=wx(p.y), z=wz(p.x);
     /* 7.9128 · el cuerpo gira suave hacia donde mira (antes daba vuelta de golpe: muy robótico) */
-    const ang=(typeof p._ang==="number")?p._ang:0, g0=est.giro[i]!=null?est.giro[i]:ang, dg=Math.atan2(Math.sin(ang-g0),Math.cos(ang-g0));
-    const giro=est.giro[i]=g0+dg*Math.min(1,dt*(p._acc?16:9));
+    /* 7.9154 · el arquero que se tira queda de frente a la cancha mientras vuela. Antes seguía girando para mirar la pelota y,
+       cuando le pasaba por al lado, el cuerpo se daba vuelta en el aire (la cabeza a un lado y al cuadro siguiente al otro) */
+    const vuela=p.rol==="gk"&&p._diveT!=null, ang=vuela?(z>0?Math.PI:0):((typeof p._ang==="number")?p._ang:0), g0=est.giro[i]!=null?est.giro[i]:ang, dg=Math.atan2(Math.sin(ang-g0),Math.cos(ang-g0));
+    const giro=est.giro[i]=g0+dg*Math.min(1,dt*(vuela?28:(p._acc?16:9)));
     const v=(p._vel||0)/0.14;   /* _vel es la velocidad suavizada ×0,14 (cancha.js _cvAnimar) */
     /* 7.9129 · el ritmo de los pasos sale de la velocidad (1,6 pasos/s caminando → 4,6 picando) y la inclinación de la
        curva, de cuánto gira yendo rápido */
@@ -705,6 +706,7 @@ function _c3dSincronizar(est,dt){
   Object.keys(est.piezas).forEach(n=>{ est.piezas[n].instanceMatrix.needsUpdate=true; });
   sombras.instanceMatrix.needsUpdate=true;
   /* 7.9127 · balón parado en la cancha (bp3d.js): la cámara la manda la jugada (detrás del pateador o del banderín) */
+  if(est.entrada){ const c=est.entrada.cam; est.camPos.copy(c.pos); est.mira.copy(c.mira); est.fov=c.fov; est.camGL.fov=c.fov; est.camGL.updateProjectionMatrix(); est.camGL.position.copy(c.pos); est.camGL.lookAt(c.mira); return; }
   if(est.bp&&est.bp.cam){
     const c=est.bp.cam, kb=Math.min(1,dt*(c.suave||4));
     est.camPos.lerp(c.pos,kb); est.mira.lerp(c.mira,kb);
@@ -973,12 +975,14 @@ function _c3dCuadro(est,t){
     const quieto=!(est.bp&&est.bp.paso)&&typeof cvCongelada==="function"&&cvCongelada(est.P), dtv=quieto?0:dt;
     /* 7.9135 · la repetición nunca arranca dentro de la capa del balón parado (se agrandaba): espera a que se cierre */
     if(est.repPendiente!=null&&!est.rep&&!est.bp){ est.repPendiente-=dtv; if(est.repPendiente<=0){ est.repPendiente=null; c3dRepetir(est,{}); } }
-    if(est.rep) _c3dRepPintar(est,dtv);   /* 7.9129 · repetición del gol: el partido y la simulación esperan */
+    if(est.entrada){ c3dEntradaCuadro(est,dtv); _c3dSincronizar(est,dtv); }   /* 7.9154 · los equipos formados, la cámara recorre el estadio */
+    else if(est.rep) _c3dRepPintar(est,dtv);   /* 7.9129 · repetición del gol: el partido y la simulación esperan */
     else {
       if(est.bp&&est.bp.paso) est.bp.paso(dt);   /* balón parado: la jugada mueve a todos, la simulación espera */
       else if(typeof cvPasoVisible==="function"&&!(est.P&&est.P.terminado&&!(_cvSt&&_cvSt.seq))) cvPasoVisible(est.P,dt);
       _c3dSincronizar(est,dtv);
     }
+    if(typeof red3dCuadro==="function") red3dCuadro(est,dtv);   /* 7.9154 · la red se infla donde entra la pelota */
     if(typeof c3dEstadioCuadro==="function") c3dEstadioCuadro(est,dtv);   /* 7.9135 · cielo, marcador y la hinchada que salta */
     _c3dLod(est);
     est.renderer.render(est.scene,est.camGL); }
@@ -1040,6 +1044,9 @@ if(typeof document!=="undefined"&&!document.getElementById("css-cancha3d")){
     "canvas.cancha3d.c3d-antigua{image-rendering:pixelated}"+
     /* 7.9129 · repetición: franjas de cine, cartel de la cámara, botón para saltar y un corte al cambiar de cámara */
     ".c3d-rep{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;z-index:3}.c3d-rep.on{opacity:1}"+
+    ".c3d-entrada{position:absolute;inset:0;z-index:5;pointer-events:none;transition:opacity .3s}.c3d-entrada.fuera{opacity:0}.c3d-entrada .c3d-rep-saltar{pointer-events:auto;top:8px;right:8px;bottom:auto}"+
+    ".c3d-ent-caja{position:absolute;left:4%;bottom:9%;max-width:72%;color:#fff;font-family:Selawik,'Segoe UI',sans-serif;border-left:5px solid var(--cl1,#fff);background:linear-gradient(90deg,rgba(4,8,14,.88),rgba(4,8,14,.55) 70%,transparent);padding:9px 46px 10px 14px;animation:c3dEnt .5s ease-out both}@keyframes c3dEnt{from{transform:translateX(-24px);opacity:0}}"+
+    ".c3d-ent-est{font-size:clamp(16px,3.1vw,27px);font-weight:600;line-height:1.12}.c3d-ent-dat{font-size:clamp(12px,1.7vw,15px);opacity:.85;margin-top:3px}"+
     ".c3d-rep-barra{position:absolute;left:0;right:0;height:7%;background:#000}.c3d-rep-barra.a{top:0}.c3d-rep-barra.b{bottom:0}"+
     ".c3d-rep-tag{position:absolute;left:14px;top:calc(7% + 10px);display:flex;gap:10px;align-items:center;padding:5px 12px;border-radius:999px;"+
       "background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.06) 50%,rgba(0,0,0,.2) 51%),rgba(150,20,30,.85);color:#fff;"+
