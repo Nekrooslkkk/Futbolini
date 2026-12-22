@@ -38,7 +38,7 @@ var HISTORIA_LINEA={
     {anio:2026,hito:"Hoy",txt:"La Cisterna chica, competitivo con presupuesto acotado. Formación propia."}
   ],
   LIM:[
-    {anio:2010,hito:"Fundación",txt:"Club joven de Limache. Pueblo, no marca de capital."},
+    {anio:2012,hito:"Fundación",txt:"Club joven de Limache. Pueblo, no marca de capital."},
     {anio:2025,hito:"Ascenso",txt:"Sube a Primera. El objetivo del 2026 es no volver a bajar."},
     {anio:2026,hito:"Hoy",txt:"Localía en el Ángel Navarrete Candia (3.000, municipal). El Lucio Fariña es de San Luis de Quillota."}
   ],
@@ -174,7 +174,7 @@ var HISTORIA_LINEA={
   ],
   CUR:[
     {anio:1973,hito:"Fundación",txt:"Curicó Unido. Maule, La Granja, albos de provincia."},
-    {anio:2017,hito:"Primera",txt:"El primer ciclo largo en honor. Se fue después de varios años."},
+    {anio:2017,hito:"Primera",txt:"Vuelve a Primera (ya había subido en 2008) y esta vez se queda varios años."},
     {anio:2026,hito:"Hoy",txt:"B. Volver sin quemar la caja."}
   ],
   SCR:[
@@ -188,7 +188,7 @@ var HISTORIA_LINEA={
     {anio:2026,hito:"Hoy",txt:"B. Talca pide un equipo de ciudad, no un puente a Santiago."}
   ],
   SMO:[
-    {anio:1909,hito:"Fundación",txt:"Santiago Morning nace el 16 de agosto de 1909. El chaguito, bohemio de Santiago."},
+    {anio:1903,hito:"Fundación",txt:"El 16 de octubre nace el Santiago Football Club, la raíz de Santiago Morning. El chaguito, bohemio de Santiago."},
     {anio:2005,hito:"Primera",txt:"Ciclos en honor. Camiseta con pasado grande; el presente no siempre acompaña."},
     {anio:2025,hito:"Descenso",txt:"Baja de la B a Segunda. El TAS confirmó el descuento de puntos que definió la tabla."},
     {anio:2026,hito:"Hoy",txt:"Segunda, zona Sur, Municipal de La Pintana. Esteban Paredes en el banco. Pelea por volver a la B."}

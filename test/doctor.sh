@@ -15,19 +15,21 @@ if [ -z "$CHROME_BIN" ]; then
 fi
 if [ -z "$CHROME_BIN" ]; then echo "⚠ Sin Chromium: no se puede correr el doctor."; exit 0; fi
 PARTIDAS=("$@"); [ ${#PARTIDAS[@]} -eq 0 ] && PARTIDAS=("CC,2026,historico" "CC,1991,historico" "LIN,2026,historico" "TRA,2026,historico")   # TRA = Segunda por zonas (7.9094)
-python3 - <<'PY'
+TMP="_doctor_$$_tmp.html"   # uno por proceso: test/doctor_todos.sh corre varios a la vez
+python3 - "$TMP" <<'PY'
+import sys
 s=open("index.html",encoding="utf-8").read()
 inject='<pre id="out">corriendo...</pre>\n<script src="test/doctor.js"></script>\n</body>'
-open("_doctor_tmp.html","w",encoding="utf-8").write(s.replace("</body>",inject))
+open(sys.argv[1],"w",encoding="utf-8").write(s.replace("</body>",inject))
 PY
-trap 'rm -f ./_doctor_tmp.html' EXIT
+trap 'rm -f "./$TMP"' EXIT
 FALLA=0
 CORRIDAS=(); for P in "${PARTIDAS[@]}"; do CORRIDAS+=("$P|1366,800"); done
 CORRIDAS+=("${PARTIDAS[0]}|390,844")
 for C in "${CORRIDAS[@]}"; do
   P="${C%%|*}"; VEN="${C##*|}"
   [ "$VEN" = "390,844" ] && echo "── celular 390×844 ──"
-  OUT=$(timeout 600 "$CHROME_BIN" --headless=new --no-sandbox --disable-gpu --window-size=$VEN --virtual-time-budget=120000 --dump-dom "file://$PWD/_doctor_tmp.html#$P" 2>/dev/null | python3 -c "
+  OUT=$(timeout 600 "$CHROME_BIN" --headless=new --no-sandbox --disable-gpu --window-size=$VEN --virtual-time-budget=120000 --dump-dom "file://$PWD/$TMP#$P" 2>/dev/null | python3 -c "
 import sys,re,html
 d=sys.stdin.read(); m=re.search(r'<pre id=\"out\">(.*?)</pre>', d, re.S)
 print(html.unescape(m.group(1)) if m else 'NO OUT · DOCTOR_DONE:FAIL')

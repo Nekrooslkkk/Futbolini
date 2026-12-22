@@ -1915,7 +1915,8 @@ function devEstadio3D(){
   const grandes=Object.keys(CLUB_POR_ID||{}).filter(id=>(CLUB_POR_ID[id].aforo||0)>=30000);
   const chicos=Object.keys(CLUB_POR_ID||{}).filter(id=>id!==E.club&&(CLUB_POR_ID[id].aforo||99999)<4500);
   grandes.slice(0,3).forEach(id=>{ if(id===E.club) return; const p=visita(id);
-    if(!p.olla||con(p)<4||!E3D_LADOS.some(l=>p.lados[l].techo)) f.push(id+" ("+p.aforo+") no sale como olla con techo: "+p.tamano); });
+    /* 7.9154 · si el estadio tiene su ficha (data-estadios3d.js) manda la ficha: el Monumental es una olla sin techo */
+    if(!p.olla||con(p)<4||(!p.ficha&&!E3D_LADOS.some(l=>p.lados[l].techo))) f.push(id+" ("+p.aforo+") no sale como olla"+(p.ficha?"":" con techo")+": "+p.tamano); });
   chicos.slice(0,3).forEach(id=>{ const p=visita(id);
     if(con(p)>=4&&E3D_LADOS.every(l=>p.lados[l].techo)) f.push(id+" ("+p.aforo+") sale con cuatro tribunas techadas: un estadio chico no es así"); });
   /* 2) de local, la gente es la de la taquilla (el mismo "Fueron X personas") y los precios se ven en la galería */
@@ -2243,10 +2244,13 @@ function devGolDelMotor(){
   if(typeof _cvStep==="function"&&typeof _cvNombres==="function"){
     const P={once:(E&&E.plantel||[]).slice(0,11),part:{local:true},gl:0,gv:0,golesDetalle:[],dom:[{v:0}]};
     const st=_cvNuevoEstado(P), noms=_cvNombres(P)||[], k=st.jug.findIndex((p,i)=>p.mio&&p.rol==="fwd");
-    if(k>=0&&noms[k]){ P.golesDetalle.push({min:20,quien:noms[k],propio:true,tipo:"jugada"}); P.gl=1;
+    /* 7.9154 · dos con el mismo apellido, y el arquero con el apellido del goleador: el gol es del que dice el motor */
+    const J2=[{mio:true,rol:"gk"},{mio:true,rol:"def"},{mio:true,rol:"fwd"},{mio:true,rol:"fwd"}], n2=["Pérez","Soto","Pérez","Paz"]; n2.completos=["Luis Pérez","Juan Soto","Iván Pérez","Leo Paz"];
+    [["Iván Pérez",2],["Pérez",2],["Leo Paz",3],["Juan Soto",1]].forEach(q=>{ const v=_cvIdxGoleador(J2,q[0],n2); if(v!==q[1]) f.push("con apellidos repetidos, el gol de "+q[0]+" lo remata otro ("+v+" en vez de "+q[1]+")"); });
+    if(k>=0&&noms[k]){ const quien=(noms.completos&&noms.completos[k])||noms[k]; P.golesDetalle.push({min:20,quien:quien,propio:true,tipo:"jugada"}); P.gl=1;
       _cvStep(P,0.02,st);
       /* _cvStep con estado propio no mira el marcador: se arma como lo haría el partido en vivo */
-      if(!st.seq){ const mk={yo:1}; _cvArmarGol(st,1,noms[k],20,{tipo:"jugada",noms:noms}); }
+      if(!st.seq){ const mk={yo:1}; _cvArmarGol(st,1,quien,20,{tipo:"jugada",noms:noms}); }
       if(!st.seq||st.seq.goleador!==k) f.push("con el once de verdad, el gol no lo remata el goleador del motor");
       else det.push("gol de "+noms[k]+" rematado por "+noms[k]); }
   }

@@ -24,7 +24,7 @@ const CLUB_META={
   LSE:{esc:"🔴", ciudad:"La Serena",    colores:["#c8102e","#ffffff"], fund:1955},
   DCO:{esc:"🟣", ciudad:"Concepción",   colores:["#4b2e83","#ffffff"], fund:1966},
   UDC:{esc:"🟡", ciudad:"Concepción",   colores:["#ffcc00","#000000"], fund:1994},
-  LIM:{esc:"🔵", ciudad:"Limache",      colores:["#0055a4","#ffffff"], fund:2010},
+  LIM:{esc:"🔵", ciudad:"Limache",      colores:["#0055a4","#ffffff"], fund:2012},
   /* Primera B */
   SW: {esc:"🟢", ciudad:"Valparaíso",   colores:["#007a33","#ffffff"], fund:1892}, /* 15 ago 1892 */
   CBL:{esc:"🟠", ciudad:"Calama",       colores:["#f36c21","#000000"], fund:1977}, /* Cobreloa 7 ene 1977 */
@@ -36,14 +36,14 @@ const CLUB_META={
   PMO:{esc:"🟢", ciudad:"Puerto Montt", colores:["#007a33","#ffffff"], fund:1983},
   SMA:{esc:"🔵", ciudad:"Arica",        colores:["#0055a4","#ffffff"], fund:1978},
   COP:{esc:"🟡", ciudad:"Copiapó",      colores:["#ffd100","#007a33"], fund:1999},
-  TEM:{esc:"🟢", ciudad:"Temuco",       colores:["#007a33","#ffffff"], fund:1965},
+  TEM:{esc:"🟢", ciudad:"Temuco",       colores:["#007a33","#ffffff"], fund:1960},
   IQQ:{esc:"🔵", ciudad:"Iquique",      colores:["#0055a4","#ffffff"], fund:1978},
   USF:{esc:"🟢", ciudad:"San Felipe",   colores:["#007a33","#ffffff"], fund:1956},
   CUR:{esc:"🔴", ciudad:"Curicó",       colores:["#c8102e","#000000"], fund:1973},
   SCR:{esc:"🟢", ciudad:"Santa Cruz",   colores:["#007a33","#ffffff"], fund:1913},
   RAN:{esc:"🔴", ciudad:"Talca",        colores:["#c8102e","#000000"], fund:1902},
   /* Segunda · fundaciones documentadas (Wikipedia / ANFP / ASIFUCH) */
-  SMO:{esc:"⚫", ciudad:"Santiago",     colores:["#ffffff","#007a33"], fund:1909}, /* 16 oct 1909 */
+  SMO:{esc:"⚫", ciudad:"Santiago",     colores:["#ffffff","#007a33"], fund:1903}, /* 16 oct 1903 (Santiago FC); 1909 es Morning Star/Small Chile (scripts/historia/_contradicciones.json) */
   LSC:{esc:"⚫", ciudad:"Coronel",      colores:["#007a33","#ffffff"], fund:1966},
   OSO:{esc:"🔴", ciudad:"Osorno",       colores:["#c8102e","#000000"], fund:1983}, /* club original 1983; entidad 2012 */
   LIN:{esc:"🔵", ciudad:"Linares",      colores:["#c8102e","#ffffff"], fund:1956},

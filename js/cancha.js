@@ -672,9 +672,13 @@ function _cvGolTipo(t){ t=String(t||"").toLowerCase();
 /* el índice en la cancha del jugador del gol (tu once: _cvNombres va en el mismo orden que st.jug) */
 function _cvIdxGoleador(J,quien,noms){
   if(!quien||!noms) return -1;
-  const q=String(quien).toLowerCase().trim(); let k=-1;
-  noms.forEach((n,i)=>{ const nn=String(n||"").toLowerCase().trim(); if(k<0&&nn.length>1&&(q===nn||q.indexOf(nn)>=0||nn.indexOf(q)>=0)) k=i; });
-  return (k>=0&&J[k]&&J[k].mio&&J[k].rol!=="gk")?k:-1;
+  /* 7.9154 · primero el nombre completo, después el apellido justo y recién al final "contiene". Con dos del mismo apellido (o el
+     arquero con el apellido del goleador) se quedaba con el primero de la lista: el gol lo remataba otro */
+  const lim=x=>String(x||"").toLowerCase().trim(), q=lim(quien), tod=noms.completos||noms, sirve=i=>J[i]&&J[i].mio&&J[i].rol!=="gk";
+  const busca=(l,f)=>l.findIndex((n,i)=>{ const nn=lim(n); return sirve(i)&&nn.length>1&&f(nn); });
+  let k=busca(tod,n=>n===q); if(k<0) k=busca(noms,n=>n===q);
+  if(k<0) k=busca(noms,n=>(" "+q+" ").indexOf(" "+n+" ")>=0); if(k<0) k=busca(tod,n=>(" "+n+" ").indexOf(" "+q+" ")>=0);
+  return k<0?busca(noms,n=>q.indexOf(n)>=0||n.indexOf(q)>=0):k;
 }
 function _cvGuionGol(st,lado,quien,ctx){
   const mio=lado>0, J=st.jug, tipo=_cvGolTipo(ctx&&ctx.tipo), b=st.ball;
@@ -1121,7 +1125,8 @@ function _cvNombres(P){
   if(!P||!Array.isArray(P.once)) return null;
   if(P._cvNom&&P._cvNom.n===P.once) return P._cvNom.l;
   const ord={ARQ:0,DEF:1,VOL:2,DEL:3};
-  const l=P.once.slice().sort((a,b)=>(ord[a&&a.pos]??2)-(ord[b&&b.pos]??2)).map(j=>{ const n=String((j&&j.n)||""); const pz=n.split(" "); return pz.length>1?pz.slice(1).join(" "):n; });
+  const fila=P.once.slice().sort((a,b)=>(ord[a&&a.pos]??2)-(ord[b&&b.pos]??2)), l=fila.map(j=>{ const n=String((j&&j.n)||""); const pz=n.split(" "); return pz.length>1?pz.slice(1).join(" "):n; });
+  l.completos=fila.map(j=>(j&&j.n)||"");
   P._cvNom={n:P.once,l:l}; return l;
 }
 function _cvPelota(ctx,C,st){

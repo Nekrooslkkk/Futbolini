@@ -15,6 +15,13 @@ function _f8Hsl(hex){
 }
 function f8Luz(hex){ const c=_f8Hsl(hex); if(!c||c.s<0.28||c.l<0.06||c.l>0.95) return null;
   return "hsl("+Math.round(c.h)+","+Math.round(Math.min(95,Math.max(70,c.s*100)))+"%,"+Math.round(Math.min(64,Math.max(52,c.l*100)))+"%)"; }
+/* el mismo tono, tan oscuro como haga falta para que el texto blanco se lea encima (el amarillo y el celeste a 32% de luz todavía
+   eran muy claros: en Coquimbo o San Luis la sección elegida no se leía). Cuenta el brillo de vidrio que va arriba (16% de blanco). */
+function _f8Oscuro(h,sat){
+  const canal=(n,l)=>{ const s=sat/100, k=(n+h/30)%12, a=s*Math.min(l,1-l); return l-a*Math.max(-1,Math.min(k-3,9-k,1)); };
+  let l=32; for(;l>14;l--){ const lum=[0,8,4].map(n=>{ const v=canal(n,l/100)*0.84+0.16; return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4); }); if(1.05/(0.2126*lum[0]+0.7152*lum[1]+0.0722*lum[2]+0.05)>=4.9) break; }
+  return "hsl("+h+","+sat+"%,"+l+"%)";
+}
 function f8ColoresClub(id){
   const M=(typeof CLUB_META!=="undefined"&&CLUB_META[id])||{}, X=(typeof ESCUDOS_CLUB!=="undefined"&&ESCUDOS_CLUB[id])||{};
   const cand=[].concat(Array.isArray(M.colores)?M.colores:[],[X.c1,X.c2]).map(f8Luz).filter(Boolean);
@@ -27,7 +34,7 @@ function f8Tintar(){
   if(st.getPropertyValue("--cl1")!==c[0]) st.setProperty("--cl1",c[0]);
   if(st.getPropertyValue("--cl2")!==c[1]){ st.setProperty("--cl2",c[1]); }
   /* los mismos colores, oscuros: para poner texto blanco encima (la sección elegida del menú) */
-  const osc=function(x){ const m=/hsl\((\d+),(\d+)%,(\d+)%\)/.exec(x); return m?"hsl("+m[1]+","+Math.min(80,+m[2])+"%,32%)":(x==="#38e06c"?"#0f7a35":(x==="#43c9ff"?"#0b5f86":"#2c4a3a")); };
+  const osc=function(x){ const m=/hsl\((\d+),(\d+)%,(\d+)%\)/.exec(x); return m?_f8Oscuro(+m[1],Math.min(80,+m[2])):(x==="#38e06c"?"#0f7a35":(x==="#43c9ff"?"#0b5f86":"#2c4a3a")); };
   st.setProperty("--cl1d",osc(c[0])); st.setProperty("--cl2d",osc(c[1]));
 }
 /* las cintas: haces de líneas finas que se cruzan, con una línea brillante al medio */

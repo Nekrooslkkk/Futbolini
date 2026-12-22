@@ -356,6 +356,13 @@ function _f8Hsl(hex){
 }
 function f8Luz(hex){ const c=_f8Hsl(hex); if(!c||c.s<0.28||c.l<0.06||c.l>0.95) return null;
   return "hsl("+Math.round(c.h)+","+Math.round(Math.min(95,Math.max(70,c.s*100)))+"%,"+Math.round(Math.min(64,Math.max(52,c.l*100)))+"%)"; }
+/* el mismo tono, tan oscuro como haga falta para que el texto blanco se lea encima (el amarillo y el celeste a 32% de luz todavía
+   eran muy claros: en Coquimbo o San Luis la sección elegida no se leía). Cuenta el brillo de vidrio que va arriba (16% de blanco). */
+function _f8Oscuro(h,sat){
+  const canal=(n,l)=>{ const s=sat/100, k=(n+h/30)%12, a=s*Math.min(l,1-l); return l-a*Math.max(-1,Math.min(k-3,9-k,1)); };
+  let l=32; for(;l>14;l--){ const lum=[0,8,4].map(n=>{ const v=canal(n,l/100)*0.84+0.16; return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4); }); if(1.05/(0.2126*lum[0]+0.7152*lum[1]+0.0722*lum[2]+0.05)>=4.9) break; }
+  return "hsl("+h+","+sat+"%,"+l+"%)";
+}
 function f8ColoresClub(id){
   const M=(typeof CLUB_META!=="undefined"&&CLUB_META[id])||{}, X=(typeof ESCUDOS_CLUB!=="undefined"&&ESCUDOS_CLUB[id])||{};
   const cand=[].concat(Array.isArray(M.colores)?M.colores:[],[X.c1,X.c2]).map(f8Luz).filter(Boolean);
@@ -368,7 +375,7 @@ function f8Tintar(){
   if(st.getPropertyValue("--cl1")!==c[0]) st.setProperty("--cl1",c[0]);
   if(st.getPropertyValue("--cl2")!==c[1]){ st.setProperty("--cl2",c[1]); }
   /* los mismos colores, oscuros: para poner texto blanco encima (la sección elegida del menú) */
-  const osc=function(x){ const m=/hsl\((\d+),(\d+)%,(\d+)%\)/.exec(x); return m?"hsl("+m[1]+","+Math.min(80,+m[2])+"%,32%)":(x==="#38e06c"?"#0f7a35":(x==="#43c9ff"?"#0b5f86":"#2c4a3a")); };
+  const osc=function(x){ const m=/hsl\((\d+),(\d+)%,(\d+)%\)/.exec(x); return m?_f8Oscuro(+m[1],Math.min(80,+m[2])):(x==="#38e06c"?"#0f7a35":(x==="#43c9ff"?"#0b5f86":"#2c4a3a")); };
   st.setProperty("--cl1d",osc(c[0])); st.setProperty("--cl2d",osc(c[1]));
 }
 /* las cintas: haces de líneas finas que se cruzan, con una línea brillante al medio */
@@ -23459,9 +23466,13 @@ function _cvGolTipo(t){ t=String(t||"").toLowerCase();
 /* el índice en la cancha del jugador del gol (tu once: _cvNombres va en el mismo orden que st.jug) */
 function _cvIdxGoleador(J,quien,noms){
   if(!quien||!noms) return -1;
-  const q=String(quien).toLowerCase().trim(); let k=-1;
-  noms.forEach((n,i)=>{ const nn=String(n||"").toLowerCase().trim(); if(k<0&&nn.length>1&&(q===nn||q.indexOf(nn)>=0||nn.indexOf(q)>=0)) k=i; });
-  return (k>=0&&J[k]&&J[k].mio&&J[k].rol!=="gk")?k:-1;
+  /* 7.9154 · primero el nombre completo, después el apellido justo y recién al final "contiene". Con dos del mismo apellido (o el
+     arquero con el apellido del goleador) se quedaba con el primero de la lista: el gol lo remataba otro */
+  const lim=x=>String(x||"").toLowerCase().trim(), q=lim(quien), tod=noms.completos||noms, sirve=i=>J[i]&&J[i].mio&&J[i].rol!=="gk";
+  const busca=(l,f)=>l.findIndex((n,i)=>{ const nn=lim(n); return sirve(i)&&nn.length>1&&f(nn); });
+  let k=busca(tod,n=>n===q); if(k<0) k=busca(noms,n=>n===q);
+  if(k<0) k=busca(noms,n=>(" "+q+" ").indexOf(" "+n+" ")>=0); if(k<0) k=busca(tod,n=>(" "+n+" ").indexOf(" "+q+" ")>=0);
+  return k<0?busca(noms,n=>q.indexOf(n)>=0||n.indexOf(q)>=0):k;
 }
 function _cvGuionGol(st,lado,quien,ctx){
   const mio=lado>0, J=st.jug, tipo=_cvGolTipo(ctx&&ctx.tipo), b=st.ball;
@@ -23908,7 +23919,8 @@ function _cvNombres(P){
   if(!P||!Array.isArray(P.once)) return null;
   if(P._cvNom&&P._cvNom.n===P.once) return P._cvNom.l;
   const ord={ARQ:0,DEF:1,VOL:2,DEL:3};
-  const l=P.once.slice().sort((a,b)=>(ord[a&&a.pos]??2)-(ord[b&&b.pos]??2)).map(j=>{ const n=String((j&&j.n)||""); const pz=n.split(" "); return pz.length>1?pz.slice(1).join(" "):n; });
+  const fila=P.once.slice().sort((a,b)=>(ord[a&&a.pos]??2)-(ord[b&&b.pos]??2)), l=fila.map(j=>{ const n=String((j&&j.n)||""); const pz=n.split(" "); return pz.length>1?pz.slice(1).join(" "):n; });
+  l.completos=fila.map(j=>(j&&j.n)||"");
   P._cvNom={n:P.once,l:l}; return l;
 }
 function _cvPelota(ctx,C,st){
@@ -52074,7 +52086,8 @@ function devEstadio3D(){
   const grandes=Object.keys(CLUB_POR_ID||{}).filter(id=>(CLUB_POR_ID[id].aforo||0)>=30000);
   const chicos=Object.keys(CLUB_POR_ID||{}).filter(id=>id!==E.club&&(CLUB_POR_ID[id].aforo||99999)<4500);
   grandes.slice(0,3).forEach(id=>{ if(id===E.club) return; const p=visita(id);
-    if(!p.olla||con(p)<4||!E3D_LADOS.some(l=>p.lados[l].techo)) f.push(id+" ("+p.aforo+") no sale como olla con techo: "+p.tamano); });
+    /* 7.9154 · si el estadio tiene su ficha (data-estadios3d.js) manda la ficha: el Monumental es una olla sin techo */
+    if(!p.olla||con(p)<4||(!p.ficha&&!E3D_LADOS.some(l=>p.lados[l].techo))) f.push(id+" ("+p.aforo+") no sale como olla"+(p.ficha?"":" con techo")+": "+p.tamano); });
   chicos.slice(0,3).forEach(id=>{ const p=visita(id);
     if(con(p)>=4&&E3D_LADOS.every(l=>p.lados[l].techo)) f.push(id+" ("+p.aforo+") sale con cuatro tribunas techadas: un estadio chico no es así"); });
   /* 2) de local, la gente es la de la taquilla (el mismo "Fueron X personas") y los precios se ven en la galería */
@@ -52402,10 +52415,13 @@ function devGolDelMotor(){
   if(typeof _cvStep==="function"&&typeof _cvNombres==="function"){
     const P={once:(E&&E.plantel||[]).slice(0,11),part:{local:true},gl:0,gv:0,golesDetalle:[],dom:[{v:0}]};
     const st=_cvNuevoEstado(P), noms=_cvNombres(P)||[], k=st.jug.findIndex((p,i)=>p.mio&&p.rol==="fwd");
-    if(k>=0&&noms[k]){ P.golesDetalle.push({min:20,quien:noms[k],propio:true,tipo:"jugada"}); P.gl=1;
+    /* 7.9154 · dos con el mismo apellido, y el arquero con el apellido del goleador: el gol es del que dice el motor */
+    const J2=[{mio:true,rol:"gk"},{mio:true,rol:"def"},{mio:true,rol:"fwd"},{mio:true,rol:"fwd"}], n2=["Pérez","Soto","Pérez","Paz"]; n2.completos=["Luis Pérez","Juan Soto","Iván Pérez","Leo Paz"];
+    [["Iván Pérez",2],["Pérez",2],["Leo Paz",3],["Juan Soto",1]].forEach(q=>{ const v=_cvIdxGoleador(J2,q[0],n2); if(v!==q[1]) f.push("con apellidos repetidos, el gol de "+q[0]+" lo remata otro ("+v+" en vez de "+q[1]+")"); });
+    if(k>=0&&noms[k]){ const quien=(noms.completos&&noms.completos[k])||noms[k]; P.golesDetalle.push({min:20,quien:quien,propio:true,tipo:"jugada"}); P.gl=1;
       _cvStep(P,0.02,st);
       /* _cvStep con estado propio no mira el marcador: se arma como lo haría el partido en vivo */
-      if(!st.seq){ const mk={yo:1}; _cvArmarGol(st,1,noms[k],20,{tipo:"jugada",noms:noms}); }
+      if(!st.seq){ const mk={yo:1}; _cvArmarGol(st,1,quien,20,{tipo:"jugada",noms:noms}); }
       if(!st.seq||st.seq.goleador!==k) f.push("con el once de verdad, el gol no lo remata el goleador del motor");
       else det.push("gol de "+noms[k]+" rematado por "+noms[k]); }
   }
@@ -63632,6 +63648,1103 @@ var HISTORIA_CLUBES={
           {t:"Vender una parte", d:"Caja grande una sola vez.", ef:{plata:30,capital:-4}, grupos:{directorio:6,socios:-8,comunidad:-3}, mem:"vendiste parte del terreno de El Peñón", cierra:true},
           {t:"No vender ni un metro", d:"El futuro intacto; el presente apretado.", ef:{plata:-8,capital:3}, grupos:{socios:7,tecnico:3,directorio:-5}, mem:"no vendiste ni un metro del terreno del club", cierra:true},
           {t:"Arrendar canchas al barrio", d:"Entra algo de plata; los cadetes pierden horas.", ef:{plata:9,moral:-1}, grupos:{comunidad:7,tecnico:-4,sponsors:2}, mem:"arrendaste canchas del complejo para sostenerlo", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- O'HIGGINS · "La Celeste", "Capo de Provincia" ----------
+     Fuente: https://es.wikipedia.org/wiki/Club_Deportivo_O'Higgins (consultado 2026-12-22). Hechos verificados contra el texto de la página
+     (scripts/historia/OHI.json); redactado a mano desde los hechos. La tragedia de Tomé (2013) va solo como hecho: NUNCA como dilema. */
+  OHI:{
+    fuente:"https://es.wikipedia.org/wiki/Club_Deportivo_O'Higgins", consultado:"2026-12-22",
+    apodos:["Capo de Provincia","O'Hi O'Hi","La Celeste","Rancagüinos"],
+    hitos:[
+      {anio:1955,hito:"Una fusión y una moneda",txt:"El 7 de abril se fusionan América y O'Higgins Braden. Con el directorio empatado, el primer presidente se elige lanzando una moneda al aire."},
+      {anio:1964,hito:"Campeón de Segunda",txt:"Gana la Segunda División con amplia ventaja y vuelve rápido a Primera."},
+      {anio:1980,hito:"Semifinal de América",txt:"Llega a semifinales de la Copa Libertadores. Por la poca capacidad de El Teniente debe hacer de local en el Estadio Nacional."},
+      {anio:1983,hito:"6-1 y una final",txt:"Le gana 6-1 a Colo-Colo y llega a su primera final de Copa Chile, que pierde con Universidad Católica."},
+      {anio:1985,hito:"Lo que no se vendió",txt:"Desciende en plena crisis. Codelco pide cambiar el nombre a Cobresur a cambio de apoyo; se descarta porque habría significado caer a Tercera."},
+      {anio:1998,hito:"Ascenso con los de casa",txt:"Vuelve a Primera con un plantel formado mayoritariamente en el club."},
+      {anio:2005,hito:"Sociedad anónima",txt:"Al borde de la quiebra, el club es comprado y pasa a ser sociedad anónima. Un cambio de escudo se frena con firmas y protestas de hinchas y vecinos."},
+      {anio:2012,hito:"Final perdida",txt:"Primera final de torneo corto: la pierde por penales con la Universidad de Chile."},
+      {anio:2013,hito:"Luto y primera estrella",txt:"En febrero mueren 16 hinchas al caer su bus en la Cuesta Caracoles de Tomé. En diciembre, sin haber jugado en Rancagua, el club es campeón: 1-0 a la Católica."},
+      {anio:2014,hito:"Supercampeón",txt:"Gana la Supercopa por penales a Iquique e inaugura el complejo Monasterio Celeste, en Requínoa."},
+      {anio:2025,hito:"Nuevos dueños",txt:"Desde julio el club es administrado por el Grupo Caliente."}
+    ],
+    arcos:[{
+      id:"ohi_h_celeste", t:"Lo que no se negocia", desc:"Un nombre que no se cambió, un escudo que la gente defendió y dueños que llegan de fuera.",
+      capitulos:[
+        {id:"ohi_h_celeste_1", t:"El nombre tiene precio", ctx:"En 1985, descendido y en crisis, Codelco pidió que el club pasara a llamarse Cobresur a cambio de apoyo; se descartó porque habría costado los derechos y caer a Tercera. Hoy una empresa ofrece plata grande si su nombre va pegado al del club.",
+         ops:[
+          {t:"Aceptar el nombre con apellido", d:"La caja respira; en la galería no lo van a decir nunca.", ef:{plata:28,prestigio:-4}, grupos:{sponsors:8,directorio:3,hinchada:-10,socios:-5}, mem:"le pusiste apellido comercial a O'Higgins", va:"ohi_h_celeste_2"},
+          {t:"O'Higgins a secas", d:"El nombre se queda y el presupuesto se achica.", ef:{plata:-10,prestigio:2}, grupos:{hinchada:8,comunidad:4,sponsors:-7}, mem:"defendiste que el club se llame O'Higgins a secas", va:"ohi_h_celeste_2"},
+          {t:"Vender la camiseta, no el nombre", d:"Menos plata y ningún cambio en el acta.", ef:{plata:10}, grupos:{sponsors:2,hinchada:-2,directorio:-1}, mem:"vendiste espacio en la camiseta pero no el nombre", va:"ohi_h_celeste_2"}
+         ]},
+        {id:"ohi_h_celeste_2", t:"El fénix", ctx:"Cuando la sociedad anónima tomó el club en 2005 se pensó en cambiar el escudo del fénix y los colores; con firmas y protestas de hinchas y vecinos de Rancagua no se tocó. Hoy marketing trae un rediseño.",
+         ops:[
+          {t:"Estrenar el escudo nuevo", d:"Vende camisetas y abre una pelea.", ef:{plata:14,prestigio:-2}, grupos:{sponsors:5,hinchada:-9,comunidad:-4}, mem:"cambiaste el escudo del fénix", va:"ohi_h_celeste_3"},
+          {t:"Preguntar a la gente", d:"Deciden ellos y se demora una temporada.", ef:{plata:-5,prestigio:1}, grupos:{socios:7,hinchada:4,directorio:-4}, mem:"sometiste el escudo a consulta", va:"ohi_h_celeste_3"},
+          {t:"Guardar el rediseño", d:"Nada cambia y lo pagado se pierde.", ef:{plata:-8}, grupos:{hinchada:3,socios:2,sponsors:-4}, mem:"guardaste el rediseño en un cajón", va:"ohi_h_celeste_3"}
+         ]},
+        {id:"ohi_h_celeste_3", t:"Los dueños nuevos", ctx:"Desde julio de 2025 el club es administrado por el Grupo Caliente. Hoy la propiedad pide recortar gastos y vender al mejor jugador antes del receso.",
+         ops:[
+          {t:"Cumplir la orden", d:"La cuenta cierra; el equipo se queda cojo.", ef:{plata:30,moral:-6,prestigio:-2}, grupos:{directorio:8,camarin:-6,hinchada:-8}, mem:"vendiste a tu figura porque la propiedad lo pidió", cierra:true},
+          {t:"Defender al plantel", d:"Te juegas el puesto con los que pagan.", ef:{plata:-10,moral:4}, grupos:{camarin:6,hinchada:6,directorio:-10}, mem:"defendiste al plantel frente a los dueños", cierra:true},
+          {t:"Vender a fin de año", d:"Plazo para todos y una oferta que puede no volver.", ef:{plata:6,moral:-1}, grupos:{directorio:2,camarin:1,hinchada:-3}, mem:"negociaste vender recién a fin de temporada", cierra:true}
+         ]}
+      ]
+    },{
+      id:"ohi_h_casa", t:"La casa y el semillero", desc:"Un estadio que es de la minera, un complejo lejos de la ciudad y una cantera que alguna vez alimentó a todos.",
+      capitulos:[
+        {id:"ohi_h_casa_1", t:"El Teniente no es tuyo", ctx:"El Teniente es de Codelco División El Teniente, y en 2013 el club fue campeón jugando de local en otras ciudades mientras lo remodelaban. Hoy la minera avisa que necesita el estadio en una fecha tuya.",
+         ops:[
+          {t:"Mudar el partido a Santiago", d:"Buena taquilla posible y tu gente en la carretera.", ef:{plata:8,moral:-3}, grupos:{directorio:4,hinchada:-7,comunidad:-3}, mem:"llevaste la localía fuera de Rancagua", va:"ohi_h_casa_2"},
+          {t:"Pedir que se corra la fecha", d:"Rancagua juega en Rancagua y la ANFP te anota.", ef:{plata:-5,prestigio:-1}, grupos:{hinchada:5,anfp:-6,comunidad:2}, mem:"pediste reprogramar para no salir de El Teniente", va:"ohi_h_casa_2"},
+          {t:"Negociar con la minera", d:"Te dejan la fecha a cambio de actividades para sus trabajadores.", ef:{plata:-9}, grupos:{comunidad:5,hinchada:3,tecnico:-3}, mem:"negociaste con la minera para quedarte en casa", va:"ohi_h_casa_2"}
+         ]},
+        {id:"ohi_h_casa_2", t:"Lejos de Rancagua", ctx:"Monasterio Celeste, inaugurado en 2014, está en Requínoa, a 24 kilómetros; ya antes el complejo La Gamboína, alejado, dejó a familias sin meter a sus hijos a la escuela del club. Hoy hay plata para una sola cosa.",
+         ops:[
+          {t:"Poner traslado para los niños", d:"Más chicos llegan; la plata no va a refuerzos.", ef:{plata:-14,capital:3}, grupos:{comunidad:9,socios:4,tecnico:-4}, mem:"pusiste traslado para que los niños lleguen al complejo", va:"ohi_h_casa_3"},
+          {t:"Abrir una escuela en la ciudad", d:"Cerca de la gente y con otra cuenta que sostener.", ef:{plata:-10,moral:-1}, grupos:{comunidad:7,socios:3,directorio:-5}, mem:"abriste una escuela del club dentro de Rancagua", va:"ohi_h_casa_3"},
+          {t:"Gastarlo en el primer equipo", d:"Puntos hoy; la base queda lejos.", ef:{plata:-8,moral:3}, grupos:{tecnico:5,camarin:3,comunidad:-7}, mem:"gastaste en el primer equipo y dejaste la base lejos", va:"ohi_h_casa_3"}
+         ]},
+        {id:"ohi_h_casa_3", t:"La camada", ctx:"En la primera mitad de los 90 O'Higgins fue una de las principales canteras de Chile, y en 1998 ascendió con un plantel formado en casa. Hoy un grande ofrece llevarse a tus dos mejores juveniles antes de que debuten.",
+         ops:[
+          {t:"Vender a los dos", d:"Plata segura por jugadores que no viste.", ef:{plata:24,prestigio:-3,capital:-2}, grupos:{directorio:6,hinchada:-5,tecnico:-6}, mem:"vendiste a dos juveniles antes de que debutaran", cierra:true},
+          {t:"Hacerlos debutar aquí", d:"Si salen buenos, ganas; si no, perdiste la oferta.", ef:{plata:-8,moral:2,capital:3}, grupos:{hinchada:6,comunidad:4,directorio:-6}, mem:"te quedaste con los juveniles y los hiciste debutar", cierra:true},
+          {t:"Uno se va y uno se queda", d:"Repartes el riesgo y el enojo.", ef:{plata:11}, grupos:{directorio:2,tecnico:-2,hinchada:-2}, mem:"vendiste a un juvenil y te quedaste con el otro", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- HUACHIPATO · "Acereros", "Campeón del Sur" ----------
+     Fuente: https://es.wikipedia.org/wiki/Club_Deportivo_Huachipato (consultado 2026-12-22). Hechos verificados contra el texto de la página
+     (scripts/historia/HUA.json); redactado a mano desde los hechos. */
+  HUA:{
+    fuente:"https://es.wikipedia.org/wiki/Club_Deportivo_Huachipato", consultado:"2026-12-22",
+    apodos:["Acereros","Campeón del Sur","Los de la Usina","Negriazules","Siderúrgicos"],
+    hitos:[
+      {anio:1947,hito:"Nace en el taller",txt:"El 7 de junio trabajadores del taller de estructuras de la Compañía Siderúrgica Huachipato fundan el club. El nombre es mapudungún: «trampa para cazar aves»."},
+      {anio:1966,hito:"A Primera",txt:"Campeón de Segunda. En 1967 es el primer equipo del Biobío en jugar en la máxima categoría."},
+      {anio:1973,hito:"Varados en Honduras",txt:"El golpe de Estado sorprende al plantel de gira por Centroamérica, que no puede volver a Chile hasta fines de septiembre."},
+      {anio:1974,hito:"Campeón del Sur",txt:"Gana el torneo en la última fecha, jugada en febrero de 1975, con un autogol de Aviación. Primer campeón del Biobío y del sur de Chile."},
+      {anio:1978,hito:"Descenso",txt:"Baja a Segunda. Vuelve en 1982 por una promoción que consideró su convocatoria, pese a haber terminado vigésimo."},
+      {anio:2009,hito:"Estadio de acero",txt:"Demolido Las Higueras, se inaugura en el mismo terreno el estadio CAP, construido íntegramente de acero y propio."},
+      {anio:2012,hito:"Segunda estrella",txt:"Tras 38 años, gana el Clausura: empata la serie con Unión Española sobre el final y la define por penales."},
+      {anio:2014,hito:"Sociedad anónima",txt:"Pierde la final de Copa Chile con Iquique y el fútbol pasa a una sociedad anónima, que profesionaliza a ocho juveniles."},
+      {anio:2021,hito:"Salvado por un fallo",txt:"Termina penúltimo, pero Melipilla queda descendido tras una denuncia de la U y otros nueve clubes. Huachipato juega la liguilla con Copiapó y se salva."},
+      {anio:2023,hito:"Tercera estrella",txt:"Gana 2-0 a Audax en la última fecha, Cobresal pierde y el acero es campeón."},
+      {anio:2025,hito:"Copa Chile",txt:"Gana la Copa Chile por primera vez."}
+    ],
+    arcos:[{
+      id:"hua_h_acero", t:"El club del acero", desc:"Nacido en un taller de la siderúrgica, con estadio propio de acero y cantera como sello.",
+      capitulos:[
+        {id:"hua_h_acero_1", t:"El nombre del estadio", ctx:"En 2009 se inauguró el estadio de acero en Las Higueras, que hasta 2015 se llamó CAP. Hoy una marca sin nada que ver con la usina ofrece pagar por ponerle su nombre.",
+         ops:[
+          {t:"Vender el nombre", d:"Plata fija y un letrero que a la gente le suena ajeno.", ef:{plata:24,prestigio:-2}, grupos:{sponsors:8,directorio:4,comunidad:-7,hinchada:-4}, mem:"vendiste el nombre del estadio de acero", va:"hua_h_acero_2"},
+          {t:"Que siga ligado al acero", d:"Identidad intacta y una caja más corta.", ef:{plata:-9,prestigio:2}, grupos:{comunidad:7,hinchada:4,sponsors:-6}, mem:"dejaste el estadio ligado al acero", va:"hua_h_acero_2"},
+          {t:"Vender solo una tribuna", d:"La marca entra por la puerta chica.", ef:{plata:9}, grupos:{sponsors:2,comunidad:-2,directorio:-1}, mem:"le vendiste una tribuna a una marca", va:"hua_h_acero_2"}
+         ]},
+        {id:"hua_h_acero_2", t:"Los juveniles de la usina", ctx:"En 2014 la nueva sociedad anónima profesionalizó de una vez a ocho juveniles; desde fines de los 90 el club se distingue por formar. Hoy el técnico pide gastar en experiencia.",
+         ops:[
+          {t:"Firmar a la camada", d:"Sueldos chicos y errores de juveniles.", ef:{plata:6,moral:-2,capital:3}, grupos:{comunidad:4,tecnico:-7,hinchada:-2}, mem:"apostaste por profesionalizar a tu camada", va:"hua_h_acero_3"},
+          {t:"Traer experiencia", d:"El técnico gana; la cantera espera.", ef:{plata:-20,moral:3,prestigio:2}, grupos:{tecnico:7,camarin:-3,comunidad:-5}, mem:"gastaste en experiencia y frenaste a la cantera", va:"hua_h_acero_3"},
+          {t:"Préstamos a clubes de la B", d:"Se foguean fuera y aquí falta recambio.", ef:{plata:4,moral:-3}, grupos:{tecnico:2,camarin:-2,directorio:4}, mem:"mandaste a tus juveniles a préstamo", va:"hua_h_acero_3"}
+         ]},
+        {id:"hua_h_acero_3", t:"La casa propia se arrienda", ctx:"Huachipato es de los pocos clubes chilenos con estadio propio, el de acero inaugurado en 2009. Hoy otro equipo de la zona pide arrendarlo media temporada.",
+         ops:[
+          {t:"Arrendarlo", d:"Entra plata y la cancha sufre el doble.", ef:{plata:18,moral:-2}, grupos:{directorio:6,camarin:-6,hinchada:-4}, mem:"arrendaste el estadio a otro equipo", cierra:true},
+          {t:"Decir que no", d:"La cancha es tuya y el vecino se ofende.", ef:{plata:-6,moral:2}, grupos:{hinchada:5,camarin:3,comunidad:-5}, mem:"no prestaste tu estadio", cierra:true},
+          {t:"Solo un par de fechas", d:"Algo de caja sin regalar la casa.", ef:{plata:7}, grupos:{comunidad:3,camarin:-2,directorio:1}, mem:"arrendaste el estadio solo un par de fechas", cierra:true}
+         ]}
+      ]
+    },{
+      id:"hua_h_usina", t:"Ganar desde el sur", desc:"Un promovido por decisión, un salvado por un fallo y un campeón que rinde de visita y sufre en casa.",
+      capitulos:[
+        {id:"hua_h_usina_1", t:"La denuncia", ctx:"En 2021 Huachipato terminaba penúltimo y bajaba, hasta que una denuncia de la U y otros nueve clubes contra Deportes Melipilla dejó a ese club descendido. Hoy aparecen papeles raros en un rival directo y te invitan a firmar la presentación.",
+         ops:[
+          {t:"Firmar la denuncia", d:"Puede salvarte; nadie va a olvidar que la firmaste.", ef:{moral:2,prestigio:-3}, grupos:{directorio:5,anfp:-4,prensa:5,hinchada:2}, mem:"firmaste la denuncia contra un rival directo", va:"hua_h_usina_2"},
+          {t:"Quedarte al margen", d:"Se decide en la cancha, también si te toca bajar.", ef:{moral:-2,prestigio:2}, grupos:{directorio:-6,camarin:4,prensa:-2}, mem:"no firmaste la denuncia y lo dejaste a la cancha", va:"hua_h_usina_2"},
+          {t:"Pedir que investigue la ANFP", d:"Avisas sin encabezar; quedas a medias con todos.", ef:{plata:-4}, grupos:{anfp:4,directorio:-2,prensa:2}, mem:"pediste a la ANFP que investigara sin sumarte a la denuncia", va:"hua_h_usina_2"}
+         ]},
+        {id:"hua_h_usina_2", t:"Bien de visita, mal en casa", ctx:"En la Libertadores 2013 Huachipato sumó 7 puntos de visita, con un triunfo sobre Grêmio, y apenas 1 de local. Hoy toca copa y la casa no está pesando.",
+         ops:[
+          {t:"Llevarlo a Concepción", d:"Más público posible y menos tu cancha.", ef:{plata:12,moral:-2}, grupos:{hinchada:-5,comunidad:-3,directorio:5}, mem:"mudaste la copa a Concepción", va:"hua_h_usina_3"},
+          {t:"Quedarte en Las Higueras", d:"Talcahuano ve copa; la taquilla es corta.", ef:{plata:-7,moral:2}, grupos:{hinchada:6,comunidad:4,directorio:-4}, mem:"jugaste la copa en tu estadio de Talcahuano", va:"hua_h_usina_3"},
+          {t:"Jugar como si fueras de visita", d:"Cerrado atrás en casa: rinde y aburre.", ef:{prestigio:-1}, grupos:{tecnico:5,camarin:2,hinchada:-6,prensa:-3}, mem:"planteaste los partidos de local como de visita", va:"hua_h_usina_3"}
+         ]},
+        {id:"hua_h_usina_3", t:"El precio de ser campeón", ctx:"El club fue campeón en 1974, volvió a serlo 38 años después, en 2012, y otra vez en 2023. Hoy quieren llevarse a medio equipo y tú decides si la ventana es para competir o para vender.",
+         ops:[
+          {t:"Vender y rearmar", d:"El modelo de formar y vender, con un año flaco.", ef:{plata:30,moral:-5,capital:2}, grupos:{directorio:7,hinchada:-7,camarin:-5}, mem:"vendiste a medio equipo para rearmar desde abajo", cierra:true},
+          {t:"Retener a todos", d:"Sueldos arriba para pelear de nuevo.", ef:{plata:-24,moral:5,prestigio:3}, grupos:{camarin:6,hinchada:6,directorio:-8}, mem:"retuviste al plantel aunque costó caro", cierra:true},
+          {t:"Vender dos, renovar al resto", d:"Ni liquidación ni fiesta.", ef:{plata:10,moral:-1}, grupos:{directorio:3,camarin:-2,hinchada:-2}, mem:"vendiste a dos y renovaste al resto", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- COQUIMBO UNIDO · "Piratas", "Barbón" ----------
+     Fuente: https://es.wikipedia.org/wiki/Coquimbo_Unido (consultado 2026-12-22). Hechos verificados contra el texto de la página
+     (scripts/historia/COQ.json); redactado a mano desde los hechos. */
+  COQ:{
+    fuente:"https://es.wikipedia.org/wiki/Coquimbo_Unido", consultado:"2026-12-22",
+    apodos:["Piratas","Aurinegro","Barbón","Filibustero"],
+    hitos:[
+      {anio:1958,hito:"El club del puerto",txt:"Se decide en la municipalidad un club que represente a toda la ciudad; el 30 de agosto queda fundado. Los colores vienen de partidos de 1903 contra marinos británicos."},
+      {anio:1962,hito:"Ascenso y pirata",txt:"Campeón de Segunda el 9 de diciembre. De ese año es el pirata en el escudo, ligado a las historias de piratas del puerto."},
+      {anio:1974,hito:"Fuera del profesionalismo",txt:"Desciende a su asociación de origen. Vuelve en 1976 gracias a un dirigente que aporta plata y pone en la camiseta el logo de su pesquera."},
+      {anio:1977,hito:"Campeón de Segunda",txt:"Gana la división y regresa a Primera."},
+      {anio:1991,hito:"Subcampeón",txt:"Recién ascendido, es segundo detrás de Colo-Colo y clasifica a la Libertadores, único club de la Cuarta Región en jugarla."},
+      {anio:2005,hito:"Final del Apertura",txt:"Pierde la final con Unión Española."},
+      {anio:2007,hito:"Once años abajo",txt:"Desciende tras 16 temporadas en Primera y no vuelve hasta ganar la Primera B en 2018."},
+      {anio:2020,hito:"Semifinal y descenso",txt:"Llega a semifinales de la Copa Sudamericana y termina último en el torneo nacional."},
+      {anio:2021,hito:"Vuelta inmediata",txt:"Con mundialistas en el plantel, gana la B en la última fecha y regresa."},
+      {anio:2025,hito:"Primera estrella",txt:"El 2 de noviembre gana 2-0 a La Calera y es campeón por primera vez, con una racha de 16 triunfos seguidos que iguala la del Ballet Azul."}
+    ],
+    arcos:[{
+      id:"coq_h_pirata", t:"Los piratas del puerto", desc:"Un escudo nacido de historias de puerto, una pesquera que salvó el club y un coloso que no siempre está disponible.",
+      capitulos:[
+        {id:"coq_h_pirata_1", t:"El logo de la empresa", ctx:"En 1974 el club cayó a su asociación de origen; volvió en 1976 gracias a un dirigente que puso plata y el logo de su pesquera en la camiseta. Hoy una empresa del puerto ofrece financiarte si manda en las decisiones.",
+         ops:[
+          {t:"Aceptar con mando incluido", d:"Plata segura y un patrón.", ef:{plata:28}, grupos:{sponsors:7,directorio:-7,socios:-6,hinchada:2}, mem:"le diste mando a una empresa del puerto a cambio de plata", va:"coq_h_pirata_2"},
+          {t:"Solo auspicio", d:"Pagan menos por la camiseta sola.", ef:{plata:10}, grupos:{sponsors:2,directorio:3,comunidad:-2}, mem:"aceptaste a la empresa solo como auspiciador", va:"coq_h_pirata_2"},
+          {t:"Juntar varios comerciantes", d:"Nadie manda; cuesta cobrarles a todos.", ef:{plata:4,moral:-2}, grupos:{comunidad:8,socios:5,sponsors:-4}, mem:"juntaste al comercio del puerto antes que entregar el club", va:"coq_h_pirata_2"}
+         ]},
+        {id:"coq_h_pirata_2", t:"Sin el Coloso", ctx:"En 2020 la CONMEBOL inhabilitó el Sánchez Rumoroso para la semifinal y en 2021 el césped lo dejó fuera hasta la fecha 10. Hoy vuelven a cerrarlo y el alternativo, La Pampilla, es para 4000.",
+         ops:[
+          {t:"Jugar en La Pampilla", d:"En Coquimbo, apretados y con gente afuera.", ef:{plata:-10,moral:2}, grupos:{comunidad:7,hinchada:-4,anfp:-3}, mem:"jugaste en La Pampilla para no salir del puerto", va:"coq_h_pirata_3"},
+          {t:"Buscar un estadio grande fuera", d:"Recaudación y un viaje para el pirata.", ef:{plata:8,moral:-3}, grupos:{directorio:5,hinchada:-7,comunidad:-4}, mem:"sacaste al equipo de Coquimbo por el estadio", va:"coq_h_pirata_3"},
+          {t:"Pagar la reparación urgente", d:"Vuelves antes; la caja queda pelada.", ef:{plata:-22,capital:2}, grupos:{hinchada:6,comunidad:4,directorio:-6,tecnico:-2}, mem:"pagaste de urgencia para volver al Coloso", va:"coq_h_pirata_3"}
+         ]},
+        {id:"coq_h_pirata_3", t:"El clásico de la región", ctx:"El rival tradicional es La Serena: en 1983 ascendieron juntos y en 2014 Coquimbo le ganó 4-0, la mayor goleada del clásico. Hoy la autoridad propone jugarlo sin hinchada visitante.",
+         ops:[
+          {t:"Aceptar sin visitas", d:"Partido tranquilo y media fiesta.", ef:{plata:-8,prestigio:-1}, grupos:{anfp:6,comunidad:3,hinchada:-7}, mem:"aceptaste un clásico sin visitas", cierra:true},
+          {t:"Pelear por las dos hinchadas", d:"Fiesta completa y la responsabilidad en tu firma.", ef:{plata:10,prestigio:1}, grupos:{hinchada:7,anfp:-6,comunidad:-4}, mem:"peleaste por un clásico con las dos hinchadas", cierra:true},
+          {t:"Cupo chico y controlado", d:"Entran pocos, pagas más guardias.", ef:{plata:-12,moral:1}, grupos:{hinchada:2,anfp:2,comunidad:2,directorio:-4}, mem:"negociaste un cupo controlado para la visita", cierra:true}
+         ]}
+      ]
+    },{
+      id:"coq_h_estrella", t:"Después de la estrella", desc:"Sesenta y siete años para el primer título. Ahora toca no desarmarse.",
+      capitulos:[
+        {id:"coq_h_estrella_1", t:"El campeón se desarma", ctx:"El 2 de noviembre de 2025 Coquimbo fue campeón por primera vez, con 16 triunfos seguidos. Hoy los representantes hacen fila por los titulares.",
+         ops:[
+          {t:"Vender en el mejor momento", d:"Nunca valieron tanto; el equipo queda irreconocible.", ef:{plata:30,moral:-5,prestigio:-2}, grupos:{directorio:8,hinchada:-9,camarin:-4}, mem:"vendiste al equipo campeón", va:"coq_h_estrella_2"},
+          {t:"Subir sueldos y retener", d:"El grupo sigue; la planilla se dispara.", ef:{plata:-25,moral:5,prestigio:2}, grupos:{camarin:7,hinchada:7,directorio:-8}, mem:"subiste sueldos para retener a los campeones", va:"coq_h_estrella_2"},
+          {t:"Dejar ir a los que pidan salir", d:"Sin peleas en el camarín y sin control de quién se va.", ef:{plata:12,moral:-1}, grupos:{camarin:2,hinchada:-4,tecnico:-6}, mem:"dejaste ir a los campeones que pidieron salir", va:"coq_h_estrella_2"}
+         ]},
+        {id:"coq_h_estrella_2", t:"La figura a mitad de año", ctx:"En 2024 se fue la figura, Luciano Cabral, a México, y el equipo pasó 11 partidos sin ganar. Hoy llega una oferta por tu jugador clave en plena segunda rueda.",
+         ops:[
+          {t:"Venderlo ahora", d:"Plata al contado y un hueco imposible de llenar.", ef:{plata:26,moral:-6}, grupos:{directorio:6,camarin:-5,hinchada:-6}, mem:"vendiste a la figura en plena segunda rueda", va:"coq_h_estrella_3"},
+          {t:"Retenerlo hasta fin de año", d:"Se queda enojado y quizás valga menos.", ef:{plata:-8,prestigio:1}, grupos:{hinchada:6,directorio:-6,camarin:-2}, mem:"retuviste a tu figura contra su voluntad", va:"coq_h_estrella_3"},
+          {t:"Vender con reemplazo cerrado", d:"Pagas caro al que llega y con apuro.", ef:{plata:8,moral:-2}, grupos:{tecnico:-3,directorio:3,hinchada:-2}, mem:"vendiste a la figura con el reemplazo ya amarrado", va:"coq_h_estrella_3"}
+         ]},
+        {id:"coq_h_estrella_3", t:"Volver a ser chico", ctx:"El mismo club que fue campeón en 2025 ganó un solo partido de 34 en 1965 y pasó once años en la B desde 2007. Hoy hay que decidir en qué gastar lo que dejó la gloria.",
+         ops:[
+          {t:"Un complejo de entrenamiento", d:"Futuro firme y un presente más pobre.", ef:{plata:-22,capital:4,moral:-2}, grupos:{socios:7,tecnico:3,hinchada:-4}, mem:"gastaste la plata del título en infraestructura", cierra:true},
+          {t:"Refuerzos para repetir", d:"Todo a la cancha.", ef:{plata:-28,moral:5,prestigio:3}, grupos:{hinchada:8,camarin:3,directorio:-7}, mem:"apostaste la plata del título a repetirlo", cierra:true},
+          {t:"Guardar para los años flacos", d:"Prudente y frío.", ef:{plata:12,prestigio:-2}, grupos:{directorio:7,hinchada:-7,camarin:-3}, mem:"guardaste la plata del título para los años flacos", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- COBRESAL · "Mineros", "Legionarios" · (COB es Cobresal; CBL es Cobreloa) ----------
+     Fuente: https://es.wikipedia.org/wiki/Club_de_Deportes_Cobresal (consultado 2026-12-22). Hechos verificados contra el texto de la página
+     (scripts/historia/COB.json); redactado a mano desde los hechos. */
+  COB:{
+    fuente:"https://es.wikipedia.org/wiki/Club_de_Deportes_Cobresal", consultado:"2026-12-22",
+    apodos:["Mineros","Legionarios","Inmortales","Milagro del Desierto"],
+    hitos:[
+      {anio:1979,hito:"Nace en la altura",txt:"El 5 de mayo se funda en El Salvador, campamento minero de Atacama a 2600 metros. Su insignia lleva el símbolo de Codelco y un casco minero."},
+      {anio:1983,hito:"A Primera",txt:"Campeón de Segunda con 12 puntos de ventaja."},
+      {anio:1984,hito:"Subcampeón al debutar",txt:"En su primer año en Primera queda a 2 puntos de la Católica."},
+      {anio:1986,hito:"Invicto en América",txt:"No pierde ningún partido de la Copa Libertadores y aun así queda eliminado."},
+      {anio:1987,hito:"Copa Chile",txt:"Gana la final 2-0 a Colo-Colo en Antofagasta, con goles de Iván Zamorano y Sergio Salgado."},
+      {anio:2005,hito:"Anuncian el cierre",txt:"Codelco anuncia el cierre del campamento de El Salvador. El club estudia mudarse o fusionarse; los habitantes rechazan irse."},
+      {anio:2010,hito:"Más años de vida",txt:"El gobierno anuncia que la vida útil del yacimiento se alarga al menos hasta 2021: el club sigue en casa."},
+      {anio:2015,hito:"Campeón entre aluviones",txt:"Con aluviones en Atacama que obligan a hacer de local en Santiago, gana el Clausura el 26 de abril: primer título de Primera."},
+      {anio:2017,hito:"Descenso",txt:"Se va casi todo el plantel campeón y el 13 de mayo, dos años después del título, baja a Primera B."},
+      {anio:2018,hito:"Vuelve",txt:"Gana la promoción a Cobreloa, 4-3 en el global."},
+      {anio:2023,hito:"Subcampeón",txt:"Segundo en Primera, como en 1984 y 1988."}
+    ],
+    arcos:[{
+      id:"cob_h_campamento", t:"El campamento", desc:"La mina decide si hay pueblo, y si no hay pueblo, ¿de quién es el club?",
+      capitulos:[
+        {id:"cob_h_campamento_1", t:"Irse o quedarse", ctx:"En 2005 Codelco anunció el cierre de El Salvador y el club barajó mudarse a Copiapó, Vallenar, Chañaral o San Bernardo; los habitantes no querían. Hoy un inversionista ofrece salvar las cuentas si la localía se va a una ciudad grande.",
+         ops:[
+          {t:"Mudar la localía", d:"Más público posible y un campamento sin equipo.", ef:{plata:30,prestigio:-3}, grupos:{sponsors:8,directorio:5,comunidad:-12,hinchada:-9}, mem:"sacaste a Cobresal de El Salvador", va:"cob_h_campamento_2"},
+          {t:"El club no se mueve", d:"La altura es la casa; la caja sigue justa.", ef:{plata:-12,prestigio:2}, grupos:{comunidad:10,hinchada:7,sponsors:-6}, mem:"dijiste que Cobresal no se mueve de El Salvador", va:"cob_h_campamento_2"},
+          {t:"Un par de partidos afuera", d:"Pruebas la plaza sin irte del todo.", ef:{plata:10}, grupos:{directorio:3,comunidad:-4,camarin:-2}, mem:"llevaste un par de partidos fuera del campamento", va:"cob_h_campamento_2"}
+         ]},
+        {id:"cob_h_campamento_2", t:"Las galerías vacías", ctx:"Con la emigración, en el Clausura 2008 Cobresal promedió 1231 personas por partido, en un estadio para 12 000. Hoy toca decidir cómo llenar algo de El Cobre.",
+         ops:[
+          {t:"Traer gente en bus desde la región", d:"Galería con ruido y una cuenta de transporte.", ef:{plata:-12,moral:4}, grupos:{comunidad:7,sponsors:2,directorio:-6}, mem:"llevaste gente de la región a El Cobre", va:"cob_h_campamento_3"},
+          {t:"Regalar entradas a las faenas", d:"Los turnos llegan; la taquilla desaparece.", ef:{plata:-7,moral:2}, grupos:{comunidad:8,socios:-4,hinchada:2}, mem:"abriste El Cobre a las faenas", va:"cob_h_campamento_3"},
+          {t:"Apostar por la transmisión", d:"La plata está en la pantalla; el estadio queda para los de siempre.", ef:{plata:9,moral:-2}, grupos:{sponsors:5,comunidad:-6,camarin:-2}, mem:"priorizaste la transmisión sobre las galerías", va:"cob_h_campamento_3"}
+         ]},
+        {id:"cob_h_campamento_3", t:"Dónde crecen los cadetes", ctx:"El anuncio de 2010 alargó la vida de la mina al menos hasta 2021, y las divisiones inferiores del club están en San Bernardo, lejos del campamento. Hoy piden decidir dónde se invierte en la cantera.",
+         ops:[
+          {t:"Fortalecer San Bernardo", d:"Más chicos donde hay chicos; menos identidad minera.", ef:{plata:-12,capital:3}, grupos:{tecnico:6,comunidad:-6,directorio:2}, mem:"reforzaste la cantera en San Bernardo", cierra:true},
+          {t:"Subir la base a El Salvador", d:"Los niños del campamento tienen club; son pocos.", ef:{plata:-16,prestigio:1}, grupos:{comunidad:10,hinchada:4,tecnico:-6}, mem:"llevaste la cantera al campamento", cierra:true},
+          {t:"Recortar la cantera", d:"Ahorro inmediato y nadie que venga detrás.", ef:{plata:14,capital:-3}, grupos:{directorio:6,comunidad:-7,tecnico:-4}, mem:"recortaste las divisiones inferiores", cierra:true}
+         ]}
+      ]
+    },{
+      id:"cob_h_milagro", t:"Milagro en el desierto", desc:"Ser campeón desde un campamento fue posible. Sostenerlo es otra cosa.",
+      capitulos:[
+        {id:"cob_h_milagro_1", t:"El camino cortado", ctx:"En 2015 los aluviones que afectaron a Atacama y al campamento obligaron al equipo a ser local en Santiago. Hoy un sistema frontal amenaza los caminos justo antes de recibir a un rival directo.",
+         ops:[
+          {t:"Trasladar el partido", d:"Nadie se arriesga en la ruta; pierdes la altura.", ef:{plata:-10,moral:-2}, grupos:{anfp:4,camarin:3,hinchada:-6}, mem:"moviste el partido antes de que se cortara el camino", va:"cob_h_milagro_2"},
+          {t:"Mantenerlo en El Cobre", d:"Tu cancha; si el camino se corta, el problema es tuyo.", ef:{moral:3,prestigio:-1}, grupos:{hinchada:5,comunidad:3,anfp:-5,camarin:-3}, mem:"insististe en jugar en El Cobre con los caminos en duda", va:"cob_h_milagro_2"},
+          {t:"Subir al plantel una semana antes", d:"Se juega en casa a costa de hotel y familias.", ef:{plata:-14,moral:-1}, grupos:{tecnico:4,camarin:-4,comunidad:4}, mem:"encerraste al plantel en el campamento para asegurar el partido", va:"cob_h_milagro_2"}
+         ]},
+        {id:"cob_h_milagro_2", t:"Se quieren ir todos", ctx:"Tras el título de 2015 se fue la mayoría del plantel y en 2017 el club descendió. Hoy, después de una buena campaña, pasa lo mismo.",
+         ops:[
+          {t:"Dejarlos ir y cobrar", d:"La caja mejor de la historia y un equipo nuevo.", ef:{plata:28,moral:-5,prestigio:-2}, grupos:{directorio:8,hinchada:-7,tecnico:-6}, mem:"dejaste partir al plantel tras la buena campaña", va:"cob_h_milagro_3"},
+          {t:"Pagar por quedarse en la altura", d:"Sueldos de ciudad grande en un pueblo chico.", ef:{plata:-26,moral:4}, grupos:{camarin:8,hinchada:4,directorio:-8}, mem:"pagaste de más para que el plantel se quedara en la altura", va:"cob_h_milagro_3"},
+          {t:"Retener a la columna", d:"Tres se quedan, el resto se va.", ef:{plata:6,moral:-2}, grupos:{camarin:2,directorio:2,hinchada:-2}, mem:"retuviste solo a la columna del equipo", va:"cob_h_milagro_3"}
+         ]},
+        {id:"cob_h_milagro_3", t:"Copa a 2600 metros", ctx:"En 1986 Cobresal jugó la Libertadores sin perder un partido, y en 1987 ganó la Copa Chile en Antofagasta. Hoy te ofrecen plata por llevar tu próximo partido internacional lejos de la altura.",
+         ops:[
+          {t:"Jugar en la ciudad que paga", d:"Taquilla y pantalla; regalas tu ventaja.", ef:{plata:22,moral:-4}, grupos:{sponsors:6,comunidad:-7,hinchada:-6}, mem:"vendiste la localía de un partido internacional", cierra:true},
+          {t:"Que suban a El Salvador", d:"El rival sufre la altura y tu caja también sufre.", ef:{plata:-9,prestigio:2}, grupos:{comunidad:8,hinchada:7,directorio:-5}, mem:"hiciste subir al rival a El Salvador", cierra:true},
+          {t:"Copiapó, a medio camino", d:"Algo de público y algo de región.", ef:{plata:6,moral:-1}, grupos:{comunidad:-2,hinchada:-3,anfp:3}, mem:"llevaste el partido internacional a Copiapó", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- ÑUBLENSE · "Diablos Rojos", Chillán ----------
+     Fuente: https://es.wikipedia.org/wiki/Club_Deportivo_Ñublense (consultado 2026-12-22). Hechos verificados contra el texto de la página
+     (scripts/historia/NUB.json); redactado a mano desde los hechos. */
+  NUB:{
+    fuente:"https://es.wikipedia.org/wiki/Club_Deportivo_Ñublense", consultado:"2026-12-22",
+    apodos:["Diablos Rojos","el Rojo"],
+    hitos:[
+      {anio:1916,hito:"Nace en el liceo",txt:"El 20 de agosto un grupo de estudiantes, encabezado por un profesor del Liceo de Hombres de Chillán, funda el Liceo Football Club."},
+      {anio:1959,hito:"Al profesionalismo",txt:"La asociación acepta su postulación. Falta todavía el césped del estadio municipal, que era un arenal."},
+      {anio:1976,hito:"Primer ascenso",txt:"Campeón de Segunda, sube a Primera."},
+      {anio:1978,hito:"Consomé",txt:"Muere de cáncer a los 35 años el técnico Nelson Oyarzún, apodado «Consomé». Esa tarde el equipo le gana 2-1 a Colo-Colo. El estadio lleva su nombre."},
+      {anio:1983,hito:"Ñuble Unido",txt:"Baja a Tercera con una gran deuda y cambia de nombre para no quebrar. En 1985 gana invicto, sube y recupera su nombre."},
+      {anio:1996,hito:"El plantel se va",txt:"Los jugadores deciden autodespedirse por los sueldos impagos."},
+      {anio:2004,hito:"La final con Curicó",txt:"El 28 de diciembre le gana 2-0 a Curicó Unido la definición de Tercera y vuelve al fútbol profesional. Nace el clásico."},
+      {anio:2006,hito:"De vuelta arriba",txt:"Dos años después de salir de Tercera sube a Primera, y luego pasa a ser sociedad anónima."},
+      {anio:2008,hito:"Primera copa",txt:"Clasifica por primera vez a la Copa Sudamericana, jugando de local en Linares y Chillán Viejo mientras rehacen su estadio."},
+      {anio:2020,hito:"Campeón de la B",txt:"Lidera de principio a fin y en enero de 2021 sella el ascenso con un 5-0 a Copiapó."},
+      {anio:2022,hito:"Subcampeón",txt:"Segundo en Primera, su mejor campaña, y clasificado a la fase de grupos de la Libertadores."},
+      {anio:2024,hito:"Final de Copa Chile",txt:"Juega su primera final y la pierde 1-0 con la Universidad de Chile en el Estadio Nacional."}
+    ],
+    arcos:[{
+      id:"nub_h_mercado", t:"La galería del mercado", desc:"Los locatarios del mercado sostuvieron al club cuando no había nadie más. La galería todavía se acuerda.",
+      capitulos:[
+        {id:"nub_h_mercado_1", t:"El auspicio grande y el chico", ctx:"En los primeros años del profesionalismo, desde 1959, surgió La Barra del Mercado, de locatarios del Mercado de Chillán, que incluso sostuvo económicamente al club en malas épocas. Hoy una cadena de supermercados ofrece el auspicio principal y el mercado se siente traicionado.",
+         ops:[
+          {t:"Firmar con la cadena", d:"Plata grande y una galería ofendida.", ef:{plata:28,prestigio:-1}, grupos:{sponsors:8,directorio:4,comunidad:-10,hinchada:-4}, mem:"firmaste con la cadena por encima del mercado", va:"nub_h_mercado_2"},
+          {t:"Quedarte con el mercado", d:"Lealtad que no paga sueldos.", ef:{plata:-10,moral:2}, grupos:{comunidad:10,hinchada:6,sponsors:-7}, mem:"elegiste a los locatarios del mercado", va:"nub_h_mercado_2"},
+          {t:"Cadena en el pecho, mercado en la manga", d:"Entra casi todo y nadie queda contento.", ef:{plata:16}, grupos:{sponsors:3,comunidad:-3,directorio:1}, mem:"repartiste la camiseta entre la cadena y el mercado", va:"nub_h_mercado_2"}
+         ]},
+        {id:"nub_h_mercado_2", t:"Sin estadio en Chillán", ctx:"En 2008 hubo que jugar en Linares y Chillán Viejo por la remodelación, y en 2022 en Talcahuano por reparaciones. Hoy el municipio, dueño del Nelson Oyarzún, anuncia obras.",
+         ops:[
+          {t:"Aceptar el exilio completo", d:"El estadio queda bien; la gente te ve lejos.", ef:{plata:-12,moral:-3,capital:3}, grupos:{comunidad:2,hinchada:-7,anfp:3}, mem:"sacaste a Ñublense de Chillán mientras duraron las obras", va:"nub_h_mercado_3"},
+          {t:"Obras por partes", d:"Te quedas, con aforo recortado y ruido.", ef:{plata:-8,prestigio:-1}, grupos:{hinchada:5,anfp:-4,directorio:-2}, mem:"jugaste en Chillán con el estadio a medio hacer", va:"nub_h_mercado_3"},
+          {t:"Pedir que las obras esperen", d:"Juegas en casa y quedas mal con el municipio.", ef:{moral:3,prestigio:-2}, grupos:{hinchada:4,comunidad:-6,camarin:3}, mem:"pediste al municipio postergar las obras", va:"nub_h_mercado_3"}
+         ]},
+        {id:"nub_h_mercado_3", t:"El clásico con Curicó", ctx:"Desde la definición de Tercera de 2004 Curicó Unido es el archirrival, y en 2022 se volvieron a jugar un cupo de Libertadores. Hoy la hinchada exige ganar ese partido aunque cueste el torneo.",
+         ops:[
+          {t:"Todo al clásico", d:"Premio especial y titulares exigidos.", ef:{plata:-12,moral:4}, grupos:{hinchada:9,comunidad:4,tecnico:-6,directorio:-3}, mem:"pusiste todo en el clásico con Curicó", cierra:true},
+          {t:"Rotar pensando en la tabla", d:"Cuidas las piernas y te lo van a cobrar.", ef:{moral:-2,prestigio:1}, grupos:{tecnico:6,camarin:2,hinchada:-9}, mem:"rotaste el plantel en el clásico", cierra:true},
+          {t:"Titulares sin premio extra", d:"Se juega en serio y sin gastar de más.", ef:{plata:3}, grupos:{camarin:-4,hinchada:4,directorio:2}, mem:"jugaste el clásico con los titulares y sin premios", cierra:true}
+         ]}
+      ]
+    },{
+      id:"nub_h_sueldos", t:"Cuando no se paga", desc:"Un nombre cambiado para no quebrar y un plantel que se fue solo. La gloria no borra eso.",
+      capitulos:[
+        {id:"nub_h_sueldos_1", t:"El mes que no llega", ctx:"En 1996 el plantel decidió autodespedirse porque no le pagaban. Hoy la caja alcanza para los sueldos o para las deudas con proveedores, no para las dos cosas.",
+         ops:[
+          {t:"Primero los sueldos", d:"El camarín responde; te cortan proveedores.", ef:{plata:-12,moral:5}, grupos:{camarin:8,sponsors:-5,directorio:-3}, mem:"pagaste primero los sueldos", va:"nub_h_sueldos_2"},
+          {t:"Primero las deudas", d:"La operación sigue; el plantel mira la salida.", ef:{plata:-6,moral:-6}, grupos:{camarin:-10,directorio:5,sponsors:3}, mem:"dejaste al plantel esperando su sueldo", va:"nub_h_sueldos_2"},
+          {t:"Vender un titular y pagar todo", d:"Nadie queda debiendo y falta uno en la cancha.", ef:{plata:8,prestigio:-2,moral:-1}, grupos:{camarin:2,hinchada:-7,tecnico:-6}, mem:"vendiste un titular para ponerte al día", va:"nub_h_sueldos_2"}
+         ]},
+        {id:"nub_h_sueldos_2", t:"Vender el nombre para salvarse", ctx:"En 1983, con una gran deuda, el club tuvo que llamarse Ñuble Unido para no quebrar, hasta que en 1985 recuperó su nombre. Hoy un plan de salvataje propone una sociedad nueva con otra marca.",
+         ops:[
+          {t:"Aceptar la marca nueva", d:"La deuda se ordena; la gente no reconoce a su equipo.", ef:{plata:26,prestigio:-5}, grupos:{directorio:7,hinchada:-11,comunidad:-6}, mem:"aceptaste cambiar la marca del club para salvar la caja", va:"nub_h_sueldos_3"},
+          {t:"Pagar con el nombre puesto", d:"Cuotas largas y plantel chico.", ef:{plata:-12,moral:-3,prestigio:2}, grupos:{hinchada:8,socios:5,tecnico:-6}, mem:"pagaste la deuda sin tocar el nombre", va:"nub_h_sueldos_3"},
+          {t:"Buscar salvavidas locales", d:"Empresarios de la zona, con sus condiciones.", ef:{plata:12}, grupos:{comunidad:5,sponsors:4,directorio:-7}, mem:"buscaste salvavidas en la zona", va:"nub_h_sueldos_3"}
+         ]},
+        {id:"nub_h_sueldos_3", t:"Cuando viene la copa", ctx:"En 2022 Ñublense fue subcampeón y en 2023 jugó la Libertadores; empató con Flamengo y ese mismo año peleaba abajo en el torneo local. Hoy vuelve a haber dos frentes.",
+         ops:[
+          {t:"Apostar a la copa", d:"Noches grandes con la tabla en rojo.", ef:{plata:10,prestigio:4,moral:-3}, grupos:{hinchada:5,sponsors:5,tecnico:-5}, mem:"priorizaste la copa sobre el torneo", cierra:true},
+          {t:"Cuidar la categoría", d:"Sin épica y sin susto.", ef:{plata:-4,prestigio:-3,moral:2}, grupos:{directorio:5,camarin:2,hinchada:-6}, mem:"priorizaste la categoría sobre la copa", cierra:true},
+          {t:"Ampliar el plantel", d:"Alcanza para ambos frentes si la plata aguanta.", ef:{plata:-24,moral:2}, grupos:{tecnico:7,camarin:-3,directorio:-7}, mem:"ampliaste el plantel para pelear en dos frentes", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- UNIÓN LA CALERA · "Cementeros", "Rojos" ----------
+     Fuente: https://es.wikipedia.org/wiki/Club_de_Deportes_Unión_La_Calera (consultado 2026-12-22). Hechos verificados contra el texto de la
+     página (scripts/historia/CAL.json); redactado a mano desde los hechos. */
+  CAL:{
+    fuente:"https://es.wikipedia.org/wiki/Club_de_Deportes_Unión_La_Calera", consultado:"2026-12-22",
+    apodos:["Cementeros","Rojos"],
+    hitos:[
+      {anio:1954,hito:"De muchos clubes, uno",txt:"El 26 de enero nace Deportes La Calera por una fusión. Luego se une con Deportes Melón, de Cemento Melón y Minas Navío, y queda Unión La Calera, de rojo."},
+      {anio:1961,hito:"Primer ascenso",txt:"Sube por primera vez a Primera División, donde se mantiene hasta 1974."},
+      {anio:1977,hito:"La ciudad lo rescata",txt:"En plena crisis, con sueldos pagados por un plan municipal de empleo y riesgo de desaparecer, gente de La Calera se hace cargo del club."},
+      {anio:1984,hito:"De vuelta a Primera",txt:"Sube y es campeón del ascenso. La fiesta junta a más de diez mil personas en las calles. Baja en 1986."},
+      {anio:1990,hito:"Tercera y regreso",txt:"En febrero cae a Tercera por primera vez y sale de las ligas profesionales. Ese mismo año recupera la categoría."},
+      {anio:2000,hito:"Campeón de Tercera",txt:"Tras caer otra vez en 1995, se corona campeón a estadio lleno al ganarle 2-1 a Copiapó."},
+      {anio:2010,hito:"Regreso tras 25 años",txt:"Subcampeón de la Primera B, vuelve a la máxima categoría."},
+      {anio:2017,hito:"Ascenso por penales",txt:"Campeón del torneo de Transición de la B, gana la promoción a Santiago Wanderers desde los doce pasos."},
+      {anio:2018,hito:"El escudo ajeno",txt:"Un exdirigente registra el escudo tradicional con fines comerciales. Desde 2019 el club usa otro y los hinchas protestan. El equipo clasifica a su primera copa."},
+      {anio:2020,hito:"Subcampeón",txt:"La mejor campaña de su historia: segundo en Primera y primera clasificación a la Copa Libertadores."},
+      {anio:2021,hito:"Vuelve la U",txt:"El escudo tradicional regresa a las camisetas, junto a la insignia nueva."}
+    ],
+    arcos:[{
+      id:"cal_h_escudo", t:"De quién es el club", desc:"Un escudo registrado por un particular, una crisis que salvó la propia ciudad y un estadio con nombre de dirigente.",
+      capitulos:[
+        {id:"cal_h_escudo_1", t:"La marca registrada", ctx:"A mediados de 2018 un exdirigente registró el escudo tradicional con fines comerciales y el club pasó a usar otro desde 2019, con protestas de la hinchada. Hoy el dueño de un registro te pide plata por una marca que la gente siente suya.",
+         ops:[
+          {t:"Pagar y recuperar", d:"La galería celebra; el plantel paga la cuenta.", ef:{plata:-22,prestigio:2}, grupos:{hinchada:10,comunidad:5,directorio:-5,tecnico:-4}, mem:"pagaste para que la marca volviera al club", va:"cal_h_escudo_2"},
+          {t:"Pelearlo en tribunales", d:"Sale caro, lento y sin garantía.", ef:{plata:-9,prestigio:1}, grupos:{hinchada:4,prensa:5,directorio:-3}, mem:"fuiste a pelear la marca del club", va:"cal_h_escudo_2"},
+          {t:"Seguir con el diseño nuevo", d:"No se gasta un peso y la gente no perdona.", ef:{plata:7,prestigio:-3}, grupos:{directorio:4,hinchada:-10,socios:-5}, mem:"dejaste la marca tradicional en manos ajenas", va:"cal_h_escudo_2"}
+         ]},
+        {id:"cal_h_escudo_2", t:"Que pague el municipio", ctx:"En los años 70 el club estuvo al borde de desaparecer: la Municipalidad pagó sueldos con un plan de empleo y en 1977 gente de La Calera tomó el mando. Hoy la caja no alcanza y el alcalde ofrece ayudar.",
+         ops:[
+          {t:"Aceptar la ayuda municipal", d:"Se salva el mes; el municipio querrá opinar.", ef:{plata:18,prestigio:-1}, grupos:{comunidad:4,directorio:-6,anfp:-2}, mem:"aceptaste plata municipal para sostener al club", va:"cal_h_escudo_3"},
+          {t:"Llamar a los caleranos de siempre", d:"Ponen poco y piden sillón.", ef:{plata:9}, grupos:{socios:7,comunidad:5,directorio:-4}, mem:"buscaste a la gente de La Calera para salvar el club", va:"cal_h_escudo_3"},
+          {t:"Apretarse solos", d:"Sin deudas con nadie y con menos plantel.", ef:{plata:6,moral:-5}, grupos:{directorio:5,camarin:-6,hinchada:-3}, mem:"recortaste antes que pedir ayuda", va:"cal_h_escudo_3"}
+         ]},
+        {id:"cal_h_escudo_3", t:"La casa del rival", ctx:"En 2018 Calera hizo de local en Quillota, la ciudad de San Luis, su máximo rival, y ahí le ganó 6-1 a la U. Hoy el Nicolás Chahuán necesita obras y vuelven a ofrecerte esa cancha.",
+         ops:[
+          {t:"Irse a Quillota", d:"Cancha grande en la casa del clásico.", ef:{plata:12,moral:-1}, grupos:{sponsors:4,hinchada:-9,comunidad:-4}, mem:"llevaste la localía a Quillota", cierra:true},
+          {t:"Quedarse con aforo reducido", d:"En La Calera, apretados y con plata de menos.", ef:{plata:-10,moral:2}, grupos:{hinchada:7,comunidad:4,anfp:-5}, mem:"te quedaste en La Calera con el estadio a medias", cierra:true},
+          {t:"Buscar otra ciudad", d:"Ni Quillota ni casa: todos viajan.", ef:{plata:-8,prestigio:1}, grupos:{hinchada:-3,comunidad:-3,camarin:-2,anfp:3}, mem:"evitaste Quillota buscando otra cancha", cierra:true}
+         ]}
+      ]
+    },{
+      id:"cal_h_altura", t:"De Tercera a Libertadores", desc:"El mismo club que cayó al fútbol amateur peleó un título hasta el final. Ninguna de las dos cosas dura sola.",
+      capitulos:[
+        {id:"cal_h_altura_1", t:"Borrón y plantel nuevo", ctx:"En 2017 se rehízo el plantel completo y el equipo pasó del fondo de la tabla a ganar el torneo de Transición de la B y subir. Hoy el técnico pide otra limpieza total.",
+         ops:[
+          {t:"Limpiar el plantel", d:"Finiquitos caros y un camarín de desconocidos.", ef:{plata:-20,moral:-2,prestigio:1}, grupos:{tecnico:8,camarin:-8,hinchada:-2}, mem:"rehiciste el plantel entero", va:"cal_h_altura_2"},
+          {t:"Cambiar solo lo urgente", d:"Menos ruido y los mismos problemas.", ef:{plata:-6,moral:1}, grupos:{camarin:3,tecnico:-5,hinchada:-2}, mem:"cambiaste apenas lo urgente", va:"cal_h_altura_2"},
+          {t:"No gastar y confiar", d:"La caja agradece; el técnico, no.", ef:{plata:10,prestigio:-2}, grupos:{directorio:5,tecnico:-8,camarin:3}, mem:"negaste la limpieza y confiaste en los que estaban", va:"cal_h_altura_2"}
+         ]},
+        {id:"cal_h_altura_2", t:"El goleador se va", ctx:"En 2018, después de una gran primera rueda, el goleador partió a México y el equipo perdió ocho partidos seguidos. Hoy, en la mitad del torneo, llega una oferta por tu delantero.",
+         ops:[
+          {t:"Venderlo", d:"Plata que el club no suele ver.", ef:{plata:30,moral:-6}, grupos:{directorio:7,camarin:-4,hinchada:-7}, mem:"vendiste al goleador a mitad de torneo", va:"cal_h_altura_3"},
+          {t:"Retenerlo", d:"Juega molesto y la oferta puede no volver.", ef:{plata:-8,moral:1,prestigio:1}, grupos:{hinchada:6,directorio:-7,camarin:-1}, mem:"retuviste al goleador", va:"cal_h_altura_3"},
+          {t:"Vender y traer dos", d:"Se gasta casi todo y hay que adaptarlos.", ef:{plata:6,moral:-3}, grupos:{tecnico:-3,camarin:-2,directorio:3}, mem:"vendiste al goleador y trajiste dos reemplazos", va:"cal_h_altura_3"}
+         ]},
+        {id:"cal_h_altura_3", t:"Copa o torneo", ctx:"En la Sudamericana 2022 Calera igualó en puntos y diferencia de goles con Santos y quedó fuera por un solo gol; ese año terminó 11.º y sin copa siguiente. Hoy vuelve a chocar la copa con el torneo.",
+         ops:[
+          {t:"Todo a la copa", d:"Noches que no se olvidan y tabla descuidada.", ef:{plata:8,prestigio:4,moral:-3}, grupos:{hinchada:6,sponsors:4,tecnico:-4}, mem:"apostaste por la copa sobre el torneo", cierra:true},
+          {t:"Todo al torneo", d:"Seguro y gris.", ef:{plata:-4,prestigio:-3,moral:2}, grupos:{directorio:4,camarin:2,hinchada:-6}, mem:"guardaste titulares para el torneo", cierra:true},
+          {t:"Reforzar para los dos", d:"La planilla queda al límite.", ef:{plata:-22,moral:2}, grupos:{tecnico:6,camarin:-3,directorio:-7}, mem:"reforzaste el plantel para dos frentes", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- DEPORTES LA SERENA · "Granates", "Papayeros" · (LSE es La Serena; LSC es Lota Schwager) ----------
+     Fuente: https://es.wikipedia.org/wiki/Club_de_Deportes_La_Serena (consultado 2026-12-22). Hechos verificados contra el texto de la página
+     (scripts/historia/LSE.json); redactado a mano desde los hechos. */
+  LSE:{
+    fuente:"https://es.wikipedia.org/wiki/Club_de_Deportes_La_Serena", consultado:"2026-12-22",
+    apodos:["Granates","Papayeros"],
+    hitos:[
+      {anio:1955,hito:"El primero del norte",txt:"El 9 de diciembre nace el club sobre la selección amateur, tres veces campeona nacional. Es el primer equipo del norte en el profesionalismo."},
+      {anio:1958,hito:"Casi campeón",txt:"Recién ascendido, termina tercero en Primera, a un punto del campeón."},
+      {anio:1960,hito:"Copa Chile",txt:"Le gana 4-1 a Santiago Wanderers la final."},
+      {anio:1976,hito:"Fin de una época",txt:"Termina último y baja, tras 14 años seguidos en Primera."},
+      {anio:1996,hito:"De vuelta",txt:"Campeón de la segunda categoría. Ya lo había sido en 1957 y 1987."},
+      {anio:2009,hito:"Limpieza y semifinal",txt:"Último en el Apertura, saca a diez jugadores, suma gente formada en casa y llega a semifinales en el Clausura."},
+      {anio:2012,hito:"Otra caída",txt:"Baja a la Primera B, donde vive crisis de plata e institucionales."},
+      {anio:2020,hito:"Ascenso por penales",txt:"En enero gana a Temuco la definición del torneo 2019 en el Estadio Nacional."},
+      {anio:2022,hito:"Cae todo",txt:"Descienden el primer equipo, todas las categorías masculinas y la rama femenina. Estalla una crisis dirigencial."},
+      {anio:2023,hito:"Quién decidía",txt:"Una demanda de un exgerente sostiene que las decisiones las tomaba un representante; un reportaje de televisión informa pagos irregulares atribuidos a él."},
+      {anio:2024,hito:"Campeón de la B",txt:"Gana la Primera B y vuelve a la máxima categoría."}
+    ],
+    arcos:[{
+      id:"lse_h_mando", t:"Quién manda", desc:"El club ha buscado plata donde fuera. La pregunta es qué se entrega a cambio.",
+      capitulos:[
+        {id:"lse_h_mando_1", t:"El representante amigo", ctx:"En 2023 un exgerente sostuvo en una demanda que las decisiones del club las tomaba un representante. Hoy un agente te ofrece traer medio plantel a bajo costo si le dejas opinar en todo.",
+         ops:[
+          {t:"Abrirle la puerta", d:"Plantel barato; el mando se diluye.", ef:{plata:16,prestigio:-4}, grupos:{directorio:4,tecnico:-7,hinchada:-5,prensa:-4}, mem:"dejaste que un representante metiera mano en el plantel", va:"lse_h_mando_2"},
+          {t:"Negociar jugador por jugador", d:"Más trabajo y precios peores.", ef:{plata:-8,prestigio:1}, grupos:{tecnico:5,directorio:-2,sponsors:2}, mem:"trataste con el representante jugador por jugador", va:"lse_h_mando_2"},
+          {t:"No tratar con él", d:"Limpio y con el plantel corto.", ef:{moral:-3,prestigio:3}, grupos:{hinchada:5,prensa:3,directorio:-5,tecnico:-3}, mem:"cerraste la puerta al representante", va:"lse_h_mando_2"}
+         ]},
+        {id:"lse_h_mando_2", t:"Plata de fuera", ctx:"En 2013, con una crisis acentuada, la sociedad que manejaba el club salió a buscar inversionistas y sacó a gran parte del plantel. Hoy vuelve a faltar caja y hay un grupo interesado.",
+         ops:[
+          {t:"Venderle parte del club", d:"Entra plata y otro que manda.", ef:{plata:28}, grupos:{directorio:-6,socios:-7,sponsors:6,hinchada:-2}, mem:"vendiste parte del club a inversionistas", va:"lse_h_mando_3"},
+          {t:"Recortar el plantel", d:"Se ahorra a costa del camarín.", ef:{plata:14,moral:-5,prestigio:-2}, grupos:{camarin:-8,directorio:4,hinchada:-4}, mem:"recortaste el plantel para cuadrar la caja", va:"lse_h_mando_3"},
+          {t:"Buscar apoyo en el comercio local", d:"Muchos aportes chicos.", ef:{plata:5,moral:-1}, grupos:{comunidad:8,sponsors:3,directorio:-3}, mem:"buscaste plata en el comercio de la ciudad", va:"lse_h_mando_3"}
+         ]},
+        {id:"lse_h_mando_3", t:"Primero las cotizaciones", ctx:"En 2014-15 un rival quiso quitarle la categoría por los pagos de cotizaciones; la ANFP lo rechazó y La Serena se salvó. Hoy hay plata para las cotizaciones o para los premios prometidos, no para ambos.",
+         ops:[
+          {t:"Pagar las cotizaciones", d:"Nada que reprochar; el camarín se siente estafado.", ef:{plata:-9,moral:-5,prestigio:2}, grupos:{anfp:5,camarin:-6,directorio:3}, mem:"pusiste las cotizaciones antes que los premios", cierra:true},
+          {t:"Pagar los premios", d:"El grupo responde; queda un flanco abierto.", ef:{plata:-9,moral:6,prestigio:-3}, grupos:{camarin:8,anfp:-8,prensa:-3}, mem:"pagaste los premios y dejaste las cotizaciones atrás", cierra:true},
+          {t:"Vender un jugador y pagar todo", d:"Cumples con todos y pierdes en la cancha.", ef:{plata:6,prestigio:-1}, grupos:{anfp:3,camarin:2,hinchada:-7,tecnico:-5}, mem:"vendiste un jugador para pagarle a todos", cierra:true}
+         ]}
+      ]
+    },{
+      id:"lse_h_portada", t:"La Portada", desc:"Un estadio municipal, una cantera que alguna vez salvó el año y un ídolo que se despidió mal.",
+      capitulos:[
+        {id:"lse_h_portada_1", t:"Sacar a los que sobran", ctx:"En 2009, tras terminar último, el club excluyó a diez jugadores, sumó formados en casa y llegó a semifinales. Hoy el equipo va colista.",
+         ops:[
+          {t:"Cortar y subir juveniles", d:"Golpe fuerte, sin garantía de repetirlo.", ef:{plata:-12,moral:-3,capital:3}, grupos:{hinchada:5,comunidad:4,camarin:-9}, mem:"sacaste a varios y subiste a los juveniles", va:"lse_h_portada_2"},
+          {t:"Fichar encima", d:"Planilla inflada y caras nuevas.", ef:{plata:-22,moral:2,prestigio:1}, grupos:{tecnico:6,camarin:-3,directorio:-7}, mem:"fichaste encima del plantel que iba último", va:"lse_h_portada_2"},
+          {t:"Aguantar al grupo", d:"Paz adentro y bronca afuera.", ef:{plata:4,moral:3}, grupos:{camarin:6,hinchada:-9,prensa:-3}, mem:"respaldaste al plantel que iba último", va:"lse_h_portada_2"}
+         ]},
+        {id:"lse_h_portada_2", t:"La despedida del capitán", ctx:"En 2018 el capitán y goleador histórico se retiró en La Portada: lo sacaron en el segundo tiempo y el equipo perdió con un autogol. Hoy tu referente anuncia que se retira y el partido vale puntos.",
+         ops:[
+          {t:"Los noventa para él", d:"Se despide como merece, cueste lo que cueste.", ef:{moral:4,prestigio:-1}, grupos:{hinchada:8,camarin:5,tecnico:-6}, mem:"dejaste que el capitán jugara entero su despedida", va:"lse_h_portada_3"},
+          {t:"Que mande el técnico", d:"Se juega por los puntos.", ef:{moral:-2,prestigio:1}, grupos:{tecnico:6,hinchada:-7,camarin:-3}, mem:"dejaste que el técnico sacara al capitán en su despedida", va:"lse_h_portada_3"},
+          {t:"Homenaje aparte, con amistoso", d:"Cuesta plata y se separa la fiesta de los puntos.", ef:{plata:-9}, grupos:{hinchada:4,comunidad:3,tecnico:2,directorio:-4}, mem:"le organizaste al capitán un homenaje aparte", va:"lse_h_portada_3"}
+         ]},
+        {id:"lse_h_portada_3", t:"El estadio es de todos", ctx:"La Portada es municipal y se remodeló desde 2013 con fondos públicos; su nombre viene de la antigua puerta de piedra de la ciudad. Hoy el municipio quiere usarla para un evento en fecha de partido.",
+         ops:[
+          {t:"Ceder el recinto", d:"El alcalde queda contento; tu gente viaja.", ef:{plata:7,moral:-3}, grupos:{comunidad:4,hinchada:-8,camarin:-2}, mem:"cediste La Portada para un evento", cierra:true},
+          {t:"Defender la fecha", d:"Juegas en casa y el dueño toma nota.", ef:{moral:3,prestigio:-1}, grupos:{hinchada:7,comunidad:-6,directorio:-2}, mem:"peleaste tu fecha en La Portada", cierra:true},
+          {t:"Jugar en horario incómodo", d:"Caben los dos y nadie queda feliz.", ef:{plata:-5,prestigio:1}, grupos:{comunidad:3,sponsors:-5,hinchada:-2}, mem:"moviste el horario para compartir La Portada", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- DEPORTES CONCEPCIÓN · "León de Collao", "Lilas" ----------
+     Fuente: https://es.wikipedia.org/wiki/Club_Social_y_de_Deportes_Concepción (consultado 2026-12-22). Hechos verificados contra el texto de
+     la página (scripts/historia/DCO.json); redactado a mano desde los hechos. */
+  DCO:{
+    fuente:"https://es.wikipedia.org/wiki/Club_Social_y_de_Deportes_Concepción", consultado:"2026-12-22",
+    apodos:["León de Collao","Lilas","Conce"],
+    hitos:[
+      {anio:1966,hito:"Cuatro clubes, uno lila",txt:"Galvarino, Liverpool, Juvenil Unido y Santa Fe se fusionan, con apoyo de Lord Cochrane, para dar a la ciudad un equipo profesional."},
+      {anio:1975,hito:"Subcampeón",txt:"Segundo en Primera, a dos puntos de Unión Española, con jugadores formados en casa como base."},
+      {anio:1981,hito:"Primer descenso",txt:"Baja a Segunda con deudas que van a pesar por décadas. Vuelve en 1984 con un penal en el último minuto."},
+      {anio:1991,hito:"Libertadores",txt:"Juega por primera vez la Copa Libertadores y pasa a segunda fase."},
+      {anio:2001,hito:"Segunda Libertadores",txt:"Le gana 3-2 a San Lorenzo, avanza y cae con Vasco da Gama. La copa evita por un rato el receso."},
+      {anio:2008,hito:"Castigo",txt:"Sin acreditar financiamiento, pierde puntos, queda fuera del Clausura y baja a Primera B."},
+      {anio:2016,hito:"Desafiliado",txt:"El 26 de abril el Consejo de Presidentes lo expulsa del fútbol profesional: 38 votos a favor y 3 en contra. Los hinchas reactivan el Club Social."},
+      {anio:2018,hito:"Desde Tercera B",txt:"Empieza de nuevo en la quinta categoría y asciende."},
+      {anio:2019,hito:"Vuelta al profesionalismo",txt:"Le gana 3-2 a Limache ante unas 28.000 personas en Collao y vuelve a ser profesional."},
+      {anio:2020,hito:"Al borde",txt:"Pierde el partido clave en Segunda; un fallo contra Vallenar, por sueldos impagos, lo mantiene en la categoría."},
+      {anio:2025,hito:"De vuelta arriba",txt:"Un fallo de enero lo sube a Primera B y en diciembre gana la liguilla en Calama: regresa a Primera después de 17 años."}
+    ],
+    arcos:[{
+      id:"dco_h_resistencia", t:"La resistencia", desc:"Concesionarias que prometieron plata, un castigo, una expulsión y los hinchas que lo levantaron.",
+      capitulos:[
+        {id:"dco_h_resistencia_1", t:"Los salvadores", ctx:"En 2007 se vendió el 90 % del club a inversionistas por unos 1000 millones de pesos; en 2008 los recursos no llegaban, hubo sueldos atrasados y vino el castigo. Hoy otro grupo promete plata grande a cambio del control.",
+         ops:[
+          {t:"Entregar el control", d:"Caja ahora; si no cumplen, ya no mandas.", ef:{plata:30,prestigio:-2}, grupos:{directorio:-7,socios:-9,hinchada:-4,sponsors:6}, mem:"entregaste el control del León a un grupo que prometió plata", va:"dco_h_resistencia_2"},
+          {t:"Exigir garantías antes", d:"Se demoran y algunos se bajan.", ef:{plata:5,moral:-2}, grupos:{socios:5,directorio:2,sponsors:-4}, mem:"pediste garantías antes de firmar con los inversionistas", va:"dco_h_resistencia_2"},
+          {t:"Seguir con lo que hay", d:"Sin dueño nuevo y con la billetera flaca.", ef:{plata:-8,moral:-3,prestigio:2}, grupos:{socios:9,hinchada:6,tecnico:-7}, mem:"preferiste un club pobre y propio", va:"dco_h_resistencia_2"}
+         ]},
+        {id:"dco_h_resistencia_2", t:"Acredita el presupuesto", ctx:"En 2008 el club no pudo acreditar financiamiento y bajó por fallo; en 2016 fue desafiliado. Hoy la ANFP pide respaldo del presupuesto y faltan números.",
+         ops:[
+          {t:"Recortar hasta que cuadre", d:"Se cumple con un plantel mucho menor.", ef:{plata:12,moral:-6,prestigio:-2}, grupos:{anfp:7,camarin:-7,hinchada:-4}, mem:"recortaste el plantel para acreditar el presupuesto", va:"dco_h_resistencia_3"},
+          {t:"Salir a buscar avales", d:"Favores que se devuelven.", ef:{plata:8,prestigio:-1}, grupos:{anfp:3,directorio:-6,sponsors:4}, mem:"juntaste avales para que la ANFP te creyera", va:"dco_h_resistencia_3"},
+          {t:"Campaña de socios", d:"La gente responde, aunque no alcanza de inmediato.", ef:{plata:6,moral:2}, grupos:{socios:9,hinchada:5,anfp:-6}, mem:"le pediste a la gente que salvara el presupuesto", va:"dco_h_resistencia_3"}
+         ]},
+        {id:"dco_h_resistencia_3", t:"Los que no se fueron", ctx:"En 2016 un grupo de hinchas reactivó el Club Social, marchó por la ciudad y llevó más de 18.000 personas a Collao. Hoy los socios piden voz en las decisiones grandes.",
+         ops:[
+          {t:"Darles voto", d:"El club vuelve a ser de ellos y decide más lento.", ef:{moral:3,plata:-4}, grupos:{socios:10,hinchada:7,directorio:-8}, mem:"les diste voto a los socios que levantaron el club", cierra:true},
+          {t:"Solo informar", d:"Cuentas claras, sin voto.", ef:{prestigio:1}, grupos:{socios:-3,directorio:4,hinchada:-2}, mem:"les rendiste cuentas a los socios sin darles voto", cierra:true},
+          {t:"Mandar desde arriba", d:"Rápido y con la galería en contra.", ef:{plata:9,moral:-3}, grupos:{directorio:6,socios:-10,hinchada:-7}, mem:"dejaste fuera a los que habían salvado el club", cierra:true}
+         ]}
+      ]
+    },{
+      id:"dco_h_leon", t:"El león sin casa", desc:"Siete estadios en 910 días, un león registrado por otros y una cantera a la que se le pidió demasiado.",
+      capitulos:[
+        {id:"dco_h_leon_1", t:"Sin Collao", ctx:"Con las obras para la Copa América 2015, Concepción jugó de local en siete estadios durante 910 días, sobre todo en Hualpén. Hoy Collao, que es municipal, vuelve a cerrarse.",
+         ops:[
+          {t:"Volver a Hualpén", d:"Cerca y chico: la cancha hay que acondicionarla.", ef:{plata:-9,moral:-2}, grupos:{hinchada:4,comunidad:3,anfp:-5}, mem:"volviste a Hualpén para no salir de la zona", va:"dco_h_leon_2"},
+          {t:"Arrendar un estadio grande fuera", d:"Cancha buena, galerías vacías.", ef:{plata:-12,prestigio:1}, grupos:{camarin:4,hinchada:-9,directorio:-2}, mem:"sacaste al León de Concepción", va:"dco_h_leon_2"},
+          {t:"Pelear fechas en Collao", d:"Partidos en casa a ratos y con la autoridad molesta.", ef:{moral:2,prestigio:-1}, grupos:{hinchada:7,comunidad:-6,anfp:-2}, mem:"peleaste cada fecha posible en Collao", va:"dco_h_leon_2"}
+         ]},
+        {id:"dco_h_leon_2", t:"Recuperar el león", ctx:"En 1998 el club cambió el escudo municipal por una cabeza de león, que quedó registrada a nombre de la antigua sociedad anónima; al volver como corporación usó otra vez el águila. Hoy se puede negociar.",
+         ops:[
+          {t:"Comprar el registro", d:"Vuelve el león; se va plata de refuerzos.", ef:{plata:-16,prestigio:2}, grupos:{hinchada:8,sponsors:3,tecnico:-5}, mem:"compraste de vuelta el león", va:"dco_h_leon_3"},
+          {t:"Quedarse con el águila", d:"La historia de la ciudad, sin costo y sin el símbolo querido.", ef:{plata:6,prestigio:-1}, grupos:{comunidad:4,directorio:3,hinchada:-7}, mem:"te quedaste con el águila en el pecho", va:"dco_h_leon_3"},
+          {t:"Diseñar un león nuevo", d:"Cuesta menos que comprar y a muchos les sabe a copia.", ef:{plata:-5}, grupos:{sponsors:4,socios:-4,hinchada:-2}, mem:"mandaste dibujar un león nuevo", va:"dco_h_leon_3"}
+         ]},
+        {id:"dco_h_leon_3", t:"Que salven los cabros", ctx:"En 2002, ahogado en deudas, el club les encargó salvar la categoría a los juveniles campeones sub-20 de 2000, y no alcanzó. Hoy la tabla aprieta y la cantera es lo único barato.",
+         ops:[
+          {t:"Cargarles el equipo", d:"Ahorro grande y mucho peso sobre chicos.", ef:{plata:14,moral:-4,capital:2}, grupos:{directorio:5,hinchada:-4,tecnico:-6}, mem:"les cargaste a los juveniles la permanencia", cierra:true},
+          {t:"Rodearlos de experiencia", d:"Cuesta, pero no quedan solos.", ef:{plata:-20,moral:4,prestigio:2}, grupos:{camarin:6,hinchada:4,directorio:-7}, mem:"rodeaste a la cantera con gente de experiencia", cierra:true},
+          {t:"Meterlos de a poco", d:"Ni ahorro ni apuesta completa.", ef:{plata:-5,moral:1}, grupos:{tecnico:4,comunidad:2,directorio:-2}, mem:"fuiste subiendo a los juveniles de a poco", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- UNIVERSIDAD DE CONCEPCIÓN · "Campanil" ----------
+     Fuente: https://es.wikipedia.org/wiki/Club_Deportivo_Universidad_de_Concepción_(fútbol) (consultado 2026-12-22). Hechos verificados contra
+     el texto de la página (scripts/historia/UDC.json); redactado a mano desde los hechos. */
+  UDC:{
+    fuente:"https://es.wikipedia.org/wiki/Club_Deportivo_Universidad_de_Concepción_(fútbol)", consultado:"2026-12-22",
+    apodos:["Campanil","UdeC","U de Conce","Los del Foro"],
+    hitos:[
+      {anio:1994,hito:"El club de la universidad",txt:"El 8 de agosto nace la rama de fútbol, heredera del Club Deportivo Universitario de estudiantes y funcionarios."},
+      {anio:1997,hito:"Al profesionalismo",txt:"Campeón de Tercera División, sube a la Primera B."},
+      {anio:2002,hito:"Primera vez arriba",txt:"Subcampeón de la B, asciende a Primera División."},
+      {anio:2004,hito:"Libertadores a los diez años",txt:"Juega la Copa Libertadores tras su primer año en Primera, y también la Sudamericana."},
+      {anio:2007,hito:"Final del Clausura",txt:"Llega a la final y la pierde con Colo-Colo."},
+      {anio:2009,hito:"Primera Copa Chile",txt:"El 17 de febrero le gana 2-1 a Deportes Ovalle: su primer título como profesional."},
+      {anio:2012,hito:"Primer descenso",txt:"Tras diez años seguidos arriba, pierde la promoción con Everton. Vuelve en 2013 como campeón de la B."},
+      {anio:2015,hito:"Segunda Copa",txt:"Gana la Copa Chile 2014-15, 3-2 a Palestino."},
+      {anio:2018,hito:"Subcampeón",txt:"Segundo en Primera y clasificado a la fase de grupos de la Libertadores."},
+      {anio:2021,hito:"Partido único",txt:"Pierde 1-0 con Colo-Colo el duelo por la permanencia del torneo 2020 y baja por segunda vez."},
+      {anio:2025,hito:"Campeón y de vuelta",txt:"Gana 3-0 en Copiapó en la última fecha y es campeón de la Liga de Ascenso."}
+    ],
+    arcos:[{
+      id:"udc_h_campanil", t:"Bajo el Campanil", desc:"Un club que pertenece a una universidad, juega en un estadio que no es suyo y alguna vez tuvo alumnos en el plantel.",
+      capitulos:[
+        {id:"udc_h_campanil_1", t:"Exámenes o entrenamiento", ctx:"En 1999 en el plantel convivían alumnos regulares de la universidad con los refuerzos. Hoy tres de tus juveniles quieren estudiar una carrera y chocan con los horarios.",
+         ops:[
+          {t:"Acomodar los entrenamientos", d:"El club cumple su sello; el técnico pierde horas.", ef:{plata:-4,prestigio:3}, grupos:{comunidad:8,socios:4,tecnico:-7}, mem:"acomodaste los entrenamientos para que estudiaran", va:"udc_h_campanil_2"},
+          {t:"Fútbol primero", d:"Se gana disciplina y se pierde identidad.", ef:{moral:-2,prestigio:-2}, grupos:{tecnico:7,comunidad:-6,camarin:-2}, mem:"les dijiste a los juveniles que el fútbol va primero", va:"udc_h_campanil_2"},
+          {t:"Becas y horario parcial", d:"Sale plata y nadie queda del todo cómodo.", ef:{plata:-11,capital:3}, grupos:{comunidad:4,directorio:-3,tecnico:-2}, mem:"pusiste becas para que no dejaran de estudiar", va:"udc_h_campanil_2"}
+         ]},
+        {id:"udc_h_campanil_2", t:"El convenio", ctx:"En 2001 el club firmó un convenio de cooperación con Huachipato y en 2002 subió a Primera. Hoy un club más grande propone una alianza con jugadores a préstamo y voz en el fútbol.",
+         ops:[
+          {t:"Firmar la alianza", d:"Plantel mejor y decisiones compartidas.", ef:{plata:14,prestigio:-2}, grupos:{tecnico:5,directorio:-5,hinchada:-4}, mem:"firmaste una alianza con un club más grande", va:"udc_h_campanil_3"},
+          {t:"Rechazarla", d:"Autonomía y plantel corto.", ef:{plata:-6,prestigio:2}, grupos:{socios:5,hinchada:3,tecnico:-6}, mem:"rechazaste tutelas sobre el Campanil", va:"udc_h_campanil_3"},
+          {t:"Solo préstamos", d:"Sin voz ajena, y te mandan a los que no usan.", ef:{plata:5,moral:-1}, grupos:{camarin:-3,tecnico:2,directorio:2}, mem:"aceptaste préstamos sin firmar alianza", va:"udc_h_campanil_3"}
+         ]},
+        {id:"udc_h_campanil_3", t:"Collao se comparte", ctx:"Collao es municipal y lo comparten tres clubes; la UdeC ha tenido que irse a Talcahuano y, en 2009 y 2010, a Yumbel. Hoy te topas en la misma fecha con Deportes Concepción.",
+         ops:[
+          {t:"Ceder y salir de la ciudad", d:"Sin pelea con el vecino; tu gente no llega.", ef:{plata:-7,moral:-3}, grupos:{anfp:4,hinchada:-7,comunidad:2}, mem:"cediste Collao y te fuiste a otra cancha", cierra:true},
+          {t:"Pelear la fecha", d:"Te quedas en casa y enciendes a la ciudad.", ef:{moral:3,prestigio:-1}, grupos:{hinchada:7,comunidad:-6,anfp:-3}, mem:"peleaste Collao contra Deportes Concepción", cierra:true},
+          {t:"Proponer doble jornada", d:"Comparten gastos y el pasto lo resiente.", ef:{plata:9,moral:-1}, grupos:{comunidad:3,camarin:-6,sponsors:3}, mem:"propusiste una doble jornada en Collao", cierra:true}
+         ]}
+      ]
+    },{
+      id:"udc_h_frentes", t:"Dos frentes", desc:"Copa internacional y descenso pueden tocar en años seguidos. A este club ya le pasó.",
+      capitulos:[
+        {id:"udc_h_frentes_1", t:"El cansancio de la copa", ctx:"En 2018 la UdeC fue subcampeón; en 2019, jugando la Libertadores, acusó el cansancio y era colista cuando se suspendió el torneo. Hoy clasificas a una copa con un plantel justo.",
+         ops:[
+          {t:"Fichar para la copa", d:"Llegan nombres y sube la planilla.", ef:{plata:-22,prestigio:3}, grupos:{hinchada:6,sponsors:5,directorio:-7,camarin:-2}, mem:"reforzaste el plantel pensando en la copa", va:"udc_h_frentes_2"},
+          {t:"Jugar la copa con suplentes", d:"El torneo a salvo, la vitrina regalada.", ef:{prestigio:-4,moral:1}, grupos:{tecnico:3,hinchada:-7,sponsors:-4}, mem:"mandaste suplentes a la copa", va:"udc_h_frentes_2"},
+          {t:"Titulares en todo", d:"Épica y piernas fundidas.", ef:{plata:8,moral:-4,prestigio:2}, grupos:{hinchada:5,camarin:-7,directorio:3}, mem:"jugaste todo con los titulares", va:"udc_h_frentes_2"}
+         ]},
+        {id:"udc_h_frentes_2", t:"Los campeones de abajo", ctx:"En 2021 el Sub-21 fue campeón invicto mientras el primer equipo peleaba no caer a Segunda. Hoy la juvenil gana todo y el equipo grande no.",
+         ops:[
+          {t:"Subirlos de golpe", d:"Aire fresco y sin red.", ef:{plata:7,moral:-2,capital:3}, grupos:{hinchada:6,camarin:-6,comunidad:3}, mem:"subiste de golpe a los campeones juveniles", va:"udc_h_frentes_3"},
+          {t:"Dejarlos madurar", d:"Se cuida la cantera y sigue faltando gol.", ef:{moral:-1,capital:2}, grupos:{tecnico:3,hinchada:-6,comunidad:2}, mem:"dejaste madurar a la juvenil", va:"udc_h_frentes_3"},
+          {t:"Fichar experiencia", d:"Los chicos miran cómo les tapan el puesto.", ef:{plata:-18,moral:3}, grupos:{camarin:5,comunidad:-5,directorio:-4}, mem:"fichaste por encima de la juvenil campeona", va:"udc_h_frentes_3"}
+         ]},
+        {id:"udc_h_frentes_3", t:"El tercer entrenador", ctx:"En 2012 pasaron tres entrenadores por el Campanil y el año terminó en el primer descenso. Hoy el directorio quiere cortar al segundo de la temporada.",
+         ops:[
+          {t:"Cortarlo", d:"Cambio inmediato y otro finiquito.", ef:{plata:-13,moral:2}, grupos:{directorio:6,tecnico:-8,prensa:2}, mem:"cambiaste otra vez de entrenador", cierra:true},
+          {t:"Sostenerlo", d:"Estabilidad con tu nombre de aval.", ef:{moral:-2,prestigio:2}, grupos:{tecnico:7,camarin:3,directorio:-7,hinchada:-4}, mem:"sostuviste al entrenador para no repetir la historia", cierra:true},
+          {t:"Poner a alguien de la casa", d:"Barato y verde.", ef:{plata:-4,prestigio:-2}, grupos:{comunidad:5,camarin:2,prensa:-4}, mem:"le entregaste la banca a alguien de la casa", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- DEPORTES LIMACHE · "Tomateros" ----------
+     Fuente: https://es.wikipedia.org/wiki/Club_de_Deportes_Limache (consultado 2026-12-22). Hechos verificados contra el texto de la página
+     (scripts/historia/LIM.json); redactado a mano desde los hechos. Club nuevo: poca historia. */
+  LIM:{
+    fuente:"https://es.wikipedia.org/wiki/Club_de_Deportes_Limache", consultado:"2026-12-22",
+    apodos:["Tomateros","Cerveceros","El tomate mecánico"],
+    hitos:[
+      {anio:2012,hito:"La ciudad vuelve a tener equipo",txt:"El 8 de noviembre se funda el club, cuatro años después de la desafiliación de Deportes Municipal Limache."},
+      {anio:2013,hito:"Campeón al debutar",txt:"Gana la Tercera B en su primer año."},
+      {anio:2018,hito:"Primera Copa Chile",txt:"Juega el torneo por primera vez y cae por penales con Copiapó."},
+      {anio:2019,hito:"Se escapa el ascenso",txt:"Pierde 3-2 con Deportes Concepción el partido decisivo."},
+      {anio:2020,hito:"Profesional",txt:"Gana la Tercera A, con la final por penales ya en febrero de 2021."},
+      {anio:2021,hito:"Sin cancha en casa",txt:"Limache no tiene un recinto que cumpla las exigencias: se muda a Quillota y desde 2023 a La Calera."},
+      {anio:2023,hito:"Campeón de Segunda",txt:"Una sola derrota en 26 partidos, la mejor campaña de la división."},
+      {anio:2024,hito:"A Primera",txt:"En su primer año en la B gana la liguilla: 4-3 en penales a Rangers en Talca. Sube sin haber descendido nunca."},
+      {anio:2025,hito:"Debut y final",txt:"Le gana a Colo-Colo por el torneo y por la Copa Chile, y es subcampeón de esta última."}
+    ],
+    arcos:[{
+      id:"lim_h_casa", t:"El tomate sin casa", desc:"Nació para que Limache tuviera equipo y juega en la ciudad de otros.",
+      capitulos:[
+        {id:"lim_h_casa_1", t:"Traer el equipo de vuelta", ctx:"Desde que llegó al profesionalismo en 2021, Limache juega fuera porque en la ciudad no hay un recinto que cumpla las exigencias. Hoy hay una propuesta para acondicionar una cancha propia.",
+         ops:[
+          {t:"Invertir en Limache", d:"La casa en camino y el plantel flaco.", ef:{plata:-24,capital:4}, grupos:{comunidad:10,hinchada:7,tecnico:-7,directorio:-5}, mem:"invertiste para que Limache volviera a jugar en casa", va:"lim_h_casa_2"},
+          {t:"Seguir arrendando", d:"Se compite mejor y se echa raíz en otro lado.", ef:{plata:8,moral:1}, grupos:{tecnico:4,comunidad:-7,hinchada:-4}, mem:"seguiste jugando en estadio ajeno", va:"lim_h_casa_2"},
+          {t:"Pedirle la mitad al municipio", d:"Menos gasto y plazos de otros.", ef:{plata:-9,prestigio:-1}, grupos:{comunidad:5,hinchada:2,directorio:-3}, mem:"pediste al municipio compartir la obra", va:"lim_h_casa_2"}
+         ]},
+        {id:"lim_h_casa_2", t:"La comunidad quiere parte", ctx:"El club se fundó en 2012 porque la comunidad quería volver a tener quién representara a la ciudad. Hoy un grupo de vecinos pide entrar como socios con voz.",
+         ops:[
+          {t:"Abrir el registro de socios", d:"Gente adentro, y con opinión.", ef:{plata:6,moral:1}, grupos:{socios:9,comunidad:7,directorio:-7}, mem:"abriste el club a los socios de Limache", va:"lim_h_casa_3"},
+          {t:"Abonos sin voto", d:"Entra plata, no entra nadie a la mesa.", ef:{plata:10,prestigio:-1}, grupos:{directorio:4,comunidad:-5,hinchada:2}, mem:"vendiste abonos sin dar voz", va:"lim_h_casa_3"},
+          {t:"Dejarlo como está", d:"Se decide rápido y se enfría el barrio.", ef:{moral:1}, grupos:{directorio:5,comunidad:-8,socios:-4}, mem:"dejaste el club en las mismas manos", va:"lim_h_casa_3"}
+         ]},
+        {id:"lim_h_casa_3", t:"El grande quiere taquilla", ctx:"En 2025 Limache le ganó dos veces a Colo-Colo en Quillota, por el torneo y por la copa. Hoy te ofrecen llevar ese partido a un estadio grande en la capital.",
+         ops:[
+          {t:"Venderlo", d:"La recaudación del año en una tarde.", ef:{plata:26,moral:-5}, grupos:{directorio:7,hinchada:-9,camarin:-4}, mem:"vendiste la localía contra un grande", cierra:true},
+          {t:"Jugarlo en la zona", d:"Ahí ya supiste ganarlo.", ef:{plata:-5,moral:4}, grupos:{hinchada:8,comunidad:5,directorio:-4}, mem:"jugaste contra el grande cerca de tu gente", cierra:true},
+          {t:"Más entradas para la visita", d:"Caja mayor, de visita en tu partido.", ef:{plata:12,moral:-2}, grupos:{sponsors:4,hinchada:-5,anfp:2}, mem:"llenaste el estadio con hinchada ajena", cierra:true}
+         ]}
+      ]
+    },{
+      id:"lim_h_sinbajar", t:"Nunca supimos bajar", desc:"Doce años subiendo. Nadie en el club sabe cómo se vive al revés.",
+      capitulos:[
+        {id:"lim_h_sinbajar_1", t:"La primera vez abajo", ctx:"Entre 2012 y 2024 Limache subió hasta Primera sin conocer el descenso. Hoy la tabla te deja peleando abajo y el camarín no conoce ese miedo.",
+         ops:[
+          {t:"Decir la verdad al grupo", d:"Nombrar el descenso asusta y ordena.", ef:{moral:-3,prestigio:2}, grupos:{camarin:-4,tecnico:6,prensa:3}, mem:"le hablaste de descenso al plantel sin adornos", va:"lim_h_sinbajar_2"},
+          {t:"Proteger el ánimo", d:"Nadie se asusta; nadie se prepara.", ef:{moral:4,prestigio:-2}, grupos:{camarin:5,directorio:-5,prensa:-3}, mem:"evitaste hablar de descenso", va:"lim_h_sinbajar_2"},
+          {t:"Traer gente que ya la vivió", d:"Oficio caro.", ef:{plata:-18,moral:1}, grupos:{tecnico:4,camarin:-4,hinchada:4}, mem:"trajiste jugadores con oficio de tabla baja", va:"lim_h_sinbajar_2"}
+         ]},
+        {id:"lim_h_sinbajar_2", t:"Se llevan al técnico", ctx:"Los ascensos de 2023 y 2024 se lograron manteniendo al mismo técnico. Hoy un club más grande quiere llevárselo.",
+         ops:[
+          {t:"Igualar la oferta", d:"Se queda, y sube la vara para todos.", ef:{plata:-16,moral:3}, grupos:{tecnico:9,camarin:3,directorio:-8}, mem:"pagaste para retener al técnico de los ascensos", va:"lim_h_sinbajar_3"},
+          {t:"Cobrar y dejarlo ir", d:"Caja y un camarín huérfano.", ef:{plata:18,moral:-5}, grupos:{directorio:6,camarin:-7,hinchada:-6}, mem:"dejaste partir al técnico de los ascensos", va:"lim_h_sinbajar_3"},
+          {t:"Retenerlo por contrato", d:"Se queda a la fuerza.", ef:{moral:-2,prestigio:-1}, grupos:{hinchada:3,tecnico:-7,directorio:2}, mem:"obligaste al técnico a cumplir su contrato", va:"lim_h_sinbajar_3"}
+         ]},
+        {id:"lim_h_sinbajar_3", t:"Los veteranos del ascenso", ctx:"En el título de Segunda de 2023 las figuras fueron un goleador y un arquero; en 2025 el goleador seguía marcando en Primera. Hoy a tus referentes se les notan los años.",
+         ops:[
+          {t:"Renovarles", d:"Lealtad con quienes subieron.", ef:{plata:-12,moral:4,prestigio:-1}, grupos:{camarin:7,hinchada:6,tecnico:-5}, mem:"renovaste a los que te subieron", cierra:true},
+          {t:"Cambiar la base", d:"Piernas nuevas y un adiós que duele.", ef:{plata:-8,moral:-5,capital:2}, grupos:{tecnico:6,hinchada:-7,camarin:-5}, mem:"cerraste el ciclo de los que te subieron", cierra:true},
+          {t:"Uno se queda, con otro rol", d:"Se conserva la voz del camarín.", ef:{plata:3,moral:-1}, grupos:{camarin:2,directorio:3,hinchada:-2}, mem:"dejaste a un referente con un rol menor", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- SAN LUIS DE QUILLOTA · "Canarios", "Santo" ----------
+     Fuente: https://es.wikipedia.org/wiki/San_Luis_de_Quillota (consultado 2026-12-22). Hechos verificados contra el texto de la
+     página (scripts/historia/SLQ.json); redactado a mano desde los hechos. */
+  SLQ:{
+    fuente:"https://es.wikipedia.org/wiki/San_Luis_de_Quillota", consultado:"2026-12-22",
+    apodos:["Canarios","Santo"],
+    hitos:[
+      {anio:1919,hito:"Nace en un colegio",txt:"Alumnos y exalumnos del Instituto Quillota, con un hermano marista, fundan el club. En 1921 toma el nombre de San Luis."},
+      {anio:1953,hito:"Al profesionalismo",txt:"Entra al fútbol profesional desde la liga de su ciudad."},
+      {anio:1955,hito:"El tren de la victoria",txt:"El plantel llega tarde a Los Andes y pierde el partido sin jugarlo. Es campeón igual y sube por primera vez a Primera."},
+      {anio:1957,hito:"Tercero de Chile",txt:"Pelea el título y termina tercero, su mejor campaña en Primera."},
+      {anio:1958,hito:"Quillota marcha",txt:"Lo descienden en los escritorios por una inscripción. Cerca de 8.000 quillotanos marchan sobre Santiago; el fallo se mantiene y ese año vuelve a subir."},
+      {anio:1962,hito:"De 0-3 a 5-3",txt:"En la última fecha, Colo-Colo le gana 0-3 en Quillota. San Luis da vuelta el partido y se salva."},
+      {anio:1980,hito:"Campeón de Segunda",txt:"Gana el Apertura y el campeonato de la división, y vuelve a la máxima categoría."},
+      {anio:1990,hito:"Tercera",txt:"Cae a Tercera División y tarda más de una década en salir."},
+      {anio:2003,hito:"Vuelta al profesionalismo",txt:"Campeón de Tercera, con Humberto Suazo de goleador."},
+      {anio:2009,hito:"Regreso a Primera",txt:"Sube por la liguilla haciendo de local en Limache mientras reconstruyen su estadio. Baja al año siguiente."},
+      {anio:2015,hito:"Otro título",txt:"Campeón de Primera B 2014-15, sube a Primera. Desciende en 2018."}
+    ],
+    arcos:[{
+      id:"slq_h_escritorio", t:"Los puntos de escritorio", desc:"Una ciudad entera marchó por un fallo. La memoria sigue ahí.",
+      capitulos:[
+        {id:"slq_h_escritorio_1", t:"La inscripción dudosa", ctx:"En 1958 una inscripción mal hecha le costó la categoría a San Luis en los escritorios. Hoy tu secretaría avisa que el contrato de un refuerzo tiene una firma que no calza y el partido es el domingo.",
+         ops:[
+          {t:"No alinearlo", d:"Pierdes al refuerzo, no arriesgas puntos.", ef:{moral:-3,prestigio:2}, grupos:{tecnico:-7,directorio:5,hinchada:-2}, mem:"dejaste fuera al refuerzo hasta ordenar los papeles", va:"slq_h_escritorio_2"},
+          {t:"Jugar y rezar", d:"Gana el equipo hoy; los puntos quedan expuestos.", ef:{moral:3,prestigio:-4}, grupos:{tecnico:6,directorio:-6,prensa:4}, mem:"jugaste con un contrato dudoso", va:"slq_h_escritorio_2"},
+          {t:"Pedir pronunciamiento", d:"Se paga asesoría y se demora.", ef:{plata:-8,moral:-1}, grupos:{anfp:5,camarin:-2,tecnico:-3}, mem:"pediste que la asociación aclarara antes de jugar", va:"slq_h_escritorio_2"}
+         ]},
+        {id:"slq_h_escritorio_2", t:"La marcha", ctx:"El 8 de mayo de 1958 cerca de 8.000 quillotanos marcharon sobre Santiago. Hoy un fallo te quita puntos y la hinchada quiere salir a la calle.",
+         ops:[
+          {t:"Encabezar la marcha", d:"La ciudad te siente suyo; la asociación toma nota.", ef:{plata:-6,prestigio:2}, grupos:{hinchada:11,comunidad:7,anfp:-10}, mem:"encabezaste a la ciudad contra un fallo", va:"slq_h_escritorio_3"},
+          {t:"Apelar por las vías", d:"Sobrio, lento y sin épica.", ef:{plata:-5,prestigio:1}, grupos:{anfp:5,hinchada:-6,directorio:3}, mem:"apelaste el fallo sin salir a la calle", va:"slq_h_escritorio_3"},
+          {t:"Aceptar el fallo", d:"Se cierra el tema y se trabaja.", ef:{plata:2,moral:-4}, grupos:{anfp:6,hinchada:-10,camarin:-3}, mem:"aceptaste el fallo que te quitó puntos", va:"slq_h_escritorio_3"}
+         ]},
+        {id:"slq_h_escritorio_3", t:"Volver en la cancha", ctx:"Después del fallo de 1958, San Luis jugó Segunda con casi el mismo plantel y salió campeón. Hoy te ofrecen desarmar el equipo para aguantar el año.",
+         ops:[
+          {t:"Sostener al plantel", d:"Se gasta como si nada hubiera pasado.", ef:{plata:-18,moral:5}, grupos:{camarin:8,directorio:-8,hinchada:4}, mem:"mantuviste al plantel para devolver el golpe", cierra:true},
+          {t:"Vender la mitad", d:"Caja sana y equipo nuevo.", ef:{plata:20,moral:-6}, grupos:{directorio:7,camarin:-8,hinchada:-5}, mem:"desarmaste el plantel tras el fallo", cierra:true},
+          {t:"Cinco se quedan", d:"Un punto medio que no contenta.", ef:{plata:4,moral:-2}, grupos:{tecnico:-4,camarin:-2,directorio:3}, mem:"guardaste solo una columna del equipo", cierra:true}
+         ]}
+      ]
+    },{
+      id:"slq_h_cantera", t:"Amarillo y negro", desc:"El color se defendió en 1984 porque la gente pidió. El utilero tiene un complejo con su nombre.",
+      capitulos:[
+        {id:"slq_h_cantera_1", t:"El color", ctx:"En 1984 un grupo de hinchas pidió volver al negro tradicional en lugar del azul, y se aceptó. Hoy un sponsor paga bien si la camiseta cambia de tono.",
+         ops:[
+          {t:"Aceptar el cambio", d:"Entra plata, sale identidad.", ef:{plata:16,prestigio:-3}, grupos:{sponsors:8,hinchada:-10,socios:-4}, mem:"le cambiaste el color a la camiseta por plata", va:"slq_h_cantera_2"},
+          {t:"Defender el amarillo y negro", d:"El contrato se achica.", ef:{plata:-7,prestigio:3}, grupos:{hinchada:8,sponsors:-8}, mem:"defendiste los colores del club", va:"slq_h_cantera_2"},
+          {t:"Solo la alternativa", d:"La principal no se toca.", ef:{plata:6,prestigio:-1}, grupos:{sponsors:3,hinchada:-2,directorio:2}, mem:"cediste el color solo en la alternativa", va:"slq_h_cantera_2"}
+         ]},
+        {id:"slq_h_cantera_2", t:"Los que no salen en la foto", ctx:"En 2022 el complejo de entrenamiento tomó el nombre del utilero del club. Hoy los funcionarios de siempre llevan meses sin reajuste y el plantel pide un refuerzo.",
+         ops:[
+          {t:"Reajustar a la gente de la casa", d:"El refuerzo se cae.", ef:{plata:-10,moral:2}, grupos:{comunidad:6,tecnico:-7,camarin:4}, mem:"pagaste primero a los de la casa", va:"slq_h_cantera_3"},
+          {t:"Traer el refuerzo", d:"Los de siempre esperan otra vez.", ef:{plata:-10,moral:-3}, grupos:{tecnico:7,camarin:-4,comunidad:-6}, mem:"postergaste a los funcionarios por un refuerzo", va:"slq_h_cantera_3"},
+          {t:"Mitad y mitad", d:"Nadie queda conforme.", ef:{plata:-12,moral:-1}, grupos:{comunidad:2,tecnico:-3,directorio:-4}, mem:"repartiste la poca plata entre todos", va:"slq_h_cantera_3"}
+         ]},
+        {id:"slq_h_cantera_3", t:"El clásico del interior", ctx:"El clásico con Unión La Calera lleva más de cien partidos oficiales, con San Luis arriba y un 7-0 en 1988 como mayor goleada. Hoy te ofrecen mover ese partido a otra ciudad por una buena suma.",
+         ops:[
+          {t:"Jugarlo en casa", d:"Menos plata y el Lucio Fariña lleno.", ef:{plata:-5,moral:4}, grupos:{hinchada:9,comunidad:5,directorio:-5}, mem:"dejaste el clásico en Quillota", cierra:true},
+          {t:"Venderlo", d:"La caja respira y la ciudad no entiende.", ef:{plata:24,moral:-5}, grupos:{directorio:7,hinchada:-11,comunidad:-7}, mem:"vendiste la localía del clásico", cierra:true},
+          {t:"Llevarlo con buses", d:"Se paga el viaje de la hinchada.", ef:{plata:12,moral:-2}, grupos:{hinchada:-4,sponsors:4,comunidad:-3}, mem:"moviste el clásico pero llevaste a tu gente", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- DEPORTES ANTOFAGASTA · "Pumas", "CDA" ----------
+     Fuente: https://es.wikipedia.org/wiki/Club_de_Deportes_Antofagasta (consultado 2026-12-22). Hechos verificados contra el texto de la
+     página (scripts/historia/ANT.json); redactado a mano desde los hechos. */
+  ANT:{
+    fuente:"https://es.wikipedia.org/wiki/Club_de_Deportes_Antofagasta", consultado:"2026-12-22",
+    apodos:["Pumas","CDA","Albicelestes"],
+    hitos:[
+      {anio:1966,hito:"Fusión obligada",txt:"Unión Bellavista y Portuario Atacama se unen: o había acuerdo o Antofagasta quedaba sin fútbol profesional."},
+      {anio:1968,hito:"El Quillotazo",txt:"Campeón de Segunda con un gol ante San Luis en la definición de enero de 1969. Primer ascenso."},
+      {anio:1979,hito:"Nombre definitivo",txt:"Tras llamarse Regional desde 1974, pasa a ser Club de Deportes Antofagasta."},
+      {anio:1983,hito:"9-0 y arriba",txt:"Asciende goleando a Lota Schwager en el Regional. Baja al año siguiente."},
+      {anio:1991,hito:"Ascenso por votación",txt:"Se quedó fuera en la cancha, pero Naval se retira y el Consejo de Presidentes aprueba su subida por 9 a 5."},
+      {anio:2005,hito:"Vuelta a Primera",txt:"Asciende en Quillota; descenderá de nuevo a fines de 2008."},
+      {anio:2011,hito:"Campeón de la B",txt:"Gana el título y regresa a Primera, donde se quedará once temporadas."},
+      {anio:2018,hito:"Cuarto de Chile",txt:"La mejor posición de su historia. Gana 4-3 a Colo-Colo en el Monumental después de ir abajo 3-1."},
+      {anio:2019,hito:"Maracaná",txt:"Primer partido internacional: 0-0 con Fluminense en Río."},
+      {anio:2022,hito:"Sudamericana y descenso",txt:"Juega la fase de grupos y el mismo año baja a la B."},
+      {anio:2023,hito:"Sin casa",txt:"Por deudas, un juicio y el pasto, no puede usar el Calvo y Bascuñán hasta julio. Hace de local en Calama."}
+    ],
+    arcos:[{
+      id:"ant_h_estadio", t:"El estadio no es tuyo", desc:"El Calvo y Bascuñán es de la municipalidad. Las deudas ya te dejaron afuera una vez.",
+      capitulos:[
+        {id:"ant_h_estadio_1", t:"La cuenta atrasada", ctx:"En 2023 el club no pudo usar su estadio por deudas y un juicio de la municipalidad. Hoy llega otra cuenta por el uso del recinto.",
+         ops:[
+          {t:"Pagar completo", d:"Te quedas sin margen para fichar.", ef:{plata:-24,prestigio:3}, grupos:{comunidad:7,tecnico:-7,directorio:-3}, mem:"pagaste al municipio antes que reforzar", va:"ant_h_estadio_2"},
+          {t:"Negociar cuotas", d:"Se gana tiempo y se acumula interés.", ef:{plata:-9,prestigio:-1}, grupos:{directorio:4,comunidad:-2}, mem:"pactaste cuotas por el estadio", va:"ant_h_estadio_2"},
+          {t:"Discutir la cobranza", d:"Si pierdes, pierdes la cancha.", ef:{plata:5,prestigio:-3}, grupos:{comunidad:-10,prensa:6,hinchada:-4}, mem:"peleaste la cuenta del estadio", va:"ant_h_estadio_2"}
+         ]},
+        {id:"ant_h_estadio_2", t:"Local a 200 kilómetros", ctx:"Ese 2023 los Pumas hicieron de local en Calama, la ciudad de Cobreloa. Hoy la cancha necesita resiembra y hay que elegir dónde jugar.",
+         ops:[
+          {t:"Ir a Calama", d:"Barato y en casa del rival.", ef:{plata:-4,moral:-4}, grupos:{hinchada:-9,camarin:-3,directorio:4}, mem:"te fuiste a jugar a Calama", va:"ant_h_estadio_3"},
+          {t:"Arrendar en la ciudad", d:"Cancha chica, gente cerca.", ef:{plata:-12,moral:2}, grupos:{hinchada:7,tecnico:-5,comunidad:3}, mem:"buscaste una cancha en Antofagasta", va:"ant_h_estadio_3"},
+          {t:"Jugar sobre pasto malo", d:"Se cuida la caja y no las piernas.", ef:{plata:3,moral:-3}, grupos:{camarin:-8,tecnico:-6,hinchada:4}, mem:"jugaste en el Regional sin esperar el pasto", va:"ant_h_estadio_3"}
+         ]},
+        {id:"ant_h_estadio_3", t:"La galería que falta", ctx:"En 2007 la municipalidad demolió una galería para un escenario de espectáculos. Hoy quieren usar tu estadio para un concierto en fin de semana de partido.",
+         ops:[
+          {t:"Ceder la fecha", d:"El municipio queda contento.", ef:{plata:6,moral:-3}, grupos:{comunidad:3,hinchada:-8,anfp:-4}, mem:"cediste tu fecha por un concierto", cierra:true},
+          {t:"Exigir la cancha", d:"Se tensa la relación que necesitas.", ef:{plata:-5,prestigio:2}, grupos:{comunidad:-7,hinchada:7,prensa:3}, mem:"exigiste jugar en tu estadio", cierra:true},
+          {t:"Cambiar el horario", d:"El plantel juega sobre una cancha apurada.", ef:{plata:-3,moral:-2}, grupos:{camarin:-4,comunidad:4,tecnico:-3}, mem:"moviste el partido para que cupieran ambos", cierra:true}
+         ]}
+      ]
+    },{
+      id:"ant_h_cupo", t:"Once años arriba", desc:"El equipo se acostumbró a Primera y en 2022 se cayó igual.",
+      capitulos:[
+        {id:"ant_h_cupo_1", t:"Los titulares impuestos", ctx:"En 1981 el técnico se fue porque dirigentes quisieron imponerle jugadores como titulares. Hoy dos directores te piden que juegue un fichaje de ellos.",
+         ops:[
+          {t:"Respaldar al técnico", d:"El directorio se molesta.", ef:{moral:4,prestigio:1}, grupos:{tecnico:10,directorio:-9,camarin:4}, mem:"protegiste la oncena del técnico", va:"ant_h_cupo_2"},
+          {t:"Pedir que juegue", d:"Tu director técnico toma nota.", ef:{moral:-4,capital:2}, grupos:{directorio:7,tecnico:-10,camarin:-5}, mem:"metiste mano en la formación", va:"ant_h_cupo_2"},
+          {t:"Que entre desde la banca", d:"Arreglo que nadie cree.", ef:{moral:-1,prestigio:-1}, grupos:{tecnico:-3,directorio:2}, mem:"negociaste minutos para un fichaje de directores", va:"ant_h_cupo_2"}
+         ]},
+        {id:"ant_h_cupo_2", t:"El descenso", ctx:"En 2022 Antofagasta jugó la fase de grupos de la Sudamericana y terminó bajando. Hoy copa y tabla se te cruzan.",
+         ops:[
+          {t:"Priorizar la liga", d:"Se regala el viaje internacional.", ef:{prestigio:-3,moral:2}, grupos:{tecnico:5,hinchada:-5,sponsors:-5}, mem:"guardaste titulares para no bajar", va:"ant_h_cupo_3"},
+          {t:"Ir por la copa", d:"Premio y vitrina; la tabla aprieta.", ef:{plata:12,prestigio:2,moral:-5}, grupos:{hinchada:6,tecnico:-5,camarin:-3}, mem:"apostaste por la copa", va:"ant_h_cupo_3"},
+          {t:"Rotar con juveniles", d:"Se mide la cantera a la mala.", ef:{moral:-3,capital:1}, grupos:{camarin:-3,comunidad:4,hinchada:-2}, mem:"repartiste los partidos con juveniles", va:"ant_h_cupo_3"}
+         ]},
+        {id:"ant_h_cupo_3", t:"Volver sin atajos", ctx:"En 1991 el ascenso llegó por votación porque otro club se retiró. Hoy, perdida la liguilla, hay rumores de una vacante en los escritorios.",
+         ops:[
+          {t:"Gestionar el cupo", d:"Se habla con todos los presidentes.", ef:{plata:-10,prestigio:-2}, grupos:{anfp:4,prensa:5,hinchada:3}, mem:"hiciste lobby por una vacante", cierra:true},
+          {t:"Ganarlo en la cancha", d:"Otro año en la B y a la vista de todos.", ef:{plata:-5,moral:2,prestigio:3}, grupos:{hinchada:-3,directorio:-6,camarin:4}, mem:"dijiste que se sube jugando", cierra:true},
+          {t:"Callar y esperar", d:"Sin gasto y sin control.", ef:{plata:3,prestigio:-1}, grupos:{directorio:-3,hinchada:-4,prensa:-2}, mem:"dejaste el cupo al azar", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- MAGALLANES · "La Academia", "Manojito de claveles" ----------
+     Fuente: https://es.wikipedia.org/wiki/Club_Deportivo_Magallanes (consultado 2026-12-22). Hechos verificados contra el texto de la
+     página (scripts/historia/MAG.json); redactado a mano desde los hechos. */
+  MAG:{
+    fuente:"https://es.wikipedia.org/wiki/Club_Deportivo_Magallanes", consultado:"2026-12-22",
+    apodos:["La Academia","Manojito de claveles","Carabeleros","El Viejo y Querido"],
+    hitos:[
+      {anio:1897,hito:"En la Escuela Normal",txt:"Nace como Club Atlético Escuela Normal, alumnos de preceptores de Santiago."},
+      {anio:1904,hito:"Se llama Magallanes",txt:"Toma el nombre del estrecho. En 1908 adopta el albiceleste."},
+      {anio:1925,hito:"De aquí salió Colo-Colo",txt:"Un grupo de jugadores se va, tras el rechazo a sus reformas, y forma Colo-Colo."},
+      {anio:1933,hito:"Primer campeón",txt:"Gana 2-1 a Colo-Colo la definición del primer torneo profesional de Chile."},
+      {anio:1935,hito:"Tricampeón",txt:"Tercer título seguido, el primero en lograrlo en el país."},
+      {anio:1938,hito:"Cuarta estrella",txt:"Su último título de Primera División."},
+      {anio:1985,hito:"Los Comandos en la Libertadores",txt:"Ganó la liguilla de 1983 y juega por primera vez la copa; vence a Bella Vista en el Centenario."},
+      {anio:1986,hito:"La caída larga",txt:"Desciende y pasarán 36 años hasta volver a la serie de honor."},
+      {anio:1995,hito:"De vuelta de Tercera",txt:"Tras dos años en Tercera, regresa al profesionalismo."},
+      {anio:2010,hito:"Otra vez campeón de Tercera",txt:"Cayó de nuevo en 2006; vuelve con el título."},
+      {anio:2022,hito:"Magallanazo",txt:"Campeón de Primera B y de la Copa Chile. En 2023 gana la Supercopa, juega la Libertadores y desciende."}
+    ],
+    arcos:[{
+      id:"mag_h_viejo", t:"El Viejo y Querido", desc:"El primer campeón profesional de Chile, con una cancha para 3.500 personas.",
+      capitulos:[
+        {id:"mag_h_viejo_1", t:"Las cuatro estrellas", ctx:"Las cuatro estrellas de Magallanes son de 1933, 1934, 1935 y 1938. Hoy un asesor dice que seguir hablando de eso ahuyenta a la gente joven.",
+         ops:[
+          {t:"Contar la historia en los colegios", d:"Sale plata y no se ve pronto.", ef:{plata:-8,prestigio:3}, grupos:{comunidad:8,socios:5,directorio:-4}, mem:"llevaste la historia del club a los colegios", va:"mag_h_viejo_2"},
+          {t:"Campaña solo de hoy", d:"Fresca y sin memoria.", ef:{plata:4,prestigio:-2}, grupos:{sponsors:6,socios:-8}, mem:"dejaste las estrellas fuera de la campaña", va:"mag_h_viejo_2"},
+          {t:"Camiseta retro", d:"Vende bien y suena a museo.", ef:{plata:10,prestigio:-1}, grupos:{hinchada:4,tecnico:-2,sponsors:3}, mem:"vendiste la nostalgia en camiseta", va:"mag_h_viejo_2"}
+         ]},
+        {id:"mag_h_viejo_2", t:"La casa", ctx:"En 1923 el club inauguró estadio propio en Independencia, en un terreno comprado con plata de socios; con el profesionalismo deambuló por varias canchas. Hoy puedes juntar para un recinto propio o para el plantel.",
+         ops:[
+          {t:"Juntar para la casa", d:"El plantel queda corto.", ef:{plata:-20,moral:-3,prestigio:3}, grupos:{socios:11,tecnico:-8,camarin:-3}, mem:"empezaste a juntar para una casa propia", va:"mag_h_viejo_3"},
+          {t:"Mejorar el plantel", d:"Se gana hoy y se arrienda mañana.", ef:{plata:-16,moral:4}, grupos:{tecnico:7,socios:-7,hinchada:3}, mem:"preferiste el plantel a la casa propia", va:"mag_h_viejo_3"},
+          {t:"Seguir en San Bernardo", d:"El acuerdo con el municipio basta.", ef:{plata:7,prestigio:-1}, grupos:{comunidad:4,socios:-3,directorio:3}, mem:"seguiste de local en San Bernardo sin proyecto propio", va:"mag_h_viejo_3"}
+         ]},
+        {id:"mag_h_viejo_3", t:"El clásico que se apagó", ctx:"El clásico de la chilenidad con Colo-Colo, el más grande de los primeros años, se enfrió con los descensos; en 2023 volvió por la Supercopa. Hoy te toca de nuevo y puedes mover la localía a un estadio grande.",
+         ops:[
+          {t:"Jugar en San Bernardo", d:"Pocas entradas, tu gente cerca.", ef:{plata:-6,moral:4}, grupos:{hinchada:8,comunidad:6,directorio:-7}, mem:"recibiste al clásico en tu cancha", cierra:true},
+          {t:"Ir a un estadio grande", d:"La galería será albo.", ef:{plata:22,moral:-4}, grupos:{directorio:7,hinchada:-8,camarin:-3}, mem:"le entregaste la galería al rival por la taquilla", cierra:true},
+          {t:"Exigir mitad y mitad", d:"Más trámites y más seguridad que pagar.", ef:{plata:5,prestigio:1}, grupos:{anfp:-4,hinchada:4,directorio:-2}, mem:"peleaste media galería para los tuyos", cierra:true}
+         ]}
+      ]
+    },{
+      id:"mag_h_caida", t:"Treinta y seis años", desc:"El club sabe lo que es caer, volver y volver a caer.",
+      capitulos:[
+        {id:"mag_h_caida_1", t:"Terminar último", ctx:"En 2006 terminó último y bajó a Tercera en la peor campaña de su historia. Hoy vas colista a mitad de año.",
+         ops:[
+          {t:"Cambiar de técnico", d:"Desde 2000 pasaron ocho técnicos en cuatro años.", ef:{plata:-10,moral:-2}, grupos:{hinchada:5,camarin:-5,tecnico:-8}, mem:"sacaste al técnico con el equipo abajo", va:"mag_h_caida_2"},
+          {t:"Bancarlo", d:"Riesgo completo, con tu firma.", ef:{moral:2,prestigio:-2}, grupos:{tecnico:9,hinchada:-8,camarin:4}, mem:"bancaste al técnico en la mala", va:"mag_h_caida_2"},
+          {t:"Reforzar a mitad de año", d:"Oficio caro y contratos cortos.", ef:{plata:-18,moral:1}, grupos:{tecnico:4,directorio:-7,camarin:-3}, mem:"trajiste refuerzos de emergencia", va:"mag_h_caida_2"}
+         ]},
+        {id:"mag_h_caida_2", t:"El salto", ctx:"En 2022 ganó la B y la Copa Chile; en 2023, con Libertadores y Sudamericana encima, bajó. Hoy subes y tienes copa.",
+         ops:[
+          {t:"Armar dos equipos", d:"La planilla se dobla.", ef:{plata:-30,moral:2}, grupos:{camarin:-2,directorio:-9,hinchada:6,tecnico:7}, mem:"armaste plantel largo para copa y liga", va:"mag_h_caida_3"},
+          {t:"Liga primero", d:"La copa se juega con lo que hay.", ef:{prestigio:-2,plata:-4}, grupos:{tecnico:4,hinchada:-6,sponsors:-5}, mem:"sacrificaste la copa por la categoría", va:"mag_h_caida_3"},
+          {t:"Todo a la copa", d:"Noches grandes y tabla en rojo.", ef:{plata:14,prestigio:3,moral:-6}, grupos:{hinchada:8,tecnico:-5,directorio:-3}, mem:"te la jugaste por la copa", va:"mag_h_caida_3"}
+         ]},
+        {id:"mag_h_caida_3", t:"La sociedad anónima", ctx:"Desde 2000 lo administra una sociedad anónima, y en esos primeros años desfilaron ocho entrenadores en cuatro. Hoy un grupo nuevo ofrece comprar el control.",
+         ops:[
+          {t:"Vender", d:"Entra plata y sales de la mesa de las decisiones.", ef:{plata:35,prestigio:-4}, grupos:{directorio:6,socios:-10,hinchada:-7}, mem:"abriste la venta del control del club", cierra:true},
+          {t:"Rechazar", d:"El club sigue corto.", ef:{plata:-6,prestigio:2}, grupos:{socios:7,directorio:-6,tecnico:-3}, mem:"rechazaste a los compradores", cierra:true},
+          {t:"Vender una parte", d:"Dos mandos en el mismo camarín.", ef:{plata:16,prestigio:-1}, grupos:{directorio:-4,socios:-3,sponsors:5}, mem:"dejaste entrar socios nuevos con parte del control", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- DEPORTES RECOLETA · "Reco", "Albiazules" ----------
+     Fuente: https://es.wikipedia.org/wiki/Club_de_Deportes_Recoleta (consultado 2026-12-22). Hechos verificados contra el texto de la
+     página (scripts/historia/REC.json); redactado a mano desde los hechos. */
+  REC:{
+    fuente:"https://es.wikipedia.org/wiki/Club_de_Deportes_Recoleta", consultado:"2026-12-22",
+    apodos:["Reco","Albiazules","Textileros","Recoletanos"],
+    hitos:[
+      {anio:2014,hito:"Nace el Reco",txt:"Club de la comuna, impulsado desde el municipio. Debuta en Tercera B con derrota."},
+      {anio:2015,hito:"Campeón de Tercera B",txt:"Primer título y primer ascenso, en su segundo año."},
+      {anio:2016,hito:"Al profesionalismo",txt:"Segundo ascenso seguido, como subcampeón de la Tercera A."},
+      {anio:2017,hito:"Debut con goleada",txt:"5-0 a Deportes Pintana en su estreno como profesional."},
+      {anio:2021,hito:"Campeón de Segunda",txt:"Gana la categoría y sube a Primera B."},
+      {anio:2022,hito:"Primera B",txt:"Empata 0-0 con Fernández Vial en el debut y hace de local en Santa Laura."},
+      {anio:2023,hito:"Estadio ampliado",txt:"El Leonel Sánchez Lineros pasa a 2.000 espectadores para recibir partidos de la categoría."}
+    ],
+    arcos:[{
+      id:"rec_h_comuna", t:"El club de la comuna", desc:"Nació en 2014 porque el municipio quiso un equipo. Eso se cobra.",
+      capitulos:[
+        {id:"rec_h_comuna_1", t:"El que empujó", ctx:"En 2013 el alcalde de Recoleta quiso crear el club. Hoy el municipio cambia de prioridades y revisa lo que pone.",
+         ops:[
+          {t:"Buscar sponsors", d:"Hay que vender un equipo chico.", ef:{plata:-5,prestigio:2}, grupos:{sponsors:8,directorio:-3,comunidad:-2}, mem:"saliste a buscar plata fuera del municipio", va:"rec_h_comuna_2"},
+          {t:"Ofrecer trabajo comunal", d:"Escuelas y talleres a cambio de apoyo.", ef:{plata:8,moral:-2}, grupos:{comunidad:10,camarin:-4,tecnico:-3}, mem:"amarraste el apoyo con trabajo en la comuna", va:"rec_h_comuna_2"},
+          {t:"Apretar el presupuesto", d:"Plantel más corto.", ef:{plata:6,moral:-5}, grupos:{directorio:5,camarin:-6,hinchada:-4}, mem:"recortaste el plantel por el apoyo que se achica", va:"rec_h_comuna_2"}
+         ]},
+        {id:"rec_h_comuna_2", t:"Dos mil butacas", ctx:"En 2018 el estadio quedó en 1.000 espectadores y en 2023 subió a 2.000 para poder jugar la B. Hoy un partido grande pide más.",
+         ops:[
+          {t:"Jugar igual en Recoleta", d:"La gente de la comuna queda dentro, o casi.", ef:{plata:-4,moral:3}, grupos:{comunidad:9,hinchada:6,directorio:-5}, mem:"jugaste el partido grande en tu cancha", va:"rec_h_comuna_3"},
+          {t:"Arrendar un estadio", d:"Más entradas y menos casa.", ef:{plata:12,moral:-3}, grupos:{directorio:5,comunidad:-7,hinchada:-4}, mem:"llevaste el partido grande fuera de la comuna", va:"rec_h_comuna_3"},
+          {t:"Pedir otra ampliación", d:"Obra municipal que puede no salir.", ef:{plata:-10,prestigio:1}, grupos:{comunidad:4,anfp:3,directorio:-4}, mem:"pediste ampliar de nuevo el estadio", va:"rec_h_comuna_3"}
+         ]},
+        {id:"rec_h_comuna_3", t:"Santa Laura", ctx:"En 2022 el debut en la B se jugó con localía en Santa Laura, por un acuerdo con Unión Española. Hoy la hinchada de siempre pide no volver a mudarse.",
+         ops:[
+          {t:"Prometer no salir", d:"Quedas amarrado a una cancha chica.", ef:{plata:-6,prestigio:1}, grupos:{hinchada:9,comunidad:7,directorio:-6}, mem:"prometiste quedarte en Recoleta", cierra:true},
+          {t:"Mudarse cuando convenga", d:"Libertad para la caja.", ef:{plata:10,prestigio:-2}, grupos:{directorio:6,hinchada:-8,socios:-4}, mem:"dejaste la localía a lo que pague", cierra:true},
+          {t:"Consultar a los socios", d:"Proceso lento y público.", ef:{plata:-2,moral:-1}, grupos:{socios:8,directorio:-4,hinchada:3}, mem:"dejaste que los socios opinaran sobre la localía", cierra:true}
+         ]}
+      ]
+    },{
+      id:"rec_h_subir", t:"Dos ascensos seguidos", desc:"En tres años pasó de no existir a ser profesional. Sostenerlo es otra cosa.",
+      capitulos:[
+        {id:"rec_h_subir_1", t:"El envión", ctx:"En 2015 y 2016 el Reco encadenó dos ascensos. Hoy el técnico pide mantener a todos y la caja no da.",
+         ops:[
+          {t:"Mantener el grupo", d:"Sueldos que pesan todo el año.", ef:{plata:-15,moral:5}, grupos:{camarin:8,tecnico:6,directorio:-9}, mem:"sostuviste el plantel que subió", va:"rec_h_subir_2"},
+          {t:"Renovar la mitad", d:"Más barato y menos química.", ef:{plata:6,moral:-4}, grupos:{directorio:5,camarin:-7,hinchada:-2}, mem:"rompiste la mitad del grupo que ascendió", va:"rec_h_subir_2"},
+          {t:"Canteranos de la comuna", d:"Gente del barrio, sin experiencia.", ef:{plata:3,moral:-2,capital:1}, grupos:{comunidad:9,tecnico:-6,hinchada:4}, mem:"le diste el puesto a gente de la comuna", va:"rec_h_subir_2"}
+         ]},
+        {id:"rec_h_subir_2", t:"La copa que se fue", ctx:"En 2016, siendo favorito, quedó fuera de la Copa Absoluta en primera fase. Hoy te toca un cruce de copa contra un rival grande.",
+         ops:[
+          {t:"Ir con todo", d:"Taquilla y vitrina, piernas al límite.", ef:{plata:8,moral:-2,prestigio:2}, grupos:{hinchada:7,tecnico:-4,camarin:-2}, mem:"peleaste la copa con titulares", va:"rec_h_subir_3"},
+          {t:"Guardar titulares", d:"El objetivo es la tabla.", ef:{prestigio:-2,moral:1}, grupos:{tecnico:6,hinchada:-6,sponsors:-3}, mem:"regalaste la copa para cuidar la liga", va:"rec_h_subir_3"},
+          {t:"Vender la localía", d:"Caja inmediata.", ef:{plata:18,moral:-4}, grupos:{directorio:6,hinchada:-9,comunidad:-5}, mem:"vendiste la localía del cruce grande", va:"rec_h_subir_3"}
+         ]},
+        {id:"rec_h_subir_3", t:"El primer profesional", ctx:"En 2017 el debut profesional fue un 5-0 a Pintana. Hoy un juvenil que ilusiona tiene una oferta antes de cumplir un año en el plantel.",
+         ops:[
+          {t:"Venderlo", d:"La caja de un club chico respira.", ef:{plata:20,moral:-4}, grupos:{directorio:8,hinchada:-6,camarin:-3}, mem:"vendiste al juvenil a la primera oferta", cierra:true},
+          {t:"Retenerlo un año", d:"Puede lesionarse y no volver la oferta.", ef:{plata:-6,moral:3}, grupos:{hinchada:6,tecnico:4,directorio:-7}, mem:"retuviste al juvenil una temporada", cierra:true},
+          {t:"Vender con porcentaje", d:"Menos hoy, apuesta a mañana.", ef:{plata:9,moral:-2}, grupos:{directorio:-2,hinchada:-3,socios:3}, mem:"lo vendiste guardando un porcentaje", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- DEPORTES PUERTO MONTT · "Delfines", "Hijos del Temporal" ----------
+     Fuente: https://es.wikipedia.org/wiki/Club_de_Deportes_Puerto_Montt (consultado 2026-12-22). Hechos verificados contra el texto de la
+     página (scripts/historia/PMO.json); redactado a mano desde los hechos. */
+  PMO:{
+    fuente:"https://es.wikipedia.org/wiki/Club_de_Deportes_Puerto_Montt", consultado:"2026-12-22",
+    apodos:["Albiverdes","Delfines","Hijos del Temporal","El Velero"],
+    hitos:[
+      {anio:1983,hito:"Fútbol en el sur austral",txt:"Nace con apoyo de la ciudad. Debuta ganando 2-1 a Concepción en Collao."},
+      {anio:1996,hito:"Primera vez arriba",txt:"Gana 3-1 a Ñublense en Chillán y sube a Primera."},
+      {anio:2001,hito:"Promesas y descenso",txt:"Hay reclamos de jugadores por promesas incumplidas, problemas de plata y baja a la B."},
+      {anio:2002,hito:"Campeón de la B",txt:"Primer título del club y regreso inmediato."},
+      {anio:2007,hito:"Se acaba la estadía",txt:"Desciende en la liguilla de promoción tras cinco años en Primera."},
+      {anio:2009,hito:"Chiloé",txt:"Lleva por primera vez el fútbol profesional a la isla, en Castro."},
+      {anio:2012,hito:"A la tercera categoría",txt:"Termina último y baja a Segunda División."},
+      {anio:2015,hito:"Vuelve a la B",txt:"Campeón de Segunda 2014-15, golea 4-0 a San Antonio Unido."},
+      {anio:2016,hito:"Un gol",txt:"Cae en la final del ascenso ante Everton: gana la vuelta 1-0 con estadio lleno y le faltó uno."},
+      {anio:2023,hito:"Por diferencia de goles",txt:"Gana en la última fecha y baja igual: Recoleta lo supera por diferencia de gol."},
+      {anio:2025,hito:"Regreso",txt:"Campeón de Segunda, vuelve a la Liga de Ascenso."}
+    ],
+    arcos:[{
+      id:"pmo_h_delfin", t:"El temporal", desc:"Un club con ciudad, hinchada y escudo que se discute.",
+      capitulos:[
+        {id:"pmo_h_delfin_1", t:"El escudo", ctx:"En 2016 el club cambió el cuestionado salmón del escudo por un delfín. Hoy una salmonera quiere volver a la camiseta con mucha plata.",
+         ops:[
+          {t:"Aceptar el auspicio", d:"El dinero llega; la discusión también.", ef:{plata:25,prestigio:-3}, grupos:{sponsors:9,hinchada:-6,comunidad:-4}, mem:"pusiste la marca salmonera en la camiseta", va:"pmo_h_delfin_2"},
+          {t:"Rechazarlo", d:"Presupuesto más flaco.", ef:{plata:-8,prestigio:3}, grupos:{hinchada:7,sponsors:-9,directorio:-5}, mem:"rechazaste el auspicio salmonero", va:"pmo_h_delfin_2"},
+          {t:"Solo en la estática", d:"Menos plata, menos ruido.", ef:{plata:9,prestigio:-1}, grupos:{sponsors:3,hinchada:-2,directorio:2}, mem:"dejaste la marca solo en las canchas", va:"pmo_h_delfin_2"}
+         ]},
+        {id:"pmo_h_delfin_2", t:"El Chancho Lorenzo", ctx:"La estatua del Chancho Lorenzo salió del Chinquihue con la remodelación y volvió en 2024 por presión ciudadana. Hoy una obra nueva la quiere mover otra vez.",
+         ops:[
+          {t:"Que se quede", d:"La obra se encarece.", ef:{plata:-7,prestigio:1}, grupos:{hinchada:9,comunidad:6,directorio:-5}, mem:"defendiste al Chancho Lorenzo en su sitio", va:"pmo_h_delfin_3"},
+          {t:"Moverla", d:"Obra ordenada y gente enojada.", ef:{plata:4,prestigio:-2}, grupos:{directorio:4,hinchada:-9,prensa:6}, mem:"dejaste que movieran la estatua", va:"pmo_h_delfin_3"},
+          {t:"Que decidan los hinchas", d:"Se abre una discusión que dura semanas.", ef:{plata:-2,moral:-1}, grupos:{socios:7,comunidad:4,directorio:-4}, mem:"consultaste el destino de la estatua", va:"pmo_h_delfin_3"}
+         ]},
+        {id:"pmo_h_delfin_3", t:"Castro", ctx:"En 2009 el club jugó por primera vez fútbol profesional en Chiloé. Hoy te piden repetirlo: la isla paga, el viaje cansa.",
+         ops:[
+          {t:"Ir a la isla", d:"Ruta, transbordo y gente nueva.", ef:{plata:7,moral:-3}, grupos:{comunidad:8,tecnico:-6,sponsors:4}, mem:"llevaste un partido a Chiloé", cierra:true},
+          {t:"Quedarse en Chinquihue", d:"La localía se respeta.", ef:{plata:-3,moral:3}, grupos:{tecnico:6,hinchada:4,comunidad:-5}, mem:"no sacaste el partido de Chinquihue", cierra:true},
+          {t:"Ir con juveniles", d:"Gesto barato y sin peso.", ef:{prestigio:-2,plata:3}, grupos:{comunidad:3,hinchada:-3,anfp:-3}, mem:"mandaste juveniles a la isla", cierra:true}
+         ]}
+      ]
+    },{
+      id:"pmo_h_promesas", t:"Promesas y diferencia de goles", desc:"Este club sabe lo que cuesta creerle a cualquiera y lo que vale un gol.",
+      capitulos:[
+        {id:"pmo_h_promesas_1", t:"El inversionista", ctx:"En 2001 un empresario llegó con promesas, los jugadores reclamaron incumplimientos y el club terminó descendiendo. Hoy otro promete plata grande.",
+         ops:[
+          {t:"Exigir respaldo antes", d:"Puede que se vaya.", ef:{plata:-4,prestigio:2}, grupos:{directorio:-5,camarin:4,prensa:2}, mem:"pediste garantías antes de firmar", va:"pmo_h_promesas_2"},
+          {t:"Firmar ya", d:"Ilusión inmediata.", ef:{plata:20,moral:2,prestigio:-3}, grupos:{hinchada:6,directorio:5,socios:-8}, mem:"firmaste sin revisar las garantías", va:"pmo_h_promesas_2"},
+          {t:"Decir que no", d:"Sigues con lo que hay.", ef:{plata:-6,moral:-2}, grupos:{socios:6,directorio:-7,hinchada:-3}, mem:"rechazaste al inversionista", va:"pmo_h_promesas_2"}
+         ]},
+        {id:"pmo_h_promesas_2", t:"Premios", ctx:"En 2023 el club ofreció premios al plantel para no bajar y no alcanzó. Hoy quedan tres fechas y pelea la permanencia.",
+         ops:[
+          {t:"Poner premios", d:"La caja se va si el equipo responde.", ef:{plata:-16,moral:5}, grupos:{camarin:7,directorio:-8}, mem:"pusiste premios para salvarte", va:"pmo_h_promesas_3"},
+          {t:"Pagar lo atrasado primero", d:"Menos épica, más confianza.", ef:{plata:-12,moral:2,prestigio:1}, grupos:{camarin:5,tecnico:4,directorio:-5}, mem:"te pusiste al día antes de ofrecer premios", va:"pmo_h_promesas_3"},
+          {t:"Apelar a la camiseta", d:"Gratis, y se nota.", ef:{plata:2,moral:-4}, grupos:{camarin:-7,hinchada:3,directorio:4}, mem:"pediste compromiso sin poner un peso", va:"pmo_h_promesas_3"}
+         ]},
+        {id:"pmo_h_promesas_3", t:"El gol que falta", ctx:"En 2023 Puerto Montt ganó la última fecha y descendió igual por diferencia de gol. Hoy vas ganando 1-0 en la última y el rival directo gana su partido.",
+         ops:[
+          {t:"Ir por más goles", d:"Se abre la defensa.", ef:{moral:-2,prestigio:2}, grupos:{hinchada:8,tecnico:-6}, mem:"mandaste al equipo a buscar la diferencia de gol", cierra:true},
+          {t:"Cuidar el triunfo", d:"Depender de otro.", ef:{moral:1,prestigio:-2}, grupos:{tecnico:6,hinchada:-7,directorio:-3}, mem:"cuidaste el 1-0 y miraste la otra cancha", cierra:true},
+          {t:"Que decidan en la cancha", d:"No das órdenes desde la tribuna.", ef:{capital:1,moral:-1}, grupos:{camarin:5,tecnico:3,directorio:-4}, mem:"dejaste el final en manos del plantel", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- SAN MARCOS DE ARICA · "El Santo", "Bravos del Morro" ----------
+     Fuente: https://es.wikipedia.org/wiki/Club_Deportivo_San_Marcos_de_Arica (consultado 2026-12-22). Hechos verificados contra el texto de la
+     página (scripts/historia/SMA.json); redactado a mano desde los hechos. */
+  SMA:{
+    fuente:"https://es.wikipedia.org/wiki/Club_Deportivo_San_Marcos_de_Arica", consultado:"2026-12-22",
+    apodos:["El Santo","Bravos del Morro"],
+    hitos:[
+      {anio:1978,hito:"Fútbol en la frontera",txt:"Nace como Norte-Arica y ese mismo año pasa a llamarse Deportes Arica."},
+      {anio:1981,hito:"Primer ascenso",txt:"Gana el Apertura y sube a Primera."},
+      {anio:1985,hito:"Primer descenso",txt:"Termina penúltimo y pierde la categoría."},
+      {anio:2005,hito:"Vencer o vencer",txt:"La planilla más cara de la categoría y aun así cae a Tercera. Llega a conversarse jugar en el fútbol peruano."},
+      {anio:2007,hito:"San Marcos",txt:"Con su nuevo nombre, es campeón de Tercera y vuelve a la B."},
+      {anio:2012,hito:"Triple título",txt:"Gana la B y vuelve a Primera después de 27 años."},
+      {anio:2014,hito:"Sube otra vez",txt:"Bajó en 2013 y regresa con un empate ante Lota Schwager."},
+      {anio:2016,hito:"Por goles",txt:"Baja con la misma diferencia de gol que San Luis, que hizo más."},
+      {anio:2019,hito:"Campeón sin terminar",txt:"El torneo se detiene en octubre y la ANFP lo declara campeón y ascendido."},
+      {anio:2021,hito:"Castigo",txt:"La mala inscripción de un juvenil le cuesta el descenso."}
+    ],
+    arcos:[{
+      id:"sma_h_puerta", t:"La puerta norte", desc:"Lejos de todo, los viajes y la plata pesan el doble.",
+      capitulos:[
+        {id:"sma_h_puerta_1", t:"La campaña de salvación", ctx:"En 2005 Arica lanzó 'Vencer o vencer' con la planilla más cara y cayó igual a Tercera. Hoy te piden gastar todo para no bajar.",
+         ops:[
+          {t:"Gastar todo", d:"Si sale mal no queda nada.", ef:{plata:-28,moral:4}, grupos:{hinchada:8,directorio:-10,camarin:4}, mem:"te jugaste la caja por la permanencia", va:"sma_h_puerta_2"},
+          {t:"Gastar con tope", d:"Refuerzos discretos.", ef:{plata:-10,moral:1,prestigio:1}, grupos:{tecnico:-3,hinchada:-2,directorio:4}, mem:"reforzaste con un tope claro", va:"sma_h_puerta_2"},
+          {t:"No gastar", d:"Se prepara la caída.", ef:{plata:6,moral:-6}, grupos:{directorio:5,hinchada:-10,camarin:-5}, mem:"decidiste no gastar aunque se venía el descenso", va:"sma_h_puerta_2"}
+         ]},
+        {id:"sma_h_puerta_2", t:"Otra liga", ctx:"Ese 2005 se conversó que Arica jugara en el fútbol peruano por los costos de la Tercera. Hoy los pasajes se comen el presupuesto.",
+         ops:[
+          {t:"Viajar por tierra", d:"Ahorro y piernas cansadas.", ef:{plata:10,moral:-5}, grupos:{camarin:-8,tecnico:-5,directorio:6}, mem:"mandaste al plantel en bus", va:"sma_h_puerta_3"},
+          {t:"Volar siempre", d:"Caro y el equipo llega entero.", ef:{plata:-16,moral:3}, grupos:{camarin:6,tecnico:5,directorio:-7}, mem:"pagaste vuelos aunque dolió", va:"sma_h_puerta_3"},
+          {t:"Pedir apoyo a la región", d:"Lobby lento.", ef:{plata:6,prestigio:-1}, grupos:{comunidad:6,sponsors:4,anfp:-3}, mem:"fuiste a buscar plata regional para viajar", va:"sma_h_puerta_3"}
+         ]},
+        {id:"sma_h_puerta_3", t:"La inscripción", ctx:"En 2021 la mala inscripción de un juvenil le costó el descenso. Hoy falta un papel de un juvenil y el técnico lo quiere en cancha.",
+         ops:[
+          {t:"Sentarlo", d:"El chico lo toma mal.", ef:{moral:-2,prestigio:2}, grupos:{directorio:5,tecnico:-6,camarin:-2}, mem:"sentaste al juvenil hasta tener el papel", cierra:true},
+          {t:"Ponerlo", d:"Si alguien reclama, pierdes todo.", ef:{moral:3,prestigio:-4}, grupos:{tecnico:6,directorio:-8,prensa:4}, mem:"alineaste a un juvenil con el papel pendiente", cierra:true},
+          {t:"Contratar un encargado", d:"Cuesta, y ordena de ahí en adelante.", ef:{plata:-9,moral:-1}, grupos:{directorio:3,tecnico:-2,anfp:5}, mem:"pusiste a alguien a revisar cada inscripción", cierra:true}
+         ]}
+      ]
+    },{
+      id:"sma_h_morro", t:"Del Morro", desc:"Wiphala en la camiseta y estadio de Mundial.",
+      capitulos:[
+        {id:"sma_h_morro_1", t:"La wiphala", ctx:"Desde 2011 la camiseta lleva la wiphala, símbolo del pueblo aimara. Hoy un auspiciador quiere ese espacio para su logo.",
+         ops:[
+          {t:"Mantener la wiphala", d:"El auspiciador baja la oferta.", ef:{plata:-8,prestigio:3}, grupos:{comunidad:10,sponsors:-8}, mem:"mantuviste la wiphala en la camiseta", va:"sma_h_morro_2"},
+          {t:"Ceder el espacio", d:"Plata, y una comunidad que lo siente.", ef:{plata:18,prestigio:-4}, grupos:{sponsors:8,comunidad:-12,hinchada:-5}, mem:"cambiaste la wiphala por un logo", va:"sma_h_morro_2"},
+          {t:"Correr el logo", d:"Acuerdo más chico.", ef:{plata:7,moral:-1}, grupos:{sponsors:-2,comunidad:3,directorio:-2}, mem:"buscaste otro lugar para el auspiciador", va:"sma_h_morro_2"}
+         ]},
+        {id:"sma_h_morro_2", t:"El agua", ctx:"Para el Mundial de 1962 Arica racionó el agua tres días a la semana para que creciera el pasto del Dittborn. Hoy hay que regar en plena escasez.",
+         ops:[
+          {t:"Regar igual", d:"La cancha se ve bien, los vecinos no.", ef:{prestigio:-3,moral:2}, grupos:{tecnico:5,comunidad:-10,prensa:5}, mem:"regaste la cancha en plena escasez", va:"sma_h_morro_3"},
+          {t:"Regar lo mínimo", d:"Césped duro y lesiones.", ef:{moral:-4,prestigio:2}, grupos:{comunidad:6,camarin:-7,tecnico:-4}, mem:"recortaste el riego", va:"sma_h_morro_3"},
+          {t:"Invertir en recirculación", d:"Obra cara en un estadio municipal.", ef:{plata:-20,prestigio:2}, grupos:{comunidad:7,directorio:-7,sponsors:3}, mem:"pusiste plata en ahorrar agua", va:"sma_h_morro_3"}
+         ]},
+        {id:"sma_h_morro_3", t:"Sudamericana", ctx:"En 2015 se perdió un cupo a la Sudamericana por penales con la Católica. Hoy el plantel llega a una definición así y el capitán pide premio por adelantado.",
+         ops:[
+          {t:"Pagar el adelanto", d:"Camarín contento, caja en rojo.", ef:{plata:-12,moral:5}, grupos:{camarin:8,directorio:-8}, mem:"adelantaste el premio antes de la definición", cierra:true},
+          {t:"Premio solo si se gana", d:"Sobrio y tenso.", ef:{plata:2,moral:-3}, grupos:{directorio:5,camarin:-6,tecnico:-2}, mem:"ofreciste premio solo contra resultado", cierra:true},
+          {t:"Que lo negocien entre todos", d:"Se abre una discusión antes del partido.", ef:{plata:-5,moral:-2}, grupos:{camarin:3,tecnico:-7,hinchada:-2}, mem:"abriste la discusión del premio la semana clave", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- DEPORTES COPIAPÓ · "León de Atacama" ----------
+     Fuente: https://es.wikipedia.org/wiki/Club_de_Deportes_Copiapó (consultado 2026-12-22). Hechos verificados contra el texto de la
+     página (scripts/historia/COP.json); redactado a mano desde los hechos. */
+  COP:{
+    fuente:"https://es.wikipedia.org/wiki/Club_de_Deportes_Copiapó", consultado:"2026-12-22",
+    apodos:["León de Atacama","Albirrojos"],
+    hitos:[
+      {anio:1999,hito:"Después de la quiebra",txt:"Nace como la primera Sociedad Anónima Deportiva del país, tras la caída de Regional Atacama."},
+      {anio:2002,hito:"Campeón de Tercera",txt:"Tras dos finales perdidas, golea 7-1 a Malleco Unido y sube."},
+      {anio:2003,hito:"Debut 0-5",txt:"Gana en La Serena en su primer partido profesional."},
+      {anio:2007,hito:"Puntos perdidos",txt:"Fue el que más sumó, pero un error de inscripción le quita 5 puntos."},
+      {anio:2012,hito:"Vuelve a la B",txt:"Descendió en 2011 y gana la definición de Segunda."},
+      {anio:2015,hito:"El aluvión",txt:"El agua y el lodo cubren su estadio. Juega en Tierra Amarilla, Vallenar y Caldera."},
+      {anio:2021,hito:"La liguilla suspendida",txt:"Termina segundo; la definición se suspende y hay jugadores que deben buscar alojamiento porque sus contratos terminan."},
+      {anio:2022,hito:"0-5 en Calama",txt:"Golea a Cobreloa y sube por primera vez a Primera División."},
+      {anio:2023,hito:"Permanencia",txt:"Se salva en la última fecha, ante Everton."},
+      {anio:2024,hito:"Descenso",txt:"Vuelve a la Primera B."}
+    ],
+    arcos:[{
+      id:"cop_h_aluvion", t:"Barro", desc:"Atacama sabe lo que es perder la cancha.",
+      capitulos:[
+        {id:"cop_h_aluvion_1", t:"La cancha bajo el agua", ctx:"En 2015 el aluvión dejó el Luis Valenzuela cubierto de agua y lodo. Hoy una lluvia fuerte deja el estadio inutilizable.",
+         ops:[
+          {t:"Jugar en otra comuna", d:"Viaje y galerías vacías.", ef:{plata:-6,moral:-4}, grupos:{comunidad:7,hinchada:-5,tecnico:-3}, mem:"te llevaste la localía a la provincia", va:"cop_h_aluvion_2"},
+          {t:"Arrendar lejos con cancha buena", d:"Caro, y tu gente no llega.", ef:{plata:-15,moral:2}, grupos:{tecnico:5,hinchada:-8,directorio:-4}, mem:"arrendaste cancha lejos de Copiapó", va:"cop_h_aluvion_2"},
+          {t:"Poner plata en limpiar", d:"Ayudas a la ciudad y a la cancha.", ef:{plata:-20,prestigio:3}, grupos:{comunidad:10,directorio:-7,camarin:2}, mem:"pusiste plata y manos para limpiar el estadio", va:"cop_h_aluvion_2"}
+         ]},
+        {id:"cop_h_aluvion_2", t:"Sin donde dormir", ctx:"A fines de 2021, con la liguilla suspendida, hubo jugadores que tuvieron que buscar alojamiento porque sus contratos terminaban. Hoy el calendario se vuelve a correr.",
+         ops:[
+          {t:"Extender y alojar", d:"Nadie queda en la calle.", ef:{plata:-14,moral:6}, grupos:{camarin:10,directorio:-8,tecnico:4}, mem:"extendiste contratos y alojaste a los tuyos", va:"cop_h_aluvion_3"},
+          {t:"Extender solo a titulares", d:"Camarín partido en dos.", ef:{plata:-6,moral:-5}, grupos:{camarin:-9,tecnico:3,directorio:3}, mem:"salvaste solo los contratos de los titulares", va:"cop_h_aluvion_3"},
+          {t:"Que cada uno se arregle", d:"Se ahorra y se rompe algo.", ef:{plata:5,moral:-9,prestigio:-2}, grupos:{directorio:4,camarin:-11,prensa:6}, mem:"dejaste a los jugadores a su suerte", va:"cop_h_aluvion_3"}
+         ]},
+        {id:"cop_h_aluvion_3", t:"El penal", ctx:"En enero de 2022 la final con Huachipato se perdió con un penal muy discutido. Hoy te cobran otro así en una definición.",
+         ops:[
+          {t:"Protestar en la cancha", d:"La hinchada aplaude, el tribunal mira.", ef:{prestigio:-2,moral:4}, grupos:{hinchada:9,anfp:-10,camarin:5}, mem:"dejaste que el plantel protestara", cierra:true},
+          {t:"Reclamar por escrito", d:"Formal y sin efecto en el resultado.", ef:{plata:-4,prestigio:2}, grupos:{anfp:3,hinchada:-6,directorio:3}, mem:"reclamaste por la vía formal", cierra:true},
+          {t:"Callarse", d:"Se aguanta.", ef:{capital:1,moral:-5}, grupos:{anfp:5,hinchada:-9,camarin:-4}, mem:"tragaste el penal en silencio", cierra:true}
+         ]}
+      ]
+    },{
+      id:"cop_h_leon", t:"Verde, rojo y blanco", desc:"La ciudad no olvida al Regional Atacama.",
+      capitulos:[
+        {id:"cop_h_leon_1", t:"La herencia", ctx:"En 1998 Regional Atacama quebró por malas administraciones. Hoy te ofrecen fichar a lo grande con deuda.",
+         ops:[
+          {t:"Endeudarse", d:"Plantel para soñar.", ef:{plata:20,moral:4,prestigio:-3}, grupos:{hinchada:7,directorio:-6,socios:-8}, mem:"firmaste deuda para reforzar", va:"cop_h_leon_2"},
+          {t:"Gastar lo que entra", d:"Plantel modesto.", ef:{plata:-4,moral:-3,prestigio:2}, grupos:{socios:7,tecnico:-6,hinchada:-4}, mem:"no gastaste un peso que no tenías", va:"cop_h_leon_2"},
+          {t:"Vender para fichar", d:"Se va uno bueno.", ef:{plata:8,moral:-4}, grupos:{directorio:5,hinchada:-6,tecnico:3}, mem:"vendiste para poder comprar", va:"cop_h_leon_2"}
+         ]},
+        {id:"cop_h_leon_2", t:"Los colores", ctx:"Entre 2005 y 2006 el club usó blanco y rojo por el cariño de la ciudad a Regional Atacama. Hoy unos socios quieren volver a esos colores.",
+         ops:[
+          {t:"Volver al rojo", d:"Memoria de la ciudad por sobre la del club.", ef:{plata:-5,prestigio:1}, grupos:{comunidad:8,hinchada:-3,socios:4}, mem:"volviste a los colores del viejo equipo", va:"cop_h_leon_3"},
+          {t:"Quedarse con los propios", d:"Algunos no lo perdonan.", ef:{plata:2,prestigio:-1}, grupos:{hinchada:3,socios:-7,comunidad:-3}, mem:"mantuviste los colores actuales", va:"cop_h_leon_3"},
+          {t:"Alternativa homenaje", d:"Guiño que se vende.", ef:{plata:10,prestigio:-1}, grupos:{sponsors:4,comunidad:3,socios:-2}, mem:"sacaste una alternativa en recuerdo del Regional", va:"cop_h_leon_3"}
+         ]},
+        {id:"cop_h_leon_3", t:"Cinco puntos", ctx:"En 2007 Copiapó fue el que más sumó y un error de inscripción le quitó 5 puntos. Hoy tu secretaría la lleva una sola persona.",
+         ops:[
+          {t:"Contratar apoyo", d:"Plata que no se ve en la cancha.", ef:{plata:-10,prestigio:2}, grupos:{directorio:4,tecnico:-3,anfp:4}, mem:"reforzaste la secretaría", cierra:true},
+          {t:"Que revise el técnico", d:"Se le carga otra pega.", ef:{plata:2,moral:-3}, grupos:{tecnico:-8,directorio:3,camarin:-2}, mem:"le encargaste los papeles al técnico", cierra:true},
+          {t:"Confiar", d:"Hasta que un día falla.", ef:{plata:3,prestigio:-2}, grupos:{directorio:-5,prensa:-3,camarin:2}, mem:"dejaste la secretaría como estaba", cierra:true}
          ]}
       ]
     }]
