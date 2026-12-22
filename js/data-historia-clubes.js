@@ -643,6 +643,331 @@ const HISTORIA_CLUBES={
          ]}
       ]
     }]
+  },
+  /* ---------- O'HIGGINS · "La Celeste", "Capo de Provincia" ----------
+     Fuente: https://es.wikipedia.org/wiki/Club_Deportivo_O'Higgins (consultado 2026-12-22). Hechos verificados contra el texto de la página
+     (scripts/historia/OHI.json); redactado a mano desde los hechos. La tragedia de Tomé (2013) va solo como hecho: NUNCA como dilema. */
+  OHI:{
+    fuente:"https://es.wikipedia.org/wiki/Club_Deportivo_O'Higgins", consultado:"2026-12-22",
+    apodos:["Capo de Provincia","O'Hi O'Hi","La Celeste","Rancagüinos"],
+    hitos:[
+      {anio:1955,hito:"Una fusión y una moneda",txt:"El 7 de abril se fusionan América y O'Higgins Braden. Con el directorio empatado, el primer presidente se elige lanzando una moneda al aire."},
+      {anio:1964,hito:"Campeón de Segunda",txt:"Gana la Segunda División con amplia ventaja y vuelve rápido a Primera."},
+      {anio:1980,hito:"Semifinal de América",txt:"Llega a semifinales de la Copa Libertadores. Por la poca capacidad de El Teniente debe hacer de local en el Estadio Nacional."},
+      {anio:1983,hito:"6-1 y una final",txt:"Le gana 6-1 a Colo-Colo y llega a su primera final de Copa Chile, que pierde con Universidad Católica."},
+      {anio:1985,hito:"Lo que no se vendió",txt:"Desciende en plena crisis. Codelco pide cambiar el nombre a Cobresur a cambio de apoyo; se descarta porque habría significado caer a Tercera."},
+      {anio:1998,hito:"Ascenso con los de casa",txt:"Vuelve a Primera con un plantel formado mayoritariamente en el club."},
+      {anio:2005,hito:"Sociedad anónima",txt:"Al borde de la quiebra, el club es comprado y pasa a ser sociedad anónima. Un cambio de escudo se frena con firmas y protestas de hinchas y vecinos."},
+      {anio:2012,hito:"Final perdida",txt:"Primera final de torneo corto: la pierde por penales con la Universidad de Chile."},
+      {anio:2013,hito:"Luto y primera estrella",txt:"En febrero mueren 16 hinchas al caer su bus en la Cuesta Caracoles de Tomé. En diciembre, sin haber jugado en Rancagua, el club es campeón: 1-0 a la Católica."},
+      {anio:2014,hito:"Supercampeón",txt:"Gana la Supercopa por penales a Iquique e inaugura el complejo Monasterio Celeste, en Requínoa."},
+      {anio:2025,hito:"Nuevos dueños",txt:"Desde julio el club es administrado por el Grupo Caliente."}
+    ],
+    arcos:[{
+      id:"ohi_h_celeste", t:"Lo que no se negocia", desc:"Un nombre que no se cambió, un escudo que la gente defendió y dueños que llegan de fuera.",
+      capitulos:[
+        {id:"ohi_h_celeste_1", t:"El nombre tiene precio", ctx:"En 1985, descendido y en crisis, Codelco pidió que el club pasara a llamarse Cobresur a cambio de apoyo; se descartó porque habría costado los derechos y caer a Tercera. Hoy una empresa ofrece plata grande si su nombre va pegado al del club.",
+         ops:[
+          {t:"Aceptar el nombre con apellido", d:"La caja respira; en la galería no lo van a decir nunca.", ef:{plata:28,prestigio:-4}, grupos:{sponsors:8,directorio:3,hinchada:-10,socios:-5}, mem:"le pusiste apellido comercial a O'Higgins", va:"ohi_h_celeste_2"},
+          {t:"O'Higgins a secas", d:"El nombre se queda y el presupuesto se achica.", ef:{plata:-10,prestigio:2}, grupos:{hinchada:8,comunidad:4,sponsors:-7}, mem:"defendiste que el club se llame O'Higgins a secas", va:"ohi_h_celeste_2"},
+          {t:"Vender la camiseta, no el nombre", d:"Menos plata y ningún cambio en el acta.", ef:{plata:10}, grupos:{sponsors:2,hinchada:-2,directorio:-1}, mem:"vendiste espacio en la camiseta pero no el nombre", va:"ohi_h_celeste_2"}
+         ]},
+        {id:"ohi_h_celeste_2", t:"El fénix", ctx:"Cuando la sociedad anónima tomó el club en 2005 se pensó en cambiar el escudo del fénix y los colores; con firmas y protestas de hinchas y vecinos de Rancagua no se tocó. Hoy marketing trae un rediseño.",
+         ops:[
+          {t:"Estrenar el escudo nuevo", d:"Vende camisetas y abre una pelea.", ef:{plata:14,prestigio:-2}, grupos:{sponsors:5,hinchada:-9,comunidad:-4}, mem:"cambiaste el escudo del fénix", va:"ohi_h_celeste_3"},
+          {t:"Preguntar a la gente", d:"Deciden ellos y se demora una temporada.", ef:{plata:-5,prestigio:1}, grupos:{socios:7,hinchada:4,directorio:-4}, mem:"sometiste el escudo a consulta", va:"ohi_h_celeste_3"},
+          {t:"Guardar el rediseño", d:"Nada cambia y lo pagado se pierde.", ef:{plata:-8}, grupos:{hinchada:3,socios:2,sponsors:-4}, mem:"guardaste el rediseño en un cajón", va:"ohi_h_celeste_3"}
+         ]},
+        {id:"ohi_h_celeste_3", t:"Los dueños nuevos", ctx:"Desde julio de 2025 el club es administrado por el Grupo Caliente. Hoy la propiedad pide recortar gastos y vender al mejor jugador antes del receso.",
+         ops:[
+          {t:"Cumplir la orden", d:"La cuenta cierra; el equipo se queda cojo.", ef:{plata:30,moral:-6,prestigio:-2}, grupos:{directorio:8,camarin:-6,hinchada:-8}, mem:"vendiste a tu figura porque la propiedad lo pidió", cierra:true},
+          {t:"Defender al plantel", d:"Te juegas el puesto con los que pagan.", ef:{plata:-10,moral:4}, grupos:{camarin:6,hinchada:6,directorio:-10}, mem:"defendiste al plantel frente a los dueños", cierra:true},
+          {t:"Vender a fin de año", d:"Plazo para todos y una oferta que puede no volver.", ef:{plata:6,moral:-1}, grupos:{directorio:2,camarin:1,hinchada:-3}, mem:"negociaste vender recién a fin de temporada", cierra:true}
+         ]}
+      ]
+    },{
+      id:"ohi_h_casa", t:"La casa y el semillero", desc:"Un estadio que es de la minera, un complejo lejos de la ciudad y una cantera que alguna vez alimentó a todos.",
+      capitulos:[
+        {id:"ohi_h_casa_1", t:"El Teniente no es tuyo", ctx:"El Teniente es de Codelco División El Teniente, y en 2013 el club fue campeón jugando de local en otras ciudades mientras lo remodelaban. Hoy la minera avisa que necesita el estadio en una fecha tuya.",
+         ops:[
+          {t:"Mudar el partido a Santiago", d:"Buena taquilla posible y tu gente en la carretera.", ef:{plata:8,moral:-3}, grupos:{directorio:4,hinchada:-7,comunidad:-3}, mem:"llevaste la localía fuera de Rancagua", va:"ohi_h_casa_2"},
+          {t:"Pedir que se corra la fecha", d:"Rancagua juega en Rancagua y la ANFP te anota.", ef:{plata:-5,prestigio:-1}, grupos:{hinchada:5,anfp:-6,comunidad:2}, mem:"pediste reprogramar para no salir de El Teniente", va:"ohi_h_casa_2"},
+          {t:"Negociar con la minera", d:"Te dejan la fecha a cambio de actividades para sus trabajadores.", ef:{plata:-9}, grupos:{comunidad:5,hinchada:3,tecnico:-3}, mem:"negociaste con la minera para quedarte en casa", va:"ohi_h_casa_2"}
+         ]},
+        {id:"ohi_h_casa_2", t:"Lejos de Rancagua", ctx:"Monasterio Celeste, inaugurado en 2014, está en Requínoa, a 24 kilómetros; ya antes el complejo La Gamboína, alejado, dejó a familias sin meter a sus hijos a la escuela del club. Hoy hay plata para una sola cosa.",
+         ops:[
+          {t:"Poner traslado para los niños", d:"Más chicos llegan; la plata no va a refuerzos.", ef:{plata:-14,capital:3}, grupos:{comunidad:9,socios:4,tecnico:-4}, mem:"pusiste traslado para que los niños lleguen al complejo", va:"ohi_h_casa_3"},
+          {t:"Abrir una escuela en la ciudad", d:"Cerca de la gente y con otra cuenta que sostener.", ef:{plata:-10,moral:-1}, grupos:{comunidad:7,socios:3,directorio:-5}, mem:"abriste una escuela del club dentro de Rancagua", va:"ohi_h_casa_3"},
+          {t:"Gastarlo en el primer equipo", d:"Puntos hoy; la base queda lejos.", ef:{plata:-8,moral:3}, grupos:{tecnico:5,camarin:3,comunidad:-7}, mem:"gastaste en el primer equipo y dejaste la base lejos", va:"ohi_h_casa_3"}
+         ]},
+        {id:"ohi_h_casa_3", t:"La camada", ctx:"En la primera mitad de los 90 O'Higgins fue una de las principales canteras de Chile, y en 1998 ascendió con un plantel formado en casa. Hoy un grande ofrece llevarse a tus dos mejores juveniles antes de que debuten.",
+         ops:[
+          {t:"Vender a los dos", d:"Plata segura por jugadores que no viste.", ef:{plata:24,prestigio:-3,capital:-2}, grupos:{directorio:6,hinchada:-5,tecnico:-6}, mem:"vendiste a dos juveniles antes de que debutaran", cierra:true},
+          {t:"Hacerlos debutar aquí", d:"Si salen buenos, ganas; si no, perdiste la oferta.", ef:{plata:-8,moral:2,capital:3}, grupos:{hinchada:6,comunidad:4,directorio:-6}, mem:"te quedaste con los juveniles y los hiciste debutar", cierra:true},
+          {t:"Uno se va y uno se queda", d:"Repartes el riesgo y el enojo.", ef:{plata:11}, grupos:{directorio:2,tecnico:-2,hinchada:-2}, mem:"vendiste a un juvenil y te quedaste con el otro", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- HUACHIPATO · "Acereros", "Campeón del Sur" ----------
+     Fuente: https://es.wikipedia.org/wiki/Club_Deportivo_Huachipato (consultado 2026-12-22). Hechos verificados contra el texto de la página
+     (scripts/historia/HUA.json); redactado a mano desde los hechos. */
+  HUA:{
+    fuente:"https://es.wikipedia.org/wiki/Club_Deportivo_Huachipato", consultado:"2026-12-22",
+    apodos:["Acereros","Campeón del Sur","Los de la Usina","Negriazules","Siderúrgicos"],
+    hitos:[
+      {anio:1947,hito:"Nace en el taller",txt:"El 7 de junio trabajadores del taller de estructuras de la Compañía Siderúrgica Huachipato fundan el club. El nombre es mapudungún: «trampa para cazar aves»."},
+      {anio:1966,hito:"A Primera",txt:"Campeón de Segunda. En 1967 es el primer equipo del Biobío en jugar en la máxima categoría."},
+      {anio:1973,hito:"Varados en Honduras",txt:"El golpe de Estado sorprende al plantel de gira por Centroamérica, que no puede volver a Chile hasta fines de septiembre."},
+      {anio:1974,hito:"Campeón del Sur",txt:"Gana el torneo en la última fecha, jugada en febrero de 1975, con un autogol de Aviación. Primer campeón del Biobío y del sur de Chile."},
+      {anio:1978,hito:"Descenso",txt:"Baja a Segunda. Vuelve en 1982 por una promoción que consideró su convocatoria, pese a haber terminado vigésimo."},
+      {anio:2009,hito:"Estadio de acero",txt:"Demolido Las Higueras, se inaugura en el mismo terreno el estadio CAP, construido íntegramente de acero y propio."},
+      {anio:2012,hito:"Segunda estrella",txt:"Tras 38 años, gana el Clausura: empata la serie con Unión Española sobre el final y la define por penales."},
+      {anio:2014,hito:"Sociedad anónima",txt:"Pierde la final de Copa Chile con Iquique y el fútbol pasa a una sociedad anónima, que profesionaliza a ocho juveniles."},
+      {anio:2021,hito:"Salvado por un fallo",txt:"Termina penúltimo, pero Melipilla queda descendido tras una denuncia de la U y otros nueve clubes. Huachipato juega la liguilla con Copiapó y se salva."},
+      {anio:2023,hito:"Tercera estrella",txt:"Gana 2-0 a Audax en la última fecha, Cobresal pierde y el acero es campeón."},
+      {anio:2025,hito:"Copa Chile",txt:"Gana la Copa Chile por primera vez."}
+    ],
+    arcos:[{
+      id:"hua_h_acero", t:"El club del acero", desc:"Nacido en un taller de la siderúrgica, con estadio propio de acero y cantera como sello.",
+      capitulos:[
+        {id:"hua_h_acero_1", t:"El nombre del estadio", ctx:"En 2009 se inauguró el estadio de acero en Las Higueras, que hasta 2015 se llamó CAP. Hoy una marca sin nada que ver con la usina ofrece pagar por ponerle su nombre.",
+         ops:[
+          {t:"Vender el nombre", d:"Plata fija y un letrero que a la gente le suena ajeno.", ef:{plata:24,prestigio:-2}, grupos:{sponsors:8,directorio:4,comunidad:-7,hinchada:-4}, mem:"vendiste el nombre del estadio de acero", va:"hua_h_acero_2"},
+          {t:"Que siga ligado al acero", d:"Identidad intacta y una caja más corta.", ef:{plata:-9,prestigio:2}, grupos:{comunidad:7,hinchada:4,sponsors:-6}, mem:"dejaste el estadio ligado al acero", va:"hua_h_acero_2"},
+          {t:"Vender solo una tribuna", d:"La marca entra por la puerta chica.", ef:{plata:9}, grupos:{sponsors:2,comunidad:-2,directorio:-1}, mem:"le vendiste una tribuna a una marca", va:"hua_h_acero_2"}
+         ]},
+        {id:"hua_h_acero_2", t:"Los juveniles de la usina", ctx:"En 2014 la nueva sociedad anónima profesionalizó de una vez a ocho juveniles; desde fines de los 90 el club se distingue por formar. Hoy el técnico pide gastar en experiencia.",
+         ops:[
+          {t:"Firmar a la camada", d:"Sueldos chicos y errores de juveniles.", ef:{plata:6,moral:-2,capital:3}, grupos:{comunidad:4,tecnico:-7,hinchada:-2}, mem:"apostaste por profesionalizar a tu camada", va:"hua_h_acero_3"},
+          {t:"Traer experiencia", d:"El técnico gana; la cantera espera.", ef:{plata:-20,moral:3,prestigio:2}, grupos:{tecnico:7,camarin:-3,comunidad:-5}, mem:"gastaste en experiencia y frenaste a la cantera", va:"hua_h_acero_3"},
+          {t:"Préstamos a clubes de la B", d:"Se foguean fuera y aquí falta recambio.", ef:{plata:4,moral:-3}, grupos:{tecnico:2,camarin:-2,directorio:4}, mem:"mandaste a tus juveniles a préstamo", va:"hua_h_acero_3"}
+         ]},
+        {id:"hua_h_acero_3", t:"La casa propia se arrienda", ctx:"Huachipato es de los pocos clubes chilenos con estadio propio, el de acero inaugurado en 2009. Hoy otro equipo de la zona pide arrendarlo media temporada.",
+         ops:[
+          {t:"Arrendarlo", d:"Entra plata y la cancha sufre el doble.", ef:{plata:18,moral:-2}, grupos:{directorio:6,camarin:-6,hinchada:-4}, mem:"arrendaste el estadio a otro equipo", cierra:true},
+          {t:"Decir que no", d:"La cancha es tuya y el vecino se ofende.", ef:{plata:-6,moral:2}, grupos:{hinchada:5,camarin:3,comunidad:-5}, mem:"no prestaste tu estadio", cierra:true},
+          {t:"Solo un par de fechas", d:"Algo de caja sin regalar la casa.", ef:{plata:7}, grupos:{comunidad:3,camarin:-2,directorio:1}, mem:"arrendaste el estadio solo un par de fechas", cierra:true}
+         ]}
+      ]
+    },{
+      id:"hua_h_usina", t:"Ganar desde el sur", desc:"Un promovido por decisión, un salvado por un fallo y un campeón que rinde de visita y sufre en casa.",
+      capitulos:[
+        {id:"hua_h_usina_1", t:"La denuncia", ctx:"En 2021 Huachipato terminaba penúltimo y bajaba, hasta que una denuncia de la U y otros nueve clubes contra Deportes Melipilla dejó a ese club descendido. Hoy aparecen papeles raros en un rival directo y te invitan a firmar la presentación.",
+         ops:[
+          {t:"Firmar la denuncia", d:"Puede salvarte; nadie va a olvidar que la firmaste.", ef:{moral:2,prestigio:-3}, grupos:{directorio:5,anfp:-4,prensa:5,hinchada:2}, mem:"firmaste la denuncia contra un rival directo", va:"hua_h_usina_2"},
+          {t:"Quedarte al margen", d:"Se decide en la cancha, también si te toca bajar.", ef:{moral:-2,prestigio:2}, grupos:{directorio:-6,camarin:4,prensa:-2}, mem:"no firmaste la denuncia y lo dejaste a la cancha", va:"hua_h_usina_2"},
+          {t:"Pedir que investigue la ANFP", d:"Avisas sin encabezar; quedas a medias con todos.", ef:{plata:-4}, grupos:{anfp:4,directorio:-2,prensa:2}, mem:"pediste a la ANFP que investigara sin sumarte a la denuncia", va:"hua_h_usina_2"}
+         ]},
+        {id:"hua_h_usina_2", t:"Bien de visita, mal en casa", ctx:"En la Libertadores 2013 Huachipato sumó 7 puntos de visita, con un triunfo sobre Grêmio, y apenas 1 de local. Hoy toca copa y la casa no está pesando.",
+         ops:[
+          {t:"Llevarlo a Concepción", d:"Más público posible y menos tu cancha.", ef:{plata:12,moral:-2}, grupos:{hinchada:-5,comunidad:-3,directorio:5}, mem:"mudaste la copa a Concepción", va:"hua_h_usina_3"},
+          {t:"Quedarte en Las Higueras", d:"Talcahuano ve copa; la taquilla es corta.", ef:{plata:-7,moral:2}, grupos:{hinchada:6,comunidad:4,directorio:-4}, mem:"jugaste la copa en tu estadio de Talcahuano", va:"hua_h_usina_3"},
+          {t:"Jugar como si fueras de visita", d:"Cerrado atrás en casa: rinde y aburre.", ef:{prestigio:-1}, grupos:{tecnico:5,camarin:2,hinchada:-6,prensa:-3}, mem:"planteaste los partidos de local como de visita", va:"hua_h_usina_3"}
+         ]},
+        {id:"hua_h_usina_3", t:"El precio de ser campeón", ctx:"El club fue campeón en 1974, volvió a serlo 38 años después, en 2012, y otra vez en 2023. Hoy quieren llevarse a medio equipo y tú decides si la ventana es para competir o para vender.",
+         ops:[
+          {t:"Vender y rearmar", d:"El modelo de formar y vender, con un año flaco.", ef:{plata:30,moral:-5,capital:2}, grupos:{directorio:7,hinchada:-7,camarin:-5}, mem:"vendiste a medio equipo para rearmar desde abajo", cierra:true},
+          {t:"Retener a todos", d:"Sueldos arriba para pelear de nuevo.", ef:{plata:-24,moral:5,prestigio:3}, grupos:{camarin:6,hinchada:6,directorio:-8}, mem:"retuviste al plantel aunque costó caro", cierra:true},
+          {t:"Vender dos, renovar al resto", d:"Ni liquidación ni fiesta.", ef:{plata:10,moral:-1}, grupos:{directorio:3,camarin:-2,hinchada:-2}, mem:"vendiste a dos y renovaste al resto", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- COQUIMBO UNIDO · "Piratas", "Barbón" ----------
+     Fuente: https://es.wikipedia.org/wiki/Coquimbo_Unido (consultado 2026-12-22). Hechos verificados contra el texto de la página
+     (scripts/historia/COQ.json); redactado a mano desde los hechos. */
+  COQ:{
+    fuente:"https://es.wikipedia.org/wiki/Coquimbo_Unido", consultado:"2026-12-22",
+    apodos:["Piratas","Aurinegro","Barbón","Filibustero"],
+    hitos:[
+      {anio:1958,hito:"El club del puerto",txt:"Se decide en la municipalidad un club que represente a toda la ciudad; el 30 de agosto queda fundado. Los colores vienen de partidos de 1903 contra marinos británicos."},
+      {anio:1962,hito:"Ascenso y pirata",txt:"Campeón de Segunda el 9 de diciembre. De ese año es el pirata en el escudo, ligado a las historias de piratas del puerto."},
+      {anio:1974,hito:"Fuera del profesionalismo",txt:"Desciende a su asociación de origen. Vuelve en 1976 gracias a un dirigente que aporta plata y pone en la camiseta el logo de su pesquera."},
+      {anio:1977,hito:"Campeón de Segunda",txt:"Gana la división y regresa a Primera."},
+      {anio:1991,hito:"Subcampeón",txt:"Recién ascendido, es segundo detrás de Colo-Colo y clasifica a la Libertadores, único club de la Cuarta Región en jugarla."},
+      {anio:2005,hito:"Final del Apertura",txt:"Pierde la final con Unión Española."},
+      {anio:2007,hito:"Once años abajo",txt:"Desciende tras 16 temporadas en Primera y no vuelve hasta ganar la Primera B en 2018."},
+      {anio:2020,hito:"Semifinal y descenso",txt:"Llega a semifinales de la Copa Sudamericana y termina último en el torneo nacional."},
+      {anio:2021,hito:"Vuelta inmediata",txt:"Con mundialistas en el plantel, gana la B en la última fecha y regresa."},
+      {anio:2025,hito:"Primera estrella",txt:"El 2 de noviembre gana 2-0 a La Calera y es campeón por primera vez, con una racha de 16 triunfos seguidos que iguala la del Ballet Azul."}
+    ],
+    arcos:[{
+      id:"coq_h_pirata", t:"Los piratas del puerto", desc:"Un escudo nacido de historias de puerto, una pesquera que salvó el club y un coloso que no siempre está disponible.",
+      capitulos:[
+        {id:"coq_h_pirata_1", t:"El logo de la empresa", ctx:"En 1974 el club cayó a su asociación de origen; volvió en 1976 gracias a un dirigente que puso plata y el logo de su pesquera en la camiseta. Hoy una empresa del puerto ofrece financiarte si manda en las decisiones.",
+         ops:[
+          {t:"Aceptar con mando incluido", d:"Plata segura y un patrón.", ef:{plata:28}, grupos:{sponsors:7,directorio:-7,socios:-6,hinchada:2}, mem:"le diste mando a una empresa del puerto a cambio de plata", va:"coq_h_pirata_2"},
+          {t:"Solo auspicio", d:"Pagan menos por la camiseta sola.", ef:{plata:10}, grupos:{sponsors:2,directorio:3,comunidad:-2}, mem:"aceptaste a la empresa solo como auspiciador", va:"coq_h_pirata_2"},
+          {t:"Juntar varios comerciantes", d:"Nadie manda; cuesta cobrarles a todos.", ef:{plata:4,moral:-2}, grupos:{comunidad:8,socios:5,sponsors:-4}, mem:"juntaste al comercio del puerto antes que entregar el club", va:"coq_h_pirata_2"}
+         ]},
+        {id:"coq_h_pirata_2", t:"Sin el Coloso", ctx:"En 2020 la CONMEBOL inhabilitó el Sánchez Rumoroso para la semifinal y en 2021 el césped lo dejó fuera hasta la fecha 10. Hoy vuelven a cerrarlo y el alternativo, La Pampilla, es para 4000.",
+         ops:[
+          {t:"Jugar en La Pampilla", d:"En Coquimbo, apretados y con gente afuera.", ef:{plata:-10,moral:2}, grupos:{comunidad:7,hinchada:-4,anfp:-3}, mem:"jugaste en La Pampilla para no salir del puerto", va:"coq_h_pirata_3"},
+          {t:"Buscar un estadio grande fuera", d:"Recaudación y un viaje para el pirata.", ef:{plata:8,moral:-3}, grupos:{directorio:5,hinchada:-7,comunidad:-4}, mem:"sacaste al equipo de Coquimbo por el estadio", va:"coq_h_pirata_3"},
+          {t:"Pagar la reparación urgente", d:"Vuelves antes; la caja queda pelada.", ef:{plata:-22,capital:2}, grupos:{hinchada:6,comunidad:4,directorio:-6,tecnico:-2}, mem:"pagaste de urgencia para volver al Coloso", va:"coq_h_pirata_3"}
+         ]},
+        {id:"coq_h_pirata_3", t:"El clásico de la región", ctx:"El rival tradicional es La Serena: en 1983 ascendieron juntos y en 2014 Coquimbo le ganó 4-0, la mayor goleada del clásico. Hoy la autoridad propone jugarlo sin hinchada visitante.",
+         ops:[
+          {t:"Aceptar sin visitas", d:"Partido tranquilo y media fiesta.", ef:{plata:-8,prestigio:-1}, grupos:{anfp:6,comunidad:3,hinchada:-7}, mem:"aceptaste un clásico sin visitas", cierra:true},
+          {t:"Pelear por las dos hinchadas", d:"Fiesta completa y la responsabilidad en tu firma.", ef:{plata:10,prestigio:1}, grupos:{hinchada:7,anfp:-6,comunidad:-4}, mem:"peleaste por un clásico con las dos hinchadas", cierra:true},
+          {t:"Cupo chico y controlado", d:"Entran pocos, pagas más guardias.", ef:{plata:-12,moral:1}, grupos:{hinchada:2,anfp:2,comunidad:2,directorio:-4}, mem:"negociaste un cupo controlado para la visita", cierra:true}
+         ]}
+      ]
+    },{
+      id:"coq_h_estrella", t:"Después de la estrella", desc:"Sesenta y siete años para el primer título. Ahora toca no desarmarse.",
+      capitulos:[
+        {id:"coq_h_estrella_1", t:"El campeón se desarma", ctx:"El 2 de noviembre de 2025 Coquimbo fue campeón por primera vez, con 16 triunfos seguidos. Hoy los representantes hacen fila por los titulares.",
+         ops:[
+          {t:"Vender en el mejor momento", d:"Nunca valieron tanto; el equipo queda irreconocible.", ef:{plata:30,moral:-5,prestigio:-2}, grupos:{directorio:8,hinchada:-9,camarin:-4}, mem:"vendiste al equipo campeón", va:"coq_h_estrella_2"},
+          {t:"Subir sueldos y retener", d:"El grupo sigue; la planilla se dispara.", ef:{plata:-25,moral:5,prestigio:2}, grupos:{camarin:7,hinchada:7,directorio:-8}, mem:"subiste sueldos para retener a los campeones", va:"coq_h_estrella_2"},
+          {t:"Dejar ir a los que pidan salir", d:"Sin peleas en el camarín y sin control de quién se va.", ef:{plata:12,moral:-1}, grupos:{camarin:2,hinchada:-4,tecnico:-6}, mem:"dejaste ir a los campeones que pidieron salir", va:"coq_h_estrella_2"}
+         ]},
+        {id:"coq_h_estrella_2", t:"La figura a mitad de año", ctx:"En 2024 se fue la figura, Luciano Cabral, a México, y el equipo pasó 11 partidos sin ganar. Hoy llega una oferta por tu jugador clave en plena segunda rueda.",
+         ops:[
+          {t:"Venderlo ahora", d:"Plata al contado y un hueco imposible de llenar.", ef:{plata:26,moral:-6}, grupos:{directorio:6,camarin:-5,hinchada:-6}, mem:"vendiste a la figura en plena segunda rueda", va:"coq_h_estrella_3"},
+          {t:"Retenerlo hasta fin de año", d:"Se queda enojado y quizás valga menos.", ef:{plata:-8,prestigio:1}, grupos:{hinchada:6,directorio:-6,camarin:-2}, mem:"retuviste a tu figura contra su voluntad", va:"coq_h_estrella_3"},
+          {t:"Vender con reemplazo cerrado", d:"Pagas caro al que llega y con apuro.", ef:{plata:8,moral:-2}, grupos:{tecnico:-3,directorio:3,hinchada:-2}, mem:"vendiste a la figura con el reemplazo ya amarrado", va:"coq_h_estrella_3"}
+         ]},
+        {id:"coq_h_estrella_3", t:"Volver a ser chico", ctx:"El mismo club que fue campeón en 2025 ganó un solo partido de 34 en 1965 y pasó once años en la B desde 2007. Hoy hay que decidir en qué gastar lo que dejó la gloria.",
+         ops:[
+          {t:"Un complejo de entrenamiento", d:"Futuro firme y un presente más pobre.", ef:{plata:-22,capital:4,moral:-2}, grupos:{socios:7,tecnico:3,hinchada:-4}, mem:"gastaste la plata del título en infraestructura", cierra:true},
+          {t:"Refuerzos para repetir", d:"Todo a la cancha.", ef:{plata:-28,moral:5,prestigio:3}, grupos:{hinchada:8,camarin:3,directorio:-7}, mem:"apostaste la plata del título a repetirlo", cierra:true},
+          {t:"Guardar para los años flacos", d:"Prudente y frío.", ef:{plata:12,prestigio:-2}, grupos:{directorio:7,hinchada:-7,camarin:-3}, mem:"guardaste la plata del título para los años flacos", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- COBRESAL · "Mineros", "Legionarios" · (COB es Cobresal; CBL es Cobreloa) ----------
+     Fuente: https://es.wikipedia.org/wiki/Club_de_Deportes_Cobresal (consultado 2026-12-22). Hechos verificados contra el texto de la página
+     (scripts/historia/COB.json); redactado a mano desde los hechos. */
+  COB:{
+    fuente:"https://es.wikipedia.org/wiki/Club_de_Deportes_Cobresal", consultado:"2026-12-22",
+    apodos:["Mineros","Legionarios","Inmortales","Milagro del Desierto"],
+    hitos:[
+      {anio:1979,hito:"Nace en la altura",txt:"El 5 de mayo se funda en El Salvador, campamento minero de Atacama a 2600 metros. Su insignia lleva el símbolo de Codelco y un casco minero."},
+      {anio:1983,hito:"A Primera",txt:"Campeón de Segunda con 12 puntos de ventaja."},
+      {anio:1984,hito:"Subcampeón al debutar",txt:"En su primer año en Primera queda a 2 puntos de la Católica."},
+      {anio:1986,hito:"Invicto en América",txt:"No pierde ningún partido de la Copa Libertadores y aun así queda eliminado."},
+      {anio:1987,hito:"Copa Chile",txt:"Gana la final 2-0 a Colo-Colo en Antofagasta, con goles de Iván Zamorano y Sergio Salgado."},
+      {anio:2005,hito:"Anuncian el cierre",txt:"Codelco anuncia el cierre del campamento de El Salvador. El club estudia mudarse o fusionarse; los habitantes rechazan irse."},
+      {anio:2010,hito:"Más años de vida",txt:"El gobierno anuncia que la vida útil del yacimiento se alarga al menos hasta 2021: el club sigue en casa."},
+      {anio:2015,hito:"Campeón entre aluviones",txt:"Con aluviones en Atacama que obligan a hacer de local en Santiago, gana el Clausura el 26 de abril: primer título de Primera."},
+      {anio:2017,hito:"Descenso",txt:"Se va casi todo el plantel campeón y el 13 de mayo, dos años después del título, baja a Primera B."},
+      {anio:2018,hito:"Vuelve",txt:"Gana la promoción a Cobreloa, 4-3 en el global."},
+      {anio:2023,hito:"Subcampeón",txt:"Segundo en Primera, como en 1984 y 1988."}
+    ],
+    arcos:[{
+      id:"cob_h_campamento", t:"El campamento", desc:"La mina decide si hay pueblo, y si no hay pueblo, ¿de quién es el club?",
+      capitulos:[
+        {id:"cob_h_campamento_1", t:"Irse o quedarse", ctx:"En 2005 Codelco anunció el cierre de El Salvador y el club barajó mudarse a Copiapó, Vallenar, Chañaral o San Bernardo; los habitantes no querían. Hoy un inversionista ofrece salvar las cuentas si la localía se va a una ciudad grande.",
+         ops:[
+          {t:"Mudar la localía", d:"Más público posible y un campamento sin equipo.", ef:{plata:30,prestigio:-3}, grupos:{sponsors:8,directorio:5,comunidad:-12,hinchada:-9}, mem:"sacaste a Cobresal de El Salvador", va:"cob_h_campamento_2"},
+          {t:"El club no se mueve", d:"La altura es la casa; la caja sigue justa.", ef:{plata:-12,prestigio:2}, grupos:{comunidad:10,hinchada:7,sponsors:-6}, mem:"dijiste que Cobresal no se mueve de El Salvador", va:"cob_h_campamento_2"},
+          {t:"Un par de partidos afuera", d:"Pruebas la plaza sin irte del todo.", ef:{plata:10}, grupos:{directorio:3,comunidad:-4,camarin:-2}, mem:"llevaste un par de partidos fuera del campamento", va:"cob_h_campamento_2"}
+         ]},
+        {id:"cob_h_campamento_2", t:"Las galerías vacías", ctx:"Con la emigración, en el Clausura 2008 Cobresal promedió 1231 personas por partido, en un estadio para 12 000. Hoy toca decidir cómo llenar algo de El Cobre.",
+         ops:[
+          {t:"Traer gente en bus desde la región", d:"Galería con ruido y una cuenta de transporte.", ef:{plata:-12,moral:4}, grupos:{comunidad:7,sponsors:2,directorio:-6}, mem:"llevaste gente de la región a El Cobre", va:"cob_h_campamento_3"},
+          {t:"Regalar entradas a las faenas", d:"Los turnos llegan; la taquilla desaparece.", ef:{plata:-7,moral:2}, grupos:{comunidad:8,socios:-4,hinchada:2}, mem:"abriste El Cobre a las faenas", va:"cob_h_campamento_3"},
+          {t:"Apostar por la transmisión", d:"La plata está en la pantalla; el estadio queda para los de siempre.", ef:{plata:9,moral:-2}, grupos:{sponsors:5,comunidad:-6,camarin:-2}, mem:"priorizaste la transmisión sobre las galerías", va:"cob_h_campamento_3"}
+         ]},
+        {id:"cob_h_campamento_3", t:"Dónde crecen los cadetes", ctx:"El anuncio de 2010 alargó la vida de la mina al menos hasta 2021, y las divisiones inferiores del club están en San Bernardo, lejos del campamento. Hoy piden decidir dónde se invierte en la cantera.",
+         ops:[
+          {t:"Fortalecer San Bernardo", d:"Más chicos donde hay chicos; menos identidad minera.", ef:{plata:-12,capital:3}, grupos:{tecnico:6,comunidad:-6,directorio:2}, mem:"reforzaste la cantera en San Bernardo", cierra:true},
+          {t:"Subir la base a El Salvador", d:"Los niños del campamento tienen club; son pocos.", ef:{plata:-16,prestigio:1}, grupos:{comunidad:10,hinchada:4,tecnico:-6}, mem:"llevaste la cantera al campamento", cierra:true},
+          {t:"Recortar la cantera", d:"Ahorro inmediato y nadie que venga detrás.", ef:{plata:14,capital:-3}, grupos:{directorio:6,comunidad:-7,tecnico:-4}, mem:"recortaste las divisiones inferiores", cierra:true}
+         ]}
+      ]
+    },{
+      id:"cob_h_milagro", t:"Milagro en el desierto", desc:"Ser campeón desde un campamento fue posible. Sostenerlo es otra cosa.",
+      capitulos:[
+        {id:"cob_h_milagro_1", t:"El camino cortado", ctx:"En 2015 los aluviones que afectaron a Atacama y al campamento obligaron al equipo a ser local en Santiago. Hoy un sistema frontal amenaza los caminos justo antes de recibir a un rival directo.",
+         ops:[
+          {t:"Trasladar el partido", d:"Nadie se arriesga en la ruta; pierdes la altura.", ef:{plata:-10,moral:-2}, grupos:{anfp:4,camarin:3,hinchada:-6}, mem:"moviste el partido antes de que se cortara el camino", va:"cob_h_milagro_2"},
+          {t:"Mantenerlo en El Cobre", d:"Tu cancha; si el camino se corta, el problema es tuyo.", ef:{moral:3,prestigio:-1}, grupos:{hinchada:5,comunidad:3,anfp:-5,camarin:-3}, mem:"insististe en jugar en El Cobre con los caminos en duda", va:"cob_h_milagro_2"},
+          {t:"Subir al plantel una semana antes", d:"Se juega en casa a costa de hotel y familias.", ef:{plata:-14,moral:-1}, grupos:{tecnico:4,camarin:-4,comunidad:4}, mem:"encerraste al plantel en el campamento para asegurar el partido", va:"cob_h_milagro_2"}
+         ]},
+        {id:"cob_h_milagro_2", t:"Se quieren ir todos", ctx:"Tras el título de 2015 se fue la mayoría del plantel y en 2017 el club descendió. Hoy, después de una buena campaña, pasa lo mismo.",
+         ops:[
+          {t:"Dejarlos ir y cobrar", d:"La caja mejor de la historia y un equipo nuevo.", ef:{plata:28,moral:-5,prestigio:-2}, grupos:{directorio:8,hinchada:-7,tecnico:-6}, mem:"dejaste partir al plantel tras la buena campaña", va:"cob_h_milagro_3"},
+          {t:"Pagar por quedarse en la altura", d:"Sueldos de ciudad grande en un pueblo chico.", ef:{plata:-26,moral:4}, grupos:{camarin:8,hinchada:4,directorio:-8}, mem:"pagaste de más para que el plantel se quedara en la altura", va:"cob_h_milagro_3"},
+          {t:"Retener a la columna", d:"Tres se quedan, el resto se va.", ef:{plata:6,moral:-2}, grupos:{camarin:2,directorio:2,hinchada:-2}, mem:"retuviste solo a la columna del equipo", va:"cob_h_milagro_3"}
+         ]},
+        {id:"cob_h_milagro_3", t:"Copa a 2600 metros", ctx:"En 1986 Cobresal jugó la Libertadores sin perder un partido, y en 1987 ganó la Copa Chile en Antofagasta. Hoy te ofrecen plata por llevar tu próximo partido internacional lejos de la altura.",
+         ops:[
+          {t:"Jugar en la ciudad que paga", d:"Taquilla y pantalla; regalas tu ventaja.", ef:{plata:22,moral:-4}, grupos:{sponsors:6,comunidad:-7,hinchada:-6}, mem:"vendiste la localía de un partido internacional", cierra:true},
+          {t:"Que suban a El Salvador", d:"El rival sufre la altura y tu caja también sufre.", ef:{plata:-9,prestigio:2}, grupos:{comunidad:8,hinchada:7,directorio:-5}, mem:"hiciste subir al rival a El Salvador", cierra:true},
+          {t:"Copiapó, a medio camino", d:"Algo de público y algo de región.", ef:{plata:6,moral:-1}, grupos:{comunidad:-2,hinchada:-3,anfp:3}, mem:"llevaste el partido internacional a Copiapó", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- ÑUBLENSE · "Diablos Rojos", Chillán ----------
+     Fuente: https://es.wikipedia.org/wiki/Club_Deportivo_Ñublense (consultado 2026-12-22). Hechos verificados contra el texto de la página
+     (scripts/historia/NUB.json); redactado a mano desde los hechos. */
+  NUB:{
+    fuente:"https://es.wikipedia.org/wiki/Club_Deportivo_Ñublense", consultado:"2026-12-22",
+    apodos:["Diablos Rojos","el Rojo"],
+    hitos:[
+      {anio:1916,hito:"Nace en el liceo",txt:"El 20 de agosto un grupo de estudiantes, encabezado por un profesor del Liceo de Hombres de Chillán, funda el Liceo Football Club."},
+      {anio:1959,hito:"Al profesionalismo",txt:"La asociación acepta su postulación. Falta todavía el césped del estadio municipal, que era un arenal."},
+      {anio:1976,hito:"Primer ascenso",txt:"Campeón de Segunda, sube a Primera."},
+      {anio:1978,hito:"Consomé",txt:"Muere de cáncer a los 35 años el técnico Nelson Oyarzún, apodado «Consomé». Esa tarde el equipo le gana 2-1 a Colo-Colo. El estadio lleva su nombre."},
+      {anio:1983,hito:"Ñuble Unido",txt:"Baja a Tercera con una gran deuda y cambia de nombre para no quebrar. En 1985 gana invicto, sube y recupera su nombre."},
+      {anio:1996,hito:"El plantel se va",txt:"Los jugadores deciden autodespedirse por los sueldos impagos."},
+      {anio:2004,hito:"La final con Curicó",txt:"El 28 de diciembre le gana 2-0 a Curicó Unido la definición de Tercera y vuelve al fútbol profesional. Nace el clásico."},
+      {anio:2006,hito:"De vuelta arriba",txt:"Dos años después de salir de Tercera sube a Primera, y luego pasa a ser sociedad anónima."},
+      {anio:2008,hito:"Primera copa",txt:"Clasifica por primera vez a la Copa Sudamericana, jugando de local en Linares y Chillán Viejo mientras rehacen su estadio."},
+      {anio:2020,hito:"Campeón de la B",txt:"Lidera de principio a fin y en enero de 2021 sella el ascenso con un 5-0 a Copiapó."},
+      {anio:2022,hito:"Subcampeón",txt:"Segundo en Primera, su mejor campaña, y clasificado a la fase de grupos de la Libertadores."},
+      {anio:2024,hito:"Final de Copa Chile",txt:"Juega su primera final y la pierde 1-0 con la Universidad de Chile en el Estadio Nacional."}
+    ],
+    arcos:[{
+      id:"nub_h_mercado", t:"La galería del mercado", desc:"Los locatarios del mercado sostuvieron al club cuando no había nadie más. La galería todavía se acuerda.",
+      capitulos:[
+        {id:"nub_h_mercado_1", t:"El auspicio grande y el chico", ctx:"En los primeros años del profesionalismo, desde 1959, surgió La Barra del Mercado, de locatarios del Mercado de Chillán, que incluso sostuvo económicamente al club en malas épocas. Hoy una cadena de supermercados ofrece el auspicio principal y el mercado se siente traicionado.",
+         ops:[
+          {t:"Firmar con la cadena", d:"Plata grande y una galería ofendida.", ef:{plata:28,prestigio:-1}, grupos:{sponsors:8,directorio:4,comunidad:-10,hinchada:-4}, mem:"firmaste con la cadena por encima del mercado", va:"nub_h_mercado_2"},
+          {t:"Quedarte con el mercado", d:"Lealtad que no paga sueldos.", ef:{plata:-10,moral:2}, grupos:{comunidad:10,hinchada:6,sponsors:-7}, mem:"elegiste a los locatarios del mercado", va:"nub_h_mercado_2"},
+          {t:"Cadena en el pecho, mercado en la manga", d:"Entra casi todo y nadie queda contento.", ef:{plata:16}, grupos:{sponsors:3,comunidad:-3,directorio:1}, mem:"repartiste la camiseta entre la cadena y el mercado", va:"nub_h_mercado_2"}
+         ]},
+        {id:"nub_h_mercado_2", t:"Sin estadio en Chillán", ctx:"En 2008 hubo que jugar en Linares y Chillán Viejo por la remodelación, y en 2022 en Talcahuano por reparaciones. Hoy el municipio, dueño del Nelson Oyarzún, anuncia obras.",
+         ops:[
+          {t:"Aceptar el exilio completo", d:"El estadio queda bien; la gente te ve lejos.", ef:{plata:-12,moral:-3,capital:3}, grupos:{comunidad:2,hinchada:-7,anfp:3}, mem:"sacaste a Ñublense de Chillán mientras duraron las obras", va:"nub_h_mercado_3"},
+          {t:"Obras por partes", d:"Te quedas, con aforo recortado y ruido.", ef:{plata:-8,prestigio:-1}, grupos:{hinchada:5,anfp:-4,directorio:-2}, mem:"jugaste en Chillán con el estadio a medio hacer", va:"nub_h_mercado_3"},
+          {t:"Pedir que las obras esperen", d:"Juegas en casa y quedas mal con el municipio.", ef:{moral:3,prestigio:-2}, grupos:{hinchada:4,comunidad:-6,camarin:3}, mem:"pediste al municipio postergar las obras", va:"nub_h_mercado_3"}
+         ]},
+        {id:"nub_h_mercado_3", t:"El clásico con Curicó", ctx:"Desde la definición de Tercera de 2004 Curicó Unido es el archirrival, y en 2022 se volvieron a jugar un cupo de Libertadores. Hoy la hinchada exige ganar ese partido aunque cueste el torneo.",
+         ops:[
+          {t:"Todo al clásico", d:"Premio especial y titulares exigidos.", ef:{plata:-12,moral:4}, grupos:{hinchada:9,comunidad:4,tecnico:-6,directorio:-3}, mem:"pusiste todo en el clásico con Curicó", cierra:true},
+          {t:"Rotar pensando en la tabla", d:"Cuidas las piernas y te lo van a cobrar.", ef:{moral:-2,prestigio:1}, grupos:{tecnico:6,camarin:2,hinchada:-9}, mem:"rotaste el plantel en el clásico", cierra:true},
+          {t:"Titulares sin premio extra", d:"Se juega en serio y sin gastar de más.", ef:{plata:3}, grupos:{camarin:-4,hinchada:4,directorio:2}, mem:"jugaste el clásico con los titulares y sin premios", cierra:true}
+         ]}
+      ]
+    },{
+      id:"nub_h_sueldos", t:"Cuando no se paga", desc:"Un nombre cambiado para no quebrar y un plantel que se fue solo. La gloria no borra eso.",
+      capitulos:[
+        {id:"nub_h_sueldos_1", t:"El mes que no llega", ctx:"En 1996 el plantel decidió autodespedirse porque no le pagaban. Hoy la caja alcanza para los sueldos o para las deudas con proveedores, no para las dos cosas.",
+         ops:[
+          {t:"Primero los sueldos", d:"El camarín responde; te cortan proveedores.", ef:{plata:-12,moral:5}, grupos:{camarin:8,sponsors:-5,directorio:-3}, mem:"pagaste primero los sueldos", va:"nub_h_sueldos_2"},
+          {t:"Primero las deudas", d:"La operación sigue; el plantel mira la salida.", ef:{plata:-6,moral:-6}, grupos:{camarin:-10,directorio:5,sponsors:3}, mem:"dejaste al plantel esperando su sueldo", va:"nub_h_sueldos_2"},
+          {t:"Vender un titular y pagar todo", d:"Nadie queda debiendo y falta uno en la cancha.", ef:{plata:8,prestigio:-2,moral:-1}, grupos:{camarin:2,hinchada:-7,tecnico:-6}, mem:"vendiste un titular para ponerte al día", va:"nub_h_sueldos_2"}
+         ]},
+        {id:"nub_h_sueldos_2", t:"Vender el nombre para salvarse", ctx:"En 1983, con una gran deuda, el club tuvo que llamarse Ñuble Unido para no quebrar, hasta que en 1985 recuperó su nombre. Hoy un plan de salvataje propone una sociedad nueva con otra marca.",
+         ops:[
+          {t:"Aceptar la marca nueva", d:"La deuda se ordena; la gente no reconoce a su equipo.", ef:{plata:26,prestigio:-5}, grupos:{directorio:7,hinchada:-11,comunidad:-6}, mem:"aceptaste cambiar la marca del club para salvar la caja", va:"nub_h_sueldos_3"},
+          {t:"Pagar con el nombre puesto", d:"Cuotas largas y plantel chico.", ef:{plata:-12,moral:-3,prestigio:2}, grupos:{hinchada:8,socios:5,tecnico:-6}, mem:"pagaste la deuda sin tocar el nombre", va:"nub_h_sueldos_3"},
+          {t:"Buscar salvavidas locales", d:"Empresarios de la zona, con sus condiciones.", ef:{plata:12}, grupos:{comunidad:5,sponsors:4,directorio:-7}, mem:"buscaste salvavidas en la zona", va:"nub_h_sueldos_3"}
+         ]},
+        {id:"nub_h_sueldos_3", t:"Cuando viene la copa", ctx:"En 2022 Ñublense fue subcampeón y en 2023 jugó la Libertadores; empató con Flamengo y ese mismo año peleaba abajo en el torneo local. Hoy vuelve a haber dos frentes.",
+         ops:[
+          {t:"Apostar a la copa", d:"Noches grandes con la tabla en rojo.", ef:{plata:10,prestigio:4,moral:-3}, grupos:{hinchada:5,sponsors:5,tecnico:-5}, mem:"priorizaste la copa sobre el torneo", cierra:true},
+          {t:"Cuidar la categoría", d:"Sin épica y sin susto.", ef:{plata:-4,prestigio:-3,moral:2}, grupos:{directorio:5,camarin:2,hinchada:-6}, mem:"priorizaste la categoría sobre la copa", cierra:true},
+          {t:"Ampliar el plantel", d:"Alcanza para ambos frentes si la plata aguanta.", ef:{plata:-24,moral:2}, grupos:{tecnico:7,camarin:-3,directorio:-7}, mem:"ampliaste el plantel para pelear en dos frentes", cierra:true}
+         ]}
+      ]
+    }]
   }
 };
 /* se suma a lo que ya hay: hitos en la LÍNEA (el del mismo año y nombre se reemplaza por el de acá, más completo) y arcos
