@@ -1,0 +1,42 @@
+{
+ "id": "SCR",
+ "nombre": "Deportes Santa Cruz",
+ "fuente": "https://es.wikipedia.org/wiki/Club_de_Deportes_Santa_Cruz",
+ "consultado": "2026-12-22",
+ "nota": "Verificado contra el wikitexto, que es corto. La fuente dice que el club juega en la Liga de Ascenso; no cuenta lo posterior a 2018. La capacidad es 3000; el juego trae 5000. Se omiten nombres de dirigentes y técnicos salvo el fundador.",
+ "hechos": [
+  {
+   "txt": "Fue fundado el 25 de mayo de 1913, al unir los clubes Unión y Comercio con el nombre Unión Comercio; la fuente atribuye la fundación a Joaquín Muñoz García, español llegado de Málaga."
+  },
+  {
+   "txt": "Le dicen Unionistas, Albiazules y Comerciantes."
+  },
+  {
+   "txt": "En 1983 fue invitado a la Segunda División y cambió su nombre a Unión Santa Cruz."
+  },
+  {
+   "txt": "En 1989 bajó a Tercera; el 1 de diciembre de 1991 fue campeón ganándole 1-0 a Deportes Laja."
+  },
+  {
+   "txt": "El desorden financiero y los contratos excesivos quebraron de a poco al club, que descendió en 1997."
+  },
+  {
+   "txt": "En 2008 bajó a Tercera B, en medio de desorden administrativo."
+  },
+  {
+   "txt": "Desde fines de 2010 un técnico se hizo cargo, muchas veces sin cobrar."
+  },
+  {
+   "txt": "En 2012 el club se reorganizó y fue campeón de Tercera B."
+  },
+  {
+   "txt": "En 2014 volvió al fútbol profesional tras 17 años, como subcampeón de Tercera A."
+  },
+  {
+   "txt": "En 2018 fue campeón de Segunda División y volvió a la Primera B tras 21 años."
+  },
+  {
+   "txt": "Su estadio lleva el nombre del fundador, que ayudó a comprar los terrenos, luego donados a la municipalidad."
+  }
+ ]
+}

@@ -1,0 +1,646 @@
+{
+ "consultado": "2026-12-22",
+ "nota": "Contradicciones de las tres tandas de historias. No se corrigió ningún dato del juego. Todas las fuentes son la página de es.wikipedia de cada club (distintas partes de la misma página); antes de cambiar un dato conviene una segunda fuente. Los aforos del juego pueden ser a propósito (aforo autorizado) y las fichas de entrenador cambian seguido.",
+ "contradicciones": [
+  {
+   "club": "LIM",
+   "tipo": "juego_vs_fuente",
+   "dato": "año de fundación",
+   "juego": "2010 (js/data-clubes-meta.js y js/data-historico.js)",
+   "fuentes": [
+    {
+     "dice": "Ficha: 8 de noviembre de 2012.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Limache"
+    }
+   ]
+  },
+  {
+   "club": "LIM",
+   "tipo": "juego_vs_fuente",
+   "dato": "localía actual",
+   "juego": "Ángel Navarrete Candia, 3.000 (js/data-historico.js: 'Hoy')",
+   "fuentes": [
+    {
+     "dice": "Ficha: juega en el Lucio Fariña Fernández de Quillota (7703).",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Limache"
+    }
+   ]
+  },
+  {
+   "club": "SMO",
+   "tipo": "juego_vs_fuente",
+   "dato": "año de fundación",
+   "juego": "1909 (js/data-clubes-meta.js: 16 oct 1909; js/data-historico.js: 16 de agosto de 1909; el propio juego trae dos días distintos)",
+   "fuentes": [
+    {
+     "dice": "16 de octubre de 1903 (Santiago Football Club); 1909 es el año desde el que Small Chile pasó a llamarse Morning Star.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Santiago_Morning"
+    }
+   ]
+  },
+  {
+   "club": "SMO",
+   "tipo": "juego_vs_fuente",
+   "dato": "aforo La Pintana",
+   "juego": "5000",
+   "fuentes": [
+    {
+     "dice": "Ficha e introducción: 4800.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Santiago_Morning"
+    },
+    {
+     "dice": "Sección del estadio: 6000.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Santiago_Morning"
+    }
+   ]
+  },
+  {
+   "club": "SMO",
+   "tipo": "juego_vs_fuente",
+   "dato": "director técnico",
+   "juego": "Esteban Paredes (js/data-segunda2026.js y js/data-historico.js)",
+   "fuentes": [
+    {
+     "dice": "Ficha: Gerardo Silva (la ficha puede estar atrasada o adelantada).",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Santiago_Morning"
+    }
+   ]
+  },
+  {
+   "club": "TEM",
+   "tipo": "juego_vs_fuente",
+   "dato": "año de fundación",
+   "juego": "1965 (js/data-clubes-meta.js); 1960 (js/data-historico.js)",
+   "fuentes": [
+    {
+     "dice": "27 de junio de 1916 (fecha de Green Cross, adoptada en 2012); la corporación es de 1960 y la fusión de 1965.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Temuco"
+    }
+   ]
+  },
+  {
+   "club": "TEM",
+   "tipo": "juego_vs_fuente",
+   "dato": "aforo Germán Becker",
+   "juego": "18413",
+   "fuentes": [
+    {
+     "dice": "18.100.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Temuco"
+    }
+   ]
+  },
+  {
+   "club": "USF",
+   "tipo": "juego_vs_fuente",
+   "dato": "aforo Municipal",
+   "juego": "12000",
+   "fuentes": [
+    {
+     "dice": "10.000.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Deportivo_Unión_San_Felipe"
+    }
+   ]
+  },
+  {
+   "club": "USF",
+   "tipo": "juego_vs_fuente",
+   "dato": "director técnico",
+   "juego": "Juan José Luvera (js/data-b2026.js y js/data-historico.js)",
+   "fuentes": [
+    {
+     "dice": "Ficha: David Reyes.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Deportivo_Unión_San_Felipe"
+    }
+   ]
+  },
+  {
+   "club": "USF",
+   "tipo": "juego_vs_fuente",
+   "dato": "título de 2009",
+   "juego": "'Copa Chile y Clausura' (js/data-historico.js: arco y línea de tiempo)",
+   "fuentes": [
+    {
+     "dice": "La página habla de campeón de Primera B 2009 y Copa Chile 2009; no vi que use 'Clausura'. Revisar.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Deportivo_Unión_San_Felipe"
+    }
+   ]
+  },
+  {
+   "club": "CUR",
+   "tipo": "juego_vs_fuente",
+   "dato": "aforo La Granja",
+   "juego": "8278",
+   "fuentes": [
+    {
+     "dice": "12.000.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Provincial_Curicó_Unido"
+    }
+   ]
+  },
+  {
+   "club": "CUR",
+   "tipo": "juego_vs_fuente",
+   "dato": "director técnico",
+   "juego": "Damián Muñoz (js/data-b2026.js)",
+   "fuentes": [
+    {
+     "dice": "Ficha: Luis Marcoleta (la misma ficha que nombra a Marcoleta en Antofagasta: una de las dos está atrasada).",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Provincial_Curicó_Unido"
+    }
+   ]
+  },
+  {
+   "club": "CUR",
+   "tipo": "juego_vs_fuente",
+   "dato": "primer ascenso a Primera",
+   "juego": "2017: 'El primer ciclo largo en honor' y el arco 'El salto' (js/data-historico.js)",
+   "fuentes": [
+    {
+     "dice": "Subió por primera vez en 2008 (campeón de Primera B) y volvió a subir en 2017.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Provincial_Curicó_Unido"
+    }
+   ]
+  },
+  {
+   "club": "SCR",
+   "tipo": "juego_vs_fuente",
+   "dato": "aforo Joaquín Muñoz García",
+   "juego": "5000",
+   "fuentes": [
+    {
+     "dice": "3000 (ficha).",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Santa_Cruz"
+    }
+   ]
+  },
+  {
+   "club": "RAN",
+   "tipo": "juego_vs_fuente",
+   "dato": "aforo Fiscal de Talca",
+   "juego": "8234 (js/data-b2026.js, js/data-rigor-801.js); 8000 (js/data-2006.js, época 2006)",
+   "fuentes": [
+    {
+     "dice": "16.070 (estadio Bicentenario Iván Azócar Bernales, tras las remodelaciones).",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Social_de_Deportes_Rangers"
+    }
+   ]
+  },
+  {
+   "club": "SW",
+   "tipo": "juego_vs_fuente",
+   "dato": "director técnico",
+   "juego": "Francisco Palladino (js/data-b2026.js)",
+   "fuentes": [
+    {
+     "dice": "Ficha: Felipe Gutiérrez.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Santiago_Wanderers"
+    }
+   ]
+  },
+  {
+   "club": "SW",
+   "tipo": "juego_vs_fuente",
+   "dato": "aforo Elías Figueroa",
+   "juego": "18000 / 20000 / 20575",
+   "fuentes": [
+    {
+     "dice": "Ficha: 25.568.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Santiago_Wanderers"
+    }
+   ]
+  },
+  {
+   "club": "UES",
+   "tipo": "juego_vs_fuente",
+   "dato": "aforo Santa Laura",
+   "juego": "18000 / 19000 / 20000",
+   "fuentes": [
+    {
+     "dice": "Ficha: 19.887.",
+     "enlace": "https://es.wikipedia.org/wiki/Unión_Española"
+    }
+   ]
+  },
+  {
+   "club": "PAL",
+   "tipo": "juego_vs_fuente",
+   "dato": "aforo La Cisterna",
+   "juego": "12000 / 8000",
+   "fuentes": [
+    {
+     "dice": "Ficha: 6000.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Deportivo_Palestino"
+    },
+    {
+     "dice": "Sección del estadio: 12.000 originales y menos de 6000 autorizados.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Deportivo_Palestino"
+    }
+   ]
+  },
+  {
+   "club": "SMA",
+   "tipo": "juego_vs_fuente",
+   "dato": "aforo Carlos Dittborn",
+   "juego": "14200",
+   "fuentes": [
+    {
+     "dice": "9746.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Deportivo_San_Marcos_de_Arica"
+    }
+   ]
+  },
+  {
+   "club": "COP",
+   "tipo": "dentro_de_la_fuente",
+   "dato": "aforo Luis Valenzuela",
+   "juego": null,
+   "fuentes": [
+    {
+     "dice": "Ficha: 8000 (igual que el juego).",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Copiapó"
+    },
+    {
+     "dice": "Otro pasaje: 15.000.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Copiapó"
+    }
+   ]
+  },
+  {
+   "club": "COQ",
+   "tipo": "juego_vs_fuente",
+   "dato": "aforo Francisco Sánchez Rumoroso",
+   "juego": "15809 / 18000",
+   "fuentes": [
+    {
+     "dice": "Introducción: 18.750.",
+     "enlace": "https://es.wikipedia.org/wiki/Coquimbo_Unido"
+    },
+    {
+     "dice": "Sección del estadio: 21.000.",
+     "enlace": "https://es.wikipedia.org/wiki/Coquimbo_Unido"
+    }
+   ]
+  },
+  {
+   "club": "CAL",
+   "tipo": "juego_vs_fuente",
+   "dato": "aforo Nicolás Chahuán",
+   "juego": "8353",
+   "fuentes": [
+    {
+     "dice": "Ficha: 9200.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Unión_La_Calera"
+    }
+   ]
+  },
+  {
+   "club": "LSE",
+   "tipo": "juego_vs_fuente",
+   "dato": "aforo La Portada",
+   "juego": "17134 / 18000",
+   "fuentes": [
+    {
+     "dice": "Ficha: 18.500.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_La_Serena"
+    }
+   ]
+  },
+  {
+   "club": "REC",
+   "tipo": "juego_vs_fuente",
+   "dato": "aforo del estadio",
+   "juego": "5000",
+   "fuentes": [
+    {
+     "dice": "Ficha: 2000 (Municipal Leonel Sánchez Lineros).",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Recoleta"
+    }
+   ]
+  },
+  {
+   "club": "DCO",
+   "tipo": "juego_vs_fuente",
+   "dato": "aforo Collao",
+   "juego": "30000 / 30448",
+   "fuentes": [
+    {
+     "dice": "Ficha: 33.000.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Social_y_de_Deportes_Concepción"
+    }
+   ]
+  },
+  {
+   "club": "UDC",
+   "tipo": "juego_vs_fuente",
+   "dato": "aforo Collao",
+   "juego": "30000 / 30448",
+   "fuentes": [
+    {
+     "dice": "33.000.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Deportivo_Universidad_de_Concepción_(fútbol)"
+    },
+    {
+     "dice": "35.000.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Deportivo_Universidad_de_Concepción_(fútbol)"
+    }
+   ]
+  },
+  {
+   "club": "ANT",
+   "tipo": "juego_vs_fuente",
+   "dato": "aforo Calvo y Bascuñán",
+   "juego": "21000 / 21178 / 12000 según el archivo",
+   "fuentes": [
+    {
+     "dice": "Ficha: 21.178.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Antofagasta"
+    },
+    {
+     "dice": "Introducción: 21.770.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Antofagasta"
+    }
+   ]
+  },
+  {
+   "club": "SW",
+   "tipo": "dentro_de_la_fuente",
+   "dato": "año de fundación",
+   "juego": null,
+   "fuentes": [
+    {
+     "dice": "15 de agosto de 1892, sin documentos oficiales que lo avalen.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Santiago_Wanderers"
+    },
+    {
+     "dice": "Investigadores la sitúan entre 1895 y 1896.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Santiago_Wanderers"
+    }
+   ]
+  },
+  {
+   "club": "SW",
+   "tipo": "dentro_de_la_fuente",
+   "dato": "origen del color verde",
+   "juego": null,
+   "fuentes": [
+    {
+     "dice": "Por el marinero James Mac Lean.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Santiago_Wanderers"
+    },
+    {
+     "dice": "Por el jugador Knott.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Santiago_Wanderers"
+    }
+   ]
+  },
+  {
+   "club": "EVE",
+   "tipo": "dentro_de_la_fuente",
+   "dato": "aforo Sausalito",
+   "juego": null,
+   "fuentes": [
+    {
+     "dice": "23.423.",
+     "enlace": "https://es.wikipedia.org/wiki/Everton_de_Viña_del_Mar"
+    },
+    {
+     "dice": "18.037 sentados.",
+     "enlace": "https://es.wikipedia.org/wiki/Everton_de_Viña_del_Mar"
+    }
+   ]
+  },
+  {
+   "club": "EVE",
+   "tipo": "dentro_de_la_fuente",
+   "dato": "traslado a Viña del Mar",
+   "juego": null,
+   "fuentes": [
+    {
+     "dice": "Sección del estadio: 1935.",
+     "enlace": "https://es.wikipedia.org/wiki/Everton_de_Viña_del_Mar"
+    },
+    {
+     "dice": "Historia: autorizado el 3 de julio de 1943.",
+     "enlace": "https://es.wikipedia.org/wiki/Everton_de_Viña_del_Mar"
+    }
+   ]
+  },
+  {
+   "club": "EVE",
+   "tipo": "dentro_de_la_fuente",
+   "dato": "sede de Viana",
+   "juego": null,
+   "fuentes": [
+    {
+     "dice": "Aparece como sede actual.",
+     "enlace": "https://es.wikipedia.org/wiki/Everton_de_Viña_del_Mar"
+    },
+    {
+     "dice": "Aparece subastada en 2015.",
+     "enlace": "https://es.wikipedia.org/wiki/Everton_de_Viña_del_Mar"
+    }
+   ]
+  },
+  {
+   "club": "PAL",
+   "tipo": "dentro_de_la_fuente",
+   "dato": "día de fundación",
+   "juego": null,
+   "fuentes": [
+    {
+     "dice": "20 de agosto de 1920.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Deportivo_Palestino"
+    },
+    {
+     "dice": "Otras fuentes: 8 de agosto.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Deportivo_Palestino"
+    }
+   ]
+  },
+  {
+   "club": "AUD",
+   "tipo": "dentro_de_la_fuente",
+   "dato": "mundial femenino de 2008",
+   "juego": null,
+   "fuentes": [
+    {
+     "dice": "La introducción no dice la categoría.",
+     "enlace": "https://es.wikipedia.org/wiki/Audax_Italiano"
+    },
+    {
+     "dice": "La sección del estadio dice Sub-20.",
+     "enlace": "https://es.wikipedia.org/wiki/Audax_Italiano"
+    }
+   ]
+  },
+  {
+   "club": "HUA",
+   "tipo": "dentro_de_la_fuente",
+   "dato": "año de la sociedad anónima",
+   "juego": null,
+   "fuentes": [
+    {
+     "dice": "Introducción: 2015.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Deportivo_Huachipato"
+    },
+    {
+     "dice": "Historia: junio de 2014.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Deportivo_Huachipato"
+    }
+   ]
+  },
+  {
+   "club": "NUB",
+   "tipo": "dentro_de_la_fuente",
+   "dato": "aforo e inauguración del estadio",
+   "juego": null,
+   "fuentes": [
+    {
+     "dice": "11.319, inaugurado en 1935.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Deportivo_Ñublense"
+    },
+    {
+     "dice": "12.000, inaugurado en 1961.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Deportivo_Ñublense"
+    }
+   ]
+  },
+  {
+   "club": "CAL",
+   "tipo": "dentro_de_la_fuente",
+   "dato": "fundación y fusión",
+   "juego": null,
+   "fuentes": [
+    {
+     "dice": "26 de enero de 1954, fusión de tres clubes (introducción).",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Unión_La_Calera"
+    },
+    {
+     "dice": "15 de abril de 1955, fusión de cinco clubes (sección de historia).",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Unión_La_Calera"
+    }
+   ]
+  },
+  {
+   "club": "DCO",
+   "tipo": "dentro_de_la_fuente",
+   "dato": "aniversario",
+   "juego": null,
+   "fuentes": [
+    {
+     "dice": "El 15 de abril de 1966 se adoptó erróneamente como aniversario.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Social_y_de_Deportes_Concepción"
+    },
+    {
+     "dice": "La fusión partió el 25 de enero.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Social_y_de_Deportes_Concepción"
+    }
+   ]
+  },
+  {
+   "club": "DCO",
+   "tipo": "dentro_de_la_fuente",
+   "dato": "fechas de la liguilla 2025",
+   "juego": null,
+   "fuentes": [
+    {
+     "dice": "Final en diciembre.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Social_y_de_Deportes_Concepción"
+    },
+    {
+     "dice": "7 de diciembre como fin de la fase regular.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Social_y_de_Deportes_Concepción"
+    }
+   ]
+  },
+  {
+   "club": "SLQ",
+   "tipo": "dentro_de_la_fuente",
+   "dato": "años en Tercera",
+   "juego": null,
+   "fuentes": [
+    {
+     "dice": "Título de sección: 'Trece años en Tercera'.",
+     "enlace": "https://es.wikipedia.org/wiki/San_Luis_de_Quillota"
+    },
+    {
+     "dice": "Texto: 12 años (1990 a 2003).",
+     "enlace": "https://es.wikipedia.org/wiki/San_Luis_de_Quillota"
+    }
+   ]
+  },
+  {
+   "club": "SLQ",
+   "tipo": "dentro_de_la_fuente",
+   "dato": "temporadas en Primera",
+   "juego": null,
+   "fuentes": [
+    {
+     "dice": "La lista de temporadas en Primera omite 1958 (ese año figura jugando en Segunda).",
+     "enlace": "https://es.wikipedia.org/wiki/San_Luis_de_Quillota"
+    }
+   ]
+  },
+  {
+   "club": "ANT",
+   "tipo": "dentro_de_la_fuente",
+   "dato": "invicto de 2022",
+   "juego": null,
+   "fuentes": [
+    {
+     "dice": "Dice 'invicto de 11 años en la Primera División' cuando quiere decir 11 temporadas seguidas.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Antofagasta"
+    }
+   ]
+  },
+  {
+   "club": "MAG",
+   "tipo": "dentro_de_la_fuente",
+   "dato": "primera rueda 2022",
+   "juego": null,
+   "fuentes": [
+    {
+     "dice": "11 victorias y 1 empate.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Deportivo_Magallanes"
+    },
+    {
+     "dice": "16 victorias y 1 empate en 17 partidos.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Deportivo_Magallanes"
+    }
+   ]
+  },
+  {
+   "club": "MAG",
+   "tipo": "dentro_de_la_fuente",
+   "dato": "uniforme de 1897",
+   "juego": null,
+   "fuentes": [
+    {
+     "dice": "Uniforme fechado el 27 de agosto.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Deportivo_Magallanes"
+    },
+    {
+     "dice": "El club se funda el 27 de octubre.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_Deportivo_Magallanes"
+    }
+   ]
+  },
+  {
+   "club": "SMO",
+   "tipo": "dentro_de_la_fuente",
+   "dato": "temporadas en Primera",
+   "juego": null,
+   "fuentes": [
+    {
+     "dice": "Introducción: 46 temporadas.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Santiago_Morning"
+    },
+    {
+     "dice": "En 2009 se habla de la temporada n.º 44.",
+     "enlace": "https://es.wikipedia.org/wiki/Club_de_Deportes_Santiago_Morning"
+    }
+   ]
+  }
+ ]
+}
