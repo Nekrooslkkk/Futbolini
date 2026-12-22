@@ -1,0 +1,51 @@
+{
+ "id": "LIM",
+ "nombre": "Deportes Limache",
+ "fuente": "https://es.wikipedia.org/wiki/Club_de_Deportes_Limache",
+ "consultado": "2026-12-22",
+ "nota": "Verificado contra el wikitexto de la página, que es corta: es un club nuevo. La clasificación a la Copa Sudamericana 2027 queda solo como hecho. La página no habla de la temporada 2026 en el relato. La denuncia de 2023 se cuenta con la precisión de la fuente (supuestos; el Tribunal acogió la prescripción) y no se usa en dilemas. El juego trae en js/data-historico.js una fundación en 2010 que esta fuente contradice (2012).",
+ "hechos": [
+  {
+   "txt": "Fue fundado el 8 de noviembre de 2012, después de que Deportes Municipal Limache fuera desafiliado de Tercera en 2008 y la comunidad buscara quién representara a la ciudad."
+  },
+  {
+   "txt": "Le dicen Tomateros, Cerveceros y El tomate mecánico."
+  },
+  {
+   "txt": "En 2013 salió campeón de Tercera B en su primer año."
+  },
+  {
+   "txt": "En 2018 jugó por primera vez la Copa Chile."
+  },
+  {
+   "txt": "En 2019 quedó sin ascender al perder 3-2 con Deportes Concepción."
+  },
+  {
+   "txt": "En 2020 ganó la Tercera A, con la final por penales el 6 de febrero de 2021, y entró al profesionalismo."
+  },
+  {
+   "txt": "Cuando llegó al profesionalismo en 2021 no había en Limache un recinto que cumpliera los requisitos de seguridad: fue local en Quillota y desde 2023 en La Calera."
+  },
+  {
+   "txt": "En 2023 fue campeón de Segunda con la mejor campaña histórica de la división: 18 triunfos, 7 empates y 1 derrota."
+  },
+  {
+   "txt": "Ese año Deportes Melipilla presentó una denuncia por supuestos pagos en negro y documentación falsa; el Tribunal de Disciplina acogió la excepción de prescripción y ratificó el ascenso."
+  },
+  {
+   "txt": "En 2024, en su primer año en Primera B, ganó la liguilla: empató la serie con Rangers y se impuso 4-3 en penales en Talca ante 13 500 personas."
+  },
+  {
+   "txt": "Subió de categoría en sus primeros 12 años hasta llegar a Primera sin conocer el descenso."
+  },
+  {
+   "txt": "En 2025 debutó en Primera, le ganó a Colo-Colo por el torneo y por la Copa Chile, y fue subcampeón de la Copa Chile."
+  },
+  {
+   "txt": "En la ciudad jugaba en los estadios Gustavo Ocaranza y Ángel Navarrete Candia."
+  },
+  {
+   "txt": "Clasificó a la Copa Sudamericana 2027."
+  }
+ ]
+}
