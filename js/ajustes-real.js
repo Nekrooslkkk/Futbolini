@@ -143,7 +143,7 @@ function devSetRuta(rutaTxt,valor){
 function panelEditorPartida(){
   const p=panel("Editor de la partida","🧬","agua");
   p.classList.add("dev-estado");
-  p.cuerpo.appendChild(el("p","mini","Recorre toda la partida (el objeto <code>E</code>) y cambia cualquier valor. Se guarda al salir del campo. Para probar casos raros sin tocar código."));
+  p.cuerpo.appendChild(explica("Recorre toda la partida (el objeto <code>E</code>) y cambia cualquier valor. Se guarda al salir del campo. Para probar casos raros sin tocar código."));
   const cont=el("div"); p.cuerpo.appendChild(cont);
   const pintar=()=>{
     cont.innerHTML="";

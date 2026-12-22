@@ -55,7 +55,7 @@ function _offlinePintar(){
   else if(!est) linea=T("off_prep","Preparando la copia local del juego…");
   else linea=T("off_ok","Listo para jugar sin internet")+": <b>"+est.archivos+"</b> "+T("off_arch","archivos del juego")+(est.cdn?(" + <b>"+est.cdn+"</b> "+T("off_cdn","de fuentes/estilos")):"")+" · v"+escHtml(String(est.version));
   c.appendChild(el("p",null,(offlineListo()?"✅ ":"⏳ ")+linea));
-  c.appendChild(el("p","mini",T("off_txt","Con internet, el juego se ve mejor y tu partida puede ir a la nube. Sin internet se degrada, no se rompe: juega igual y guarda en este equipo.")+" "+(offlineEnLinea()?"🟢 "+T("off_on","Con red ahora."):"🔴 "+T("off_off","Sin red ahora."))));
+  c.appendChild(explica(T("off_txt","Con internet, el juego se ve mejor y tu partida puede ir a la nube. Sin internet se degrada, no se rompe: juega igual y guarda en este equipo.")+" "+(offlineEnLinea()?"🟢 "+T("off_on","Con red ahora."):"🔴 "+T("off_off","Sin red ahora."))));
   const fila=el("div","fichas");
   if(OFFLINE.instalar){
     const bi=el("button","btn-aqua chico verde",T("off_instalar","📲 Instalar como app"));

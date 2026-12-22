@@ -222,7 +222,9 @@ function ajustarObjetivos74(objs){
       p.forEach(it=>{
         if(/Meta en riesgo/i.test(it.t||"")){
           const o=(E.objetivos||[]).find(x=>progresoObjetivo(x).estado==="riesgo");
-          if(o){ it.d="«"+o.t+"» — "+(o.hacer||comoHacerObjetivo(o)); it.ir=irMeta74(o); }
+          if(o){ /* 7.9153 · el dato a la vista; el consejo, detrás del «?» */
+            const _pg=(typeof progresoObjetivo==="function")?progresoObjetivo(o):null;
+            it.d=(_pg&&_pg.txt?_pg.txt:"")+'<span class="explica">'+(o.hacer||comoHacerObjetivo(o))+'</span>'; it.ir=irMeta74(o); }
         }
         if(/decisión/i.test(it.t||"")) it.d="En el escritorio, abajo: las urgentes van primero. Resolvelas antes del partido; si no, el club decide solo y casi nunca a tu favor.";
         if(/Química floja/i.test(it.t||"")) it.d="Anda a la pizarra (previa del partido) y junta a los que se llevan: misma edad, mismos rasgos, dos ídolos de la casa. No pongas juntos a los que se pelean.";
@@ -612,7 +614,7 @@ function pulirInstitucion74(){
             sponsors:"Imagen limpia y audiencia. Exprimirlos con aprobación baja = se van.",
             comunidad:"Que el club siga siendo de los suyos. Identidad corporativa los parte."
           }[id.id];
-          if(como && !d.querySelector(".como")) d.appendChild(el("div","como","Cómo moverlos: "+como));
+          if(como && !d.querySelector(".como")) d.appendChild(el("div","como explica","<b>Cómo moverlos:</b> "+como));
         }
       });
     }
@@ -667,7 +669,7 @@ function pulirAjustes74(host){
   if(v.querySelector(".aj-anim-74")) return;
   const p=panel("Animaciones del escritorio","✨");
   p.classList.add("aj-anim-74");
-  p.cuerpo.appendChild(el("p","mini","Las tarjetas, las barras y las decisiones tienen un poco de vidrio Vista. Si te marea o el equipo es lento, apagalas. El modo liviano (arriba) también las corta."));
+  p.cuerpo.appendChild(explica("Las tarjetas, las barras y las decisiones tienen un poco de vidrio Vista. Si te marea o el equipo es lento, apagalas. El modo liviano (arriba) también las corta."));
   const f=el("div","fichas");
   const off=document.body.classList.contains("anim-off");
   [[false,"Animaciones on"],[true,"Animaciones off"]].forEach(([on,n])=>{

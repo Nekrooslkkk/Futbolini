@@ -162,7 +162,7 @@ try{
   }
   /* 7.9149 · EL CELULAR CON EL MODELO FUERTE: la cancha va de borde a borde, el aviso de gol no empuja la página, y ⛶ la
      pone a pantalla completa girada (teléfono parado → se mira acostado) sin aplastar el dibujo */
-  { console.log("· celu con el modelo fuerte (cancha grande y pantalla completa)");
+  if(!process.env.CASO||process.env.CASO==="celu"){ console.log("· celu con el modelo fuerte (cancha grande y pantalla completa)");
     const ctx=await b.newContext({viewport:{width:390,height:844},serviceWorkers:"block",hasTouch:true,isMobile:true}), p=await ctx.newPage();
     const err=[]; p.on("pageerror",e=>err.push(e.message));
     await p.goto("http://127.0.0.1:"+port+"/index.html",{waitUntil:"load"});
@@ -219,7 +219,7 @@ try{
   }
   /* 7.9150 · EL GOL SE VE ANTES DE ANUNCIARSE. El motor marca un gol de jugada; la pantalla (marcador, ¡GOOOL!) no puede
      cambiar hasta que la pelota entre en la cancha, jugada por los 22 con la física (o por el guion si no salió) */
-  { console.log("· el gol sucede en la cancha y después lo cuenta la pantalla (cancha 2D, el motor de siempre)");
+  if(!process.env.CASO||process.env.CASO==="gol"){ console.log("· el gol sucede en la cancha y después lo cuenta la pantalla (cancha 2D, el motor de siempre)");
     const ctx=await b.newContext({viewport:{width:1280,height:800},serviceWorkers:"block"}), p=await ctx.newPage();
     const err=[]; p.on("pageerror",e=>err.push(e.message));
     await p.goto("http://127.0.0.1:"+port+"/index.html",{waitUntil:"load"});

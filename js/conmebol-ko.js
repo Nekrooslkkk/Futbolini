@@ -115,7 +115,7 @@ function panelCuadroConmebol(tor){
       (tor==="lib"?" y los mejores terceros hasta completar 16":"")+". Octavos desde el 12 de agosto, final única en noviembre."));
     return p;
   }
-  p.cuerpo.appendChild(el("p","mini","Ida y vuelta (la vuelta en casa del mejor de la fase de grupos), sin gol de visita: global empatado → penales. Final única."+
+  p.cuerpo.appendChild(explica("Ida y vuelta (la vuelta en casa del mejor de la fase de grupos), sin gol de visita: global empatado → penales. Final única."+
     (ko.campeon?" <b>Campeón: "+escHtml(_cnNom(tor,ko.campeon))+"</b>.":"")));
   const wrap=el("div","cuadro");
   ko.orden.forEach(r=>{

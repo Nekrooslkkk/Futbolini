@@ -88,7 +88,12 @@ self.addEventListener("install", ev => {
     const html = await r.text();
     await cache.put("index.html", new Response(html, {headers: {"Content-Type": "text/html; charset=utf-8"}}));
     /* uno por uno: si falta un archivo, el resto igual queda (no todo-o-nada) */
-    await Promise.all(assetsDe(html).map(u => cache.add(u).catch(() => null)));
+    const lista = assetsDe(html);
+    /* 7.9153 · desde 7.9145 las hojas de estilo no están en el HTML: las pide js/boot-pintar.js. Sin esto, la primera visita
+       no las guardaba y sin señal el juego abría sin diseño */
+    try{ const bp = lista.find(u => /boot-pintar\.js/.test(u)), t = bp ? await (await fetch(bp)).text() : "", h = /var hojas=(\[[^\]]*\])/.exec(t);
+      if(h) JSON.parse(h[1]).forEach(n => lista.push("css/" + n + ".css?v=" + SW_VERSION)); }catch(e){}
+    await Promise.all(lista.map(u => cache.add(u).catch(() => null)));
     if(await papaOn()) await papaArmar();   /* 7.9120 · versión nueva: el paquete papa se rearma al instalar */
     await self.skipWaiting();
   })());

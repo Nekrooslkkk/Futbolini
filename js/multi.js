@@ -363,7 +363,7 @@ function modalDuelo(opts){
       const campo=(etq,attrs)=>{ const w=el("label","duelo-campo"); w.appendChild(el("span","mini",etq)); const i=el("input","entrada"); Object.keys(attrs||{}).forEach(k=>i.setAttribute(k,attrs[k])); w.appendChild(i); c.appendChild(w); return i; };
       const salir=()=>{ mpEnviar({tipo:"chao"}); mpReset(); cerrarModal(); };
       if(pantalla==="inicio"){
-        c.appendChild(el("p","mini","Un duelo dirigido contra un amigo: cada uno maneja su club y el partido se decide jugada a jugada. Crea una sala, pasa el código de 5 letras (y la contraseña si le pusiste) y listo."));
+        c.appendChild(explica("Un duelo dirigido contra un amigo: cada uno maneja su club y el partido se decide jugada a jugada. Crea una sala, pasa el código de 5 letras (y la contraseña si le pusiste) y listo."));
         if(!mpSalasDisponibles()) c.appendChild(el("div","resul mitad","Las salas necesitan internet. Sin conexión puedes usar la <b>conexión directa</b> (abajo)."));
         const nom=campo("Tu nombre en la sala",{maxlength:"24",value:MP.yo});
         nom.onchange=()=>{ MP.yo=_mpNombreLimpio(nom.value); nom.value=MP.yo; };
@@ -373,7 +373,7 @@ function modalDuelo(opts){
         if(!mpSalasDisponibles()){ b1.disabled=true; b2.disabled=true; }
         fila.appendChild(b1); fila.appendChild(b2);
         const det=el("details","duelo-avanzado"); det.appendChild(el("summary",null,"Opciones avanzadas · conexión directa sin buzón"));
-        det.appendChild(el("p","mini","Para cuando las salas no responden: se conectan copiando un código largo por WhatsApp o Discord, ida y vuelta."));
+        det.appendChild(explica("Para cuando las salas no responden: se conectan copiando un código largo por WhatsApp o Discord, ida y vuelta."));
         const d1=el("button","btn-aqua chico","Crear (directa)"); d1.onclick=async()=>{ d1.disabled=true; try{ pintar("dHost",{cod:await mpCrearSala()}); }catch(e){ pintar("error",{msg:"No se pudo preparar la conexión."}); } };
         const d2=el("button","btn-aqua chico","Unirme (directa)"); d2.style.marginLeft="6px"; d2.onclick=()=>pintar("dGuest");
         det.appendChild(d1); det.appendChild(d2); c.appendChild(det);
@@ -522,7 +522,7 @@ const DUELO_LUGARES=[["inicio","Inicio (al elegir club)"],["escritorio","Escrito
 function dueloLugar(){ try{ const v=localStorage.getItem("futbolini_duelo_en"); if(DUELO_LUGARES.some(x=>x[0]===v)) return v; }catch(e){} return "inicio"; }
 function panelDuelos(enAjustes){
   const p=panel("Duelos con amigos","🎮","agua");
-  p.cuerpo.appendChild(el("p","mini","Una sala con código de 5 letras y contraseña, como Gartic o Haxball. Cada uno maneja su club; el partido se decide jugada a jugada. Va aparte de tu partida: no la toca."));
+  p.cuerpo.appendChild(explica("Una sala con código de 5 letras y contraseña, como Gartic o Haxball. Cada uno maneja su club; el partido se decide jugada a jugada. Va aparte de tu partida: no la toca."));
   /* 7.9118 · verdad incómoda pero cierta: la conexión es directa entre los dos aparatos */
   p.cuerpo.appendChild(el("p","mini","🔒 La conexión es directa entre los dos aparatos, así que el rival puede ver tu dirección de internet (IP), como en cualquier juego en línea directo. Juega con gente que conoces y no compartas la contraseña en público. El rival no puede ver ni tocar tu partida."));
   const b=el("button","btn-aqua ancho verde","🎮 Abrir duelos"); b.onclick=()=>modalDuelo(); p.cuerpo.appendChild(b);

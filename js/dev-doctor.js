@@ -2296,7 +2296,7 @@ devDoctorRegistrar({id:"legibilidad_ui", area:"interfaz", n:"Los botones y menú
     });
   } else det.push("tema "+document.body.dataset.tema+": brillo de botones no aplica");
   var act=document.querySelector('#menu .mi[aria-selected="true"], #menu .mi[aria-current="page"]');
-  if(act && document.body.classList.contains("nav-lateral")){
+  if(act && act.offsetParent && document.body.classList.contains("nav-lateral")){   /* 7.9153: en el celular el lateral no se ve (manda el dock) */
     /* 7.9082 · el fondo se estima de verdad (gradiente del canal sobre el del lateral): el lateral ya no es siempre celeste */
     var col=getComputedStyle(act).color, fondo="rgb(214,236,255)";
     if(_docLum(col)>0.5){
@@ -2306,6 +2306,9 @@ devDoctorRegistrar({id:"legibilidad_ui", area:"interfaz", n:"Los botones y menú
         var rgb=[0,1,2].map(function(i){ var m=st.reduce(function(t,x){ return t+x[i]; },0)/st.length; return Math.round(m*a+base[i]*(1-a)); });
         fondo="rgb("+rgb.join(",")+")"; }
     }
+    /* 7.9153 · el canal lleva ahora un degradado opaco (los colores del club) con un brillo de vidrio encima: promediar todas las
+       franjas juntas daba un gris que no existe. Se mira la franja opaca más parecida al texto (js/dev-diseno.js _dgFondo) */
+    if(typeof _dgFondo==="function"&&_dgCol(col)&&/rgb\(/.test(getComputedStyle(act).backgroundImage)) fondo="rgb("+_dgFondo(act,_dgCol(col)).slice(0,3).map(Math.round).join(",")+")";
     var k=_docContraste(col,fondo);
     det.push("canal activo: contraste "+(Math.round(k*10)/10));
     if(k<4.5) falta.push("el canal activo de la barra lateral no se lee (contraste "+(Math.round(k*10)/10)+", mínimo 4,5)");
@@ -2788,26 +2791,28 @@ devDoctorRegistrar({id:"textos_pasado_rival", area:"contenido",
   fn:function(){
     if(typeof resolverTokens!=="function"||typeof publicarTextoRival!=="function"||typeof rivalAnterior!=="function") return _dmal("falta el token del rival anterior");
     var snap=clonarPartida(E), f=[], plantillas=[];
+    /* 7.9153 · el rival de prueba no puede ser tu propio club (con Palestino, el chequeo se quejaba de sí mismo) */
+    var PROX=/Palestino/.test(E.clubNombre||"")?"Audax Italiano":"Palestino", ANT=/^Universidad de Chile/.test(E.clubNombre||"")?"Unión Española":"Universidad de Chile";
     try{
       if(typeof PLOP_TPL==="object") Object.keys(PLOP_TPL).forEach(function(k){ (PLOP_TPL[k]||[]).forEach(function(t){ if(String(t).indexOf("{RIVAL_ANT}")>=0) plantillas.push(t); if(/\{RIVAL\}/.test(t)) f.push("plantilla de partido sigue con {RIVAL}: "+String(t).slice(0,70)); }); });
       if(typeof PLOP_MEME!=="undefined") PLOP_MEME.forEach(function(t){ if(t&&t.txt&&t.txt.indexOf("{RIVAL_ANT}")>=0) plantillas.push(t.txt); if(t&&t.txt&&/\{RIVAL\}/.test(t.txt)) f.push("meme sigue con {RIVAL}"); });
       if(plantillas.length<8) f.push("quedaron pocas plantillas con el rival del partido ("+plantillas.length+")");
       E.calendario=[
-        {jugado:true,tipo:"liga",rivalNombre:"Universidad de Chile",gf:1,gc:0,local:true},
-        {jugado:false,tipo:"liga",rivalNombre:"Palestino",local:true}
+        {jugado:true,tipo:"liga",rivalNombre:ANT,gf:1,gc:0,local:true},
+        {jugado:false,tipo:"liga",rivalNombre:PROX,local:true}
       ];
       E.idx=1;
-      if(rivalAnterior()!=="Universidad de Chile") f.push("el anterior no es Universidad de Chile ("+rivalAnterior()+")");
+      if(rivalAnterior()!==ANT) f.push("el anterior no es "+ANT+" ("+rivalAnterior()+")");
       var previa=resolverTokens("Se viene el clásico ante {RIVAL}", E);
-      if(previa.indexOf("Palestino")<0) f.push("la previa no nombra al próximo");
-      if(previa.indexOf("Universidad de Chile")>=0) f.push("la previa nombró al anterior");
+      if(previa.indexOf(PROX)<0) f.push("la previa no nombra al próximo");
+      if(previa.indexOf(ANT)>=0) f.push("la previa nombró al anterior");
       plantillas.forEach(function(t){
         var r=resolverTokens(t, E);
-        if(r.indexOf("Universidad de Chile")<0) f.push("en pasado no nombra al último: "+String(t).slice(0,60));
-        if(r.indexOf("Palestino")>=0) f.push("en pasado nombra al próximo: "+String(t).slice(0,60));
+        if(r.indexOf(ANT)<0) f.push("en pasado no nombra al último: "+String(t).slice(0,60));
+        if(r.indexOf(PROX)>=0) f.push("en pasado nombra al próximo: "+String(t).slice(0,60));
       });
-      var vivo=publicarTextoRival("{RIVAL_ANT} nos ganó en casa.", {RIVAL_ANT:"Palestino"});
-      if(!vivo||vivo.indexOf("Palestino")<0||vivo.indexOf("Universidad de Chile")>=0) f.push("en la cancha el tuit no nombra al que estás jugando");
+      var vivo=publicarTextoRival("{RIVAL_ANT} nos ganó en casa.", {RIVAL_ANT:PROX});
+      if(!vivo||vivo.indexOf(PROX)<0||vivo.indexOf(ANT)>=0) f.push("en la cancha el tuit no nombra al que estás jugando");
       E.calendario[0].jugado=false; E.idx=0;
       if(rivalAnterior()) f.push("en la fecha 1 hay un rival anterior");
       plantillas.forEach(function(t){
@@ -2815,7 +2820,7 @@ devDoctorRegistrar({id:"textos_pasado_rival", area:"contenido",
         if(s) f.push("en la fecha 1 igual salió: "+String(s).slice(0,60));
       });
       var crudo=resolverTokens(plantillas[0], E);
-      if(crudo&&/Universidad de Chile|Palestino/.test(crudo)) f.push("en la fecha 1 el token se rellenó con un rival");
+      if(crudo&&(crudo.indexOf(ANT)>=0||crudo.indexOf(PROX)>=0)) f.push("en la fecha 1 el token se rellenó con un rival");
     }catch(e){ f.push("explotó: "+(e&&e.message||e)); }
     finally{ restaurarPartida(snap); }
     return f.length?_dmal(f.slice(0,4).join(" · "), f):_dok(plantillas.length+" plantillas de partido nombran al último, la previa al próximo, la fecha 1 calla");

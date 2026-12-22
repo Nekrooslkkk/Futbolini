@@ -1,0 +1,235 @@
+/* ============================================================
+   FUTBOLINI · estilo8.css — 7.9153 · EL DISEÑO DE LA 8.0: FRUTIGER AERO + DARK AERO
+   Pedido del autor (22 dic 2026): "un toque más de diseño, como lo que hice con Aló y Cuidandroga… ese Frutiger Aero y
+   Dark Aero, más mezclado; el Dark Aero con ese diseño potente, las cosas cuadradas, letras tipo Segoe UI o Selawik".
+   - DARK AERO (tema "negro"): todo de vidrio negro con cintas de luz, cromo y brillo de consola.
+   - FRUTIGER AERO (tema "aero"): cielo, pasto y ventanas claras, con el MISMO armazón de vidrio negro (barra, menú, dock,
+     botón Jugar). Esa es la mezcla: el escritorio es de día, los fierros son de noche.
+   - El CLUB tiñe la interfaz: --cl1 y --cl2 (js/fondo8.js) son sus colores, en las cintas y en los filos.
+   - Cuadrado: esquinas de 2 a 4 px. Redondos solo la pelota, el orbe del escudo y las flechas.
+   Carga AL FINAL (js/boot-pintar.js y _reponerTemasCss). Los temas "claro" e "insano" siguen iguales: acá solo toman los
+   íconos y el logo. Todo sale de las variables de arriba; si algo se ve mal, se corrige la variable, no se agrega otra capa.
+   ============================================================ */
+
+/* ---------- 1 · variables ---------- */
+html body.e8:not(#e8){ --cl1:#38e06c; --cl2:#43c9ff; --cl1d:#0f7a35; --cl2d:#0b5f86; --e-r:3px; --e-f:"Selawik","Segoe UI","Noto Sans",Tahoma,sans-serif; --f-titulo:var(--e-f); --f-cuerpo:var(--e-f); --f-dato:var(--e-f);
+  --e-vetas:repeating-linear-gradient(118deg,rgba(255,255,255,0) 0 58px,rgba(255,255,255,.05) 58px 64px,rgba(255,255,255,0) 64px 128px,rgba(255,255,255,.035) 128px 168px,rgba(255,255,255,0) 168px 236px);
+  --e-cromo:linear-gradient(180deg,#6b747f 0%,#3a4047 47%,#16191d 51%,#2b3037 100%); --e-cromo-b:#050608;
+  --e-cascara:linear-gradient(180deg,rgba(255,255,255,.24) 0,rgba(255,255,255,.07) 48%,rgba(0,0,0,.25) 50%,rgba(255,255,255,.03) 100%),var(--e-vetas),#0b1014;
+  --e-verde:linear-gradient(180deg,#8fe36a 0%,#3aa822 46%,#14700a 52%,#2b9419 100%); --e-verde-b:#0c4a08;
+  --e-azul:linear-gradient(180deg,#8ec5f7 0%,#2f7fd2 46%,#0a4799 52%,#1f6cc0 100%); --e-azul-b:#06305f;
+  --e-ambar:linear-gradient(180deg,#fff2bf 0%,#ffc02e 46%,#c87900 52%,#f2a91f 100%); --e-ambar-b:#6e3f00;
+  --e-rojo:linear-gradient(180deg,#f59a88 0%,#d23a28 46%,#8c0f0b 52%,#b92a1e 100%); --e-rojo-b:#4d0504;
+  font-family:var(--e-f) }
+html body.e8:not(#e8)[data-tema="aero"]{ --e-tinta:#13202b; --e-tinta2:#4c5e6e; --e-linea:#cfdbe6; --e-ventana:rgba(255,255,255,.95); --e-ventana-b:#6f8798;
+  --e-cab:linear-gradient(180deg,#ffffff 0%,#eaf3fa 49%,#d5e5f1 50%,#e6f1f9 100%); --e-cab-t:#12324c; --e-cab-l:#b4c8d8;
+  --e-caja:linear-gradient(180deg,#ffffff,#f3f8fc); --e-caja-b:#c6d5e2; --e-hover:linear-gradient(180deg,#f1faff,#d8effd); --e-hover-b:#6fb7ea;
+  --e-sombra:0 2px 5px rgba(0,30,50,.28),0 10px 26px rgba(0,40,60,.22); --e-riel:linear-gradient(180deg,#d9dfe5,#f6f8fa 50%,#dfe5ea 51%,#eef2f5); --e-riel-b:#93a5b4;
+  --e-op:#fff; --e-op-t:#122a5a }
+html body.e8:not(#e8)[data-tema="negro"]{ --e-tinta:#e9f1ee; --e-tinta2:#9fb2ab; --e-linea:rgba(150,200,180,.17); --e-ventana:rgba(9,14,14,.93); --e-ventana-b:#000;
+  --e-cab:linear-gradient(180deg,#454f55 0%,#262e33 49%,#0e1316 50%,#1b2327 100%); --e-cab-t:#f2fff7; --e-cab-l:#000;
+  --e-caja:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02)); --e-caja-b:rgba(160,210,190,.2); --e-hover:linear-gradient(180deg,rgba(67,201,255,.26),rgba(20,90,140,.24)); --e-hover-b:rgba(90,205,255,.75);
+  --e-sombra:0 0 0 1px rgba(0,0,0,.7),0 10px 26px rgba(0,0,0,.6),0 0 26px rgba(56,224,108,.07); --e-riel:linear-gradient(180deg,#050708,#1b2226 50%,#0d1214 51%,#151b1e); --e-riel-b:#000;
+  --e-op:rgba(255,255,255,.045); --e-op-t:#dcefff;
+  --t-texto:var(--e-tinta); --t-suave:var(--e-tinta2); --t-linea:var(--e-linea); --t-cliente:#0c1112; --t-panel:var(--e-ventana); --t-acento:#43c9ff; --t-hover:rgba(67,201,255,.14) }
+
+/* ---------- 2 · el fondo (js/fondo8.js) ---------- */
+html body.e8:not(#e8) #fondo8{ position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; contain:strict }
+html body.e8:not(#e8):not([data-tema="aero"]):not([data-tema="negro"]) #fondo8{ display:none }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) #fondo{ display:none !important }
+html body.e8:not(#e8) #fondo8 > *{ position:absolute; inset:0 }
+html body.e8:not(#e8)[data-tema="aero"] .f8-base{ background:radial-gradient(75% 55% at 22% 0%,#ffffff 0%,rgba(255,255,255,0) 62%),linear-gradient(180deg,#4fb4ee 0%,#9ddcfb 38%,#e4f9ff 62%,#c9f2a0 66%,#63c52c 78%,#1f8415 100%) }
+html body.e8:not(#e8)[data-tema="negro"] .f8-base{ background:radial-gradient(62% 48% at 74% 8%,rgba(16,120,70,.55),transparent 72%),radial-gradient(52% 44% at 6% 96%,rgba(10,110,150,.42),transparent 72%),linear-gradient(180deg,#06100c 0%,#010403 70%,#000 100%) }
+html body.e8:not(#e8) .f8-tinte{ background:radial-gradient(46% 34% at 88% 22%,var(--cl1),transparent 72%),radial-gradient(40% 32% at 6% 70%,var(--cl2),transparent 72%); opacity:.2 }
+html body.e8:not(#e8)[data-tema="aero"] .f8-tinte{ opacity:.16 }
+html body.e8:not(#e8) .f8-piso{ top:58%; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='104'%3E%3Cg fill='none' stroke='%2360ff90' stroke-opacity='.34' stroke-width='1.1'%3E%3Cpath d='M30 0L60 17V52L30 69L0 52V17Z'/%3E%3Cpath d='M30 69V104M0 52L-30 69M60 52L90 69'/%3E%3C/g%3E%3C/svg%3E"); background-size:60px 104px;
+  left:-40%; right:-40%; transform-origin:50% 0; transform:perspective(420px) rotateX(66deg); -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 18%,transparent 88%); mask-image:linear-gradient(180deg,transparent 0%,#000 18%,transparent 88%) }
+html body.e8:not(#e8)[data-tema="aero"] .f8-piso{ display:none }
+html body.e8:not(#e8) .f8-cintas svg{ position:absolute; left:-6%; top:0; width:112%; height:100% }
+html body.e8:not(#e8) .f8-cintas .c1{ animation:f8Deriva 26s ease-in-out infinite alternate } html body.e8:not(#e8) .f8-cintas .c2{ animation:f8Deriva 34s ease-in-out infinite alternate-reverse }
+@keyframes f8Deriva{ from{ transform:translate3d(-1.6%,-1.2%,0) } to{ transform:translate3d(1.6%,1.4%,0) } }
+html body.e8:not(#e8) .f8-luces{ background:radial-gradient(circle at 12% 18%,#fff 0 1px,transparent 1.6px),radial-gradient(circle at 34% 9%,#fff 0 1px,transparent 1.6px),radial-gradient(circle at 58% 26%,#fff 0 1.3px,transparent 2px),radial-gradient(circle at 83% 12%,#fff 0 1px,transparent 1.6px),radial-gradient(circle at 91% 44%,#fff 0 1px,transparent 1.6px),radial-gradient(circle at 24% 48%,#fff 0 1px,transparent 1.6px),radial-gradient(circle at 71% 63%,#fff 0 1px,transparent 1.6px); opacity:.6 }
+html body.e8.perf #fondo8 *, html body.e8.anim-off #fondo8 *{ animation:none !important }
+html.papa body.e8 .f8-cintas, html.papa body.e8 .f8-piso, html.papa body.e8 .f8-luces, html.papa body.e8 .f8-tinte{ display:none !important }
+
+/* ---------- 3 · la marca ---------- */
+html body.e8:not(#e8) .marca-letras{ display:block; height:30px; width:auto; margin:-2px 2px -6px 0; filter:drop-shadow(0 0 7px rgba(56,224,108,.35)) }
+html body.e8:not(#e8) #barra .marca .ver{ display:none !important }
+.ico8{ display:inline-block; vertical-align:middle; flex:none; filter:drop-shadow(0 1px 1px rgba(0,0,0,.45)); overflow:visible }
+
+/* ---------- 4 · la cáscara de vidrio negro: barra, menú lateral, dock, Jugar ---------- */
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) #barra{ background:var(--e-cascara) !important; border-bottom:1px solid #000 !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.08),0 1px 0 var(--cl1),0 3px 14px rgba(0,0,0,.5) !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) #barra .barra-brillo{ display:none !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) #barra .bd{ border-radius:2px !important; border:1px solid #000 !important; background:linear-gradient(180deg,rgba(255,255,255,.17) 0,rgba(255,255,255,.05) 49%,rgba(0,0,0,.28) 50%,rgba(255,255,255,.04) 100%) !important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.13) !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) #barra .bd .k{ color:#9fb6ac !important; text-shadow:none !important; letter-spacing:.6px } html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) #barra .bd .v{ color:#fff !important; text-shadow:0 1px 2px #000 !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) #barra .bd.alerta .v{ color:#ff9a86 !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) #barra .barra-acc .btn-aqua{ background:var(--e-cromo) !important; border:1px solid var(--e-cromo-b) !important; border-radius:2px !important; color:#fff !important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 1px 2px rgba(0,0,0,.5) !important; text-shadow:0 1px 1px #000 !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) #barra .barra-acc .btn-aqua:hover{ background:radial-gradient(90% 80% at 50% 105%,rgba(67,201,255,.95) 0%,rgba(20,110,220,.5) 45%,rgba(20,110,220,0) 75%),var(--e-cromo) !important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 0 10px rgba(67,201,255,.8) !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) #barra .barra-acc .btn-aqua::before, html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) #barra .barra-acc .btn-aqua::after{ display:none !important }
+@media (min-width:901px){
+  html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]).nav-lateral #menu{ background:var(--e-vetas),linear-gradient(90deg,rgba(255,255,255,.1),rgba(255,255,255,0) 30%),#0a0f12 !important; border-right:1px solid #000 !important; box-shadow:inset -1px 0 0 rgba(255,255,255,.1),2px 0 14px rgba(0,0,0,.4) !important }
+  html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]).nav-lateral #menu .mi{ font:600 13.5px/1.15 var(--e-f) !important; color:#e6efea !important; background:transparent !important; border:1px solid transparent !important; border-radius:2px !important; text-shadow:0 1px 2px #000 !important; box-shadow:none !important }
+  html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]).nav-lateral #menu .mi > span:first-child{ background:none !important; border:0 !important; box-shadow:none !important }
+  html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]).nav-lateral #menu .mi:hover{ background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04)) !important; border-color:rgba(255,255,255,.2) !important }
+  html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]).nav-lateral #menu .mi[aria-selected="true"]{ color:#fff !important; border-color:#000 !important; background:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.05) 48%,rgba(0,0,0,.2) 50%,rgba(255,255,255,.04) 100%),linear-gradient(90deg,var(--cl1d),var(--cl2d)) !important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 0 14px rgba(56,224,108,.28) !important }
+}
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) #dock{ background:var(--e-cascara) !important; border-top:1px solid #000 !important; box-shadow:0 -1px 0 var(--cl1),inset 0 1px 0 rgba(255,255,255,.3),0 -4px 16px rgba(0,0,0,.4) !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .dock-tab{ border-radius:2px !important; background:transparent !important; border:1px solid transparent !important; box-shadow:none !important; color:#dfe9e4 !important; text-shadow:0 1px 2px #000 !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .dock-tab.on{ color:#fff !important; border-color:#000 !important; background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05) 48%,rgba(0,0,0,.2) 50%,rgba(255,255,255,.04)),linear-gradient(90deg,var(--cl1d),var(--cl2d)) !important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.3) !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) :is(.dock-avanza,.avance-grande){ border-radius:4px !important; background:var(--e-verde) !important; border:1px solid var(--e-verde-b) !important; color:#fff !important; text-shadow:0 1px 2px rgba(0,50,0,.8) !important; font-family:var(--e-f) !important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.45),0 2px 6px rgba(0,0,0,.5),0 0 20px rgba(88,214,44,.35) !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) :is(.dock-avanza,.avance-grande)::after{ display:none !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) :is(.dock-avanza,.avance-grande):hover{ filter:brightness(1.08) !important }
+
+/* ---------- 5 · paneles y ventanas ---------- */
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .panel:not(.modal,.modal > .panel){ background:var(--e-ventana) !important; border:1px solid var(--e-ventana-b) !important; border-radius:var(--e-r) !important; box-shadow:var(--e-sombra) !important; color:var(--e-tinta); padding:0 !important; overflow:hidden }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .panel:not(.modal,.modal > .panel)::before{ display:none !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .panel:not(.modal,.modal > .panel) > .cab{ background:var(--e-cab) !important; color:var(--e-cab-t) !important; border:0 !important; border-bottom:1px solid var(--e-cab-l) !important; border-radius:0 !important; min-height:36px; margin:0 !important; padding:5px 10px !important; display:flex; align-items:center; gap:9px; font:600 14.5px/1.2 var(--e-f) !important; letter-spacing:.1px !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 3px 0 0 var(--cl1) !important; text-shadow:none !important }
+html body.e8:not(#e8)[data-tema="negro"] .panel:not(.modal,.modal > .panel) > .cab{ text-shadow:0 1px 2px #000,0 0 9px rgba(56,224,108,.28) !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .panel:not(.modal,.modal > .panel) > .cab::after{ display:none !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .panel.alerta:not(.modal,.modal > .panel) > .cab{ box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 3px 0 0 #ffb11f !important } html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .panel.grave:not(.modal,.modal > .panel) > .cab{ box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 3px 0 0 #ee4f3a !important }
+html body.e8:not(#e8)[data-tema="negro"] .panel.alerta:not(.modal,.modal > .panel) > .cab{ color:#ffdc93 !important } html body.e8:not(#e8)[data-tema="negro"] .panel.grave:not(.modal,.modal > .panel) > .cab{ color:#ffb3a6 !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .panel > .cab > .ic{ background:none !important; border:0 !important; box-shadow:none !important; width:24px !important; height:24px !important; flex:0 0 24px !important; display:grid !important; place-items:center; font-size:18px !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .panel:not(.modal,.modal > .panel) > .cuerpo{ background:transparent !important; border:0 !important; box-shadow:none !important; margin:0 !important; padding:12px !important; color:var(--e-tinta) !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) :is(.ventana-so,.modal.panel,.modal > .panel){ border-radius:5px !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .ventana-so .so-titulo .ico8{ margin:-3px 6px -3px 0 }
+html body.e8:not(#e8)[data-tema="negro"] :is(.ventana-so,.modal.panel,.modal > .panel){ background:linear-gradient(180deg,rgba(255,255,255,.26) 0,rgba(255,255,255,.07) 15px,rgba(0,0,0,.18) 16px,rgba(255,255,255,.02) 34px),var(--e-vetas),rgba(16,24,24,.86) !important; border-color:#000 !important; box-shadow:inset 0 0 0 1px rgba(170,230,205,.3),0 0 0 1px rgba(0,0,0,.6),0 18px 46px rgba(0,0,0,.7),0 0 34px rgba(56,224,108,.13) !important }
+html body.e8:not(#e8)[data-tema="negro"] .so-sub, html body.e8:not(#e8)[data-tema="negro"] .ventana-so .so-menu{ background:linear-gradient(180deg,#2c353a 0%,#14191c 50%,#07090a 51%,#12181a 100%) !important }
+/* la barra de secciones de una ventana: cinta de vidrio, sin píldoras */
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) :is(.pestanas,.cs-tabs,.aj-tabs){ border-radius:0 !important }
+/* cajas de adentro */
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) :is(.obj,.grupo,.story-card,.resul,.pend-item,.linea-caja,.caja-dato){ border-radius:2px !important }
+
+/* ---------- 6 · botones, fichas, opciones, campos ---------- */
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .btn-aqua:not(#barra *){ border-radius:3px !important; font-family:var(--e-f) !important; background:var(--e-azul) !important; border:1px solid var(--e-azul-b) !important; color:#fff !important; text-shadow:0 1px 1px rgba(0,20,60,.75) !important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.42),0 1px 3px rgba(0,0,0,.35) !important; transition:none }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .btn-aqua:not(#barra *)::before, html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .btn-aqua:not(#barra *)::after{ display:none !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .btn-aqua:not(#barra *):is(.verde,.ok){ background:var(--e-verde) !important; border-color:var(--e-verde-b) !important; text-shadow:0 1px 1px rgba(0,50,0,.8) !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .btn-aqua:not(#barra *):is(.dorado,.oro,.amarillo,.ambar){ background:var(--e-ambar) !important; border-color:var(--e-ambar-b) !important; color:#2b1700 !important; text-shadow:0 1px 0 rgba(255,255,255,.5) !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .btn-aqua:not(#barra *):is(.rojo,.peligro){ background:var(--e-rojo) !important; border-color:var(--e-rojo-b) !important; text-shadow:0 1px 1px rgba(70,0,0,.8) !important }
+html body.e8:not(#e8)[data-tema="aero"] .btn-aqua.gris:not(#barra *){ background:linear-gradient(180deg,#ffffff 0%,#eef2f5 48%,#d6dde4 51%,#e4eaef 100%) !important; border-color:#7f909e !important; color:#14232f !important; text-shadow:none !important }
+html body.e8:not(#e8)[data-tema="negro"] .btn-aqua.gris:not(#barra *){ background:var(--e-cromo) !important; border-color:#000 !important; color:#f0f6f3 !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .btn-aqua:not(#barra *):hover:not(:disabled){ filter:brightness(1.07); box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 0 11px rgba(67,201,255,.6) !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .btn-aqua:not(#barra *):disabled{ filter:grayscale(.75); opacity:.62 }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) :is(.ficha,.fichas button:not(.btn-aqua)){ border-radius:2px !important; font-family:var(--e-f) !important }
+html body.e8:not(#e8)[data-tema="aero"] :is(.ficha,.fichas button:not(.btn-aqua)){ background:linear-gradient(180deg,#fff,#edf2f6 50%,#dfe7ee 51%,#eaf0f5) !important; border:1px solid #a9bac8 !important; color:#1b3347 !important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.7) !important }
+html body.e8:not(#e8)[data-tema="negro"] :is(.ficha,.fichas button:not(.btn-aqua)){ background:linear-gradient(180deg,#3a4349,#242b2f 50%,#13181a 51%,#1f2629) !important; border:1px solid #000 !important; color:#dbe7e1 !important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.1) !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) :is(.ficha,.fichas button:not(.btn-aqua)):is(.on,.sel,[aria-selected="true"],[aria-pressed="true"]){ background:var(--e-azul) !important; border-color:var(--e-azul-b) !important; color:#fff !important; text-shadow:0 1px 1px rgba(0,20,60,.8) !important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.45),0 0 9px rgba(67,201,255,.45) !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .op{ border-radius:3px !important; background:var(--e-op) !important; border:1px solid var(--e-caja-b) !important; color:var(--e-op-t) !important; box-shadow:none !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .op:hover:not(:disabled){ background:var(--e-hover) !important; border-color:var(--e-hover-b) !important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.35) !important; transform:none !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) :is(input[type=text],input[type=number],input[type=search],input[type=email],input[type=password],input[type=url],input:not([type]),select,textarea){ border-radius:2px !important; font-family:var(--e-f) !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .barrita{ border-radius:1px !important; --t-barra-riel:var(--e-riel); --t-barra-borde:var(--e-riel-b); height:13px }
+
+/* ---------- 7 · escritorio ---------- */
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .vd-ico{ border-radius:3px !important; border:1px solid transparent !important; background:none !important; box-shadow:none !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .vd-ico .ico8{ filter:drop-shadow(0 2px 3px rgba(0,0,0,.55)) }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .vd-ico:is(:hover,:focus-visible,.sel){ background:linear-gradient(180deg,rgba(190,235,255,.4),rgba(90,180,235,.26)) !important; border-color:rgba(160,220,255,.75) !important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.3) !important; outline:none }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .vd-win{ border-radius:5px !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .vd-lateral{ border-radius:3px !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .vd-cal{ border-radius:3px !important } html body.e8:not(#e8)[data-tema="negro"] .vd-cal{ background:linear-gradient(180deg,#2b3438 0%,#151b1e 50%,#0a0e10 51%,#141a1c 100%) !important; color:#eef6f2 !important; border-color:#000 !important } html body.e8:not(#e8)[data-tema="negro"] .vd-cal *{ color:inherit !important }
+@media (max-width:760px){ html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .vd-iconos{ border-radius:3px !important; background:rgba(4,10,12,.5) !important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.14) !important } }
+
+/* ---------- 8 · las explicaciones, detrás de «?» (js/explica.js) ---------- */
+.explica{ display:none !important }
+body.ayudas-on .explica, .ver-ayuda .explica, .explica.fija{ display:block !important }
+.ver-ayuda .explica{ border-left:3px solid #4fa4f2; padding:6px 10px !important; background:rgba(79,164,242,.12); border-radius:2px }
+.cab-ayuda{ margin-left:auto; flex:none; width:20px; height:20px; min-width:20px !important; min-height:20px !important; padding:0 !important; border-radius:50%; border:1px solid rgba(0,0,0,.45); cursor:pointer; font:700 12px/18px "Selawik","Segoe UI",sans-serif; color:#fff; text-align:center; position:relative;
+  background:radial-gradient(circle at 50% 100%,#9fe0ff 0%,#3f97ea 45%,#0b4c9e 100%); box-shadow:inset 0 0 0 1px rgba(255,255,255,.5) }
+.cab-ayuda::after{ content:""; position:absolute; inset:-9px }
+.cab-ayuda[aria-expanded="true"]{ background:radial-gradient(circle at 50% 100%,#d6ff9f 0%,#4cc42a 45%,#12750f 100%) }
+body.ayudas-on .cab-ayuda{ display:none }
+.so-barra .cab-ayuda{ margin:0 10px 0 auto; align-self:center }
+
+/* ---------- 9 · scroll: uno solo por ventana, delgado y del tema ---------- */
+html body.e8:not(#e8){ scrollbar-width:thin; scrollbar-color:rgba(120,150,150,.65) transparent }
+html body.e8:not(#e8) :is(.so-cuerpo,.window-body,.cuerpo,.arr-lista,#vista,.modal){ scrollbar-width:thin; overscroll-behavior:contain }
+
+/* ---------- 10 · inicio ---------- */
+#arranque:not(#x){ background:radial-gradient(60% 46% at 50% 34%,#0f6b3a 0%,#063019 34%,#010805 70%,#000 100%); font-family:"Selawik","Segoe UI",sans-serif }
+#arranque:not(#x)::after{ display:none }
+#arranque .arr-cintas{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+#arranque .arr-inner{ width:min(720px,100%); box-sizing:border-box }
+#arranque .arr-marca, #simOverlay .arr-marca{ display:block; width:min(680px,92vw); height:auto; margin:0 auto 2px }
+#simOverlay .arr-marca{ width:min(420px,80vw) }
+#arranque .arr-sub{ font-weight:300; font-size:clamp(1rem,2.6vw,1.35rem); letter-spacing:.3px; color:#e6fff0; margin:2px 0 18px; text-shadow:0 0 14px rgba(56,224,108,.55),0 1px 3px #000 }
+#arranque .arr-bar, #simOverlay .arr-bar{ height:16px; width:min(340px,76vw); border-radius:2px !important; border:1px solid #000 !important; background:linear-gradient(180deg,#0a0d0e,#232b2e 50%,#101516 51%,#1b2224) !important; box-shadow:0 0 0 1px rgba(255,255,255,.22),0 0 18px rgba(56,224,108,.25) !important }
+#arranque .arr-bar i, #simOverlay .arr-bar i{ border-radius:0 !important; background:linear-gradient(180deg,#d8ffb4 0%,#5fe033 46%,#1d9a12 52%,#4bd02a 100%) !important; box-shadow:0 0 12px rgba(95,224,51,.8) }
+#arranque .arr-bar i.real{ animation:none !important; width:100%; transform-origin:0 50%; transition:transform .25s linear }
+#arranque .arr-cargando{ color:#bfe9cf; font-size:13px }
+#arranque .arranque-btn{ border-radius:3px !important; font-family:"Selawik","Segoe UI",sans-serif !important }
+#arranque .arr-partida{ display:grid; grid-template-columns:44px 1fr auto; align-items:center; gap:12px; text-align:left; padding:9px 12px !important; width:100%; color:#fff; cursor:pointer; border-radius:3px; border:1px solid #000; background:linear-gradient(180deg,rgba(255,255,255,.2) 0%,rgba(255,255,255,.07) 48%,rgba(0,0,0,.3) 50%,rgba(255,255,255,.05) 100%),rgba(10,26,18,.72); box-shadow:inset 0 0 0 1px rgba(170,240,205,.22),0 2px 8px rgba(0,0,0,.5) }
+#arranque .arr-partida:is(:hover,:focus-visible){ outline:none; box-shadow:inset 0 0 0 1px rgba(200,255,225,.6),0 0 16px rgba(67,201,255,.65) }
+#arranque .arr-partida .esc{ width:44px; height:44px; display:grid; place-items:center }
+#arranque .arr-partida b{ display:block; font-size:16px; font-weight:600 } #arranque .arr-partida small{ display:block; font-size:12px; color:#b7d6c5; margin-top:1px }
+#arranque .arr-partida .ir{ font-size:12px; font-weight:600; padding:5px 12px; border-radius:2px; border:1px solid #0c4a08; background:linear-gradient(180deg,#c9ff9a 0%,#58d62c 46%,#1f9a12 52%,#3fc22a 100%); text-shadow:0 1px 1px rgba(0,50,0,.8); box-shadow:inset 0 0 0 1px rgba(255,255,255,.4) }
+#arranque .arr-partida.arr-rota{ opacity:.75 } #arranque .arr-partida.arr-rota .ir{ filter:grayscale(1) }
+#arranque .arr-btns{ width:min(440px,90vw) }
+#arranque .arr-hint{ color:#9cc7ae }
+#arranque .arr-papa{ border-radius:3px; border-color:rgba(255,255,255,.35); color:#d5efe0 }
+
+/* ---------- 11 · detalles que quedaban redondos ---------- */
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) :is(.pick-tab,.pick-buscar,.picker-grid .icono,.aviso,.chip,.etq,.vh-chip,.ajustes-tab,.aj-tab,.c3d-hud,.op-chip){ border-radius:3px !important }
+html body.e8:not(#e8)[data-tema="negro"] :is(.pick-tab,.picker-grid .icono){ background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 50%,rgba(0,0,0,.25) 51%,rgba(255,255,255,.04)) !important; border:1px solid #000 !important; color:#eef6f2 !important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.12) !important }
+html body.e8:not(#e8)[data-tema="negro"] .pick-tab[aria-pressed="true"]{ background:var(--e-azul) !important; color:#fff !important }
+html body.e8:not(#e8)[data-tema="negro"] .picker-grid .icono:hover{ box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 0 14px rgba(67,201,255,.6) !important }
+
+/* ---------- 12 · tarjetas de adentro (grupos, metas, cuentas) con el mismo vidrio ---------- */
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) :is(.grupo-card,.grupo-fila,.banco-cta,.obj,.jor-row,.riv-pasado,.fed-paso,.atiende-item,.op){ border-radius:3px !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) :is(.grupo-card,.grupo-fila,.banco-cta,.obj){ background:var(--e-caja) !important; border:1px solid var(--e-caja-b) !important; color:var(--e-tinta) !important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.06) !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .banco-cta:nth-child(1){ box-shadow:inset 0 3px 0 #58d62c !important } html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .banco-cta:nth-child(2){ box-shadow:inset 0 3px 0 #ee4f3a !important } html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .banco-cta:nth-child(3){ box-shadow:inset 0 3px 0 #ffc02e !important } html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .banco-cta:nth-child(4){ box-shadow:inset 0 3px 0 #43c9ff !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .grupo-fila .como{ opacity:1 }
+
+/* ---------- 13 · los tres botones de la ventana, dibujados acá (7.css los corría de lugar) ---------- */
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .ventana-so .so-ctrl{ display:flex; align-self:flex-start; gap:0; margin:0 2px 0 auto }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .ventana-so .so-btn{ width:30px !important; min-width:30px !important; height:20px !important; min-height:20px !important; padding:0 !important; margin:0 0 0 -1px !important; position:relative; border:1px solid rgba(0,0,0,.75) !important; border-top:0 !important; border-radius:0 !important; background:linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.2) 46%,rgba(0,0,0,.25) 50%,rgba(255,255,255,.18) 100%),#41505a !important; box-shadow:inset 0 0 0 1px rgba(255,255,255,.3) !important; background-image:linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.2) 46%,rgba(0,0,0,.25) 50%,rgba(255,255,255,.18) 100%) !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .ventana-so .so-btn:first-child{ border-radius:0 0 0 4px !important } html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .ventana-so .so-btn:last-child{ border-radius:0 0 4px 0 !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .ventana-so .so-btn.cerrar{ width:46px !important; min-width:46px !important; background-color:#b3170f !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .ventana-so .so-btn:hover{ box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 0 9px rgba(67,201,255,.9) !important } html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .ventana-so .so-btn.cerrar:hover{ box-shadow:inset 0 0 0 1px rgba(255,220,210,.8),0 0 11px rgba(255,110,80,.95) !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .ventana-so .so-btn::before, html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .ventana-so .so-btn::after{ content:"" !important; display:block !important; position:absolute !important; left:50% !important; top:50% !important; right:auto !important; bottom:auto !important; margin:0 !important; opacity:1 !important; background:#fff !important; box-shadow:0 0 0 1px rgba(0,0,0,.55) !important; border:0 !important; border-radius:0 !important; filter:none !important; animation:none !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .ventana-so .so-btn.min::before{ width:10px !important; height:2px !important; transform:translate(-50%,3px) !important } html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .ventana-so .so-btn.min::after{ display:none !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .ventana-so .so-btn.max::before{ width:10px !important; height:8px !important; transform:translate(-50%,-50%) !important } html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .ventana-so .so-btn.max::after{ width:6px !important; height:3px !important; transform:translate(-50%,-30%) !important; background:#41505a !important; box-shadow:none !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .ventana-so .so-btn.cerrar::before, html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .ventana-so .so-btn.cerrar::after{ width:12px !important; height:2px !important; box-shadow:0 0 0 1px rgba(80,0,0,.6) !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .ventana-so .so-btn.cerrar::before{ transform:translate(-50%,-50%) rotate(45deg) !important } html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .ventana-so .so-btn.cerrar::after{ transform:translate(-50%,-50%) rotate(-45deg) !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .ventana-so .so-ic{ display:inline-flex; align-items:center; margin:0 7px 0 2px !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .ventana-so .so-barra{ display:flex !important; align-items:center; min-height:28px }
+
+/* ---------- 14 · celular: la barra de arriba entera a la vista (antes Ajustes quedaba fuera de la pantalla) ---------- */
+@media (max-width:720px){
+  html body.e8:not(#e8) #barra{ overflow:hidden !important; gap:5px !important; padding-left:6px !important; padding-right:6px !important }
+  html body.e8:not(#e8) #barra .marca{ flex:none } html body.e8:not(#e8) #barra .marca .nombre{ display:none !important }
+  html body.e8:not(#e8) #barra .barra-datos{ flex:1 1 0 !important; min-width:0; gap:4px !important; overflow:hidden }
+  html body.e8:not(#e8) #barra .bd{ flex:1 1 0; min-width:0; padding:4px 6px !important } html body.e8:not(#e8) #barra .bd-fecha{ flex:.8 1 0 }
+  html body.e8:not(#e8) #barra .bd .k{ font-size:8.5px !important; letter-spacing:.4px } html body.e8:not(#e8) #barra .bd .v{ font-size:12.5px !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  html body.e8:not(#e8) #barra .barra-acc{ flex:none; gap:4px !important } html body.e8:not(#e8) #barra .barra-acc :is(#btnCuenta,#btnApoyar){ display:none !important }
+  html body.e8:not(#e8) #barra .barra-acc .btn-aqua{ min-width:42px !important; width:42px; padding:0 !important }
+  html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .ventana-so .so-btn.cerrar{ width:56px !important; height:30px !important; min-height:30px !important }
+  html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .btn-aqua:not(#barra *):not(.chico){ min-height:44px }
+}
+
+/* ---------- 15 · «Jugar» vive al pie del menú lateral: antes flotaba encima del contenido y tapaba botones ---------- */
+@media (min-width:901px){
+  html body.e8:not(#e8).nav-lateral .avance-grande{ left:8px !important; right:auto !important; bottom:8px !important; transform:none !important; width:147px !important; min-width:0 !important; max-width:none !important; min-height:62px !important; padding:7px 8px !important; z-index:61 !important }
+  html body.e8:not(#e8).nav-lateral .avance-grande .ag-t{ font-size:17px !important } html body.e8:not(#e8).nav-lateral .avance-grande .ag-s{ font-size:10.5px !important; line-height:1.2; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+  html body.e8:not(#e8).nav-lateral.con-avance #menu{ padding-bottom:80px !important; overflow-y:auto; scrollbar-width:none }
+  html body.e8:not(#e8).nav-lateral.con-avance #vista{ padding-bottom:28px !important }
+}
+@media (min-width:901px) and (max-height:780px){ html body.e8:not(#e8).nav-lateral #menu .mi{ padding-top:4px !important; padding-bottom:4px !important; min-height:0 !important; margin-bottom:2px !important } }
+
+/* ---------- 16 · PLOP! es una página web clara en cualquier tema: adentro mandan los colores del día ---------- */
+html body.e8:not(#e8)[data-tema="negro"] .plop-ie{ --e-tinta:#13202b; --e-tinta2:#4c5e6e; --e-linea:#cfdbe6; --e-ventana:rgba(255,255,255,.96); --e-ventana-b:#8aa4b6; --e-caja:linear-gradient(180deg,#fff,#f3f8fc); --e-caja-b:#c6d5e2; --e-op:#fff; --e-op-t:#122a5a;
+  --e-cab:linear-gradient(180deg,#ffffff 0%,#eaf3fa 49%,#d5e5f1 50%,#e6f1f9 100%); --e-cab-t:#12324c; --e-cab-l:#b4c8d8; --t-texto:#13202b; --t-suave:#4c5e6e; --t-linea:#cfdbe6; --t-campo:#fff; --t-campo-t:#000; --t-campo-borde:#abadb3; --tinta:#13202b; --tinta-suave:#4c5e6e; color:#13202b !important }
+html body.e8:not(#e8)[data-tema="negro"] .plop-ie :is(textarea,input){ background:#fff !important; color:#111 !important; border-color:#9fb2c2 !important }
+html body.e8:not(#e8)[data-tema="negro"] .plop-ie .panel:not(.modal,.modal > .panel) > .cab{ text-shadow:none !important }
+html body.e8:not(#e8)[data-tema="negro"] .plop-ie :is(.mini,.resul){ color:#33485a !important } html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .plop-ie .resul{ background:#fff7e0 !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .plop-ie :is(.plopp-como,.plopp-sesiones,.plopp-barra) .mini, html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .plop-ie .plopp-estas{ color:#0e3a55 !important; text-shadow:none !important }
+
+/* ---------- 17 · lo que marcó la auditoría de contraste y esquinas ---------- */
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) :is(.rival-prev,.obj-tab,.estadio-dibujo,.foto-est-wrap,.plop-ie,.cs-fila,.cs-cuando,.hc-num,.hito-linea,.logro,.vh-neutro,.aero-window,.apu-fila,.banco-cta,.pred-op,.noti,.jor-row,.vs-row){ border-radius:3px !important }
+html body.e8:not(#e8)[data-tema="negro"] .cs-fila{ background:var(--e-caja) !important; border-color:var(--e-caja-b) !important; box-shadow:none !important } html body.e8:not(#e8)[data-tema="negro"] .cs-fila.prox{ border-color:#43c9ff !important; box-shadow:0 0 10px rgba(67,201,255,.35) !important }
+html body.e8:not(#e8)[data-tema="negro"] .cs-tabs{ border-color:rgba(255,255,255,.18) !important }
+html body.e8:not(#e8)[data-tema="negro"] :is(.cs-prox-comp,.cs-tag){ color:#b4c8bf !important } html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .foto-est-cred{ color:#fff !important; background:rgba(0,0,0,.62) !important } html body.e8:not(#e8)[data-tema="negro"] .cs-mes{ color:#7fd0ff !important }
+html body.e8:not(#e8)[data-tema="negro"] :is([style*="#b23"],[style*="#c0392b"],[style*="#a11"],[style*="#c9392c"]):not(i){ color:#ff8f7e !important } html body.e8:not(#e8)[data-tema="negro"] :is([style*="color:#1a7"],[style*="color:#2a7"],[style*="color:#0d6b2c"]):not(i){ color:#7ee06a !important } html body.e8:not(#e8)[data-tema="negro"] :is(.var.sube,.sube){ color:#7ee06a !important } html body.e8:not(#e8)[data-tema="negro"] :is(.var.baja,.baja){ color:#ff8f7e !important }
+html body.e8:not(#e8)[data-tema="negro"] .envivo{ color:#ff8f7e !important } html body.e8:not(#e8)[data-tema="negro"] .plop-ie .envivo{ color:#b3261a !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .plop-ie .plopp-sesion[aria-pressed="true"] *{ color:#fff !important } html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .plop-ie .post .mini, html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .plop-ie .chirp .mini{ color:#5a6b79 !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .plop-ie .plopt-palabra{ color:#fff; text-shadow:0 2px 0 #1b6f9e,0 0 6px rgba(0,60,100,.6) !important }
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .obj-cat{ filter:brightness(.88) }
+
+html body.e8:not(#e8):is([data-tema="aero"],[data-tema="negro"]) .obj-est{ filter:brightness(.86) } html body.e8:not(#e8)[data-tema="negro"] .obj-est{ filter:none }

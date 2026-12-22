@@ -602,7 +602,7 @@ function vistaMercado(){
 
   /* --- vender jugadores (buscar comprador / rematar) --- */
   const pv=panel("Vender jugadores","💸");
-  pv.cuerpo.appendChild(el("p","mini","«Buscar comprador» ofrece al jugador y espera interés. «Rematar» lo vende YA por el 40-55% del valor (plata urgente, pero el directorio lo castiga)."));
+  pv.cuerpo.appendChild(explica("«Buscar comprador» ofrece al jugador y espera interés. «Rematar» lo vende YA por el 40-55% del valor (plata urgente, pero el directorio lo castiga)."));
   E.plantel.filter(j=>!j.vendido&&!j.cedido).sort((a,b)=>b.valor-a.valor).slice(0,12).forEach(j=>{
     const row=el("div","resul mitad");
     row.innerHTML='<b>'+(j.real?"● ":"")+j.n+'</b> <span class="mini">'+j.pos+" · niv "+j.nivel+" · "+plata(j.valor)+'</span>';
@@ -619,7 +619,7 @@ function vistaMercado(){
 
   /* --- cesiones a préstamo --- */
   const pc=panel("Cesiones a préstamo","🔄");
-  pc.cuerpo.appendChild(el("p","mini","Manda juveniles (≤23) a foguearse una temporada. Vuelven con más nivel; mientras tanto no los tienes y el otro club les paga el sueldo."));
+  pc.cuerpo.appendChild(explica("Manda juveniles (≤23) a foguearse una temporada. Vuelven con más nivel; mientras tanto no los tienes y el otro club les paga el sueldo."));
   const cedidos=E.plantel.filter(j=>!j.vendido&&j.cedido);
   if(cedidos.length){
     pc.cuerpo.appendChild(el("h3","sub","En préstamo ahora"));

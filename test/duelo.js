@@ -47,12 +47,14 @@
     clic(A,"Listo"); await esperar(function(){ return M(B).rivalListo; },3000); clic(B,"Listo");
     ok(await esperar(function(){ return A.document.querySelector(".duelo-modal .marcador-vivo")&&B.document.querySelector(".duelo-modal .marcador-vivo"); },5000),"arranca el duelo en los dos (marcador como en los partidos)");
     ok(!!A.document.querySelector(".duelo-modal canvas.cancha2d"),"el duelo trae la cancha");
-    /* 6 · jugar las 9 jugadas (B no elige nunca: tiene que correr el reloj y jugar "equilibrado") */
+    /* 6 · jugar las 9 jugadas. En las dos primeras B no elige: tiene que correr el reloj y jugar "equilibrado". Después
+       elige (7.9153: esperar el reloj de verdad en las nueve eran 160 s para probar lo mismo) */
     var t0=Date.now();
     while(Date.now()-t0<240000){
       var fa=M(A).duel&&M(A).duel.fase, fb=M(B).duel&&M(B).duel.fase;
       if(fa==="fin"&&fb==="fin") break;
       var op=A.document.querySelector(".duelo-ops button"); if(op) op.click();
+      if((M(A).duel&&(M(A).duel.relato||[]).length)>=3){ var ob=B.document.querySelector(".duelo-ops button"); if(ob) ob.click(); }
       await new Promise(function(r){ setTimeout(r,300); });
     }
     ok(M(A).duel&&M(A).duel.fase==="fin"&&M(B).duel&&M(B).duel.fase==="fin","se juegan las 9 jugadas hasta el final (el reloj elige por el que no elige)");

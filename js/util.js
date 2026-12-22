@@ -5,7 +5,7 @@
    ============================================================ */
 
 /* Versión única del juego (una sola fuente de verdad). */
-const VERSION="7.9152";
+const VERSION="7.9153";
 try{ if(typeof document!=="undefined") document.title="Futbolini "+VERSION+" — Conducción de clubes chilenos"; }catch(e){}
 const $=(s,c)=>(c||document).querySelector(s);
 const $$=(s,c)=>Array.from((c||document).querySelectorAll(s));
@@ -224,7 +224,7 @@ function cerrarModal(){
 }
 function panel(titulo,icono,clase){
   const p=el("section","panel"+(clase?" "+clase:""));
-  if(titulo!=null) p.appendChild(el("div","cab",'<span class="ic">'+(icono||"")+'</span><span>'+titulo+'</span>'));
+  if(titulo!=null) p.appendChild(el("div","cab",'<span class="ic">'+((typeof ico8Emoji==="function")?ico8Emoji(icono,24):(icono||""))+'</span><span>'+titulo+'</span>'));
   const c=el("div","cuerpo"); p.appendChild(c);
   p.cuerpo=c; return p;
 }

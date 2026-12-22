@@ -79,7 +79,7 @@ function pintarDock(){
   SECCIONES.forEach(function(s){ porId[s[0]]=s; });
   idsDockMovil().forEach(function(id){
     const s=porId[id]; if(!s) return;
-    const b=el("button","dock-tab"+(SEC===id?" on":""),'<span class="ic">'+s[1]+'</span><span>'+nomSeccion(id,s[2])+'</span>');
+    const b=el("button","dock-tab"+(SEC===id?" on":""),'<span class="ic">'+(ico8(id,26)||s[1])+'</span><span>'+nomSeccion(id,s[2])+'</span>');
     b.type="button"; b.setAttribute("aria-current",SEC===id?"page":"false");
     if(id==="escritorio"&&E.decPend&&E.decPend.length) b.appendChild(el("span","pip",String(E.decPend.length)));
     if(id==="avisos"&&typeof notifsNoLeidas==="function"&&notifsNoLeidas()) b.appendChild(el("span","pip",notifsNoLeidas()>9?"9+":String(notifsNoLeidas())));
@@ -153,6 +153,7 @@ function redesDisponibles(){ return !!(E && (E.anio||2026)>=2008); }
 /* ---------------- barra y menú ---------------- */
 function pintarBarra(){
   pintarBtnCuenta(); pintarCampana();
+  if(typeof f8Tintar==="function") f8Tintar();
   const bd=$("#barraDatos"); bd.innerHTML="";
   const badge=$("#avisoBadge");
   if(!E){
@@ -178,7 +179,7 @@ function pintarBarra(){
   const part=proximoPartido();
   const datos=[
    ["Club",E.clubNombre,false,"bd-club"],
-   ["Fecha",(part?fechaTxt(part.f):"cierre")+" · "+E.anio,false,"bd-fecha"],
+   ["Fecha",(part?((typeof esMovil==="function"&&esMovil())?fechaTxt(part.f).replace(/ de (\S{3})\S*/," $1"):fechaTxt(part.f)+" · "+E.anio):"cierre"),false,"bd-fecha"],
    ["Caja",plata(E.plata),E.plata<100],
    ["Tu plata",plata((E.personal&&E.personal.bolsillo)||0),(E.personal&&E.personal.bolsillo<0),"bd-sec"],
    ["Deuda",plata(E.deuda),E.deuda>3000],
@@ -197,7 +198,7 @@ function pintarMenu(){
   SECCIONES.forEach(([id,ic,n])=>{
     if(id==="ajustes") return; /* 7.9004 · Ajustes vive solo como ⚙️ en la barra */
     if(id==="redes" && !redesDisponibles()) return;   /* sin redes sociales en épocas pre-Twitter */
-    const b=el("button","mi",'<span>'+ic+'</span><span>'+nomSeccion(id,n)+'</span>');
+    const b=el("button","mi",'<span>'+(ico8(id,28)||ic)+'</span><span>'+nomSeccion(id,n)+'</span>');
     b.setAttribute("role","tab");
     b.setAttribute("aria-selected",SEC===id?"true":"false");
     if(id==="escritorio"&&E.decPend.length) b.appendChild(el("span","pip",String(E.decPend.length)));
@@ -450,7 +451,7 @@ function pantallaInicio(){
 
   host.appendChild(el("h3","sub",_T("ini_elige","1 · Elige club")));
   pickerClubes(host);
-  host.appendChild(el("p","mini","Los clásicos se pueden jugar en 1991 (calendario real, Copa Libertadores de Colo-Colo) o en 2026. Primera B arranca en la Liga de Ascenso y Segunda en su zona (Norte/Sur). Planteles documentados donde hay; el resto se rellena con cantera."));
+  host.appendChild(explica("Los clásicos se pueden jugar en 1991 (calendario real, Copa Libertadores de Colo-Colo) o en 2026. Primera B arranca en la Liga de Ascenso y Segunda en su zona (Norte/Sur). Planteles documentados donde hay; el resto se rellena con cantera."));
 
   /* 7.9014 · Apoyar / aviso de anuncios vive en Ajustes, no acá. */
 
@@ -599,7 +600,7 @@ function elegirEpoca(id){
       if(sel.tipo==="gloria"&&sel.ep){
         c.appendChild(el("div","resul mitad","<b>"+sel.ep.etq+".</b> "+(sel.ep.desc||"")+(sel.ep.dt?" · DT <b>"+sel.ep.dt+"</b>":"")));
       }else{
-        if(esArg) c.appendChild(el("p","mini","Este club juega en la Liga Profesional Argentina 2026 (AFA, 30 clubes). Apertura y Clausura en zonas de 15 (14 PJ + 1 bye). Victoria vale 3 puntos. Copa Argentina a partido único. La federación es la AFA, no la ANFP."));
+        if(esArg) c.appendChild(explica("Este club juega en la Liga Profesional Argentina 2026 (AFA, 30 clubes). Apertura y Clausura en zonas de 15 (14 PJ + 1 bye). Victoria vale 3 puntos. Copa Argentina a partido único. La federación es la AFA, no la ANFP."));
         else if(sel.base===1925) c.appendChild(el("p","mini",id==="CC"
           ?"1925: amateur. Liga Metropolitana de Deportes. No hay redes, ni Libertadores, ni mercado millonario. Victoria vale 2 puntos. Plantel de Colo-Colo documentado (Arellano y los Rebeldes)."
           :"1925: amateur. Liga Metropolitana de Deportes. No hay redes, ni Libertadores, ni mercado millonario. Victoria vale 2 puntos. El plantel documentado de esa temporada es el de Colo-Colo; el de este club se arma con cantera."));
@@ -609,9 +610,9 @@ function elegirEpoca(id){
           :id==="AUD"?"2006: Apertura y Clausura (18+18) con playoffs. Plantel de Audax documentado (Raúl Toro, Villanueva, Di Santo, Peric). En la historia fue finalista del Clausura — NO campeón."
           :id==="UC"?"2006: Apertura y Clausura (18+18) con playoffs. Plantel de Católica documentado (Pellicer, Quinteros, Conca, Arrué, Buljubasich, Medel de 18)."
           :"2006: Apertura y Clausura (18+18, tabla del Clausura desde 0) + playoffs estilo México. 19 clubes (Concepción suspendido). Planteles documentados: Colo-Colo, la U, Audax y Católica; el resto, cantera."));
-        else if(esC) c.appendChild(el("p","mini","Este club juega en la Segunda División Profesional 2026 (3er nivel). Victoria vale 3 puntos. El objetivo es ascender a la Primera B."));
-        else if(esB) c.appendChild(el("p","mini","Este club juega en la Primera B 2026 (Liga de Ascenso). Victoria vale 3 puntos. Copa Chile con grupos reales."));
-        else if(solo2026) c.appendChild(el("p","mini","Este club juega en la Primera División 2026."));
+        else if(esC) c.appendChild(explica("Este club juega en la Segunda División Profesional 2026 (3er nivel). Victoria vale 3 puntos. El objetivo es ascender a la Primera B."));
+        else if(esB) c.appendChild(explica("Este club juega en la Primera B 2026 (Liga de Ascenso). Victoria vale 3 puntos. Copa Chile con grupos reales."));
+        else if(solo2026) c.appendChild(explica("Este club juega en la Primera División 2026."));
         else {
           const eraObj=(typeof eraDe==="function"?eraDe(sel.base):ERA[sel.base])||ERA[2026];
           if(eraObj&&eraObj.desc) c.appendChild(el("p","mini",eraObj.desc));
@@ -666,7 +667,7 @@ function elegirEpoca(id){
           fc.appendChild(b);
         });
         c.appendChild(fc);
-        if(corte) c.appendChild(el("p","mini","Se cargan los partidos ya jugados del fixture (con marcador real si está) y una tabla de referencia al 1/10. Sigues desde el próximo. Los 16 de Primera tienen el fixture, no solo Colo-Colo."));
+        if(corte) c.appendChild(explica("Se cargan los partidos ya jugados del fixture (con marcador real si está) y una tabla de referencia al 1/10. Sigues desde el próximo. Los 16 de Primera tienen el fixture, no solo Colo-Colo."));
       }
 
       const go=el("button","btn-aqua ancho verde",
@@ -793,7 +794,7 @@ function panelMetas(){
   if(Array.isArray(E.objetivos)&&E.objetivos.length&&typeof progresoObjetivo==="function"){
     const cumplidasN=E.objetivos.filter(o=>progresoObjetivo(o).cumplido).length;
     const po=panel("Lo que se espera de ti","📋",E.objetivos.some(o=>progresoObjetivo(o).estado==="riesgo")?"alerta":"agua");
-    po.cuerpo.appendChild(el("p","mini","Metas de la dirigencia para "+E.anio+", atadas a cómo va el club. Se evalúan al cierre. Vas <b>"+cumplidasN+" de "+E.objetivos.length+"</b> en curso."));
+    po.cuerpo.appendChild(el("p","mini","Metas "+E.anio+" · vas <b>"+cumplidasN+" de "+E.objetivos.length+"</b>"));
     const CAT={deportivo:{ic:"⚽",n:"Deportivo",c:"#2f7dd0"},economico:{ic:"💰",n:"Económico",c:"#3aa049"},institucional:{ic:"🏛️",n:"Institucional",c:"#9a6fe0"}};
     const EST={cumplido:{n:"Cumplido",c:"#2fa84f"},encamino:{n:"En camino",c:"#d68a1f"},riesgo:{n:"En riesgo",c:"#c0392b"}};
     const tabs=el("div","obj-tabs");
@@ -911,13 +912,14 @@ function vistaEscritorio(){
   const pend=(typeof pendientesAtender==="function")?pendientesAtender():[];
   if(pend.length){
     const pa=panel("Atiende antes de avanzar","⚠️","alerta");
-    pa.cuerpo.appendChild(el("p","mini","Hay cosas que conviene resolver antes de apretar Avanzar. Toca una para ir a resolverla:"));
+    pa.cuerpo.appendChild(explica("Hay cosas que conviene resolver antes de apretar Avanzar. Toca una para ir a resolverla:"));
     pend.forEach(it=>{
       const b=el("button","op"+(it.fuerte?" op-alerta":"")); b.innerHTML='<div class="t">'+it.ic+" "+it.t+'</div>'+(it.d?'<div class="req">'+it.d+'</div>':"");
       b.onclick=()=>atenderPendiente(it);
       pa.cuerpo.appendChild(b);
     });
     izq.appendChild(pa);
+    if(typeof explicaTodo==="function") explicaTodo(pa);
   }
 
   /* 7.0 · historia del club (arco de equipo) si hay un capítulo abierto */
@@ -926,7 +928,7 @@ function vistaEscritorio(){
   /* 7.9039 · las metas ya no van en el Escritorio (arriba avisa la que está en riesgo): viven en Institución */
 
   const cer=panel("Ayudante","🧑‍🏫","agua");
-  cer.cuerpo.appendChild(el("p","mini","Tu mano derecha, gratis y sin servidor: lee el club de verdad y te arma el informe."));
+  cer.cuerpo.appendChild(explica("Tu mano derecha, gratis y sin servidor: lee el club de verdad y te arma el informe."));
   if(typeof informeSemanal==="function"){
     cer.cuerpo.appendChild(el("p",null,informeSemanal()));
   }
@@ -1201,7 +1203,7 @@ function vistaInstitucion(){
   const p=panel("Capital institucional","⚖️","agua");
   p.cuerpo.appendChild(el("h2","tit",E.capital>100?(E.capital+" 💪"):(E.capital+" / 100")));
   p.cuerpo.appendChild(el("div",null,barrita(E.capital,"#39b7e0")));
-  p.cuerpo.appendChild(el("p","mini","Es lo que puedes imponer sin que se te caiga el club encima. Se gasta forzando decisiones y cambiando estatutos."+
+  p.cuerpo.appendChild(explica("Es lo que puedes imponer sin que se te caiga el club encima. Se gasta forzando decisiones y cambiando estatutos."+
     (E.capital>100?" Pasaste los 100: tienes un poder político enorme para hacer lo que quieras.":"")+
     " Este año vas a generar aproximadamente <b>"+signo(capitalAnual())+"</b>."));
   v.appendChild(p);
@@ -1210,7 +1212,7 @@ function vistaInstitucion(){
 
   /* jugadas de poder (arriesgarse con el capital) */
   const pp=panel("Jugadas de poder","♟️","alerta");
-  pp.cuerpo.appendChild(el("p","mini","Movidas fuertes: gastas capital para ir por un premio grande… o que te explote. Tu credibilidad ("+Math.round((E.rep&&E.rep.credibilidad)||50)+"/100) baja el riesgo de que salga mal."));
+  pp.cuerpo.appendChild(explica("Movidas fuertes: gastas capital para ir por un premio grande… o que te explote. Tu credibilidad ("+Math.round((E.rep&&E.rep.credibilidad)||50)+"/100) baja el riesgo de que salga mal."));
   const _locFed=(typeof localizarFed==="function")?localizarFed:(x=>x);   /* ANFP→AFA en liga extranjera */
   JUGADAS_PODER.forEach(j=>{
     const usadaJ=jugadaUsada(j);
@@ -1230,14 +1232,15 @@ function vistaInstitucion(){
       '<b>'+etiquetaAprobacion(x.aprob)+' ('+signo(x.aprob)+')</b></div>'+
       barrita(x.aprob+100,x.aprob>=0?"#4fbf3f":"#c9392c",200)+
       '<div class="mini" style="margin-top:3px"><b>Quiere:</b> '+g.quiere+'</div>'+
-      '<div class="mini">'+(x.aprob>=0?("<b>Si te banca:</b> "+(g.banca||"te deja trabajar.")):"<b>Si te corta:</b> "+g.castigo)+'</div>';
+      '<div class="mini explica">'+(x.aprob>=0?("<b>Si te banca:</b> "+(g.banca||"te deja trabajar.")):"<b>Si te corta:</b> "+g.castigo)+'</div>';
     if(x.aprob<-45) d.appendChild(el("div","mini","⚠ "+g.castigo));
     pg.cuerpo.appendChild(d);
   });
   v.appendChild(pg);
+  if(typeof explicaBoton==="function") explicaBoton(pg.querySelector(".explica"));
 
   const pe=panel("Estatutos del club","📜");
-  pe.cuerpo.appendChild(el("p","mini","Cambiar un estatuto cuesta capital institucional y molesta a quien pierde con el cambio. Queda vigente hasta que lo vuelvas a tocar."));
+  pe.cuerpo.appendChild(explica("Cambiar un estatuto cuesta capital institucional y molesta a quien pierde con el cambio. Queda vigente hasta que lo vuelvas a tocar."));
   ESTATUTOS.forEach(cat=>{
     const actual=cat.op.find(o=>o.id===E.estatutos[cat.id]);
     const d=el("div");
@@ -1264,7 +1267,7 @@ function vistaInstitucion(){
   /* interacción directa con los actores del club (Bloque 4) */
   if(typeof INTERACCIONES!=="undefined"){
     const pi=panel("Interacción directa","🤝");
-    pi.cuerpo.appendChild(el("p","mini","Anda por los pasillos: cada actor tiene su precio y su reacción."));
+    pi.cuerpo.appendChild(explica("Anda por los pasillos: cada actor tiene su precio y su reacción."));
     INTERACCIONES.forEach((gr,gi)=>{
       pi.cuerpo.appendChild(el("h3","sub",gr.ic+" "+gr.g));
       gr.ops.forEach((op,oi)=>{
@@ -1435,7 +1438,7 @@ function vistaFinanzas(){
   if(E.flags&&E.flags.sueldosAtrasados) p.cuerpo.appendChild(el("div","resul mal","⚠ Sueldos atrasados: la moral del plantel cae cada semana hasta que regularices la caja."));
   if(E.flags&&E.flags.clausura) p.cuerpo.appendChild(el("div","resul mal","⚠ Estadio con sectores clausurados por la deuda: pierdes aforo y taquilla."));
   if(E.flags&&E.flags.tribunaCerrada) p.cuerpo.appendChild(el("div","resul mal","⚠ Popular clausurada por el clima de la hinchada: baja el aforo hasta que se calme."));
-  p.cuerpo.appendChild(el("p","mini","Los partidos de local suman taquilla aparte. Todos los montos están en millones de pesos de la época."));
+  p.cuerpo.appendChild(explica("Los partidos de local suman taquilla aparte. Todos los montos están en millones de pesos de la época."));
   v.appendChild(p);
 
   /* --- 7.15 · EXPLICADOR: qué pasa con la plata, por qué, y qué hacer paso a paso --- */
@@ -1472,7 +1475,7 @@ function vistaFinanzas(){
     if(!pasos.length) pasos.push("No hay nada urgente. Mantén el flujo positivo y abona deuda cuando sobre.");
     pe.cuerpo.appendChild(el("h3","sub","Qué hacer, paso a paso"));
     pasos.forEach((s,i)=>pe.cuerpo.appendChild(el("div","resul mitad","<b>"+(i+1)+".</b> "+s)));
-    pe.cuerpo.appendChild(el("p","mini","Regla de oro: siempre hay salida. Si te quedas sin caja, un crédito te da aire (sube la deuda) y vender un jugador es la forma más sana de ordenar."));
+    pe.cuerpo.appendChild(explica("Regla de oro: siempre hay salida. Si te quedas sin caja, un crédito te da aire (sube la deuda) y vender un jugador es la forma más sana de ordenar."));
     v.appendChild(pe);
   })();
 
@@ -1515,7 +1518,7 @@ function vistaFinanzas(){
       }).join(" · ");
       pb.cuerpo.appendChild(mov);
     }
-    pb.cuerpo.appendChild(el("p","mini","Tú sabes los resultados antes que el mercado. Ganar hace subir la acción; perder la hunde. Especulas con tu bolsillo personal."));
+    pb.cuerpo.appendChild(explica("Tú sabes los resultados antes que el mercado. Ganar hace subir la acción; perder la hunde. Especulas con tu bolsillo personal."));
     pb.cuerpo.appendChild(fila("Bolsillo personal",plata(E.personal.bolsillo)));
     if(E.bolsa.acciones>0){
       pb.cuerpo.appendChild(fila("Tu tenencia",plata(valorTenencia())+" ("+(E.bolsa.acciones).toFixed(2)+" acc.)"));
@@ -1546,7 +1549,7 @@ function vistaFinanzas(){
 
   /* --- inversiones de club --- */
   const pin=panel("Inversiones","🏗️");
-  pin.cuerpo.appendChild(el("p","mini","Plata que sale hoy para tener un club más grande mañana. No hay atajos infinitos: cada mejora tiene un techo realista y se pone más cara a medida que subes."));
+  pin.cuerpo.appendChild(explica("Plata que sale hoy para tener un club más grande mañana. No hay atajos infinitos: cada mejora tiene un techo realista y se pone más cara a medida que subes."));
   const hinTope=E.ind.hinchada>=88;
   /* 7.9050 · montos reales de un club chileno: campaña ~45 M; CM = contratación chica + sueldo mensual */
   const inflI=(typeof inflacionEra==="function")?inflacionEra():1;
@@ -1581,7 +1584,7 @@ function vistaFinanzas(){
   v.appendChild(pin);
 
   const pd=panel("Deuda","🏦",E.deuda>3000?"grave":"");
-  pd.cuerpo.appendChild(el("p","mini","Los intereses se pagan todas las semanas y no perdonan. Puedes abonar cuando tengas caja."));
+  pd.cuerpo.appendChild(explica("Los intereses se pagan todas las semanas y no perdonan. Puedes abonar cuando tengas caja."));
   [200,500,1000].forEach(m=>{
     const b=el("button","btn-aqua chico"+(E.plata<m?" gris":""),"Abonar "+plata(m));
     b.style.marginRight="6px";
@@ -1592,7 +1595,7 @@ function vistaFinanzas(){
   });
   /* préstamo estructurado: caja ahora a cambio de más deuda */
   if(typeof tomarPrestamo==="function"){
-    pd.cuerpo.appendChild(el("p","mini","¿Necesitas caja ya? Pide un crédito: entra plata al toque, pero la deuda sube con recargo (8%) y los intereses corren igual."));
+    pd.cuerpo.appendChild(explica("¿Necesitas caja ya? Pide un crédito: entra plata al toque, pero la deuda sube con recargo (8%) y los intereses corren igual."));
     const pr=el("div");
     [300,600,1000].forEach(m=>{
       const b=el("button","btn-aqua chico amarillo","Pedir "+plata(m)); b.style.marginRight="6px";
@@ -1607,7 +1610,7 @@ function vistaFinanzas(){
     if(typeof estaRefinanciado==="function" && estaRefinanciado()){
       pd.cuerpo.appendChild(el("div","resul mitad","<b>Deuda refinanciada</b> — el interés semanal está más bajo por unos años. No se puede volver a refinanciar mientras esté activo."));
     } else {
-      pd.cuerpo.appendChild(el("p","mini","¿La deuda te ahoga cada semana? <b>Refinanciar</b> baja el interés semanal a cambio de estirar el total (te sale más caro en total, pero respiras ahora)."));
+      pd.cuerpo.appendChild(explica("¿La deuda te ahoga cada semana? <b>Refinanciar</b> baja el interés semanal a cambio de estirar el total (te sale más caro en total, pero respiras ahora)."));
       const br=el("button","btn-aqua chico"+(pv.puede?"":" gris"),"🔁 Refinanciar la deuda");
       br.disabled=!pv.puede;
       br.title=pv.puede?"":"Necesitas al menos "+plata(300)+" de deuda para que valga la pena.";
@@ -1662,7 +1665,7 @@ function vistaFinanzas(){
     const desc=jugadoresDescontentos();
     if(desc.length){
       const pc=panel("Camarín descontento","😤","alerta");
-      pc.cuerpo.appendChild(el("p","mini","Jugadores con la cara larga (poca moral, casi siempre por una negociación que salió mal). Un plus los reconquista y suma al grupo — si no, los vas perdiendo de a poco."));
+      pc.cuerpo.appendChild(explica("Jugadores con la cara larga (poca moral, casi siempre por una negociación que salió mal). Un plus los reconquista y suma al grupo — si no, los vas perdiendo de a poco."));
       desc.slice(0,6).forEach(j=>{
         const costo=costoReconquista(j);
         const d=el("div","resul mitad");
@@ -1837,7 +1840,7 @@ function vistaPlantel(){
   /* 7.9052 · hablar con todos de una vez */
   { const pg=panel("Hablar con todo el plantel","🗣️");
     const k="charlaGrupal_"+E.anio+"_"+(E.idx||0), hecha=!!(E.flags&&E.flags[k]);
-    pg.cuerpo.appendChild(el("p","mini","Una charla al grupo por semana. Pega menos que el mano a mano, pero llega a todos. Los que ya hablaron contigo esta semana no cuentan."));
+    pg.cuerpo.appendChild(explica("Una charla al grupo por semana. Pega menos que el mano a mano, pero llega a todos. Los que ya hablaron contigo esta semana no cuentan."));
     [["banco","🤝 Apoyar a todos","Sube la moral, sobre todo a los golpeados."],["exigir","📣 Exigir a todos","Sube la forma de los que están bajos; al que viene golpeado lo hunde."]].forEach(([t,n,d])=>{
       const b=el("button","op"); b.disabled=hecha;
       b.innerHTML='<div class="t">'+n+(hecha?" · <span class='mini'>ya hablaste con el grupo</span>":"")+'</div><div class="d">'+d+'</div>';
@@ -1846,7 +1849,7 @@ function vistaPlantel(){
     });
     v.appendChild(pg); }
   const p=panel("Plantel "+E.anio,"👥");
-  p.cuerpo.appendChild(el("p","mini","● nombre documentado. Sin punto: cantera / relleno. Stats estimadas."));
+  p.cuerpo.appendChild(explica("● nombre documentado. Sin punto: cantera / relleno. Stats estimadas."));
   const f=el("div","fichas cinta-agua");
   [["todos","Todos"],["ARQ","Arqueros"],["DEF","Defensas"],["VOL","Volantes"],["DEL","Delanteros"],["real","Documentados"],["fondo","Cantera"]].forEach(([k,n])=>{
     const b=el("button","ficha",n);
@@ -2087,7 +2090,7 @@ function panelCopas(v){
           });
           tg.appendChild(tgb);
           pc.cuerpo.appendChild(tg);
-          pc.cuerpo.appendChild(el("p","mini","Tabla viva: solo lo jugado. El resto del grupo se llena ronda a ronda con la misma física Poisson. Nadie aparece con 6 PJ cuando tú tienes 1."));
+          pc.cuerpo.appendChild(explica("Tabla viva: solo lo jugado. El resto del grupo se llena ronda a ronda con la misma física Poisson. Nadie aparece con 6 PJ cuando tú tienes 1."));
         }
         /* 7.9022 · el otro hueco reportado: la tabla estaba, los partidos no.
            Se agrega el resto del grupo (sin repetir los tuyos, ya listados arriba). */
@@ -2128,8 +2131,8 @@ function panelCopasPais(v){
   }
   if(!E.mundo && typeof mundoInit==="function"){ try{ mundoInit(); }catch(e){} }
   const pc=panel("Copas del país · se juegan igual","🌎","agua");
-  pc.cuerpo.appendChild(el("p","mini","Aunque no clasificaste, las copas corren. Tablas vivas arriba (Mundo). Acá, los últimos partidos y quién manda en cada cuadro."));
-  if(E.eraBase==="2026c") pc.cuerpo.appendChild(el("p","mini","Segunda 2026 no entra a Copa Chile (bases ANFP). El cuadro de Primera y B igual se ve."));
+  pc.cuerpo.appendChild(explica("Aunque no clasificaste, las copas corren. Tablas vivas arriba (Mundo). Acá, los últimos partidos y quién manda en cada cuadro."));
+  if(E.eraBase==="2026c") pc.cuerpo.appendChild(explica("Segunda 2026 no entra a Copa Chile (bases ANFP). El cuadro de Primera y B igual se ve."));
   const pais=((E.mundo&&E.mundo.pais)||[]).filter(function(x){
     return x&&x.liga&&/copa|libertadores|sudamericana|conmebol|argentina/i.test(x.liga);
   }).slice(-14).reverse();
@@ -2181,7 +2184,7 @@ function panelCopasPais(v){
   if(argP&&argP.partidos&&argP.partidos.length && (E.anio||0)>=2026){
     const ult=argP.partidos.slice(-6).reverse();
     pc.cuerpo.appendChild(el("h3","sub","🇦🇷 Copa Argentina"));
-    pc.cuerpo.appendChild(el("p","mini","Se juega en el mismo mundo. Cruces documentados (sorteo 10 dic 2025)."));
+    pc.cuerpo.appendChild(explica("Se juega en el mismo mundo. Cruces documentados (sorteo 10 dic 2025)."));
     ult.forEach(function(x){
       pc.cuerpo.appendChild(el("div","fila","<span><span class='mini'>"+(x.ronda||"")+" · </span>"+x.a+" vs "+x.b+"</span><b>"+x.ga+"-"+x.gb+"</b>"));
     });
@@ -2212,7 +2215,7 @@ function modalAmistoso(){
   modal(box=>{
     box.appendChild(el("div","cab",'<span class="ic">🤝</span><span>Elegir rival de amistoso</span>'));
     const c=el("div","cuerpo"); box.appendChild(c);
-    c.appendChild(el("p","mini","Un amistoso contra quien quieras (de cualquier división). No cuenta para la tabla ni gasta la semana: sirve para rodar minutos y subir la forma."));
+    c.appendChild(explica("Un amistoso contra quien quieras (de cualquier división). No cuenta para la tabla ni gasta la semana: sirve para rodar minutos y subir la forma."));
     const inp=el("input","pick-buscar"); inp.type="search"; inp.placeholder="Buscar club o ciudad…"; inp.style.marginBottom="8px"; c.appendChild(inp);
     const grid=el("div","iconos"); c.appendChild(grid);
     const pinta=()=>{
@@ -2265,7 +2268,7 @@ function _lineaLlave06(ll){
 function panelCuadro2006(v, st, titulo){
   if(!st||!v) return;
   const p=panel(titulo||"Cuadro de playoffs","🌳","agua");
-  p.cuerpo.appendChild(el("p","mini","Aunque no estés en una llave, el cuadro es de todo el país. Sin goles de visita."));
+  p.cuerpo.appendChild(explica("Aunque no estés en una llave, el cuadro es de todo el país. Sin goles de visita."));
   if(st.repechaje&&st.repechaje.length){
     p.cuerpo.appendChild(el("h3","sub","Repechaje"));
     (st.repechaje||[]).forEach(r=>{
@@ -2327,7 +2330,7 @@ function vistaCalendario(){
     const poA=(E.calendario||[]).filter(c=>c.torneo==="Playoffs Apertura 2006");
     if(poA.length){
       const ppo=panel("Playoffs Apertura 2006","🏆","agua");
-      ppo.cuerpo.appendChild(el("p","mini","Repechaje a partido único. Cuartos, semis y final ida y vuelta. Sin goles de visita: el global empatado se va a penales. El regular no entrega estrella."));
+      ppo.cuerpo.appendChild(explica("Repechaje a partido único. Cuartos, semis y final ida y vuelta. Sin goles de visita: el global empatado se va a penales. El regular no entrega estrella."));
       E.calendario.forEach((c,i)=>{ if(c.torneo==="Playoffs Apertura 2006") ppo.cuerpo.appendChild(filaCalendario(c,i)); });
       const camp=(E.flags&&E.flags.campeonApertura2006)||(E.flags&&E.flags.playoff2006&&E.flags.playoff2006.rueda==="apertura"&&E.flags.playoff2006.campeon);
       if(camp) ppo.cuerpo.appendChild(el("div","resul bien","Campeón: <b>"+(typeof _nom06==="function"?_nom06(camp):camp)+"</b>"));
@@ -2343,7 +2346,7 @@ function vistaCalendario(){
     const poC=(E.calendario||[]).filter(c=>c.torneo==="Playoffs Clausura 2006");
     if(poC.length){
       const ppc=panel("Playoffs Clausura 2006","🏆","agua");
-      ppc.cuerpo.appendChild(el("p","mini","Misma modalidad que el Apertura: repechaje, cuartos, semis, final. Sin goles de visita."));
+      ppc.cuerpo.appendChild(explica("Misma modalidad que el Apertura: repechaje, cuartos, semis, final. Sin goles de visita."));
       E.calendario.forEach((c,i)=>{ if(c.torneo==="Playoffs Clausura 2006") ppc.cuerpo.appendChild(filaCalendario(c,i)); });
       v.appendChild(ppc);
     }
@@ -2366,7 +2369,7 @@ function vistaCalendario(){
     E.ultimaFecha.forEach(x=>{
       pr.cuerpo.appendChild(el("div","fila","<span>"+x.a+" vs "+x.b+"</span><b>"+x.ga+"-"+x.gb+"</b>"));
     });
-    pr.cuerpo.appendChild(el("p","mini","Se simula con la fuerza de cada club. Los cruce oficiales (CC/UCH/UC) se respetan; el resto es emparejamiento fijo de la fecha."));
+    pr.cuerpo.appendChild(explica("Se simula con la fuerza de cada club. Los cruce oficiales (CC/UCH/UC) se respetan; el resto es emparejamiento fijo de la fecha."));
     /* 7.9011 · quién subió y quién bajó con esta fecha + repetirla en vivo */
     const _mv=(E.ultimaJornada&&E.ultimaJornada.mov)||[];
     if(_mv.length){
@@ -2389,7 +2392,7 @@ function vistaCalendario(){
   panelCopas(v);
   /* 7.74 · amistosos: jugá uno cuando quieras (pretemporada / poner a punto la forma) */
   const pa=panel("🤝 Amistosos","🤝","agua");
-  pa.cuerpo.appendChild(el("p","mini","Un partido amistoso contra el rival que elijas. No cuenta para la tabla ni gasta la semana: rueda minutos y sube la forma del plantel."));
+  pa.cuerpo.appendChild(explica("Un partido amistoso contra el rival que elijas. No cuenta para la tabla ni gasta la semana: rueda minutos y sube la forma del plantel."));
   const ba=el("button","btn-aqua ancho verde","🤝 Jugar un amistoso");
   ba.onclick=()=>{ if(typeof modalAmistoso==="function") modalAmistoso(); };
   pa.cuerpo.appendChild(ba);
@@ -2428,7 +2431,7 @@ function vistaCalendario(){
   if(E.eraBase===2006 && typeof filasGrupo2006==="function"){
     const ruedaG=(_fase06==="clausura"||_fase06==="playoffClausura")?"clausura":"apertura";
     const pg=panel("Grupos "+(ruedaG==="clausura"?"Clausura":"Apertura")+" 2006","🔠");
-    pg.cuerpo.appendChild(el("p","mini","La fase regular es todos contra todos. Los grupos solo ordenan quién entra a playoffs: 2 mejores de cada uno. Si un 3° trae más puntos que un 2° de otro grupo, hay repechaje. Fuente: Wikipedia 17 sep 2026."));
+    pg.cuerpo.appendChild(explica("La fase regular es todos contra todos. Los grupos solo ordenan quién entra a playoffs: 2 mejores de cada uno. Si un 3° trae más puntos que un 2° de otro grupo, hay repechaje. Fuente: Wikipedia 17 sep 2026."));
     ["A","B","C","D"].forEach(letra=>{
       const fil=filasGrupo2006(letra, ruedaG, E.tabla)||[];
       if(!fil.length) return;
@@ -2450,7 +2453,7 @@ function vistaCalendario(){
     const anual=tablaAnual2006();
     if(anual&&anual.length){
       const panAnual=panel("Tabla anual 2006 (Apertura + Clausura)","📉");
-      panAnual.cuerpo.appendChild(el("p","mini","Suma de las dos ruedas. En 2006 bajó Santiago Morning por esta tabla; Rangers y Palestino fueron a promoción. El título de cada rueda se juega en playoffs."));
+      panAnual.cuerpo.appendChild(explica("Suma de las dos ruedas. En 2006 bajó Santiago Morning por esta tabla; Rangers y Palestino fueron a promoción. El título de cada rueda se juega en playoffs."));
       const ta=el("table","tabla-liga");
       ta.innerHTML="<thead><tr><th></th><th>Club</th><th class='n'>PJ</th><th class='n'>G</th><th class='n'>E</th><th class='n'>P</th><th class='n'>GF</th><th class='n'>GC</th><th class='n'>Pts</th></tr></thead>";
       const tba=el("tbody");
@@ -2513,7 +2516,7 @@ function vistaHistoria(){
       row.appendChild(tit); row.appendChild(mini);
       ph.cuerpo.appendChild(row);
     });
-    ph.cuerpo.appendChild(el("p","mini","Hechos públicos de este club. Lo que pasa adentro de la partida es ficción del juego."));
+    ph.cuerpo.appendChild(explica("Hechos públicos de este club. Lo que pasa adentro de la partida es ficción del juego."));
     v.appendChild(ph);
   }
   const base=E.eraBase;
@@ -2539,13 +2542,13 @@ function vistaHistoria(){
         p2.cuerpo.appendChild(el("div","resul mitad","<b>Contexto real.</b> "+ctx));
     }
     if(esC){
-      p2.cuerpo.appendChild(el("p","mini","Segunda División Profesional: 14 clubes, zonas Norte/Sur (12 PJ + 2 byes). Top 3 de cada zona a liguilla de ascenso de 7 (ida y vuelta, se parte de 0; volver a cruzar rivales de tu zona es el formato real). El 1° de esa liguilla sube a la B. No hay una final de 3 botones. Copa Chile no incluye Segunda (bases ANFP: 32 = Primera + B). Si subes, el año que viene juegas Copa Chile. No hay Libertadores por liga. Esta pantalla no es la de Colo-Colo 1991."));
+      p2.cuerpo.appendChild(explica("Segunda División Profesional: 14 clubes, zonas Norte/Sur (12 PJ + 2 byes). Top 3 de cada zona a liguilla de ascenso de 7 (ida y vuelta, se parte de 0; volver a cruzar rivales de tu zona es el formato real). El 1° de esa liguilla sube a la B. No hay una final de 3 botones. Copa Chile no incluye Segunda (bases ANFP: 32 = Primera + B). Si subes, el año que viene juegas Copa Chile. No hay Libertadores por liga. Esta pantalla no es la de Colo-Colo 1991."));
     } else if(esB){
-      p2.cuerpo.appendChild(el("p","mini","Liga de Ascenso: 16 clubes, 3 puntos por victoria. Copa Chile (Primera + B). No se inventan octavos: hay que clasificar. La B no clasifica a Libertadores por liga. Si subes a Primera, el año que viene entra Copa de la Liga."));
+      p2.cuerpo.appendChild(explica("Liga de Ascenso: 16 clubes, 3 puntos por victoria. Copa Chile (Primera + B). No se inventan octavos: hay que clasificar. La B no clasifica a Libertadores por liga. Si subes a Primera, el año que viene entra Copa de la Liga."));
     } else if(base==="arg2026"){
-      p2.cuerpo.appendChild(el("p","mini","Liga Profesional Argentina 2026 (AFA, no ANFP). 30 clubes, Apertura y Clausura en zonas de 15 (14 PJ + 1 bye; el Clausura parte de cero). Copa Argentina a partido único. No se juega Copa Chile ni el Campeonato Nacional chileno de 1991."));
+      p2.cuerpo.appendChild(explica("Liga Profesional Argentina 2026 (AFA, no ANFP). 30 clubes, Apertura y Clausura en zonas de 15 (14 PJ + 1 bye; el Clausura parte de cero). Copa Argentina a partido único. No se juega Copa Chile ni el Campeonato Nacional chileno de 1991."));
     } else {
-      p2.cuerpo.appendChild(el("p","mini","Primera División de Chile. Victoria vale 3 puntos. Copa Chile y Copa de la Liga. El descenso te saca de Copa de la Liga; Copa Chile se sigue jugando en la B."));
+      p2.cuerpo.appendChild(explica("Primera División de Chile. Victoria vale 3 puntos. Copa Chile y Copa de la Liga. El descenso te saca de Copa de la Liga; Copa Chile se sigue jugando en la B."));
     }
     p2.cuerpo.appendChild(el("div","resul mitad","<b>Aviso.</b> El plantel y los clubes de 2026 usan nombres reales de referencia, pero los datos son <b>aproximados</b> y pueden haber cambiado. Todo lo dramatizado (conversaciones, conflictos, frases) es ficción del juego."));
     p2.cuerpo.appendChild(el("p","mini","No hay una \"tabla histórica\" fija para 2026: la estás escribiendo tú temporada a temporada."));
@@ -2606,7 +2609,7 @@ function vistaHistoria(){
       if(txt && !(typeof textoHistoriaAjeno==="function" && textoHistoriaAjeno(txt, hid)))
         p.cuerpo.appendChild(el("div","resul mitad","<b>Contexto real.</b> "+txt));
     }
-    p.cuerpo.appendChild(el("p","mini","Esta época es de "+(E.clubNombre||"este club")+". No se mezcla con la historia de otro."));
+    p.cuerpo.appendChild(explica("Esta época es de "+(E.clubNombre||"este club")+". No se mezcla con la historia de otro."));
     v.appendChild(p);
   }
 
@@ -3033,7 +3036,7 @@ function vistaRedes(){
   const dig=(typeof ingresoDigital==="function")?ingresoDigital():0;
   pcd.cuerpo.appendChild(fila("Sponsor digital (al año)",E.staff&&E.staff.cm?plata(dig):"—"));
   if(E.staff&&E.staff.cm){
-    pcd.cuerpo.appendChild(el("p","mini","Tu Community Manager puede lanzar campañas:"));
+    pcd.cuerpo.appendChild(explica("Tu Community Manager puede lanzar campañas:"));
     const bh=el("button","btn-aqua chico","🎉 Campaña de humo");
     bh.onclick=()=>{ campanaCM("humo"); render(); };
     const bs=el("button","btn-aqua chico gris","📄 Comunicado serio"); bs.style.marginLeft="6px";
@@ -3066,7 +3069,7 @@ function vistaRedes(){
     pcd.cuerpo.appendChild(bV);
   }
   /* crecer para comerte todo: impulsar la cuenta con plata */
-  pcd.cuerpo.appendChild(el("p","mini","Impulsa tu cuenta: plata a cambio de alcance y seguidores. El que domina la conversación domina la calle."));
+  pcd.cuerpo.appendChild(explica("Impulsa tu cuenta: plata a cambio de alcance y seguidores. El que domina la conversación domina la calle."));
   const imp=el("div");
   /* 7.9055 · publicidad pagada a montos reales (0,5 / 2 / 6 M) y con efecto que se nota */
   const inflP=(typeof inflacionEra==="function")?inflacionEra():1;
@@ -3099,7 +3102,7 @@ function vistaRedes(){
       row.onclick=()=>{ REDES_FILT_TAG=x.tag; REDES_TAB="inicio"; irA("redes"); };
       pt.cuerpo.appendChild(row);
     });
-    pt.cuerpo.appendChild(el("p","mini","Toca un tag para filtrar el feed. Se arma con el próximo rival, el club y el clima del camarín. No es una API real."));
+    pt.cuerpo.appendChild(explica("Toca un tag para filtrar el feed. Se arma con el próximo rival, el club y el clima del camarín. No es una API real."));
     v.appendChild(pt);
     v.appendChild(pcd);
     return;
@@ -3304,7 +3307,7 @@ function vistaEstadio(){
   ph.cuerpo.appendChild(fila("Aforo",aforo.toLocaleString("es-CL")+" personas"));
   ph.cuerpo.appendChild(el("label","lb","Estado del recinto"));
   ph.cuerpo.appendChild(el("div",null,barrita(E.ind.estadio,"#a5854a")));
-  ph.cuerpo.appendChild(el("p","mini","Mejor estado = más aforo utilizable, menos sanciones y más gente en la cancha."));
+  ph.cuerpo.appendChild(explica("Mejor estado = más aforo utilizable, menos sanciones y más gente en la cancha."));
   if(E.flags&&E.flags.clausura) ph.cuerpo.appendChild(el("div","resul mal","⚠ Hay sectores clausurados por la deuda: pierdes aforo y taquilla hasta ordenar la caja."));
   if(E.flags&&E.flags.tribunaCerrada) ph.cuerpo.appendChild(el("div","resul mal","⚠ Popular clausurada por el clima de la hinchada: baja el aforo hasta que se calme."));
   v.appendChild(ph);
@@ -3318,7 +3321,7 @@ function vistaEstadio(){
     po.cuerpo.appendChild(el("div",null,barrita(pct,"#5ec94f")));
     po.cuerpo.appendChild(el("p","mini","Avanza cada semana. Faltan <b>"+E.obras.resta+"</b> semana(s) para terminar. No puedes empezar otra obra hasta que esta cierre."));
   }else{
-    po.cuerpo.appendChild(el("p","mini","Invierte en el estadio y velo mejorar semana a semana. La obra descuenta la caja ahora y el efecto llega cuando termina."));
+    po.cuerpo.appendChild(explica("Invierte en el estadio y velo mejorar semana a semana. La obra descuenta la caja ahora y el efecto llega cuando termina."));
     ["mantencion","remodelacion","ampliacion"].forEach(tipo=>{
       const plan=OBRAS_PLAN[tipo]; if(!plan) return;
       const costo=(typeof costoObra==="function")?costoObra(tipo):0;
@@ -3336,7 +3339,7 @@ function vistaEstadio(){
   /* --- precios de entradas por sector real, con proyección en vivo --- */
   const sects=(typeof sectoresActuales==="function")?sectoresActuales():[];
   const pe=panel("Precios de entradas","🎫","agua");
-  pe.cuerpo.appendChild(el("p","mini","Fija el precio de cada sector. Subir el precio deja más por entrada pero espanta público (la galería es la más sensible). La proyección se actualiza al instante."));
+  pe.cuerpo.appendChild(explica("Fija el precio de cada sector. Subir el precio deja más por entrada pero espanta público (la galería es la más sensible). La proyección se actualiza al instante."));
   const proy=el("div","resul mitad"); proy.id="proyTaq";
   const doc=el("div"); doc.id="docButacas";
   const setFill=(r,s)=>{ const pct=Math.round((r.value-s.min)/Math.max(1,(s.max-s.min))*100); r.style.setProperty("--fill",pct+"%"); };
@@ -3454,7 +3457,7 @@ async function borrarPartidaUI(id,nombre){
 }
 function panelMisPartidas(v){
   const pm=panel("Mis partidas","🗂️");
-  pm.cuerpo.appendChild(el("p","mini","Puedes tener varias carreras a la vez. Cambia de club cuando quieras: la partida actual se guarda sola en su propia ranura."));
+  pm.cuerpo.appendChild(explica("Puedes tener varias carreras a la vez. Cambia de club cuando quieras: la partida actual se guarda sola en su propia ranura."));
   const cont=el("div"); pm.cuerpo.appendChild(cont);
   cont.appendChild(el("p","mini","Cargando partidas…"));
   const bNueva=el("button","btn-aqua chico verde","➕ Nueva partida (elegir otro club)"); bNueva.style.marginTop="8px";
@@ -3531,7 +3534,7 @@ function panelEnLinea(v){
   txt.innerHTML="Hay <b>"+n+"</b> persona"+(n===1?"":"s")+" jugando ahora";
   linea.appendChild(btn); linea.appendChild(txt);
   p.cuerpo.appendChild(linea);
-  p.cuerpo.appendChild(el("p","mini","Quien tenga el juego abierto cuenta. El punto verde parpadea mientras hay gente."));
+  p.cuerpo.appendChild(explica("Quien tenga el juego abierto cuenta. El punto verde parpadea mientras hay gente."));
   v.appendChild(p);
   if(typeof presenciaLatido==="function") presenciaLatido();
 }
@@ -3568,7 +3571,7 @@ function pintarFormularioCuenta(cc, opts){
   let modo=opts.modo||"clave";
   const caja=el("div","nube-login");
   const estilo=_inpNubeCss();
-  caja.appendChild(el("p","mini","Un código de 6 dígitos a tu correo (sin clave), o correo y clave. Es opcional: sin cuenta el juego sigue igual, en este navegador."));
+  caja.appendChild(explica("Un código de 6 dígitos a tu correo (sin clave), o correo y clave. Es opcional: sin cuenta el juego sigue igual, en este navegador."));
   const tabs=el("div","fichas");
   const bClave=el("button","ficha","Clave"); const bCod=el("button","ficha","Código al correo");
   tabs.appendChild(bCod); tabs.appendChild(bClave); caja.appendChild(tabs);
@@ -3704,7 +3707,7 @@ function panelCuentaNube(v, enVentana){
     const pn=panel("Cuenta en la nube","☁️");
     if(!nubeActiva()&&!(typeof devOn==="function"&&devOn())){
       /* 7.9119 · sin nube encendida el jugador no ve un formulario de admin: ve la verdad y cómo no perder su partida */
-      pn.cuerpo.appendChild(el("p","mini","La cuenta en la nube llega más adelante. Por ahora tu partida vive <b>en este aparato</b> y el juego funciona entero sin internet. Para no perderla (o llevarla a otro equipo), usa <b>Descargar partida</b> en la pestaña Partida: te bajas un archivo y lo cargas donde quieras."));
+      pn.cuerpo.appendChild(explica("La cuenta en la nube llega más adelante. Por ahora tu partida vive <b>en este aparato</b> y el juego funciona entero sin internet. Para no perderla (o llevarla a otro equipo), usa <b>Descargar partida</b> en la pestaña Partida: te bajas un archivo y lo cargas donde quieras."));
     }else if(!nubeActiva()){
       /* aún sin configurar: formulario para pegar URL + anon key (admin, solo en modo dev) */
       pn.cuerpo.appendChild(el("p","mini","Para prender el login (gratis, con Supabase) pega acá la <b>URL</b> y la <b>llave pública (anon)</b> de tu proyecto. Los pasos para crear el proyecto están en <b>SETUP_NUBE.md</b>. La llave anon es <b>pública a propósito</b>: es seguro dejarla acá. La que NUNCA se pega es la <i>service_role</i>."));
@@ -3781,7 +3784,7 @@ function vistaAjustes(host){
   if(typeof relojPintar==="function") relojPintar();
   p.cuerpo.appendChild(el("label","lb","Tema visual"));
   const f=el("div","fichas");
-  [["aero","Frutiger Aero"],["negro","Negro"],["claro","Claro"],["insano","Insano"]].forEach(([k,n])=>{
+  [["aero","Frutiger Aero"],["negro","Dark Aero"],["claro","Claro"],["insano","Insano"]].forEach(([k,n])=>{
     const b=el("button","ficha",n);
     b.setAttribute("aria-pressed",document.body.dataset.tema===k?"true":"false");
     b.onclick=()=>{ if(typeof aplicarTema==="function") aplicarTema(k); else { document.body.setAttribute("data-tema",k); document.body.dataset.tema=k; } Store.set("futbolini3_tema",k); render(); };
@@ -3831,7 +3834,7 @@ function vistaAjustes(host){
   });
   p.cuerpo.appendChild(fperf);
   if(typeof papaEstadoTxt==="function"){ const pe=el("p","mini",papaEstadoTxt()); pe.id="papaEstado"; p.cuerpo.appendChild(pe); }
-  p.cuerpo.appendChild(el("p","mini","🥔 <b>Modo papa</b>: para celus flacos. El juego carga hasta 5× más rápido (se junta en un solo archivo en tu equipo), nada se anima, sin sombras, cancha liviana y balón parado en dibujo. Es el mismo juego y la misma partida; vuelves a full cuando quieras."));
+  p.cuerpo.appendChild(explica("🥔 <b>Modo papa</b>: para celus flacos. El juego carga hasta 5× más rápido (se junta en un solo archivo en tu equipo), nada se anima, sin sombras, cancha liviana y balón parado en dibujo. Es el mismo juego y la misma partida; vuelves a full cuando quieras."));
   /* 7.9122 · cancha del partido: cenital 2D (lo de siempre) o 3D con cámara estilo FIFA (nuevo, en pulido) */
   if(typeof cancha3dSoportado==="function" && cancha3dSoportado()){
     p.cuerpo.appendChild(el("label","lb","Cancha del partido en vivo"));
@@ -3845,7 +3848,7 @@ function vistaAjustes(host){
       fc.appendChild(b);
     });
     p.cuerpo.appendChild(fc);
-    p.cuerpo.appendChild(el("p","mini","🎥 <b>3D cámara FIFA</b> (beta): el partido en 3D con cámara de transmisión que sigue la pelota, movido por la misma simulación. En desarrollo: todavía no está pulido. En Modo papa cae al cenital 2D (más liviano)."));
+    p.cuerpo.appendChild(explica("🎥 <b>3D cámara FIFA</b> (beta): el partido en 3D con cámara de transmisión que sigue la pelota, movido por la misma simulación. En desarrollo: todavía no está pulido. En Modo papa cae al cenital 2D (más liviano)."));
     /* 7.9126 · calidad del 3D: Auto ajusta la resolución para que vaya fluido (nunca se cambia solo a 2D) */
     if(c3On&&E){
       p.cuerpo.appendChild(el("label","lb","Calidad del 3D"));
@@ -3859,7 +3862,7 @@ function vistaAjustes(host){
         fq.appendChild(b);
       });
       p.cuerpo.appendChild(fq);
-      p.cuerpo.appendChild(el("p","mini","<b>Alta</b>: jugadores realistas, sombras y estadio completo. <b>Normal</b>: lo mismo, más liviano. <b>Celular papa</b>: los modelos antiguos (se ve feo, pero corre en cualquier cosa). En los tres la pelota, los pases y los goles son los mismos: la física no cambia. Si tu equipo no da, el juego baja la resolución solo (nunca te cambia a 2D sin preguntar)."));
+      p.cuerpo.appendChild(explica("<b>Alta</b>: jugadores realistas, sombras y estadio completo. <b>Normal</b>: lo mismo, más liviano. <b>Celular papa</b>: los modelos antiguos (se ve feo, pero corre en cualquier cosa). En los tres la pelota, los pases y los goles son los mismos: la física no cambia. Si tu equipo no da, el juego baja la resolución solo (nunca te cambia a 2D sin preguntar)."));
       /* 7.9130 · jugadores con el maniquí animado (cuerpo continuo, animaciones del paquete) o los clásicos (livianos).
          7.9131 · el texto decía "movimientos capturados de personas": la fuente no lo dice (solo CC0 y hecho en Blender) */
       p.cuerpo.appendChild(el("label","lb","Jugadores 3D"));
@@ -3876,7 +3879,7 @@ function vistaAjustes(host){
         fj.appendChild(b);
       });
       p.cuerpo.appendChild(fj);
-      p.cuerpo.appendChild(el("p","mini","<b>Realistas</b>: "+(typeof MODELO3D_REAL_CREDITO==="string"?MODELO3D_REAL_CREDITO:"el personaje de Quaternius (CC0)")+
+      p.cuerpo.appendChild(explica("<b>Realistas</b>: "+(typeof MODELO3D_REAL_CREDITO==="string"?MODELO3D_REAL_CREDITO:"el personaje de Quaternius (CC0)")+
         "; se baja la primera vez (~1 MB) y queda guardado. <b>Maniquí</b>: el cuerpo liso con el uniforme del club. Los dos caminan, trotan y pican con "+
         (typeof MODELO3D_CREDITO==="string"?MODELO3D_CREDITO:"las animaciones de Quaternius (CC0)")+". Si tu equipo no da, vuelve solo a los <b>clásicos</b>. En Antigua y en Modo papa van los clásicos."));
       /* 7.9151 · estilo consola: el pixelado de los FIFA y PES de la PS2, encima de Alta o Normal */
@@ -3884,7 +3887,7 @@ function vistaAjustes(host){
         bc.setAttribute("aria-pressed",cons?"true":"false");
         bc.onclick=()=>{ E.config.c3dLook=cons?"":"consola"; guardar(); render(); aviso(cons?"Estilo consola apagado: imagen nítida":"🎮 Estilo consola: el partido se dibuja a 640 puntos de ancho, con el pixel a la vista, como en la PS2",3800); };
         const fc=el("div","fichas"); fc.appendChild(bc); p.cuerpo.appendChild(fc);
-        p.cuerpo.appendChild(el("p","mini","<b>Estilo consola</b>: los mismos jugadores y el mismo estadio, dibujados con la resolución de una consola de 2004 y sin suavizado. Es un gusto, no un ahorro (aunque de paso corre más liviano).")); }
+        p.cuerpo.appendChild(explica("<b>Estilo consola</b>: los mismos jugadores y el mismo estadio, dibujados con la resolución de una consola de 2004 y sin suavizado. Es un gusto, no un ahorro (aunque de paso corre más liviano).")); }
       if(document.documentElement.classList.contains("papa")){
         const bp=el("button","ficha",E.config.cancha3dPapa?"🕹️ 3D antiguo en Modo papa: SÍ":"🕹️ Usar el 3D antiguo en Modo papa");
         bp.setAttribute("aria-pressed",E.config.cancha3dPapa?"true":"false");
@@ -3916,7 +3919,7 @@ function vistaAjustes(host){
   });
   p.cuerpo.appendChild(f3d);
   if(typeof arcoGLLento==="function"&&arcoGLLento()) p.cuerpo.appendChild(el("p","mini","⚠️ El 3D se apagó solo porque en este equipo iba lento. Si quieres probar de nuevo, aprieta «3D real»."));
-  p.cuerpo.appendChild(el("p","mini","El modo liviano apaga burbujas, desenfoques y animaciones pesadas: el juego vuela en equipos lentos o celulares viejos. Se autoenciende solo si detecta un equipo flaco."));
+  p.cuerpo.appendChild(explica("El modo liviano apaga burbujas, desenfoques y animaciones pesadas: el juego vuela en equipos lentos o celulares viejos. Se autoenciende solo si detecta un equipo flaco."));
   /* 7.69 · idioma / registro (neutro · chilensis · português) */
   if(typeof IDIOMAS_DISPONIBLES!=="undefined" && typeof setIdioma==="function"){
     p.cuerpo.appendChild(el("label","lb",(typeof T==="function"?T("aj_idioma","Idioma"):"Idioma")));
@@ -3946,13 +3949,13 @@ function vistaAjustes(host){
     };
     p.cuerpo.appendChild(b1); p.cuerpo.appendChild(b2);
   } else {
-    p.cuerpo.appendChild(el("p","mini","Estás en Ajustes sin una partida abierta. Desde acá puedes borrar guardados (arriba), cambiar el tema o cargar un respaldo — sin tener que entrar a un club."));
+    p.cuerpo.appendChild(explica("Estás en Ajustes sin una partida abierta. Desde acá puedes borrar guardados (arriba), cambiar el tema o cargar un respaldo — sin tener que entrar a un club."));
   }
   v.appendChild(p);
 
   /* ---- Respaldo de partida (archivo, 100% offline) ---- */
   const pr=panel("Respaldo de partida","💾");
-  pr.cuerpo.appendChild(el("p","mini","Descarga tu partida como archivo y guárdala donde quieras (Drive, mail, WhatsApp a ti mismo). En otro equipo la cargas y sigues donde ibas. No necesita internet ni cuenta."));
+  pr.cuerpo.appendChild(explica("Descarga tu partida como archivo y guárdala donde quieras (Drive, mail, WhatsApp a ti mismo). En otro equipo la cargas y sigues donde ibas. No necesita internet ni cuenta."));
   if(E){ const bDesc=el("button","btn-aqua chico","Descargar partida"); bDesc.onclick=()=>descargarPartida(); pr.cuerpo.appendChild(bDesc); }
   const bCarg=el("button","btn-aqua chico"); bCarg.textContent="Cargar partida"; if(E) bCarg.style.marginLeft="6px";
   const inp=el("input"); inp.type="file"; inp.accept="application/json,.json,.fut"; inp.style.display="none";
@@ -3972,7 +3975,7 @@ function vistaAjustes(host){
 
   /* ---- Modo Dios (panel de cheats) ---- */
   const pg=panel("Modo Dios","😇","alerta");
-  pg.cuerpo.appendChild(el("p","mini","Panel de trucos: cambias todo a mano. <b>Ojo:</b> apenas lo activas, esta partida <b>deja de dar logros</b> (no vale hacer trampa). Puedes seguir jugando igual."));
+  pg.cuerpo.appendChild(explica("Panel de trucos: cambias todo a mano. <b>Ojo:</b> apenas lo activas, esta partida <b>deja de dar logros</b> (no vale hacer trampa). Puedes seguir jugando igual."));
   if(E.flags.modoDiosUsado) pg.cuerpo.appendChild(el("div","resul mitad","🔒 En esta partida los logros están <b>bloqueados</b> porque usaste Modo Dios."));
   const tog=el("button","btn-aqua chico"+(E.flags.modoDios?"":" gris"),E.flags.modoDios?"Modo Dios: ON":"Activar Modo Dios");
   tog.onclick=()=>{
@@ -4024,7 +4027,7 @@ function vistaAjustes(host){
   /* ---- Modo desarrollador (clave) : para probar CADA cosa ---- */
   const pdev=panel("Modo desarrollador","🧪","alerta");
   if(!devOn()){
-    pdev.cuerpo.appendChild(el("p","mini","Panel oculto para probar cada mecánica del juego (penales, tiros libres, eventos…). Pide la clave."));
+    pdev.cuerpo.appendChild(explica("Panel oculto para probar cada mecánica del juego (penales, tiros libres, eventos…). Pide la clave."));
     const bu=el("button","btn-aqua chico","🔒 Desbloquear");
     bu.onclick=()=>{
       const cl=prompt("Clave de desarrollador:");
@@ -4033,7 +4036,7 @@ function vistaAjustes(host){
     };
     pdev.cuerpo.appendChild(bu);
   }else{
-    pdev.cuerpo.appendChild(el("p","mini","Activo. En un partido en curso aparece el botón <b>🧪 Probar</b> para forzar penal, tiro libre, roja, gol, autogol, VAR, etc."));
+    pdev.cuerpo.appendChild(explica("Activo. En un partido en curso aparece el botón <b>🧪 Probar</b> para forzar penal, tiro libre, roja, gol, autogol, VAR, etc."));
     const bp=el("button","btn-aqua chico verde","▶ Partido de prueba ya");
     bp.onclick=()=>{
       const part=(typeof proximoPartido==="function")?proximoPartido():null;
@@ -4044,7 +4047,7 @@ function vistaAjustes(host){
     const cheatd=(label,fn)=>{ const b=el("button","btn-aqua chico"); b.textContent=label; b.style.margin="4px 4px 0 0"; b.onclick=()=>{ fn(); guardar(); render(); }; pdev.cuerpo.appendChild(b); };
     /* 7.9021 · lo primero del panel: COMPROBAR, no hacer trampa. */
     pdev.cuerpo.appendChild(el("h3","sub","🩺 Doctor · revisar que todo esté sano"));
-    pdev.cuerpo.appendChild(el("p","mini","Corre los invariantes del motor, la tabla, el contenido y la interfaz sobre esta partida. Los pesados simulan sobre una copia y la restauran."));
+    pdev.cuerpo.appendChild(explica("Corre los invariantes del motor, la tabla, el contenido y la interfaz sobre esta partida. Los pesados simulan sobre una copia y la restauran."));
     const bdoc=el("button","btn-aqua ancho verde","🩺 Revisar todo (doctor)");
     bdoc.onclick=function(){
       if(typeof devDoctor!=="function"){ aviso("El doctor no cargó."); return; }
@@ -4284,7 +4287,7 @@ function atenderPendiente(it){
 function pendientesAtender(){
   const p=[]; if(!E) return p;
   const urg=(E.decPend||[]).filter(x=>x.peso==="alto");
-  if(urg.length) p.push({ic:"📥",fuerte:true,t:urg.length===1?"1 decisión urgente sin resolver":(urg.length+" decisiones urgentes sin resolver"),d:"Toca para abrir la primera.",abre:"decision",decId:urg[0].id,ir:"escritorio"});
+  if(urg.length) p.push({ic:"📥",fuerte:true,t:urg.length===1?"1 decisión urgente sin resolver":(urg.length+" decisiones urgentes sin resolver"),d:"",abre:"decision",decId:urg[0].id,ir:"escritorio"});
   if(typeof notifsAccionables==="function"){ const a=notifsAccionables(); if(a.length) p.push({ic:"📨",fuerte:true,t:a.length+" aviso"+(a.length>1?"s":"")+" que requiere"+(a.length>1?"n":"")+" tu respuesta",d:"Ofertas o pedidos esperando.",ir:"avisos"}); }
   if(Array.isArray(E.objetivos) && typeof progresoObjetivo==="function"){ const r=E.objetivos.filter(o=>progresoObjetivo(o).estado==="riesgo"); if(r.length) p.push({ic:"🎯",t:"Meta en riesgo: "+r[0].t,d:"Toca para ir a resolverla.",abre:"meta",metaId:r[0].id||r[0].t,ir:"escritorio"}); }
   if(typeof quimicaEquipo==="function" && typeof onceIdeal==="function"){ const q=quimicaEquipo(onceIdeal()); if(q.prom<48) p.push({ic:"🔗",t:"Química floja ("+q.prom+"/100)",d:"Acomoda la pizarra antes del partido.",ir:"escritorio"}); }
@@ -4452,7 +4455,7 @@ function bloqueResultadosForzados(cont){
   ne.setAttribute("aria-pressed",E.flags.diosNoEchar?"true":"false");
   ne.onclick=()=>{ E.flags.diosNoEchar=!E.flags.diosNoEchar; if(E.flags.diosNoEchar) E.flags.modoDiosUsado=true; guardar(); aviso(E.flags.diosNoEchar?"🛡️ Nadie te echa: puedes perder todo y ver los descensos.":"El directorio vuelve a poder echarte."); render(); };
   const fe=el("div","fichas"); fe.appendChild(ne); cont.appendChild(fe);
-  cont.appendChild(el("p","mini","Para probar: títulos y copas con «Ganar todo», descensos con «Perder todo» + «No echar». Usarlo bloquea los logros de esta partida, como el resto de Modo Dios."));
+  cont.appendChild(explica("Para probar: títulos y copas con «Ganar todo», descensos con «Perder todo» + «No echar». Usarlo bloquea los logros de esta partida, como el resto de Modo Dios."));
 }
 function procesarSemanaRapido(){
   const neto=tickSemana();
@@ -4610,7 +4613,7 @@ function pintarSimOverlay(tit, sub, cancelable){
   o.classList.remove("oculto"); o.removeAttribute("hidden");
   const esc=(typeof escHtml==="function")?escHtml:function(s){ return String(s==null?"":s); };
   o.innerHTML='<div class="sim-box arr-inner">'+
-    '<div class="arr-logo"><span class="arr-glifo">⚽</span><span class="arr-word">FUTBOLINI</span></div>'+
+    marcaHTML()+
     '<div class="sim-t">'+esc(tit)+'</div>'+
     '<div class="arr-bar"><i></i></div>'+
     '<div class="sim-d">'+esc(sub)+'</div>'+
@@ -4724,7 +4727,7 @@ function modalAvanceRapido(){
   modal(box=>{
     box.appendChild(el("div","cab",'<span class="ic">⏩</span><span>Avance rápido</span>'));
     const cc=el("div","cuerpo"); box.appendChild(cc);
-    cc.appendChild(el("p","mini","Delego todo por ti: resuelvo las decisiones con criterio, simulo los partidos al toque y avanzo. Ideal para ir rápido o hacer videos. Puedes volver a dirigir cuando quieras."));
+    cc.appendChild(explica("Delego todo por ti: resuelvo las decisiones con criterio, simulo los partidos al toque y avanzo. Ideal para ir rápido o hacer videos. Puedes volver a dirigir cuando quieras."));
     /* 7.9121 · con Modo Dios o modo dev, los resultados forzados están acá mismo */
     if((E.flags&&E.flags.modoDios)||(typeof devOn==="function"&&devOn())){ const tr=el("div","sim-trucos"); bloqueResultadosForzados(tr); cc.appendChild(tr); }
     /* 7.9136 · la casilla de las crisis vive acá mismo (pedido del autor) y vale para todo lo que se simula desde este menú */
@@ -5086,16 +5089,17 @@ function arranquePintarLista(cont,slots){
   ord.forEach(s=>{
     const rota=s.id!==act&&rotas.indexOf(s.id)>=0, nombre=s.clubNombre||s.club||"Partida";
     const etq=(s.epoca||("Año "+s.anio))+(s.gen>1?" · generación "+s.gen:""), cuando=_arrCuando(s.guardado);
-    const b=el("button","btn-aqua ancho arranque-btn"+(s.id===primera?" verde":"")+(rota?" arr-rota":""));
+    const b=el("button","arranque-btn arr-partida"+(s.id===primera?" primera":"")+(rota?" arr-rota":""));
     b.type="button";
+    const esc=(typeof escudoHTML==="function"&&s.club)?escudoHTML(s.club,40,""):"";
     if(rota){
-      b.innerHTML="⚠️ "+escHtml(nombre)+"<span class='arr-mini'>sin datos: el navegador no la alcanzó a guardar · tocar para quitarla</span>";
+      b.innerHTML="<span class='esc'>"+(esc||ico8("alerta",36))+"</span><span><b>"+escHtml(nombre)+"</b><small>Sin datos: no se alcanzó a guardar</small></span><span class='ir'>Quitar</span>";
       b.onclick=async()=>{
         if(!confirm("La partida de "+nombre+" no tiene datos guardados. ¿Quitarla de la lista?")) return;
         await borrarPartida(s.id); arranquePintarLista(cont,await slotsLista());
       };
     } else {
-      b.innerHTML="▶ "+(s.id===primera?"Continuar · ":"")+escHtml(nombre)+"<span class='arr-mini'>"+escHtml(etq+(cuando?" · "+cuando:""))+"</span>";
+      b.innerHTML="<span class='esc'>"+(esc||ico8("guardar",36))+"</span><span><b>"+escHtml(nombre)+"</b><small>"+escHtml(etq+(cuando?" · "+cuando:""))+"</small></span><span class='ir'>"+(s.id===primera?"Continuar":"Abrir")+"</span>";
       b.onclick=async()=>{
         if(E&&E._slot===s.id){ salir(); return; }
         b.disabled=true; b.classList.add("cargando");
@@ -5118,10 +5122,9 @@ function pantallaArranque(haySave,slots){
   ov.removeAttribute("aria-busy");
   const inner=el("div","arr-inner");
   inner.innerHTML=
-    '<div class="arr-logo"><span class="arr-glifo">⚽</span><span class="arr-word">FUTBOLINI</span></div>'+
+    marcaHTML()+
     '<div class="arr-sub">No manejas un equipo. Manejas una institución.</div>'+
-    '<div class="arr-bar"><i></i></div>'+
-    '<div class="arr-cargando">Preparando la cancha…</div>';
+    '';
   const btns=el("div","arr-btns");
   const salir=cb=>{ ov.classList.add("fuera"); setTimeout(()=>{ if(ov.parentNode) ov.remove(); },430); if(cb) cb(); render(); };
   if(slots.length){
@@ -5130,7 +5133,7 @@ function pantallaArranque(haySave,slots){
     const lista=el("div","arr-lista"); lista.id="arrLista"; lista._salir=salir;
     arranquePintarLista(lista,slots);
     btns.appendChild(lista);
-    const bn=el("button","btn-aqua ancho arranque-btn"); bn.innerHTML="➕ Nueva partida<span class='arr-mini'>elegir otro club</span>";
+    const bn=el("button","btn-aqua ancho arranque-btn"); bn.innerHTML="Nueva partida";
     bn.onclick=()=>salir(()=>{ E=null; });
     btns.appendChild(bn);
   } else if(haySave){
@@ -5141,38 +5144,22 @@ function pantallaArranque(haySave,slots){
     bn.onclick=()=>salir(()=>{ E=null; });
     btns.appendChild(bc); btns.appendChild(bn);
   } else {
-    const be=el("button","btn-aqua ancho verde arranque-btn"); be.textContent="▶ Entrar al juego";
+    const be=el("button","btn-aqua ancho verde arranque-btn"); be.textContent="Entrar al juego";
     be.onclick=()=>salir();
     btns.appendChild(be);
   }
   inner.appendChild(btns);
-  const hint=el("div","arr-hint"); hint.innerHTML="<b>Enter</b> para entrar · <b>← →</b> para elegir";
-  inner.appendChild(hint);
+  if(!(typeof esMovil==="function"&&esMovil())){ const hint=el("div","arr-hint"); hint.innerHTML="<b>Enter</b> para entrar · <b>← →</b> para elegir"; inner.appendChild(hint); }
+  const cintas=ov.querySelector(".arr-cintas");
   ov.innerHTML="";
+  if(cintas) ov.appendChild(cintas); else if(typeof f8Cintas==="function"){ const t=document.createElement("div"); t.innerHTML=f8Cintas("#4dff8a","#43c9ff"); t.firstChild.setAttribute("class","arr-cintas"); ov.appendChild(t.firstChild); }
   ov.appendChild(inner);
   if(nueva) document.body.appendChild(ov);
   const revelar=()=>{ if(ov.dataset.listo) return; ov.dataset.listo="1";
     ov.classList.add("listo"); const first=btns.querySelector(".arranque-btn"); if(first) first.focus(); };
-  /* frases de carga con onda (rotan mientras aparece el botón; se auto-detiene al revelar) */
-  const cargas=["Cargando los equipos…","Revisando los planteles…","Pintando los escudos…","Armando la lista de concentrados…",
-    "Inflando la pelota…","Regando la cancha…","Pintando las rayas…","Ordenando el camarín…",
-    "Contando la caja…","Colgando los lienzos…","Avisándole a la barra…","Afinando la pizarra…",
-    "Calentando el asado de la previa…","Buscando el micro de la visita…","Sacando el pasto de las tacas…",
-    "Prendiendo los focos…","Acomodando la tribuna…","Doblando las banderas…","Contando los abonos…",
-    "Revisando los carnets…","Llamando al relator…","Mojando la esponja…","Ordenando el fixture…",
-    "Sacando el hielo del camarín…","Probando el micrófono de la conferencia…"];
-  const elCarga=inner.querySelector(".arr-cargando");
-  let _ci=0, _cargaTimer=null;
-  const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches;
-  if(elCarga && !reduce){ _cargaTimer=setInterval(()=>{
-    if(ov.dataset.listo){ clearInterval(_cargaTimer); return; }
-    elCarga.textContent=cargas[_ci++ % cargas.length];
-  }, 320); }
-  /* 7.9119 · la espera con frases es para que entrar tenga onda, no para castigar: si abrir ya tomó más de 3 s (celu
-     flaco), los botones salen al tiro. */
-  const yaEspero=(typeof performance!=="undefined"&&performance.now)?performance.now()>3000:false;
-  const papa=document.documentElement.classList.contains("papa");   /* 7.9120 · en Modo papa, sin espera */
-  setTimeout(revelar, (reduce||yaEspero||papa)?60:1300);
+  /* 7.9153 · se acabó la espera de mentira: había 1,3 s de frases DESPUÉS de cargar. Las frases ahora acompañan la carga
+     de verdad (js/boot-pintar.js) y, cuando el juego está, los botones salen al tiro */
+  setTimeout(revelar,30);
   ov.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!ov.dataset.listo){ e.preventDefault(); revelar(); } });
 }
 
@@ -5212,6 +5199,8 @@ function piePintar(){
 }
 
 (async function init(){
+  if(typeof fondo8==="function") fondo8();
+  if(typeof ico8Lamina==="function") ico8Lamina();
   burbujas();
   /* versión única en badge y footer */
   if(typeof VERSION!=="undefined"){
@@ -5225,6 +5214,7 @@ function piePintar(){
   /* 7.62 · navegación lateral tipo Wii en PC (por defecto encendida; conmutable en Ajustes) */
   try{ const nl=await Store.get("futbolini3_lateral"); document.body.classList.toggle("nav-lateral", nl!==false); }
   catch(e){ document.body.classList.add("nav-lateral"); }
+  try{ const ay=await Store.get("futbolini8_ayudas"); document.body.classList.toggle("ayudas-on", ay===true); }catch(e){}   /* 7.9153 · explicaciones siempre a la vista */
   /* 7.9015 · dock del celu: cinta por defecto; compacto (4+Más) opcional */
   try{ const dm=await Store.get("futbolini3_dockmas"); document.body.classList.toggle("dock-mas", dm===true); }
   catch(e){}

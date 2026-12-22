@@ -54,8 +54,8 @@ try{
   ok(tras.uso<1.2e6,"localStorage queda liviano: "+Math.round(tras.uso/1e5)/10+" M de caracteres (antes "+Math.round(lleno.uso/1e5)/10+")");
   ok(tras.sinDatos.length===1&&tras.sinDatos[0]==="pvPerdida","la que nunca se guardó queda marcada «sin datos» ("+tras.sinDatos.join(",")+")");
   let bs=await botones(p);
-  ok(/^▶ Continuar · Coquimbo/.test(bs[0]||""),"el primer botón es «Continuar» con la última partida que SÍ tiene datos ("+(bs[0]||"").slice(0,40)+")");
-  ok(/^⚠️ O'Higgins/.test(bs[bs.length-2]||"")&&/sin datos/.test(bs[bs.length-2]||""),"la partida sin datos va al final y lo dice (no es un botón mudo)");
+  ok(/Coquimbo/.test(bs[0]||"")&&/Continuar$/.test(bs[0]||""),"el primer botón es «Continuar» con la última partida que SÍ tiene datos ("+(bs[0]||"").slice(0,40)+")");
+  ok(/O'Higgins/.test(bs[bs.length-2]||"")&&/Sin datos/.test(bs[bs.length-2]||"")&&/Quitar$/.test(bs[bs.length-2]||""),"la partida sin datos va al final y lo dice (no es un botón mudo)");
   await p.click("#arranque .arranque-btn >> nth=0"); await esperar(1500);
   let st=await p.evaluate(()=>({E:E&&E.club, arr:!!document.getElementById("arranque")}));
   ok(st.E==="COQ"&&!st.arr,"Continuar abre la partida (Coquimbo) y entra al juego");

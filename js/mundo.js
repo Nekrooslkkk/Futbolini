@@ -1227,7 +1227,7 @@ function mundoPanelLlaves(tor){
     return p;
   }
   const hoy=mundoFechaHoy();
-  p.cuerpo.appendChild(el("p","mini","Todas las llaves salen de las tablas del país (las tuyas incluidas). Global a dos partidos; si empata, penales."+(pack.campeon?" "+_mT("cua_campeon","Campeón")+": "+_mEsc(_nomClub(pack.campeon))+".":"")));
+  p.cuerpo.appendChild(explica("Todas las llaves salen de las tablas del país (las tuyas incluidas). Global a dos partidos; si empata, penales."+(pack.campeon?" "+_mT("cua_campeon","Campeón")+": "+_mEsc(_nomClub(pack.campeon))+".":"")));
   p.cuerpo.appendChild(mundoPintarCuadro(pack.ko.orden, pack.ko.rondas, hoy));
   return p;
 }
@@ -1237,7 +1237,7 @@ function mundoPanelLiguillaB(){
   if(!lb) return null;
   const p=panel(_mT("cua_liguilla","Liguilla de Ascenso · cuadro"),"⬆️","agua");
   const seg=lb.tabla[1];
-  p.cuerpo.appendChild(el("p","mini","2° a 8° de la fase regular. El 1° ("+_mEsc(_nomClub(lb.tabla[0]))+") ya subió. "+
+  p.cuerpo.appendChild(explica("2° a 8° de la fase regular. El 1° ("+_mEsc(_nomClub(lb.tabla[0]))+") ya subió. "+
     "Cuartos 3°–8°, 4°–7°, 5°–6°; el 2° ("+_mEsc(_nomClub(seg))+") espera en semis al peor que pase. Ida en casa del peor. "+
     "Cuartos y semis empatados: penales. Final: alargue y penales."+(lb.campeon?" "+_mT("cua_sube","Sube")+": "+_mEsc(_nomClub(lb.campeon))+".":"")));
   p.cuerpo.appendChild(mundoPintarCuadro(lb.orden, lb.rondas, mundoFechaHoy(), {Semifinal:lb.rondas.Semifinal?null:(_nomClub(seg)+" espera acá.")}));
@@ -1323,7 +1323,7 @@ function panelMundoCalendario(v){
       const ch=E.mundo.copas.chile;
       if(ch&&ch.grupos&&Object.keys(ch.grupos).length) cont.appendChild(_mPlegable("tab-cch","🏆 Copa Chile · grupos"+(ch.ko?" y cuadro":""),function(cont){
         const pc=panel("Copa Chile · grupos","🏆","agua");
-        pc.cuerpo.appendChild(el("p","mini","8 grupos (Primera + B). Clasifican 1° y 2°. Segunda no entra. Tus partidos cuentan con tu marcador; el resto se juega en las mismas fechas."));
+        pc.cuerpo.appendChild(explica("8 grupos (Primera + B). Clasifican 1° y 2°. Segunda no entra. Tus partidos cuentan con tu marcador; el resto se juega en las mismas fechas."));
         const ggrid=el("div","tablas-copa");
         Object.keys(ch.grupos).forEach(letra=>{
           const box=el("div","tabla-grupo");
@@ -1338,7 +1338,7 @@ function panelMundoCalendario(v){
       const cl=E.mundo.copas.copaLiga;
       if(cl&&cl.grupos&&Object.keys(cl.grupos).length) cont.appendChild(_mPlegable("tab-cli","🏆 Copa de la Liga · grupos"+(cl.ko?" y cuadro":""),function(cont){
         const pc=panel("Copa de la Liga · grupos","🏆","agua");
-        pc.cuerpo.appendChild(el("p","mini","Solo Primera. 4 grupos de 4, clasifica únicamente el 1°. El campeón es Chile 3 a Libertadores."));
+        pc.cuerpo.appendChild(explica("Solo Primera. 4 grupos de 4, clasifica únicamente el 1°. El campeón es Chile 3 a Libertadores."));
         const ggrid=el("div","tablas-copa");
         Object.keys(cl.grupos).forEach(letra=>{
           const box=el("div","tabla-grupo");
@@ -1354,7 +1354,7 @@ function panelMundoCalendario(v){
       const sud=E.mundo.copas.sud||{};
       if((lib.grupos&&Object.keys(lib.grupos).length)||(sud.grupos&&Object.keys(sud.grupos).length)) cont.appendChild(_mPlegable("tab-cnm","🌎 CONMEBOL · grupos 2026",function(cont){
         const p=panel("CONMEBOL · grupos 2026","🌎","agua");
-        p.cuerpo.appendChild(el("p","mini","Grupos reales 2026. Se simulan con la misma física Poisson. Si lo juegas tú, vale tu marcador. Sudamericana también tiene tabla."));
+        p.cuerpo.appendChild(explica("Grupos reales 2026. Se simulan con la misma física Poisson. Si lo juegas tú, vale tu marcador. Sudamericana también tiene tabla."));
         [["lib","Libertadores"],["sud","Sudamericana"]].forEach(([k,nom])=>{
           const pack=E.mundo.copas[k];
           if(!pack||!pack.grupos) return;
@@ -1371,7 +1371,7 @@ function panelMundoCalendario(v){
     }
     if(t==="pais"){
       const p=panel("Lo que se jugó en el país","🌎","agua");
-      p.cuerpo.appendChild(el("p","mini","Misma física que tus partidos. Si un grande gana en Primera y tú estás en Segunda, ya sabes quién llega brígido."));
+      p.cuerpo.appendChild(explica("Misma física que tus partidos. Si un grande gana en Primera y tú estás en Segunda, ya sabes quién llega brígido."));
       const lista=(E.mundo.pais||[]).slice(-20).reverse();
       if(!lista.length) p.cuerpo.appendChild(el("p","mini","Todavía no hay fecha simulada del resto. Juega o avanza una y aparece."));
       lista.forEach(x=>{
@@ -1400,7 +1400,7 @@ function panelMundoCalendario(v){
     }
     if(t==="conmebol"){
       const p=panel("CONMEBOL 2026 · Libertadores y Sudamericana","🌎","agua");
-      p.cuerpo.appendChild(el("p","mini","Grupos documentados (sorteo CONMEBOL 19 mar 2026). Libertadores A–E + Sudamericana A–H. Chile: Coquimbo B y Católica D (Lib); Sudamericana PAL F, AUD G, OHI C. Argentina: Tigre A, San Lorenzo D, Racing E, Riestra F, Barracas G, River H; Lib: Estudiantes A, Independiente Rivadavia C, Boca D, Platense E. Se simulan; tus partidos valen."));
+      p.cuerpo.appendChild(explica("Grupos documentados (sorteo CONMEBOL 19 mar 2026). Libertadores A–E + Sudamericana A–H. Chile: Coquimbo B y Católica D (Lib); Sudamericana PAL F, AUD G, OHI C. Argentina: Tigre A, San Lorenzo D, Racing E, Riestra F, Barracas G, River H; Lib: Estudiantes A, Independiente Rivadavia C, Boca D, Platense E. Se simulan; tus partidos valen."));
       [["lib","Copa Libertadores"],["sud","Copa Sudamericana"]].forEach(([k,nom])=>{
         const pack=E.mundo.copas[k];
         if(!pack||!pack.grupos||!Object.keys(pack.grupos).length){
@@ -1425,7 +1425,7 @@ function panelMundoCalendario(v){
     }
     if(t==="copaArg"){
       const p=panel("Copa Argentina 2026","🇦🇷","agua");
-      p.cuerpo.appendChild(el("p","mini","El mundo es uno: 64 equipos, partido único en cancha neutral, empate a penales (sin alargue). Cruces de 32avos documentados (sorteo 10 dic 2025). Aunque dirijas en Chile, acá ves cómo va. No se inventan clubes."));
+      p.cuerpo.appendChild(explica("El mundo es uno: 64 equipos, partido único en cancha neutral, empate a penales (sin alargue). Cruces de 32avos documentados (sorteo 10 dic 2025). Aunque dirijas en Chile, acá ves cómo va. No se inventan clubes."));
       const pack=E.mundo&&E.mundo.copas&&E.mundo.copas.arg;
       const ms=(pack&&pack.partidos)||[];
       const mios=(E.calendario||[]).filter(function(x){ return x.tipo==="copa"&&/Copa Argentina/i.test(x.torneo||""); });

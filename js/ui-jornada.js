@@ -315,7 +315,7 @@ function llavesEnVivo(alCerrar){
       ? montarBarraSO(box,nomTor+" · "+L.ronda+" en vivo","📺",function(){ fin(true); })
       : (function(){ box.appendChild(el("div","cab",'<span class="ic">📺</span><span>'+nomTor+" · "+L.ronda+'</span>')); const c=el("div","cuerpo"); box.appendChild(c); return c; })();
     const reloj=el("div","ll-reloj","0'");
-    cuerpo.appendChild(el("p","mini","Se juegan las vueltas al mismo tiempo. El global suma la ida; si empata, penales"+(L.ronda==="FINAL"?" (antes, alargue)":"")+"."));
+    cuerpo.appendChild(explica("Se juegan las vueltas al mismo tiempo. El global suma la ida; si empata, penales"+(L.ronda==="FINAL"?" (antes, alargue)":"")+"."));
     cuerpo.appendChild(reloj);
     const filas=lista.map(function(t){
       const ida=t.unica?null:t.legs[0], vta=t.unica?t.legs[0]:t.legs[1];

@@ -160,7 +160,7 @@
     modal(function(box){
       box.appendChild(el("div","cab",'<span class="ic">📐</span><span>Reforma del torneo · '+_sigla()+'</span>'));
       var c=el("div","cuerpo"); box.appendChild(c);
-      c.appendChild(el("p","mini","Firmas una reforma de las bases. Queda registrada en tu mandato. Cuesta 16 de capital."));
+      c.appendChild(explica("Firmas una reforma de las bases. Queda registrada en tu mandato. Cuesta 16 de capital."));
       FED_REFORMAS.forEach(function(r){
         var b=el("button","op");
         b.innerHTML='<div class="t">'+r.n+'</div><div class="d">'+r.d+'</div>';
@@ -223,7 +223,7 @@
     if(!p) return;
 
     if(!f.presidente){
-      p.cuerpo.appendChild(el("p","mini","Tu club es una pieza; "+_nombreFed()+" es el tablero. Junta peso y postúlate a la <b>presidencia de "+sig+"</b> para controlar el fútbol desde arriba."));
+      p.cuerpo.appendChild(explica("Tu club es una pieza; "+_nombreFed()+" es el tablero. Junta peso y postúlate a la <b>presidencia de "+sig+"</b> para controlar el fútbol desde arriba."));
       var faltan=fedFaltantes();
       FED_REQ.forEach(function(r){
         var val=Math.round(r.get()), ok=val>=r.meta;

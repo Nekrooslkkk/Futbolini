@@ -6096,3 +6096,41 @@ antes de entrar.
   año (`sumarHistoriaClubes`); para la U eso pisa los de 1927 y 2011 que venían de `data-historico.js`.
 - Archivos: `js/data-historia-clubes.js`, `scripts/historia/{REN,LSC,LIN,UCH,UC,CBL}.json`, `js/util.js` (+ rearmados).
 - **Estado:** todo verde en 7.9152 — core 1186/1186, saves 12/12, doctor SANO 177/177 en 4 partidas + celular y SANO en UCH, UC, CBL y LSC, dev 595/595, banco 255 partidas sin fallas.
+
+### 7.9153 — El diseño de la 8.0: Dark Aero y Frutiger mezclados, marca propia (taca-taca), íconos propios, y chao tutorial infinito
+Pedido del autor (22 dic 2026): "un toque más de diseño: Aló y Cuidandroga los mejoré totalmente, eso necesitamos con Futbolini";
+"ese Frutiger Aero y Dark Aero más mezclado, el Dark Aero con ese diseño potente, las cosas cuadradas, letras tipo Segoe UI o
+Selawik"; "que el logo tenga un diseño más propio y las letras del título sean más creativas"; "los íconos de escritorio…
+quiero que el diseño esté más potente"; "quitarle el texto innecesario, es como un tutorial infinito". Se leyeron los dos
+proyectos (solo lectura) para hablar el mismo idioma: cintas de luz, vidrio, cromo, formas cuadradas.
+- **La marca** (`scripts/marca.py` → `img/marca/futbolini.svg`, `emblema.svg`, `img/icono.svg`): Futbolini viene de
+  *futbolín*, el taca-taca. Las dos I son monitos ensartados en la barra de cromo que cruza el nombre y la O es la pelota
+  (proyección real de un icosaedro truncado). Letras propias, dibujadas por código: nada de fuentes ni imágenes ajenas.
+  PNG para instalar en Android con `scripts/marca_png.mjs` (192, 512 y maskable; antes el manifiesto solo tenía SVG).
+- **`css/estilo8.css`** (última hoja; `body.e8`): Dark Aero (tema `negro`, ahora se llama así en Ajustes) todo de vidrio negro;
+  Frutiger Aero (tema `aero`) con cielo, pasto y ventanas claras y el MISMO armazón negro: esa es la mezcla. Esquinas de 2–5 px,
+  Selawik en todo. Claro e Insano quedan como estaban (toman íconos y logo).
+- **El club tiñe la interfaz** (`js/fondo8.js`): cintas, filos y la sección elegida llevan los colores de TU club (Cobreloa
+  naranjo, la U azul). Si el club es blanco y negro, el verde de Futbolini.
+- **Íconos propios** (`js/iconos8.js`, 34 en una lámina SVG): menú, dock, ventanas, escritorio y cabeceras. Los emojis se veían
+  distintos en cada equipo.
+- **Las explicaciones, detrás de «?»** (`js/explica.js`): 114 textos que enseñaban cómo usar cada ventana ya no ocupan pantalla;
+  un «?» en la cabecera los abre. Los datos y avisos siguen a la vista. `explica("…")` en vez de `el("p","mini","…")` para lo que
+  sea explicación. Metas en riesgo: se ve el número ("Deuda $3.000 M · meta ≤ $2.250 M"), el consejo va en el «?».
+- **«Jugar» al pie del menú lateral** (PC): flotaba encima del contenido y tapaba botones.
+- **Inicio:** sin la espera de mentira (había 1,3 s de frases DESPUÉS de cargar); barra que avanza y no vuelve atrás; las
+  partidas guardadas son tarjetas con el escudo del club.
+- **Celular:** la barra de arriba cabe entera (Ajustes quedaba fuera de la pantalla, había que deslizar para encontrarlo).
+  Cuenta y Apoyar no van en la barra del celular: siguen en Ajustes.
+- **BUG sin internet (venía de 7.9145):** el service worker no guardaba las hojas de estilo en la primera visita (dejaron de estar
+  en el HTML). Sin señal, el juego abría sin diseño. `sw.js` ahora lee la lista de `js/boot-pintar.js`.
+- **PLOP! en tema oscuro:** textos blancos sobre blanco. Es una página web clara en cualquier tema: adentro mandan los colores del día.
+- **Historias (Sonnet):** Santiago Wanderers, Unión Española, Everton, Palestino y Audax Italiano: 93 hechos con fuente, 55 hitos
+  y 10 arcos. Revisadas al integrar.
+- **Pruebas:** `bash test/todo.sh` corre TODO en paralelo (2 min 20 s; antes ~7 min, una detrás de otra). El duelo espera el reloj
+  de verdad en 2 jugadas y no en 9.
+- **Modo dev:** `js/dev-diseno.js`: `devAuditaDiseno()` mide el contraste real de cada texto (mezclando vidrios) y las esquinas
+  redondas de la pantalla abierta; doctor `diseno8`. Con ella salieron PLOP oscuro, el calendario y 13 piezas redondas.
+  `legibilidad_ui` estima el fondo con lo mismo; `textos_pasado_rival` ya no se queja de sí mismo cuando diriges a Palestino.
+- **Estado:** `bash test/todo.sh` todo verde — core 1186/1186, saves 12/12, doctor SANO 178/178 en 4 partidas + celular, dev 595/595,
+  banco 255, cancha 3D en 5 casos, escritorio, partidas, duelo, papa y servidores.

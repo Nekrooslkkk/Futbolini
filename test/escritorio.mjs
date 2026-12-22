@@ -44,7 +44,7 @@ try{
       ok(!(await seVe(p,"correo"))&&await p.locator('#vd-tareas .vd-tarea[data-vd="correo"]').count()===1,"minimizar la manda a la barra de tareas");
       await p.locator('#vd-tareas .vd-tarea[data-vd="correo"]').click(); await esperar(150);
       ok(await seVe(p,"correo"),"un clic en la barra de tareas la trae de vuelta, adelante");
-      ok(await p.evaluate(()=>{ const t=document.getElementById("vd-tareas").getBoundingClientRect(), j=document.getElementById("avanceGrande"); if(!j) return true; const r=j.getBoundingClientRect(); return t.right<=r.left||t.bottom<=r.top||t.top>=r.bottom; }),"la barra de tareas no queda debajo del botón Jugar");
+      ok(await p.evaluate(()=>{ const t=document.getElementById("vd-tareas").getBoundingClientRect(), j=document.getElementById("avanceGrande"); if(!j) return true; const r=j.getBoundingClientRect(); return t.right<=r.left||t.left>=r.right||t.bottom<=r.top||t.top>=r.bottom; }),"la barra de tareas no queda debajo del botón Jugar");
       /* maximizar con doble clic en la barra */
       await p.mouse.dblclick(r1.x+200,r1.y+14); await esperar(150);
       ok(await p.evaluate(()=>document.querySelector('.vd-win[data-vd="correo"]').getBoundingClientRect().width>1000),"doble clic en la barra la maximiza");

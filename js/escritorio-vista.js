@@ -79,7 +79,7 @@ function vdCalendario(){
 /* ---------- íconos ---------- */
 function vdIcono(d){
   var b=el("button","vd-ico"); b.type="button"; b.dataset.vd=d.id;
-  b.appendChild(el("span","vd-ico-img",d.ic)).setAttribute("aria-hidden","true");
+  b.appendChild(el("span","vd-ico-img",ico8(d.id,vdMovil()?40:54)||d.ic)).setAttribute("aria-hidden","true");
   b.appendChild(el("span","vd-ico-nom",escHtml(d.n)));
   var n=0, alto=false;
   if(d.id==="decisiones"&&E.decPend){ n=E.decPend.length; alto=E.decPend.some(function(x){ return x.peso==="alto"; }); }
@@ -205,7 +205,7 @@ function vdTareas(){
   VD_ICONOS.forEach(function(d){ if(VD.abiertas.indexOf(d.id)<0) return;
     var b=el("button","vd-tarea"+(d.id===arriba?" activa":"")+(VD.min[d.id]?" mini":""));
     b.type="button"; b.dataset.vd=d.id;
-    b.appendChild(el("span","vd-tarea-ic",d.ic)); b.appendChild(el("span","vd-tarea-n",escHtml(d.n)));
+    b.appendChild(el("span","vd-tarea-ic",ico8(d.id,18)||d.ic)); b.appendChild(el("span","vd-tarea-n",escHtml(d.n)));
     b.title=d.n;
     b.onclick=function(){ if(d.id===arriba) vdMinimizar(d.id); else vdRestaurar(d.id); };
     t.appendChild(b);
@@ -213,7 +213,8 @@ function vdTareas(){
   /* va abajo a la izquierda y no se mete debajo del botón Jugar */
   var v=document.getElementById("vista"), izq=v?Math.max(8,v.getBoundingClientRect().left+8):8;
   t.style.left=izq+"px";
-  var jug=document.getElementById("avanceGrande"), lim=jug&&jug.getBoundingClientRect().width?jug.getBoundingClientRect().left-12:window.innerWidth-16;
+  var jug=document.getElementById("avanceGrande"), rj=jug?jug.getBoundingClientRect():null,
+    lim=rj&&rj.width&&rj.left>izq+200?rj.left-12:window.innerWidth-16;   /* 7.9153 · con menú lateral, Jugar vive al pie del menú: no estorba */
   t.style.maxWidth=Math.max(120,lim-izq)+"px";
 }
 

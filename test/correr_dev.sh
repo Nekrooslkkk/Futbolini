@@ -114,6 +114,8 @@ sys.exit(1 if mal else 0)
 PY
 # 7.9116 · los servidores atacados de verdad (URL rota, archivos ocultos, tokens, fuerza bruta) y el duelo en sala
 # jugado entre dos copias del juego. Si falla cualquiera, no se sube.
+# 7.9153 · SOLO_PAGINA=1: lo usa test/todo.sh, que corre estos pasos en paralelo (son los mismos, ninguno se salta)
+if [ "${SOLO_PAGINA:-}" != "1" ]; then
 echo "· servidores (servidor.js y server/index.js)"
 if command -v node >/dev/null 2>&1; then node test/servidores.js || exit 1; else echo "  ⚠ sin node: no se prueban los servidores"; fi
 echo "· duelos en sala"
@@ -130,6 +132,7 @@ bash test/cancha3d.sh || exit 1
 # 7.9146 · el escritorio Vista y el correo (Windows Mail), usados de verdad: ventanas que se ven, se arrastran, minimizan…
 echo "· escritorio Vista (navegador de verdad)"
 bash test/escritorio.sh || exit 1
+fi
 CHROME_BIN="${CHROME:-}"
 if [ -z "$CHROME_BIN" ]; then
   for c in chromium google-chrome google-chrome-stable chromium-browser /opt/pw-browsers/chromium; do

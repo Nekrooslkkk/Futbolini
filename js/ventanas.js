@@ -44,6 +44,9 @@ function _reponerTemasCss(){
   /* 7.9087 · temas7.css (barras Vista, animaciones OFF, DarkAero/Claro/Insano) va detrás de todo */
   const t7=document.querySelector('link[href*="temas7.css"]');
   if(t7 && t7.parentNode) t7.parentNode.appendChild(t7);
+  /* 7.9153 · estilo8.css (el diseño de la 8.0) es la última palabra */
+  const t8=document.querySelector('link[href*="estilo8.css"]');
+  if(t8 && t8.parentNode) t8.parentNode.appendChild(t8);
 }
 
 function cargarCdnAero(){
@@ -82,7 +85,7 @@ function montarBarraSO(host, titulo, icono, onCerrar, onMin, onMax){
   if(aero) host.classList.add("window","glass","active");
   else host.classList.remove("window","glass");
   const barra=el("div","so-barra title-bar");
-  barra.appendChild(el("span","so-ic",icono||""));
+  barra.appendChild(el("span","so-ic",(typeof ico8Emoji==="function")?ico8Emoji(icono,18):(icono||"")));
   const tit=el("span","so-titulo title-bar-text",titulo||"");
   barra.appendChild(tit);
   const ctr=el("div","so-ctrl title-bar-controls");

@@ -58,7 +58,7 @@ function formPerfilPlop(){
   const iN=campo("Nombre",plopNombreVisible(),30,"Cómo te ven en PLOP");
   const iU=campo("Usuario",(typeof handleDT==="function")?handleDT():"@dt",16,"@usuario");
   const iB=campo("Bio",plopBio(),160,"Una línea: quién eres (160)",true);
-  f.appendChild(el("p","mini","El nombre de PLOP es tuyo para jugar: no cambia tu nombre real en la vida del DT. Cambiar el usuario hace que tus menciones viejas queden con el @ anterior, como en cualquier red."));
+  f.appendChild(explica("El nombre de PLOP es tuyo para jugar: no cambia tu nombre real en la vida del DT. Cambiar el usuario hace que tus menciones viejas queden con el @ anterior, como en cualquier red."));
   const fila=el("div","plopp-bots");
   const bG=el("button","btn-aqua chico verde","Guardar"); bG.type="button";
   const bC=el("button","btn-aqua chico gris","Cancelar"); bC.type="button";

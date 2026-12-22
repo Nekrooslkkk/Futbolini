@@ -54,7 +54,7 @@ function montarSonidoAjuste(host){
   if(!dest) return;
   var off=false;
   try{ off=localStorage.getItem("futbolini3_sonido")==="off"; }catch(e){}
-  var nota=el("p","mini","Clic, aviso, gol y pitazo. Si apagas las animaciones, el sonido también se calla.");
+  var nota=explica("Clic, aviso, gol y pitazo. Si apagas las animaciones, el sonido también se calla.");
   var f=el("div","fichas aj-sonido");
   [["on","Sonido on"],["off","Sonido off"]].forEach(function(par){
     var b=el("button","ficha",par[1]);

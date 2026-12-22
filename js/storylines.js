@@ -116,7 +116,7 @@ function panelSagaClub(){
   const ctx=capituloActivo();
   if(!mems.length && !ctx) return null;
   const p=panel("La saga de "+E.clubNombre,"📖","alerta");
-  p.cuerpo.appendChild(el("p","mini","Los capítulos propios de tu club y lo que decidiste en cada uno. Esto queda en la historia."));
+  p.cuerpo.appendChild(explica("Los capítulos propios de tu club y lo que decidiste en cada uno. Esto queda en la historia."));
   if(ctx){
     const d=el("div","story-card");
     d.innerHTML="⏳ <b>Abierto:</b> "+ctx.arco.t+" · <span class='mini'>"+ctx.cap.t+"</span>";
@@ -133,7 +133,7 @@ function panelStoryline(){
   const ctx=capituloActivo(); if(!ctx) return null;
   const a=ctx.arco, cap=ctx.cap;
   const p=panel("Historia del club","📖","alerta");
-  p.cuerpo.appendChild(el("p","mini","Un arco propio de "+E.clubNombre+" que sigue el tiempo: lo que elijas queda."));
+  p.cuerpo.appendChild(explica("Un arco propio de "+E.clubNombre+" que sigue el tiempo: lo que elijas queda."));
   const d=el("div","story-card");
   d.innerHTML="<b>"+a.t+"</b> · <span class='mini'>"+cap.t+"</span><div class='mini' style='margin-top:4px'>"+cap.ctx.slice(0,140)+"…</div>";
   p.cuerpo.appendChild(d);

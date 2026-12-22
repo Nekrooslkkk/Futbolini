@@ -105,7 +105,7 @@ function sesionDuplas(once){
       bD.disabled=!puedeSesionDuplas(); bD.style.marginTop="6px";
       bD.onclick=()=>{ const x=sesionDuplas(once); aviso(x.txt,4500); if(x.ok){ if(typeof guardar==="function") guardar(); cerrarModal(); modalPizarra(part); } };
       fila.appendChild(bA); fila.appendChild(bD);
-      fila.appendChild(el("p","mini","Sin tocar nada, el once se acomoda solo dentro de su formación. Cada formación recuerda su pizarra. Las duplas con roce se trabajan de a 3 por semana: con constancia, cualquier formación llega a 100."));
+      fila.appendChild(explica("Sin tocar nada, el once se acomoda solo dentro de su formación. Cada formación recuerda su pizarra. Las duplas con roce se trabajan de a 3 por semana: con constancia, cualquier formación llega a 100."));
       const g=[].slice.call(c.querySelectorAll("button")).find(b=>/Guardar pizarra/.test(b.textContent));
       if(g){ c.insertBefore(fila,g);
         const viejo=g.onclick; g.onclick=function(){ t.pizarras=t.pizarras||{}; t.pizarras[form]=Object.assign({},t.pizarras[form]||{},{manual:t.pizarra}); t._pizForm=form; return viejo.apply(this,arguments); }; }

@@ -209,7 +209,7 @@ function pintarRepeticion(host,t,k,minuto){
     r.oninput=()=>{ _repeParar(); pintarRepeticion(host,t,+r.value); };
     ctr.appendChild(r);
     host.appendChild(ctr);
-    host.appendChild(el("p","mini","🐢 Lento: ves cada partido minuto a minuto y la tabla se mueve al final de la fecha. ⏩ Rápido: fecha a fecha. Los dos muestran exactamente lo que pasó."));
+    host.appendChild(explica("🐢 Lento: ves cada partido minuto a minuto y la tabla se mueve al final de la fecha. ⏩ Rápido: fecha a fecha. Los dos muestran exactamente lo que pasó."));
     const res=el("div","repe-res");
     _repeFilasFecha(t,k,minuto).forEach(m=>{
       res.appendChild(el("div","repe-p"+(m.a===t.club||m.b===t.club?" yo":"")+(m.fin?"":" vivo"),
@@ -271,7 +271,7 @@ function resumenSimulacion(desde){
   modal(function(box){
     box.appendChild(el("div","cab",'<span class="ic">⏭️</span><span>Resumen de la simulación · '+temps.length+' temporada'+(temps.length!==1?"s":"")+'</span>'));
     const c=el("div","cuerpo"); box.appendChild(c);
-    c.appendChild(el("p","mini","Esto pasó en las temporadas que simulaste. Toca una para verla fecha a fecha."));
+    c.appendChild(explica("Esto pasó en las temporadas que simulaste. Toca una para verla fecha a fecha."));
     const t=el("table","cs-tabla repe-resumen");
     let h="<thead><tr><th class='izq'>Año</th><th class='izq'>Club</th><th class='izq'>Liga</th><th class='n'>Puesto</th><th class='izq'>Campeón</th><th></th></tr></thead><tbody>";
     temps.forEach((x,i)=>{ h+="<tr><td>"+x.anio+"</td><td>"+escHtml(x.clubNombre||x.club)+"</td><td>"+escHtml(x.liga||"")+"</td><td class='n'><b>"+x.tuPos+"°</b>/"+x.n+"</td><td>"+(x.campeon===x.club?"🏆 ":"")+escHtml((x.noms&&x.noms[x.campeon])||_archNom(x.campeon))+"</td><td><button class='btn-aqua chico' data-i='"+i+"'>📼 Ver</button></td></tr>"; });

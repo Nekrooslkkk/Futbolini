@@ -135,7 +135,7 @@ function devolverPrestamos(){
 let MERC_EXTRA="libres";
 function panelLibresPrestamos(){
   const p=panel("Libres y préstamos","🆓","agua");
-  p.cuerpo.appendChild(el("p","mini","Así fichan los clubes chicos de verdad: <b>libres</b> (sin pase: solo prima de firma y sueldo) o <b>a préstamo</b> por la temporada (el club dueño lo suelta si no es titular allá; pagas la mitad del sueldo y vuelve en diciembre)."));
+  p.cuerpo.appendChild(explica("Así fichan los clubes chicos de verdad: <b>libres</b> (sin pase: solo prima de firma y sueldo) o <b>a préstamo</b> por la temporada (el club dueño lo suelta si no es titular allá; pagas la mitad del sueldo y vuelve en diciembre)."));
   const f=el("div","fichas");
   [["libres","🆓 Libres"],["prestamo","🔄 Préstamos"]].forEach(([k,n])=>{
     const b=el("button","ficha",n); b.setAttribute("aria-pressed",MERC_EXTRA===k?"true":"false");

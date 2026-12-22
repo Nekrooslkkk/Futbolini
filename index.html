@@ -11,41 +11,37 @@
 <!-- 7.9107 · rel=alternate NO descarga al abrir (antes three.js bajaba dos veces); el service worker lo guarda para jugar sin internet -->
 <link rel="alternate" href="js/vendor/three.min.js" type="application/javascript" title="three.js (3D del arco, se carga al primer balón parado)">
 <link rel="alternate" href="js/vendor/peerjs.min.js" type="application/javascript" title="PeerJS 1.5.4 (MIT): salas de duelos, se carga al abrir Duelos">
-<meta name="theme-color" content="#1f8fd6">
+<meta name="theme-color" content="#0b1014">
 <link rel="icon" href="img/icono.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="img/icono.svg">
-<title>Futbolini 7.9152 — Conducción de clubes chilenos</title>
-<meta name="futbolini-version" content="7.9152">
+<link rel="apple-touch-icon" href="img/marca/icono-192.png">
+<title>Futbolini 7.9153 — Conducción de clubes chilenos</title>
+<meta name="futbolini-version" content="7.9153">
 <style>
-html,body{margin:0;background:#1866a8}
-#arranque{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 90% at 50% 0%,#5ec7f5 0%,#2f8fd8 42%,#1866a8 100%);font-family:Segoe UI,Trebuchet MS,sans-serif}
-.arr-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px;color:#fff}
-.arr-logo{display:flex;align-items:center;gap:14px;font-weight:800;font-size:clamp(2.4rem,8vw,4.6rem);letter-spacing:2px;text-shadow:0 2px 0 rgba(0,60,120,.5)}
-.arr-sub{color:#eaf6ff;font-size:clamp(.95rem,2.4vw,1.15rem);margin:8px 0 6px}
-.arr-ver{font-size:13px;letter-spacing:.4px;opacity:.9;margin-bottom:14px}
-.arr-bar{width:min(300px,72vw);height:14px;border-radius:6px;overflow:hidden;background:rgba(0,30,60,.35);border:1px solid rgba(255,255,255,.5)}
-.arr-bar i{display:block;height:100%;width:38%;border-radius:5px;background:linear-gradient(180deg,#d3ffd8,#37a848);animation:arrIndet 1.05s ease-in-out infinite}
-.arr-frases{position:relative;height:1.4em;width:min(420px,86vw);margin-top:10px;font-size:13px;color:#dbeeff}
-.arr-frases b{position:absolute;left:0;right:0;opacity:0;font-weight:600;animation:arrFrase 30s linear infinite}
-.arr-frases b:nth-child(1){animation-delay:0.0s}.arr-frases b:nth-child(2){animation-delay:1.2s}.arr-frases b:nth-child(3){animation-delay:2.4s}.arr-frases b:nth-child(4){animation-delay:3.6s}.arr-frases b:nth-child(5){animation-delay:4.8s}.arr-frases b:nth-child(6){animation-delay:6.0s}.arr-frases b:nth-child(7){animation-delay:7.2s}.arr-frases b:nth-child(8){animation-delay:8.4s}.arr-frases b:nth-child(9){animation-delay:9.6s}.arr-frases b:nth-child(10){animation-delay:10.8s}.arr-frases b:nth-child(11){animation-delay:12.0s}.arr-frases b:nth-child(12){animation-delay:13.2s}.arr-frases b:nth-child(13){animation-delay:14.4s}.arr-frases b:nth-child(14){animation-delay:15.6s}.arr-frases b:nth-child(15){animation-delay:16.8s}.arr-frases b:nth-child(16){animation-delay:18.0s}.arr-frases b:nth-child(17){animation-delay:19.2s}.arr-frases b:nth-child(18){animation-delay:20.4s}.arr-frases b:nth-child(19){animation-delay:21.6s}.arr-frases b:nth-child(20){animation-delay:22.8s}.arr-frases b:nth-child(21){animation-delay:24.0s}.arr-frases b:nth-child(22){animation-delay:25.2s}.arr-frases b:nth-child(23){animation-delay:26.4s}.arr-frases b:nth-child(24){animation-delay:27.6s}.arr-frases b:nth-child(25){animation-delay:28.8s}
-@keyframes arrFrase{0%,3.2%{opacity:1}4.6%,100%{opacity:0}}
-@keyframes arrIndet{0%{transform:translateX(-120%)}100%{transform:translateX(280%)}}
+html,body{margin:0;background:#031009}
+#arranque{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:radial-gradient(60% 46% at 50% 34%,#0f6b3a 0%,#063019 34%,#010805 70%,#000 100%);font-family:"Segoe UI","Selawik",sans-serif}
+.arr-cintas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.arr-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px;color:#fff;width:min(720px,100%);box-sizing:border-box}
+.arr-marca{display:block;width:min(680px,92vw);height:auto;margin:0 auto 2px}
+.arr-sub{color:#e6fff0;font-weight:300;font-size:clamp(1rem,2.6vw,1.35rem);margin:2px 0 18px;text-shadow:0 0 14px rgba(56,224,108,.55),0 1px 3px #000}
+.arr-bar{width:min(340px,76vw);height:16px;border-radius:2px;overflow:hidden;box-sizing:border-box;border:1px solid #000;background:linear-gradient(180deg,#0a0d0e,#232b2e 50%,#101516 51%,#1b2224);box-shadow:0 0 0 1px rgba(255,255,255,.22),0 0 18px rgba(56,224,108,.25)}
+.arr-bar i{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(.04);background:linear-gradient(180deg,#d8ffb4 0%,#5fe033 46%,#1d9a12 52%,#4bd02a 100%)}
+.arr-cargando{color:#bfe9cf;font-size:13px;margin-top:10px;min-height:1.4em}
 </style>
 <link rel="preload" href="fonts/selawk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/selawksb.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/selawkb.woff2" as="font" type="font/woff2" crossorigin>
 </head>
-<body data-tema="aero">
+<body class="e8" data-tema="aero">
 <div id="arranque" aria-busy="true">
+  <svg class="arr-cintas" viewBox="0 0 1440 800" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#4dff8a"><path d="M-60 170C360 40 760 350 1500 110" stroke-width="7" stroke-opacity=".16"/><path d="M-60 170C360 40 760 350 1500 110" stroke="#fff" stroke-width="1.6" stroke-opacity=".8"/><path d="M-60 152C360 6 760 380 1500 98M-60 161C360 23 760 365 1500 104M-60 179C360 57 760 335 1500 116M-60 188C360 74 760 320 1500 122M-60 143C360-11 760 395 1500 92" stroke-opacity=".34"/></g><g fill="none" stroke="#43c9ff"><path d="M-60 620C360 480 760 830 1500 530" stroke-width="7" stroke-opacity=".16"/><path d="M-60 620C360 480 760 830 1500 530" stroke="#fff" stroke-width="1.6" stroke-opacity=".8"/><path d="M-60 590C360 423 760 878 1500 509M-60 600C360 442 760 862 1500 516M-60 610C360 461 760 846 1500 523M-60 630C360 499 760 814 1500 537M-60 640C360 518 760 798 1500 544M-60 650C360 537 760 782 1500 551" stroke-opacity=".3"/></g></svg>
   <div class="arr-inner">
-    <div class="arr-logo"><span class="arr-glifo">⚽</span><span class="arr-word">FUTBOLINI</span></div>
+    <img class="arr-marca" src="img/marca/futbolini.svg" width="1399" height="318" alt="Futbolini" fetchpriority="high">
     <div class="arr-sub">No manejas un equipo. Manejas una institución.</div>
-    <div class="arr-ver">Versión 7.9152</div>
-    <div class="arr-bar"><i></i></div>
-    <div class="arr-frases arr-cargando"><b>Cargando los equipos…</b><b>Revisando los planteles…</b><b>Pintando los escudos…</b><b>Armando la lista de concentrados…</b><b>Inflando la pelota…</b><b>Regando la cancha…</b><b>Pintando las rayas…</b><b>Ordenando el camarín…</b><b>Contando la caja…</b><b>Colgando los lienzos…</b><b>Avisándole a la barra…</b><b>Afinando la pizarra…</b><b>Calentando el asado de la previa…</b><b>Buscando el micro de la visita…</b><b>Sacando el pasto de las tacas…</b><b>Prendiendo los focos…</b><b>Acomodando la tribuna…</b><b>Doblando las banderas…</b><b>Contando los abonos…</b><b>Revisando los carnets…</b><b>Llamando al relator…</b><b>Mojando la esponja…</b><b>Ordenando el fixture…</b><b>Sacando el hielo del camarín…</b><b>Probando el micrófono…</b></div>
+    <div class="arr-bar" role="progressbar" aria-label="Cargando el juego" aria-valuemin="0" aria-valuemax="100"><i id="arrAvance"></i></div>
+    <div class="arr-cargando" id="arrTxt">Abriendo el estadio…</div>
   </div>
 </div>
-<script src="js/boot-pintar.js?v=7.9152"></script>
+<script src="js/boot-pintar.js?v=7.9153"></script>
 
 <div id="fondo" aria-hidden="true">
   <div class="capa cielo"></div>
@@ -60,7 +56,7 @@ html,body{margin:0;background:#1866a8}
   <div class="barra-brillo"></div>
   <div class="marca">
     <span class="glifo" id="escudo">⚽</span>
-    <span class="nombre">FUTBOLINI</span>
+    <span class="nombre" aria-label="Futbolini"><img class="marca-letras" src="img/marca/futbolini.svg" width="132" height="30" alt="Futbolini" draggable="false"></span>
     <span class="ver" id="verBadge" aria-label="Versión"></span>
   </div>
   <div class="barra-datos" id="barraDatos"></div>
@@ -90,6 +86,6 @@ html,body{margin:0;background:#1866a8}
 <div id="avisos"></div>
 <button id="campanaAvisos" class="campana oculto" title="Avisos" aria-label="Avisos">🔔<span class="badge oculto" id="campanaBadge">0</span></button>
 
-<script src="js/juego.js?v=7.9152"></script>
+<script src="js/juego.js?v=7.9153"></script>
 </body>
 </html>

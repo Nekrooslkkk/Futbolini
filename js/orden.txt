@@ -3,6 +3,9 @@
 # Archivo .js nuevo: agrégalo acá en su lugar (el orden importa: lo que usa una cosa va después de lo que la define)
 # y corre node scripts/juntar.js. Las pruebas (test/correr.sh) fallan si juego.js no está al día.
 js/util.js
+js/iconos8.js
+js/fondo8.js
+js/explica.js
 js/donar.js
 js/idiomas.js
 js/data-liga.js
@@ -91,6 +94,7 @@ js/dev-doctor.js
 js/data-fixture2026.js
 js/dev-decisiones.js
 js/dev-banco.js
+js/dev-diseno.js
 js/data-afa-rigor.js
 js/data-alma-9012.js
 js/data-alma-9013.js

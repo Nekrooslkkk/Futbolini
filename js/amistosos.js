@@ -199,7 +199,7 @@ function pintarCentroAmistosos(host){
           b.disabled=A.pretemp>=3; b.onclick=()=>{ const r=jugarPretemporada(x.id); if(!r.ok) aviso(r.msg); }; lista.appendChild(b); });
         cont.appendChild(lista);
       } else if(tab==="pago"){
-        cont.appendChild(el("p","mini","Traes a un rival a tu cancha y le pagas el cachet según su tamaño (grande 15–40 M, mediano 3–8 M, chico ~1 M). Un grande llena más la tribuna. Ves el neto antes de aceptar."));
+        cont.appendChild(explica("Traes a un rival a tu cancha y le pagas el cachet según su tamaño (grande 15–40 M, mediano 3–8 M, chico ~1 M). Un grande llena más la tribuna. Ves el neto antes de aceptar."));
         const lista=el("div","am-lista");
         const ids=((typeof idsClubesCpu==="function")?idsClubesCpu():[]).filter(id=>id!==E.club);
         const ord={grande:0,mediano:1,chico:2};
@@ -226,7 +226,7 @@ function pintarCentroAmistosos(host){
           return;
         }
         if(c&&c.fase==="fin") cont.appendChild(el("p","mini","Última: "+escHtml(c.nombre)+" · campeón "+escHtml(_nomClub(c.campeon))+"."));
-        cont.appendChild(el("p","mini","Armas un cuadrangular en tu cancha: eliges nombre, sponsor, trofeo (obligatorio) y reglas. El sponsor paga según a quién invites."));
+        cont.appendChild(explica("Armas un cuadrangular en tu cancha: eliges nombre, sponsor, trofeo (obligatorio) y reglas. El sponsor paga según a quién invites."));
         const f=el("div","copa-form");
         f.innerHTML="<label class='lb'>Nombre</label><input class='entrada cp-nom' maxlength='40' placeholder='Copa…'>"+
           "<label class='lb'>Sponsor</label><select class='entrada cp-spo'>"+SPONSORS_CL.map(x=>"<option>"+x+"</option>").join("")+"</select>"+
@@ -267,7 +267,7 @@ function modalAmistosos(){
       const dest=host||document.getElementById("vista");
       if(dest&&E&&E.club&&typeof modalAmistoso==="function"){
         const p=panel("Solo jugar","🤝");
-        p.cuerpo.appendChild(el("p","mini","Un partido libre contra cualquier club, sin plata ni consecuencias: para probar el once o jugar por jugar. Los amistosos con plata, invitaciones y tu copa están en Calendario → Amistosos."));
+        p.cuerpo.appendChild(explica("Un partido libre contra cualquier club, sin plata ni consecuencias: para probar el once o jugar por jugar. Los amistosos con plata, invitaciones y tu copa están en Calendario → Amistosos."));
         const b=el("button","btn-aqua ancho","🤝 Jugar un amistoso libre"); b.onclick=()=>modalAmistoso();
         p.cuerpo.appendChild(b); dest.appendChild(p);
       }

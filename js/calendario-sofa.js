@@ -274,7 +274,7 @@ function _csEquipo(cont){
     const tb=el("tbody");
     pl.forEach(j=>{ const tr=el("tr"); tr.innerHTML="<td class='izq'>"+(j.real?"● ":"")+escHtml(j.n)+"</td><td>"+j.pos+"</td><td class='n'>"+j.edad+"</td><td class='n pts'>"+j.nivel+"</td><td class='n cs-oc'>"+plata(j.valor||0)+"</td>"; tb.appendChild(tr); });
     t.appendChild(tb); p.cuerpo.appendChild(t);
-    p.cuerpo.appendChild(el("p","mini","● nombre documentado. Niveles aproximados."));
+    p.cuerpo.appendChild(explica("● nombre documentado. Niveles aproximados."));
     cont.appendChild(p); return;
   }
   const p=panel("Partidos de "+_csNom(id),"📅");

@@ -318,6 +318,331 @@ const HISTORIA_CLUBES={
          ]}
       ]
     }]
+  },
+  /* ---------- SANTIAGO WANDERERS · "Decano", "Caturros", "Porteños" ----------
+     Fuente: https://es.wikipedia.org/wiki/Club_de_Deportes_Santiago_Wanderers (consultado 2026-12-22). Hechos verificados contra el texto de la
+     página (scripts/historia/SW.json); redactado a mano desde los hechos. */
+  SW:{
+    fuente:"https://es.wikipedia.org/wiki/Club_de_Deportes_Santiago_Wanderers", consultado:"2026-12-22",
+    apodos:["Decano","Caturros","Porteños","Panzers"],
+    hitos:[
+      {anio:1892,hito:"Nace el Decano",txt:"El 15 de agosto, según su estatuto, se funda en el Barrio Puerto de Valparaíso. No hay documentos oficiales que avalen la fecha: hay investigadores que la sitúan entre 1895 y 1896."},
+      {anio:1908,hito:"El verde",txt:"Llegan desde Europa camisetas verdes que quedan como definitivas. Una versión las atribuye a la deuda de un marinero británico con un hotel ligado al club."},
+      {anio:1942,hito:"Bicampeón porteño",txt:"Gana en 1941 y 1942 la Asociación Porteña de Fútbol Profesional, una liga profesional con sede en Valparaíso, paralela a la de Santiago."},
+      {anio:1958,hito:"Primer título",txt:"El 30 de noviembre empata 2-2 con O'Higgins en la última fecha y es campeón de la Asociación Central por primera vez."},
+      {anio:1968,hito:"Los Panzers",txt:"Segundo título de Primera, sellado en la última fecha con un empate ante Audax. El plantel queda en la historia como «Los Panzers»."},
+      {anio:1977,hito:"Primer descenso",txt:"Cae a Segunda tras 34 temporadas consecutivas en Primera. La gana en 1978 y vuelve a bajar en 1980."},
+      {anio:1992,hito:"El salvavidas de los micros",txt:"En su centenario, con riesgo de bajar a Tercera y en grave crisis, un grupo de socios busca al empresariado autobusero. Un empresario microbusero asume y el club se salva."},
+      {anio:2001,hito:"Campeón tras 33 años",txt:"En la última fecha le gana 4-2 a Audax Italiano en el Estadio Nacional, ante 50.000 personas llegadas en su mayoría desde Valparaíso."},
+      {anio:2007,hito:"Patrimonio de Valparaíso",txt:"El 11 de enero es nombrado «Patrimonio Intangible de Valparaíso». Ese año, en crisis, termina bajando a Primera B."},
+      {anio:2017,hito:"Copa y descenso",txt:"Gana la Copa Chile (3-1 a la U) y el mismo año baja en la promoción. Juega la Libertadores 2018 desde la Primera B, algo inédito en Chile."},
+      {anio:2021,hito:"De vuelta a la B",txt:"Tras ascender en 2019, pierde casi toda la primera rueda, suma dos puntos en ella y no alcanza a salvarse: el 9 de noviembre queda sin opciones."}
+    ],
+    arcos:[{
+      id:"sw_h_puerto", t:"El Decano del puerto", desc:"Se llama Santiago y es de Valparaíso. La camiseta, la sede y la cancha también tienen historia.",
+      capitulos:[
+        {id:"sw_h_puerto_1", t:"Santiago o Valparaíso", ctx:"Los fundadores de 1892 antepusieron «Santiago» para diferenciarse del Valparaíso Wanderers, y en 2007 el club fue nombrado Patrimonio Intangible de Valparaíso. Ha habido iniciativas para cambiar el nombre, con gran rechazo de parte de la afición y la dirigencia. Hoy un auspiciador regional pone plata si el club pasa a llamarse Valparaíso Wanderers.",
+         ops:[
+          {t:"Defender el nombre Santiago", d:"El nombre no se vende, aunque la caja lo sienta.", ef:{plata:-8,prestigio:2}, grupos:{hinchada:7,socios:4,sponsors:-7}, mem:"te negaste a cambiarle el nombre al Decano", va:"sw_h_puerto_2"},
+          {t:"Someterlo a voto de los socios", d:"Deciden ellos; la pelea queda adentro por semanas.", ef:{moral:-2,prestigio:1}, grupos:{socios:8,hinchada:-3,directorio:-3}, mem:"pusiste a votación el nombre del club", va:"sw_h_puerto_2"},
+          {t:"Empujar el cambio", d:"Entra plata y se rompe algo con tu gente.", ef:{plata:25,prestigio:-4}, grupos:{sponsors:8,comunidad:2,hinchada:-10,socios:-6}, mem:"quisiste cambiar el nombre de Santiago Wanderers por plata", va:"sw_h_puerto_2"}
+         ]},
+        {id:"sw_h_puerto_2", t:"La Casa Ballivián", ctx:"La sede social, la Casa Ballivián, fue construida en 1924 y el club la compró en 1997 en 120 millones de pesos. Tras la concesión del fútbol ya hubo rumores de venta que se descartaron. Hoy la mantención es cara y llega una oferta por la casa.",
+         ops:[
+          {t:"Vender la casa", d:"Caja al tiro; el puerto pierde un lugar.", ef:{plata:30,prestigio:-3,capital:-3}, grupos:{directorio:4,socios:-9,comunidad:-6}, mem:"vendiste la Casa Ballivián", va:"sw_h_puerto_3"},
+          {t:"Restaurarla y abrirla al barrio", d:"Gastas en ladrillos, no en delanteros.", ef:{plata:-18,prestigio:2,capital:3}, grupos:{socios:6,comunidad:8,tecnico:-4}, mem:"restauraste la Casa Ballivián y la abriste al barrio", va:"sw_h_puerto_3"},
+          {t:"Arrendar un piso para mantenerla", d:"La casa se paga sola, a medias.", ef:{plata:8}, grupos:{directorio:3,socios:-3,comunidad:-1}, mem:"arrendaste parte de la Casa Ballivián para sostenerla", va:"sw_h_puerto_3"}
+         ]},
+        {id:"sw_h_puerto_3", t:"Sin Playa Ancha", ctx:"En 1962 y en 1978 Playa Ancha no estuvo disponible y Wanderers tuvo que jugar en Sausalito, el estadio del rival, en Viña. Hoy te avisan que el Elías Figueroa, propiedad del Instituto Nacional de Deportes, se cierra justo para un partido grande.",
+         ops:[
+          {t:"Jugar en Sausalito", d:"Cancha buena y cerca; es la casa de Everton.", ef:{plata:6,moral:-2}, grupos:{anfp:3,directorio:2,hinchada:-6}, mem:"llevaste al Decano a jugar a la casa de Everton", cierra:true},
+          {t:"Pelear con el Instituto por tu cancha", d:"El puerto hace ruido y tú quedas al medio.", ef:{prestigio:1,plata:-5}, grupos:{hinchada:7,comunidad:3,anfp:-6}, mem:"peleaste para que Playa Ancha no se cerrara", cierra:true},
+          {t:"Irte a otra ciudad", d:"Ni Viña ni pelea: tu gente viaja lejos.", ef:{plata:-10,moral:-1,prestigio:1}, grupos:{hinchada:-4,comunidad:-3,sponsors:3}, mem:"sacaste el partido grande a otra ciudad para no jugar en Viña", cierra:true}
+         ]}
+      ]
+    },{
+      id:"sw_h_caja", t:"Plata del puerto", desc:"Jugadores en cooperativa, microbuseros al rescate y un accionista que pidió que le devolvieran la plata.",
+      capitulos:[
+        {id:"sw_h_caja_1", t:"No alcanza para los sueldos", ctx:"En los años 80, después del descenso de 1984, los problemas económicos fueron tales que los jugadores armaron una cooperativa para pagar los sueldos y pasaron a ser dueños del club. Hoy el mes no cierra y el camarín lo sabe.",
+         ops:[
+          {t:"Dar al plantel un porcentaje de la taquilla", d:"Juegan por lo suyo; la caja pierde control.", ef:{plata:-6,moral:4}, grupos:{camarin:8,directorio:-5,hinchada:2}, mem:"compartiste la taquilla con el plantel para pasar el mes", va:"sw_h_caja_2"},
+          {t:"Pedir un préstamo y pagar todo", d:"Se paga hoy, se cobra con intereses.", ef:{plata:-14,moral:2,capital:-2}, grupos:{camarin:4,directorio:-4,socios:-2}, mem:"te endeudaste para pagar los sueldos", va:"sw_h_caja_2"},
+          {t:"Atrasar y prometer", d:"Ganas tiempo y pierdes la palabra.", ef:{plata:10,moral:-6,prestigio:-2}, grupos:{camarin:-9,prensa:-4,directorio:3}, mem:"atrasaste los sueldos con una promesa", va:"sw_h_caja_2"}
+         ]},
+        {id:"sw_h_caja_2", t:"Los del transporte", ctx:"En 1992, al borde de Tercera, un grupo de socios fue a buscar respaldo al empresariado autobusero de la V Región; en octubre un microbusero tomó el mando y el club se salvó. Hoy un grupo de empresarios locales ofrece rescatar la temporada a cambio del control.",
+         ops:[
+          {t:"Entregarles el control", d:"Se salva el año; mandan ellos.", ef:{plata:28,prestigio:-1}, grupos:{directorio:-7,socios:-6,hinchada:4,sponsors:4}, mem:"entregaste el control a empresarios locales para salvar la temporada", va:"sw_h_caja_3"},
+          {t:"Aceptar plata sin ceder el mando", d:"Ponen menos y miran con desconfianza.", ef:{plata:10}, grupos:{socios:4,directorio:2,sponsors:-4}, mem:"aceptaste plata local sin entregar el mando", va:"sw_h_caja_3"},
+          {t:"Hacer una campaña de socios", d:"El puerto pone lo que puede.", ef:{plata:6,moral:-2,capital:2}, grupos:{socios:8,comunidad:6,tecnico:-4}, mem:"saliste a buscar socios antes que un dueño", va:"sw_h_caja_3"}
+         ]},
+        {id:"sw_h_caja_3", t:"Que me devuelvan la plata", ctx:"En la temporada 2016-17 el principal accionista dejó de apoyar al club y pidió que le devolvieran mil millones de pesos. Hoy tu mayor aportante avisa que se va y quiere cobrar lo que puso.",
+         ops:[
+          {t:"Pagarle vendiendo jugadores", d:"Cierras la deuda; el equipo queda en los huesos.", ef:{plata:8,moral:-6,prestigio:-3}, grupos:{directorio:5,camarin:-7,hinchada:-8}, mem:"desarmaste el plantel para devolverle la plata al accionista", cierra:true},
+          {t:"Negociar cuotas largas", d:"Alivio hoy, hipoteca mañana.", ef:{plata:-12,capital:-1,moral:1}, grupos:{directorio:-3,camarin:2,prensa:-3}, mem:"firmaste cuotas largas con el accionista que se iba", cierra:true},
+          {t:"Buscar quién lo reemplace", d:"Sales a la calle a pedir, con la crisis a la vista.", ef:{plata:12,prestigio:-2}, grupos:{sponsors:5,prensa:-4,socios:-3}, mem:"saliste a buscar otro aportante en plena crisis", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- UNIÓN ESPAÑOLA · "La Furia", "El Rojo", "Hispanos" ----------
+     Fuente: https://es.wikipedia.org/wiki/Unión_Española (consultado 2026-12-22). Hechos verificados contra el texto de la página
+     (scripts/historia/UES.json); redactado a mano desde los hechos. */
+  UES:{
+    fuente:"https://es.wikipedia.org/wiki/Unión_Española", consultado:"2026-12-22",
+    apodos:["La Furia","El Rojo","Hispanos"],
+    hitos:[
+      {anio:1897,hito:"El Centro Español",txt:"El 18 de mayo, inmigrantes y descendientes de españoles fundan el Centro Español de Instrucción y Recreación. En 1934 el club toma el nombre de Unión Española."},
+      {anio:1923,hito:"Santa Laura",txt:"El 10 de mayo se inaugura el estadio, hoy el recinto de fútbol profesional más antiguo del país y apodado la «catedral del fútbol chileno»."},
+      {anio:1939,hito:"La guerra de España",txt:"Para no herir susceptibilidades por la guerra civil española juega un solo partido como «Central» y entra en receso. Otros clubes se llevan casi todo el plantel."},
+      {anio:1943,hito:"Primer título",txt:"Tres años después de armar un equipo de juveniles que terminó último, suma dos futbolistas experimentados y es campeón por primera vez."},
+      {anio:1975,hito:"Final de Libertadores",txt:"Campeón nacional y subcampeón de América: pierde la final en tres partidos con Independiente de Argentina."},
+      {anio:1997,hito:"Descenso en el centenario",txt:"El 20 de diciembre, al perder 2-0 con Antofagasta, baja por primera vez. Vuelve como campeón de la Primera B en 1999."},
+      {anio:2007,hito:"Quiebra",txt:"El 4 de abril se declara la quiebra de la Corporación. En 2008 un empresario español toma los derechos del club y la concesión del estadio por 30 años."},
+      {anio:2008,hito:"Milagro de Santa Laura",txt:"En la vuelta de la Liguilla de Promoción va perdiendo 0-3 en casa con Deportes Puerto Montt y empata 3-3: se queda en Primera."},
+      {anio:2010,hito:"Se demuele la sede",txt:"La sede de Carmen 110, inaugurada en 1962, fue hipotecada, quedó abandonada y saqueada, y se demuele para construir departamentos."},
+      {anio:2013,hito:"Séptima estrella",txt:"Campeón del torneo de Transición y luego de la primera Supercopa de Chile, meses después de perder por penales la final con Huachipato."},
+      {anio:2025,hito:"Segundo descenso",txt:"Juega gran parte de la primera rueda fuera de Santa Laura por el cambio de luminarias y baja por segunda vez en su historia, la primera en 28 años."}
+    ],
+    arcos:[{
+      id:"ues_h_catedral", t:"La catedral", desc:"Un estadio propio, una sede que se perdió y una hinchada que no olvida quién decidió.",
+      capitulos:[
+        {id:"ues_h_catedral_1", t:"Obras en Santa Laura", ctx:"En 2025 una inversión en nuevas luminarias obligó a jugar gran parte de la primera rueda fuera de Santa Laura, y el año terminó en descenso. Hoy hay otra obra necesaria en el estadio y el calendario no se mueve.",
+         ops:[
+          {t:"Hacer la obra ahora y salir de casa", d:"El estadio queda bien; el equipo, de allegado.", ef:{plata:-18,moral:-4,capital:3}, grupos:{directorio:3,hinchada:-6,tecnico:-4}, mem:"sacaste al equipo de Santa Laura para hacer las obras", va:"ues_h_catedral_2"},
+          {t:"Dejarla para el receso", d:"Juegas en casa con el recinto a mal traer.", ef:{moral:2,prestigio:-2}, grupos:{hinchada:5,anfp:-5,sponsors:-3}, mem:"postergaste las obras para no salir de Santa Laura", va:"ues_h_catedral_2"},
+          {t:"Obra de noche, pagando recargo", d:"Ni te vas ni esperas: pagas.", ef:{plata:-26,prestigio:2}, grupos:{hinchada:4,comunidad:-4,directorio:-6}, mem:"pagaste un recargo para hacer las obras sin dejar Santa Laura", va:"ues_h_catedral_2"}
+         ]},
+        {id:"ues_h_catedral_2", t:"Lo que se hipoteca", ctx:"La sede de Carmen 110 se inauguró en 1962; con la crisis fue embargada, hipotecada a un banco y en 2010 demolida para levantar departamentos. Hoy un banco ofrece crédito grande si pones un bien del club en garantía.",
+         ops:[
+          {t:"Poner el bien en garantía", d:"Plata para competir; el patrimonio en juego.", ef:{plata:30,capital:-3}, grupos:{tecnico:5,directorio:2,socios:-8}, mem:"pusiste patrimonio del club en garantía de un crédito", va:"ues_h_catedral_3"},
+          {t:"No hipotecar nada", d:"Plantel más corto, casa intacta.", ef:{plata:-6,moral:-3,prestigio:1}, grupos:{socios:7,hinchada:3,tecnico:-6}, mem:"te negaste a hipotecar el patrimonio de Unión", va:"ues_h_catedral_3"},
+          {t:"Crédito chico sin garantía", d:"Poca plata y cara.", ef:{plata:10,prestigio:-1}, grupos:{directorio:-2,tecnico:-2,socios:2}, mem:"preferiste un crédito chico y caro antes que arriesgar un bien", va:"ues_h_catedral_3"}
+         ]},
+        {id:"ues_h_catedral_3", t:"Los de la galería", ctx:"El fútbol se maneja como sociedad anónima desde 2005 y la hinchada ha mantenido una postura crítica hacia ella. La barra Furia Roja, de la galería Honorino Landa, impulsa además recuperar la identidad del barrio de Independencia. Hoy te piden una mesa de trabajo con voz en las decisiones.",
+         ops:[
+          {t:"Abrir la mesa", d:"Escuchas; después tienes que cumplir.", ef:{moral:3,plata:-3}, grupos:{hinchada:9,comunidad:5,directorio:-7}, mem:"abriste una mesa de trabajo con la Furia Roja", cierra:true},
+          {t:"Solo actividades de barrio", d:"Cancha y talleres sí, decisiones no.", ef:{plata:-6,prestigio:1}, grupos:{comunidad:7,hinchada:-2,directorio:-1}, mem:"apoyaste a la barra en el barrio sin darle voto", cierra:true},
+          {t:"Cerrar la puerta", d:"El club se maneja arriba.", ef:{moral:-4,prestigio:-1}, grupos:{directorio:6,sponsors:3,hinchada:-9}, mem:"le cerraste la puerta a la galería", cierra:true}
+         ]}
+      ]
+    },{
+      id:"ues_h_colonia", t:"La colonia y el barrio", desc:"Nació como centro de inmigrantes españoles. Hoy tiene que decidir para quién juega y con quién se levanta.",
+      capitulos:[
+        {id:"ues_h_colonia_1", t:"La fiesta de la colonia", ctx:"El club nació en 1897 como centro de inmigrantes españoles y sus colores aluden a la bandera de España; hasta 2008, para votar por presidente había que ser español o hijo de españoles. Hoy socios antiguos piden una temporada centrada en la herencia española.",
+         ops:[
+          {t:"Volcar el año a la herencia", d:"La colonia responde; el barrio mira de lejos.", ef:{plata:15,prestigio:1}, grupos:{socios:8,sponsors:5,comunidad:-6}, mem:"dedicaste la temporada a la herencia española", va:"ues_h_colonia_2"},
+          {t:"Volcar el año al barrio", d:"Independencia entra; parte de la colonia se siente fuera.", ef:{plata:-8,moral:2}, grupos:{comunidad:9,hinchada:5,socios:-6}, mem:"abriste el club al barrio de Independencia", va:"ues_h_colonia_2"},
+          {t:"Juntar las dos cosas", d:"Más actividades, más cuenta.", ef:{plata:-10,prestigio:1}, grupos:{socios:2,comunidad:3,directorio:-4}, mem:"quisiste que la colonia y el barrio celebraran juntos", va:"ues_h_colonia_2"}
+         ]},
+        {id:"ues_h_colonia_2", t:"Los pollos de hoy", ctx:"En 1940, con el plantel desmantelado, Unión armó un equipo de juveniles, «los pollos», que terminó último; en 1943, con dos experimentados, fue campeón. Hoy hay que rehacer el plantel y la caja es corta.",
+         ops:[
+          {t:"Apostar por los juveniles", d:"Barato y propio; se van a comer goleadas.", ef:{plata:12,prestigio:-3,capital:3}, grupos:{comunidad:5,hinchada:-5,camarin:-3}, mem:"armaste el plantel con los pollos de la casa", va:"ues_h_colonia_3"},
+          {t:"Fichar experiencia", d:"Resultado antes; los chicos miran.", ef:{plata:-22,moral:3,prestigio:2}, grupos:{camarin:4,hinchada:6,directorio:-6}, mem:"gastaste en experiencia y dejaste esperando a los juveniles", va:"ues_h_colonia_3"},
+          {t:"Juveniles con dos referentes", d:"La receta de 1943, sin garantías.", ef:{plata:-8,moral:2}, grupos:{camarin:3,tecnico:3,directorio:-2}, mem:"rodeaste a los juveniles con dos referentes", va:"ues_h_colonia_3"}
+         ]},
+        {id:"ues_h_colonia_3", t:"El clásico de colonias", ctx:"Unión y Audax Italiano juegan el clásico de colonias desde los años 20, y la final de la Liguilla Pre-Libertadores 2010 la ganó Unión. Hoy la televisión ofrece plata por llevar el clásico a un horario de día de semana.",
+         ops:[
+          {t:"Aceptar el horario", d:"Plata segura y galerías a medio llenar.", ef:{plata:20,moral:-2}, grupos:{sponsors:7,hinchada:-7,comunidad:-3}, mem:"vendiste el horario del clásico de colonias", cierra:true},
+          {t:"Exigir fin de semana", d:"Tu gente puede ir; la tele pasa la cuenta.", ef:{plata:-8,moral:3}, grupos:{hinchada:7,comunidad:3,anfp:-4}, mem:"defendiste el clásico de colonias en fin de semana", cierra:true},
+          {t:"Aceptar y rebajar el costo a socios", d:"Compensas la hora con plata tuya.", ef:{plata:8}, grupos:{socios:5,hinchada:-2,directorio:-3}, mem:"cambiaste la hora del clásico y compensaste a los socios", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- EVERTON · "Ruleteros", "Oro y Cielo" ----------
+     Fuente: https://es.wikipedia.org/wiki/Everton_de_Viña_del_Mar (consultado 2026-12-22). Hechos verificados contra el texto de la página
+     (scripts/historia/EVE.json); redactado a mano desde los hechos. */
+  EVE:{
+    fuente:"https://es.wikipedia.org/wiki/Everton_de_Viña_del_Mar", consultado:"2026-12-22",
+    apodos:["Ruleteros","Oro y Cielo","Guata Amarilla"],
+    hitos:[
+      {anio:1909,hito:"Nace en el cerro Alegre",txt:"El 24 de junio un grupo de adolescentes funda el Everton Football Club en Valparaíso, en honor al Everton de Liverpool, que estaba de gira por Argentina."},
+      {anio:1943,hito:"Se muda a Viña",txt:"El 3 de julio la Asociación Porteña autoriza el traslado a Viña del Mar. Al año siguiente se incorpora a la Asociación Central."},
+      {anio:1949,hito:"Los ruleteros",txt:"Compra sede y amplía el estadio con bonos entre los socios. El Casino de Viña del Mar lo apadrina con el 0,03 % de sus ingresos: de ahí el apodo."},
+      {anio:1950,hito:"Campeón fuera de Santiago",txt:"Con muchos jugadores formados en casa le gana 1-0 el desempate a Unión Española: primer equipo no capitalino en ser campeón nacional. Repite en 1952."},
+      {anio:1972,hito:"Primer descenso",txt:"Con problemas administrativos insostenibles y solo siete triunfos en 34 partidos, baja por primera vez. Vuelve en 1974."},
+      {anio:1976,hito:"Tercera estrella",txt:"Iguala en puntos con Unión Española y gana el título en dos partidos de definición: 0-0 y 3-1."},
+      {anio:1984,hito:"Copa Chile",txt:"Con Fernando Riera en la banca gana la Copa Chile, 3-0 a Universidad Católica."},
+      {anio:2008,hito:"Cuarta estrella",txt:"Pierde 0-2 la ida de la final con Colo-Colo y gana 3-0 en Viña: campeón del Apertura y fin del pentacampeonato albo."},
+      {anio:2015,hito:"Casa nueva, sede subastada",txt:"El 3 de junio reabre Sausalito, demolido y reconstruido. A fines de año la histórica sede de Viana se subasta por malos negocios de la dirigencia."},
+      {anio:2016,hito:"Llega el Grupo Pachuca",txt:"El grupo mexicano compra el 80 % de las acciones; en 2019 se queda con la totalidad del club."},
+      {anio:2024,hito:"Patrimonio y sede",txt:"El 1 de julio es declarado Patrimonio Intangible de la ciudad, y la Corporación consigue nuevamente una sede, frente a la plaza México."},
+      {anio:2025,hito:"Salvado",txt:"Con tres entrenadores en la temporada, se salva del descenso y termina 14.º."}
+    ],
+    arcos:[{
+      id:"eve_h_jardin", t:"La Ciudad Jardín y los dueños de fuera", desc:"Un club de Viña con propietarios mexicanos, una sede que se remató y un estadio municipal.",
+      capitulos:[
+        {id:"eve_h_jardin_1", t:"El modelo que viene de México", ctx:"En 2016 el Grupo Pachuca compró el 80 % del club y en 2019 el total; su plan era traer su modelo social, deportivo y comercial. Hoy la casa matriz manda a implementar su manual completo y la gente de Viña pide que se respete lo propio.",
+         ops:[
+          {t:"Aplicar el manual completo", d:"Orden y respaldo; Viña pone la mirada de reojo.", ef:{plata:18,prestigio:1}, grupos:{directorio:8,hinchada:-6,comunidad:-5}, mem:"aplicaste en Everton el manual de la casa matriz", va:"eve_h_jardin_2"},
+          {t:"Defender lo viñamarino", d:"Te ganas la galería y una llamada desde México.", ef:{plata:-10,moral:2}, grupos:{hinchada:8,comunidad:5,directorio:-8}, mem:"defendiste la forma de ser de Viña frente a los dueños", va:"eve_h_jardin_2"},
+          {t:"Adaptar el manual a la ciudad", d:"Más lento y más caro que copiar.", ef:{plata:-5,prestigio:1}, grupos:{comunidad:3,directorio:-2,tecnico:2}, mem:"adaptaste el modelo de los dueños a la ciudad", va:"eve_h_jardin_2"}
+         ]},
+        {id:"eve_h_jardin_2", t:"La sede que se remató", ctx:"A fines de 2015 la sede de calle Viana fue subastada por malos negocios de los dirigentes; recién a mediados de 2024 la Corporación volvió a tener casa, frente a la plaza México. Hoy te proponen ceder esas oficinas a un auspiciador a cambio de plata.",
+         ops:[
+          {t:"Ceder las oficinas", d:"Plata fresca; los socios, otra vez sin techo.", ef:{plata:22,prestigio:-2}, grupos:{sponsors:7,socios:-9,comunidad:-4}, mem:"cediste la sede recuperada a un auspiciador", va:"eve_h_jardin_3"},
+          {t:"Dejarla para los socios", d:"La casa no se toca; la caja sigue corta.", ef:{plata:-6,capital:2}, grupos:{socios:8,comunidad:4,sponsors:-5}, mem:"cuidaste la sede que costó tantos años recuperar", va:"eve_h_jardin_3"},
+          {t:"Compartirla en días hábiles", d:"La casa sigue, con visitas pagadas.", ef:{plata:9}, grupos:{sponsors:3,socios:-3,directorio:2}, mem:"compartiste la sede con un auspiciador", va:"eve_h_jardin_3"}
+         ]},
+        {id:"eve_h_jardin_3", t:"Sausalito no es tuyo", ctx:"Sausalito es de la Municipalidad de Viña; para la Copa América 2015 fue demolido y vuelto a levantar, y Everton estuvo casi tres años sin su casa. Hoy el municipio pide el estadio para un evento grande en plena fecha de local.",
+         ops:[
+          {t:"Prestarlo y salir a otra cancha", d:"El municipio agradece; tu gente viaja o no va.", ef:{plata:6,moral:-3}, grupos:{comunidad:4,hinchada:-7,tecnico:-3}, mem:"le prestaste Sausalito al municipio y sacaste al equipo de Viña", cierra:true},
+          {t:"Pelear tu fecha", d:"Juegas en casa y quedas mal con el dueño.", ef:{moral:3,prestigio:-1}, grupos:{hinchada:7,comunidad:-6,directorio:-3}, mem:"peleaste con el municipio por tu fecha en Sausalito", cierra:true},
+          {t:"Pedir a la ANFP cambiar el día", d:"Todos ceden algo y alguien queda debiendo.", ef:{plata:-6,prestigio:1}, grupos:{anfp:-4,comunidad:3,sponsors:-2,hinchada:2}, mem:"reprogramaste el partido para que cupiera todo en Sausalito", cierra:true}
+         ]}
+      ]
+    },{
+      id:"eve_h_ruleta", t:"La ruleta", desc:"El apodo salió del Casino, los primeros títulos salieron de la casa y en 2025 se probaron tres entrenadores.",
+      capitulos:[
+        {id:"eve_h_ruleta_1", t:"La casa apuesta", ctx:"En 1949 el Casino de Viña del Mar apadrinó al club con el 0,03 % de sus ingresos, y de ahí viene «ruleteros». Hoy una casa de apuestas ofrece el auspicio más grande del año y quiere su nombre en la camiseta.",
+         ops:[
+          {t:"Firmar", d:"Caja llena; parte de tu gente no quiere ver eso en el pecho.", ef:{plata:30,prestigio:-3}, grupos:{sponsors:8,directorio:5,comunidad:-8}, mem:"pusiste una casa de apuestas en la camiseta ruletera", va:"eve_h_ruleta_2"},
+          {t:"Rechazar", d:"La camiseta queda limpia y el presupuesto, flaco.", ef:{plata:-12,prestigio:2}, grupos:{comunidad:7,hinchada:2,directorio:-6}, mem:"rechazaste el auspicio de las apuestas", va:"eve_h_ruleta_2"},
+          {t:"Firmar sin ir en la camiseta", d:"Carteles sí, pecho no: pagan menos.", ef:{plata:12}, grupos:{sponsors:2,comunidad:-3,directorio:1}, mem:"aceptaste las apuestas solo en los carteles", va:"eve_h_ruleta_2"}
+         ]},
+        {id:"eve_h_ruleta_2", t:"Los de la casa", ctx:"En 1950 Everton prefirió fortalecer sus inferiores antes que traer extranjeros, y fue el primer campeón de fuera de Santiago. Hoy el técnico pide tres refuerzos y en la cantera hay uno que empuja por cada puesto.",
+         ops:[
+          {t:"Subir a los canteranos", d:"Crecen jugando; los puntos sufren.", ef:{plata:10,prestigio:-2,capital:3}, grupos:{comunidad:5,hinchada:2,tecnico:-7}, mem:"le diste la camiseta a la cantera en vez de reforzar", va:"eve_h_ruleta_3"},
+          {t:"Traer los tres refuerzos", d:"El técnico sonríe; los juveniles miran desde la banca.", ef:{plata:-24,moral:2,prestigio:2}, grupos:{tecnico:8,camarin:-4,comunidad:-3}, mem:"trajiste los tres refuerzos y sentaste a la cantera", va:"eve_h_ruleta_3"},
+          {t:"Un refuerzo y dos de la casa", d:"Nadie queda del todo conforme.", ef:{plata:-8,moral:1}, grupos:{tecnico:-2,comunidad:3,hinchada:1}, mem:"mezclaste un refuerzo con dos canteranos", va:"eve_h_ruleta_3"}
+         ]},
+        {id:"eve_h_ruleta_3", t:"El tercer entrenador", ctx:"En 2025 Everton tuvo tres entrenadores en una sola temporada y se salvó del descenso terminando 14.º. Hoy el equipo vuelve a hundirse y el directorio quiere otro cambio.",
+         ops:[
+          {t:"Cambiar de técnico", d:"Golpe de efecto y finiquito.", ef:{plata:-14,moral:3}, grupos:{directorio:6,tecnico:-8,prensa:3}, mem:"cambiaste de técnico para zafar del fondo", cierra:true},
+          {t:"Sostener el proceso", d:"Si sale mal, la cuenta es tuya.", ef:{moral:-2,prestigio:2}, grupos:{camarin:4,tecnico:7,directorio:-7,hinchada:-4}, mem:"sostuviste al técnico cuando pedían su cabeza", cierra:true},
+          {t:"Reforzar al cuerpo técnico", d:"Más gente, más sueldos, un jefe molesto.", ef:{plata:-9,capital:1}, grupos:{camarin:2,tecnico:-3,directorio:2}, mem:"le sumaste gente al cuerpo técnico en vez de echarlo", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- PALESTINO · "Árabes", "Tino-Tino" ----------
+     Fuente: https://es.wikipedia.org/wiki/Club_Deportivo_Palestino (consultado 2026-12-22). Hechos verificados contra el texto de la página
+     (scripts/historia/PAL.json); redactado a mano desde los hechos. Identidad y política: solo lo que dice la fuente, sin opinar. */
+  PAL:{
+    fuente:"https://es.wikipedia.org/wiki/Club_Deportivo_Palestino", consultado:"2026-12-22",
+    apodos:["Árabes","Tino-Tino","Baisanos"],
+    hitos:[
+      {anio:1920,hito:"La colonia funda su club",txt:"El 20 de agosto miembros de la colonia palestina en Chile fundan el Palestina Football Club. En 1941 nace formalmente el Club Deportivo Palestino."},
+      {anio:1952,hito:"Entra y asciende",txt:"Se incorpora a la nueva Segunda División y la gana esa misma temporada, 4-2 en penales a Rangers."},
+      {anio:1955,hito:"Primera estrella",txt:"Campeón de Primera con nueve puntos de ventaja. Por lo que gastó en refuerzos, la prensa los llama los «millonarios»."},
+      {anio:1970,hito:"Primer descenso",txt:"Pierde una definición con Unión La Calera y baja. Vuelve como campeón de Segunda en 1972 y estrena los «Martes de Palestino» en Santa Laura."},
+      {anio:1978,hito:"Segunda estrella",txt:"Campeón tras ganarle 3-1 a Colo-Colo, con Elías Figueroa. Venía de 44 partidos invicto en torneos nacionales, récord del fútbol chileno."},
+      {anio:1988,hito:"La Cisterna",txt:"Consigue en comodato el estadio municipal y lo reconstruye casi por completo. Ese mismo año termina último y desciende por segunda vez."},
+      {anio:2003,hito:"Una carta desde Ramala",txt:"En plena crisis financiera, el líder palestino Yasser Arafat envía una carta a La Cisterna pidiendo apoyo para que el club no desaparezca."},
+      {anio:2014,hito:"El mapa en la camiseta",txt:"El número 1 pasa a ser el mapa de Palestina previo a 1948. Hay críticas y la ANFP multa y obliga a cambiarlo; el club lleva la silueta al pecho."},
+      {anio:2016,hito:"Gira a Palestina",txt:"Gana 2-1 de visita a Flamengo por la Sudamericana y en diciembre el plantel viaja a Palestina: amistosos y clínicas en campos de refugiados."},
+      {anio:2018,hito:"Copa Chile",txt:"Campeón invicto, 4-2 en el global a Audax Italiano: su primer título oficial en cuatro décadas."}
+    ],
+    arcos:[{
+      id:"pal_h_pecho", t:"Lo que se lleva en el pecho", desc:"Los colores de una bandera, una camiseta que fue sancionada y un plantel que ha viajado a Palestina.",
+      capitulos:[
+        {id:"pal_h_pecho_1", t:"El diseño de este año", ctx:"En 2014 el club reemplazó el número 1 por el mapa de Palestina previo a 1948: agrupaciones judías lo consideraron una incitación política, la ANFP multó y obligó a rediseñar; el club lo defendió como identidad. Hoy llega un diseño que puede traer otro expediente.",
+         ops:[
+          {t:"Presentarlo tal cual", d:"La colectividad lo siente suyo; el Tribunal puede pasar la cuenta.", ef:{plata:-8,prestigio:1}, grupos:{comunidad:8,socios:5,anfp:-9,sponsors:-3}, mem:"sacaste la camiseta aunque podía costar una sanción", va:"pal_h_pecho_2"},
+          {t:"Consultarlo antes con la ANFP", d:"Sin sorpresas y con tijera ajena.", ef:{moral:-1}, grupos:{anfp:6,comunidad:-4,prensa:2}, mem:"llevaste el diseño a la ANFP antes de estrenarlo", va:"pal_h_pecho_2"},
+          {t:"Buscar otro símbolo de la cultura", d:"Dice lo tuyo de otra forma; a algunos les parece poco.", ef:{plata:12}, grupos:{comunidad:2,socios:-4,sponsors:3}, mem:"buscaste otro símbolo para la camiseta", va:"pal_h_pecho_2"}
+         ]},
+        {id:"pal_h_pecho_2", t:"La invitación a viajar", ctx:"En diciembre de 2016 el plantel, con cuerpo técnico y dirigentes, hizo una gira por Palestina con amistosos y clínicas en campos de refugiados. Hoy llega otra invitación y choca con la pretemporada.",
+         ops:[
+          {t:"Viajar con todo el plantel", d:"Un viaje que marca; las piernas llegan tarde.", ef:{plata:-16,moral:3}, grupos:{comunidad:9,socios:4,tecnico:-8}, mem:"llevaste al plantel completo a Palestina", va:"pal_h_pecho_3"},
+          {t:"Mandar una delegación juvenil", d:"Se cumple sin mover al primer equipo.", ef:{plata:-7,capital:2}, grupos:{comunidad:3,tecnico:3,socios:-2}, mem:"mandaste a los juveniles a la gira", va:"pal_h_pecho_3"},
+          {t:"Quedarte a preparar el torneo", d:"El fútbol primero; la colectividad toma nota.", ef:{plata:4,moral:1}, grupos:{tecnico:6,comunidad:-7,socios:-4}, mem:"dejaste pasar la invitación para hacer pretemporada", va:"pal_h_pecho_3"}
+         ]},
+        {id:"pal_h_pecho_3", t:"Un partido por la hermandad", ctx:"En enero de 2016 Palestino recibió en La Cisterna al Ahli Al-Khaleel, campeón de la liga palestina, en el «Partido por la Hermandad». Hoy se puede repetir, pero cae en una semana con dos fechas del torneo.",
+         ops:[
+          {t:"Jugarlo con titulares", d:"Fiesta grande y piernas pesadas el fin de semana.", ef:{plata:10,moral:-3}, grupos:{comunidad:8,hinchada:4,tecnico:-6}, mem:"jugaste con titulares el partido por la hermandad", cierra:true},
+          {t:"Jugarlo con suplentes", d:"Se cumple; el visitante esperaba más.", ef:{plata:3}, grupos:{comunidad:3,tecnico:2,socios:-3}, mem:"recibiste a la visita con un equipo alternativo", cierra:true},
+          {t:"Aplazarlo para otro año", d:"Cuidas los puntos y enfrías un lazo.", ef:{moral:2,prestigio:-1}, grupos:{camarin:3,comunidad:-7,sponsors:-2}, mem:"aplazaste el partido por la hermandad", cierra:true}
+         ]}
+      ]
+    },{
+      id:"pal_h_cisterna", t:"La casa chica", desc:"Un estadio que otro club descartó, una quiebra con remate y los martes en Santa Laura.",
+      capitulos:[
+        {id:"pal_h_cisterna_1", t:"El grande quiere venir", ctx:"Desde 1988 Palestino juega en La Cisterna, pero por años el aforo estuvo limitado a menos de 6000 y los partidos con Colo-Colo, la U y la Católica no se podían jugar ahí; en 2018 se autorizó. Hoy toca recibir a un grande.",
+         ops:[
+          {t:"Jugar en La Cisterna", d:"Tu cancha y tu gente; la taquilla es chica.", ef:{plata:-6,moral:4}, grupos:{socios:6,comunidad:4,directorio:-4}, mem:"recibiste al grande en La Cisterna", va:"pal_h_cisterna_2"},
+          {t:"Arrendar un estadio grande", d:"Recaudas y juegas de visita en tu propio partido.", ef:{plata:20,moral:-4}, grupos:{directorio:6,hinchada:-6,camarin:-2}, mem:"mudaste la localía para recaudar con un grande", va:"pal_h_cisterna_2"},
+          {t:"Invertir en ampliar el aforo", d:"Pagas hoy por partidos futuros.", ef:{plata:-22,capital:4}, grupos:{comunidad:5,hinchada:3,tecnico:-4,directorio:-3}, mem:"invertiste en La Cisterna para recibir a los grandes", va:"pal_h_cisterna_2"}
+         ]},
+        {id:"pal_h_cisterna_2", t:"Se necesita capital", ctx:"En 2003 el club ya estaba en una dura crisis financiera; ahogado en deudas, Palestino pidió la quiebra y fue el primer club de Primera en ser sociedad anónima; en el remate, de unos 800 millones de pesos, el único postor fue un grupo de familias de origen árabe. Hoy hace falta un aumento de capital.",
+         ops:[
+          {t:"Pedir a las familias de siempre", d:"El club queda en casa y los favores se cobran.", ef:{plata:15}, grupos:{comunidad:5,directorio:5,socios:-7}, mem:"pediste el capital a las familias de la colectividad", va:"pal_h_cisterna_3"},
+          {t:"Abrir a un inversionista de afuera", d:"Más plata y otro dueño de las decisiones.", ef:{plata:30,prestigio:1}, grupos:{directorio:-4,comunidad:-9,sponsors:6}, mem:"abriste el capital a un inversionista de afuera", va:"pal_h_cisterna_3"},
+          {t:"Vender jugadores en vez de acciones", d:"Nadie entra; el equipo se achica.", ef:{plata:20,moral:-5,prestigio:-2}, grupos:{socios:3,camarin:-6,hinchada:-4}, mem:"vendiste jugadores para no abrir la propiedad", va:"pal_h_cisterna_3"}
+         ]},
+        {id:"pal_h_cisterna_3", t:"Los martes", ctx:"En 1972, la temporada en que ganó la Segunda y volvió a Primera, Palestino empezó a jugar los martes en Santa Laura, algo inédito cuando solo se jugaba el fin de semana. Hoy la televisión ofrece pagar por recuperar un horario fijo entre semana.",
+         ops:[
+          {t:"Volver a los martes", d:"Pantalla propia y galería casi vacía.", ef:{plata:18,prestigio:1}, grupos:{sponsors:6,hinchada:-6,camarin:-2}, mem:"volviste a jugar los martes por la tele", cierra:true},
+          {t:"Mantener el fin de semana", d:"La familia puede ir; la plata no llega.", ef:{plata:-6,moral:2}, grupos:{comunidad:6,socios:3,sponsors:-5}, mem:"dejaste a Palestino jugando el fin de semana", cierra:true},
+          {t:"Probar un par de fechas", d:"Media apuesta, medio ruido.", ef:{plata:7}, grupos:{prensa:4,hinchada:-3,sponsors:2}, mem:"probaste el horario entre semana en un par de fechas", cierra:true}
+         ]}
+      ]
+    }]
+  },
+  /* ---------- AUDAX ITALIANO · "Tanos", "Audinos", "Itálicos" ----------
+     Fuente: https://es.wikipedia.org/wiki/Audax_Italiano (consultado 2026-12-22). Hechos verificados contra el texto de la página
+     (scripts/historia/AUD.json); redactado a mano desde los hechos. */
+  AUD:{
+    fuente:"https://es.wikipedia.org/wiki/Audax_Italiano", consultado:"2026-12-22",
+    apodos:["Tanos","Audinos","Itálicos"],
+    hitos:[
+      {anio:1910,hito:"Un club de ciclismo",txt:"El 30 de noviembre, en una sombrerería, miembros de la colonia italiana fundan el Audax Club Ciclista Italiano. «Audax» es latín y significa «osado»."},
+      {anio:1921,hito:"Llega el fútbol",txt:"Los hermanos Domingo y Tito Fruttero fundan la rama de fútbol. En 1933 el club es uno de los fundadores de la Liga Profesional."},
+      {anio:1932,hito:"La tribuna que se cayó",txt:"La final con Colo-Colo se suspende cuando se derrumba una tribuna del Estadio Italiano y estalla una trifulca. El título se otorga a los dos."},
+      {anio:1936,hito:"Primera estrella",txt:"Campeón profesional por primera vez, con siete triunfos, dos empates y una derrota. Repite en 1946 y 1948."},
+      {anio:1957,hito:"Cuarta estrella",txt:"Campeón con el técnico húngaro Ladislao Pakozdi, tres puntos sobre la U. Es su último título de Primera División."},
+      {anio:1971,hito:"Primer descenso",txt:"Pierde 2-1 con Lota Schwager el partido que define la categoría. Vuelve a Primera en 1976."},
+      {anio:1987,hito:"La Florida",txt:"Tras un acuerdo con la municipalidad empieza a jugar de local en el Estadio Municipal de La Florida, en Segunda División."},
+      {anio:2001,hito:"La sede por un terreno",txt:"Permuta la sede de calle Lira, comprada en 1936, por un terreno de 12 hectáreas en El Peñón para un complejo deportivo."},
+      {anio:2006,hito:"A la Libertadores",txt:"Pierde la final del Clausura con Colo-Colo y clasifica por primera vez a la Copa Libertadores."},
+      {anio:2008,hito:"Estadio reconstruido",txt:"El Bicentenario de La Florida, municipal y en comodato al club por 30 años, se reinaugura para un mundial femenino."},
+      {anio:2022,hito:"Un escudo votado",txt:"Los hinchas, abonados y entidades italianas votan un escudo modernizado que conserva la rueda de bicicleta."}
+    ],
+    arcos:[{
+      id:"aud_h_rueda", t:"La rueda y la bandera", desc:"Nació pedaleando, con colores italianos y apellidos de la colonia. Hoy juega para una comuna.",
+      capitulos:[
+        {id:"aud_h_rueda_1", t:"El escudo otra vez", ctx:"El escudo lleva la rueda de bicicleta de los orígenes y la bandera italiana; en 2022 hinchas, abonados y entidades italianas votaron su versión moderna. Hoy una agencia propone otro cambio, sin rueda, para vender más camisetas.",
+         ops:[
+          {t:"Sacar la rueda", d:"Se ve moderno y vende; los de siempre no lo reconocen.", ef:{plata:16,prestigio:-3}, grupos:{sponsors:6,socios:-9,hinchada:-6}, mem:"le sacaste la rueda de bicicleta al escudo", va:"aud_h_rueda_2"},
+          {t:"No tocar lo votado", d:"Se respeta la votación y se pierde el negocio.", ef:{plata:-6,prestigio:1}, grupos:{socios:7,hinchada:4,sponsors:-6}, mem:"defendiste el escudo que votaron los hinchas", va:"aud_h_rueda_2"},
+          {t:"Edición especial de ciclismo", d:"Camiseta aparte, costo aparte.", ef:{plata:-8,capital:1}, grupos:{comunidad:6,socios:2,directorio:-4}, mem:"sacaste una camiseta que recuerda al club ciclista", va:"aud_h_rueda_2"}
+         ]},
+        {id:"aud_h_rueda_2", t:"Italiano o floridano", ctx:"Tras la reconstrucción del estadio en 2008 la sociedad que administra el club pasó a llamarse Audax Italiano La Florida para identificarse con la comuna. Hoy hay plata para una sola campaña: la colonia o el barrio.",
+         ops:[
+          {t:"Volcarte a La Florida", d:"Llega gente nueva; la colonia se siente de visita.", ef:{plata:-8,moral:2}, grupos:{comunidad:9,hinchada:4,socios:-6}, mem:"volcaste el club hacia La Florida", va:"aud_h_rueda_3"},
+          {t:"Volver a la colonia", d:"Aportes seguros; la comuna sigue de largo.", ef:{plata:14}, grupos:{socios:6,sponsors:4,comunidad:-8}, mem:"volviste a apoyarte en la colonia italiana", va:"aud_h_rueda_3"},
+          {t:"Partir la campaña en dos", d:"Alcanza poco para cada uno.", ef:{plata:-4,prestigio:-1}, grupos:{comunidad:3,socios:2,directorio:-3}, mem:"repartiste la campaña entre la colonia y la comuna", va:"aud_h_rueda_3"}
+         ]},
+        {id:"aud_h_rueda_3", t:"El clásico criollo", ctx:"Hasta los años 50 Audax y Colo-Colo jugaban el «clásico criollo», porque eran los únicos con plantel totalmente nacional, y en 1957 Audax ganó su cuarta estrella. Hoy te ofrecen tres extranjeros a buen precio.",
+         ops:[
+          {t:"Traer a los tres", d:"Más nivel; la cantera espera sentada.", ef:{plata:-20,moral:2,prestigio:2}, grupos:{tecnico:7,camarin:-5,comunidad:-3}, mem:"llenaste los cupos con tres extranjeros", cierra:true},
+          {t:"Plantel chileno y de casa", d:"La idea vieja, con un torneo que no perdona.", ef:{plata:8,prestigio:-2,capital:3}, grupos:{comunidad:6,hinchada:2,tecnico:-7}, mem:"apostaste por un plantel chileno", cierra:true},
+          {t:"Uno solo, el que falta", d:"Un puesto cubierto y los otros parchados.", ef:{plata:-7}, grupos:{tecnico:2,camarin:2,directorio:2,hinchada:-3}, mem:"trajiste un solo extranjero", cierra:true}
+         ]}
+      ]
+    },{
+      id:"aud_h_florida", t:"La Florida", desc:"Un estadio municipal en comodato, pasto sintético y un complejo que salió de vender la sede.",
+      capitulos:[
+        {id:"aud_h_florida_1", t:"El grande se va de casa", ctx:"Desde 1996 Audax ha tenido que llevar partidos con los grandes fuera de La Florida por seguridad, y tras incidentes el estadio quedó inhabilitado para recibir a la Católica. Hoy la autoridad pide mover un partido grande.",
+         ops:[
+          {t:"Moverlo al Santa Laura o al Nacional", d:"Más taquilla y menos localía.", ef:{plata:14,moral:-4}, grupos:{anfp:4,hinchada:-6,comunidad:2}, mem:"sacaste el partido grande de La Florida", va:"aud_h_florida_2"},
+          {t:"Pagar más seguridad y quedarte", d:"Juegas en casa con la cuenta a tu nombre.", ef:{plata:-18,moral:3}, grupos:{hinchada:7,comunidad:-4,directorio:-4}, mem:"pagaste seguridad extra para no dejar La Florida", va:"aud_h_florida_2"},
+          {t:"Jugar en casa sin visita", d:"Orden y medio estadio.", ef:{plata:-8,prestigio:-1,moral:1}, grupos:{anfp:3,comunidad:4,sponsors:-5}, mem:"jugaste el partido grande sin hinchada visitante", va:"aud_h_florida_2"}
+         ]},
+        {id:"aud_h_florida_2", t:"La alfombra", ctx:"En 2011 el Bicentenario estrenó un césped artificial nuevo y Audax tuvo que irse a Quillota mientras lo instalaban. Hoy la carpeta está gastada y el cuerpo médico avisa que hay que cambiarla.",
+         ops:[
+          {t:"Cambiarla ahora", d:"Piernas cuidadas, localía prestada.", ef:{plata:-24,moral:-2,capital:3}, grupos:{camarin:6,tecnico:3,hinchada:-5}, mem:"cambiaste la carpeta aunque hubo que salir de casa", va:"aud_h_florida_3"},
+          {t:"Aguantar una temporada", d:"Ahorras; el camarín juega con miedo.", ef:{plata:10,moral:-3}, grupos:{directorio:4,camarin:-7,prensa:-3}, mem:"estiraste una carpeta gastada otra temporada", va:"aud_h_florida_3"},
+          {t:"Que la municipalidad ponga la mitad", d:"Se comparte el gasto y también la agenda.", ef:{plata:-10,prestigio:-1}, grupos:{comunidad:3,directorio:-2,camarin:2}, mem:"negociaste la carpeta a medias con la municipalidad", va:"aud_h_florida_3"}
+         ]},
+        {id:"aud_h_florida_3", t:"Las doce hectáreas", ctx:"En 2001 el club permutó la histórica sede de calle Lira por un terreno de 12 hectáreas en El Peñón para levantar un complejo deportivo. Hoy una inmobiliaria quiere comprar una parte.",
+         ops:[
+          {t:"Vender una parte", d:"Caja grande una sola vez.", ef:{plata:30,capital:-4}, grupos:{directorio:6,socios:-8,comunidad:-3}, mem:"vendiste parte del terreno de El Peñón", cierra:true},
+          {t:"No vender ni un metro", d:"El futuro intacto; el presente apretado.", ef:{plata:-8,capital:3}, grupos:{socios:7,tecnico:3,directorio:-5}, mem:"no vendiste ni un metro del terreno del club", cierra:true},
+          {t:"Arrendar canchas al barrio", d:"Entra algo de plata; los cadetes pierden horas.", ef:{plata:9,moral:-1}, grupos:{comunidad:7,tecnico:-4,sponsors:2}, mem:"arrendaste canchas del complejo para sostenerlo", cierra:true}
+         ]}
+      ]
+    }]
   }
 };
 /* se suma a lo que ya hay: hitos en la LÍNEA (el del mismo año y nombre se reemplaza por el de acá, más completo) y arcos

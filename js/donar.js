@@ -76,7 +76,7 @@ function abrirDonar(){
       ? montarBarraSO(caja,"Apoyar Futbolini","₿",function(){ cerrarModal(); })
       : (function(){ caja.appendChild(el("div","cab",'<span class="ic">₿</span><span>Apoyar Futbolini</span>')); const c=el("div","cuerpo"); caja.appendChild(c); return c; })();
     cuerpo.appendChild(el("p",null,"Futbolini es <b>gratis y se queda gratis</b>. Nada se bloquea si no donas."));
-    cuerpo.appendChild(el("p","mini","Bitcoin: nadie tiene que saber quién eres. La chain sí muestra cuánto entra y a qué se destina — anonimato de la persona, transparencia de la plata."));
+    cuerpo.appendChild(explica("Bitcoin: nadie tiene que saber quién eres. La chain sí muestra cuánto entra y a qué se destina — anonimato de la persona, transparencia de la plata."));
     cuerpo.appendChild(el("p","mini",(DONAR.reparto||"")));
     cuerpo.appendChild(el("div","resul bien","<b>Si donas:</b> "+(DONAR.gracias||"")));
 

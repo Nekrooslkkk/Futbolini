@@ -33,7 +33,8 @@ function armar(){
 }
 
 const faltan=lista.filter(u=>!fs.existsSync(path.join(RAIZ,u)));
-const sueltos=fs.readdirSync(path.join(RAIZ,"js")).filter(f=>/\.js$/.test(f)).map(f=>"js/"+f)
+const sueltos=fs.readdirSync(path.join(RAIZ,"js")).filter(f=>/\.js$/.test(f)&&f[0]!=="_").map(f=>"js/"+f)   /* js/_algo.js = temporal de una prueba (test/papa.sh) */
+
   .filter(u=>!AFUERA.has(u)&&lista.indexOf(u)<0);
 const repetidos=lista.filter((u,i)=>lista.indexOf(u)!==i);
 const problemas=[];

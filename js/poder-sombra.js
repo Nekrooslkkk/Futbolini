@@ -183,9 +183,9 @@ function panelSombra(){
   p.cuerpo.appendChild(el("div",null,barrita(v,col)));
   if(!des.length) p.cuerpo.appendChild(el("p","mini","Nada que esconder. El poder todavía no te pidió nada que no pudieras contar en tu casa."));
   else {
-    p.cuerpo.appendChild(el("p","mini","Lo que pesa hoy (lo viejo se va apagando, no desaparece):"));
+    p.cuerpo.appendChild(explica("Lo que pesa hoy (lo viejo se va apagando, no desaparece):"));
     des.forEach(x=>p.cuerpo.appendChild(fila(escHtml(x.n),Math.round(x.v)+" · <span class='mini'>"+escHtml(x.d)+"</span>")));
-    p.cuerpo.appendChild(el("p","mini","Con la sombra alta pasan cosas en tu casa: preguntas en la cocina, un hijo que no quiere ir al colegio, noches sin dormir."));
+    p.cuerpo.appendChild(explica("Con la sombra alta pasan cosas en tu casa: preguntas en la cocina, un hijo que no quiere ir al colegio, noches sin dormir."));
   }
   if(E.sombra&&E.sombra.abogado!=null&&E.flags&&E.flags.investigacionAbierta) p.cuerpo.appendChild(el("div","resul mal","⚖️ Pagas abogado cada semana mientras siga la investigación."));
   return p;

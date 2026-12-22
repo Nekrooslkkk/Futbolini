@@ -169,7 +169,7 @@ function pantallaPrevia(part){
     :(E.anio>=2010?"Liga de Primera · fecha "+part.fecha:"Campeonato Nacional · fecha "+part.fecha));
   const copaTit=part.tipo==="copa"?((part.torneo||"Copa")+" · "+part.ronda):(part.tipo==="amistoso"?"🤝 Amistoso":ligaTit);
   const cab=panel(copaTit, part.tipo==="copa"?"🏆":(part.tipo==="amistoso"?"🤝":"⚽"), part.tipo==="copa"?"agua":"");
-  if(part.tipo==="amistoso") cab.cuerpo.appendChild(el("p","mini","Amistoso: no cuenta para la tabla ni gasta la semana. Roda minutos, sube la forma y deja taquilla si eres local."));
+  if(part.tipo==="amistoso") cab.cuerpo.appendChild(explica("Amistoso: no cuenta para la tabla ni gasta la semana. Roda minutos, sube la forma y deja taquilla si eres local."));
   cab.cuerpo.appendChild(el("h2","tit",(part.local?E.clubNombre+" vs "+part.rivalNombre:part.rivalNombre+" vs "+E.clubNombre)));
   cab.cuerpo.appendChild(el("p","mini",(part.local?"De local":"De visita")+" en "+part.sede+" · "+(typeof nombreDiaDe==="function"?nombreDiaDe(part)+" ":"")+fechaTxt(part.f)+" de "+E.anio+(part.hora?" · "+part.hora:"")+
     (part.apodo?" · "+part.apodo:"")));
@@ -229,7 +229,7 @@ function pantallaPrevia(part){
     p1.cuerpo.appendChild(f);
   });
   p1.cuerpo.appendChild(el("div","resul mitad","<b>Lectura del plan:</b> "+lecturaPlan()));
-  p1.cuerpo.appendChild(el("p","mini","Este plan se siente en el ruedo. En <b>Dirigir</b> lo puedes cambiar en vivo y al descanso."));
+  p1.cuerpo.appendChild(explica("Este plan se siente en el ruedo. En <b>Dirigir</b> lo puedes cambiar en vivo y al descanso."));
   if(typeof fraseCuerpoTecnico==="function"){
     p1.cuerpo.appendChild(el("p","mini","<b>Ayudante:</b> «"+fraseCuerpoTecnico(part)+"»"));
   }
@@ -332,7 +332,7 @@ function pantallaPrevia(part){
   if(part.local){
     const tq=ingresoPartidoLocal(part);
     p2.cuerpo.appendChild(fila("Taquilla proyectada",tq.gente.toLocaleString("es-CL")+" personas · "+plata(tq.ingreso)));
-    p2.cuerpo.appendChild(el("p","mini","Ajustas el precio de cada sector en Finanzas."));
+    p2.cuerpo.appendChild(explica("Ajustas el precio de cada sector en Finanzas."));
   }
   p2.cuerpo.appendChild(el("h3","sub","Antes de salir"));
   if((part.ronda==="FINAL"||part.ronda==="Semifinal")&&typeof modalCharlaCapitan==="function"){
@@ -373,7 +373,7 @@ function modalAlineacion(part){
         (sel.length>11?" · saca "+(sel.length-11):"")+
         (sel.length<11?" · elige "+(11-sel.length)+" más":"");
       c.appendChild(info);
-      c.appendChild(el("p","mini","Toca un jugador para meterlo o sacarlo del once. Los que no elijas quedan para la lista de concentrados (la banca). 🩹 = lesionado (no disponible)."));
+      c.appendChild(explica("Toca un jugador para meterlo o sacarlo del once. Los que no elijas quedan para la lista de concentrados (la banca). 🩹 = lesionado (no disponible)."));
       POS.forEach(([p,lab])=>{
         const grupo=disp.filter(j=>j.pos===p);
         if(!grupo.length) return;
@@ -426,7 +426,7 @@ function modalLista(part){
         (sel.length>cupo?" · saca "+(sel.length-cupo):"")+
         (sel.length<cupo?" · elige "+(cupo-sel.length)+" más":"");
       c.appendChild(info);
-      c.appendChild(el("p","mini","El once ya está. Acá armas la banca. El que no entra a la lista <b>ni se viste</b> y, si es figura, se enoja. "+
+      c.appendChild(explica("El once ya está. Acá armas la banca. El que no entra a la lista <b>ni se viste</b> y, si es figura, se enoja. "+
         (E.anio>=2020?"Desde 2020 la nómina es de 23 (11+12).":(E.anio>=1995?"En esta época la nómina es de 18 (11+7).":"Hasta 1994 la nómina es de 16 (11+5)."))));
       c.appendChild(el("p","mini","Titulares (fijos): "+once.map(j=>j.n.split(" ").pop()).join(", ")+"."));
       POS.forEach(([p,lab])=>{
@@ -491,7 +491,7 @@ function modalPizarra(part){
       box.innerHTML="";
       box.appendChild(el("div","cab",'<span class="ic">🎯</span><span>Pizarra táctica</span>'));
       const c=el("div","cuerpo"); box.appendChild(c);
-      c.appendChild(el("p","mini","🖐️ Arrastra a los jugadores por la cancha para acomodarlos. Se permiten esquemas asimétricos o bizarros. ⬆ arriba es el arco rival."));
+      c.appendChild(explica("🖐️ Arrastra a los jugadores por la cancha para acomodarlos. Se permiten esquemas asimétricos o bizarros. ⬆ arriba es el arco rival."));
       const grid=el("div","pizarra");
       for(let rr=PIZ_FILAS-1; rr>=0; rr--){
         for(let cc=0; cc<PIZ_COLS; cc++){
@@ -882,7 +882,7 @@ function modalDevPartido(){
   modal(box=>{
     box.appendChild(el("div","cab",'<span class="ic">🧪</span><span>Probar evento (modo dev)</span>'));
     const c=el("div","cuerpo"); box.appendChild(c);
-    c.appendChild(el("p","mini","Fuerza el evento AHORA en el partido en curso, para verlo funcionar."));
+    c.appendChild(explica("Fuerza el evento AHORA en el partido en curso, para verlo funcionar."));
     const g=el("div","fichas");
     [["penal","Penal a favor"],["penalRival","Penal en contra"],["tiroLibre","Tiro libre"],["corner","Córner a favor"],["gol","Gol propio"],
      ["golRival","Gol rival"],["roja","Roja propia"],["autogol","Autogol"],["var","Polémica / VAR"],["lesion","Lesión"]].forEach(([k,n])=>{
@@ -1642,7 +1642,7 @@ function modalPlanVivo(){
       const cuerpo=(typeof montarBarraSO==="function")
         ? montarBarraSO(box,"Plan en el "+P.min+"'","📋",function(){ reanudar(); })
         : (function(){ box.appendChild(el("div","cab",'<span class="ic">📋</span><span>Plan en vivo</span>')); const c=el("div","cuerpo"); box.appendChild(c); return c; })();
-      cuerpo.appendChild(el("p","mini","Cambias ahora y se siente YA. Más de dos retoques marean al equipo (baja el orden)."));
+      cuerpo.appendChild(explica("Cambias ahora y se siente YA. Más de dos retoques marean al equipo (baja el orden)."));
       if(typeof lecturaPlan==="function") cuerpo.appendChild(el("div","resul mitad","<b>Lectura:</b> "+lecturaPlan()));
       keys.forEach(function(row){
         const k=row[0], lab=row[1], ops=row[2];
@@ -1687,7 +1687,7 @@ function modalEntretiempo(){
       ? montarBarraSO(box,"Entretiempo · "+P.gl+"-"+P.gv,"☕",function(){ salir(); })
       : (function(){ box.appendChild(el("div","cab",'<span class="ic">☕</span><span>Entretiempo</span>')); const c=el("div","cuerpo"); box.appendChild(c); return c; })();
     cuerpo.appendChild(el("p",null,clima));
-    cuerpo.appendChild(el("p","mini","Quince minutos. Lo que digas acá mueve empuje y orden. Después puedes retocar el plan."));
+    cuerpo.appendChild(explica("Quince minutos. Lo que digas acá mueve empuje y orden. Después puedes retocar el plan."));
     const ops=[
       {t:"Los reto: esto no se aguanta",d:"Orden y bronca. Sube el orden, cansa un poco.",ef:{orden:2.4,empuje:0.6,desgaste:0.8}},
       {t:"Tranquilos, el plan está",d:"No tocar nada. Confianza.",ef:{orden:1.2,empuje:0.4}},

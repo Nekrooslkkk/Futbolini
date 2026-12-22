@@ -43,9 +43,9 @@
         if(FORMAT_1925.debut)  p.cuerpo.appendChild(linea("<b>Debut:</b> "+FORMAT_1925.debut));
         if(FORMAT_1925.juego)  p.cuerpo.appendChild(linea("<b>El torneo:</b> "+FORMAT_1925.juego));
       }
-      p.cuerpo.appendChild(el("p","mini","Datos verificados (Wikipedia 1925). El plantel documentado es el de Colo-Colo; el resto es cantera. Época amateur: no hay redes, mercado millonario ni Libertadores."));
+      p.cuerpo.appendChild(explica("Datos verificados (Wikipedia 1925). El plantel documentado es el de Colo-Colo; el resto es cantera. Época amateur: no hay redes, mercado millonario ni Libertadores."));
     } else if(era===1925){
-      p.cuerpo.appendChild(el("p","mini","Fútbol amateur de 1925, Liga Metropolitana de Deportes. Una rueda, la victoria vale 2 puntos. Sin redes ni mercado millonario."));
+      p.cuerpo.appendChild(explica("Fútbol amateur de 1925, Liga Metropolitana de Deportes. Una rueda, la victoria vale 2 puntos. Sin redes ni mercado millonario."));
     } else if(era===2006 && typeof FORMAT_2006==="object"){
       var g=FORMAT_2006;
       p.cuerpo.appendChild(el("h3","sub","Cómo se jugó el 2006"));

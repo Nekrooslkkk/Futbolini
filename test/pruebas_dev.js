@@ -974,7 +974,7 @@
       var tema0=document.body.dataset.tema; document.body.dataset.tema="aero"; document.body.setAttribute("data-tema","aero");
       var c=DOCTOR_CHECKS.filter(function(x){ return x.id==="legibilidad_ui"; })[0], r=c&&c.fn();
       t(r&&r.ok,"doctor legibilidad_ui: "+(r&&r.txt)+" "+(r&&r.detalle.join(" · ")));
-      var st=document.createElement("style"); st.textContent='body[data-tema="aero"] .btn-aqua.verde{background:linear-gradient(rgba(255,255,255,.85),#2a2) !important}';
+      var st=document.createElement("style"); st.textContent='html body.e8:not(#e8):not(#e9)[data-tema="aero"] .btn-aqua.verde{background:linear-gradient(rgba(255,255,255,.85),#2a2) !important}';   /* 7.9153: gana al diseño nuevo (css/estilo8.css) */
       document.head.appendChild(st); t(!c.fn().ok,"el doctor caza el brillo blanco al 85% (el bug viejo)"); st.remove();
       document.body.dataset.tema=tema0||"aero"; document.body.setAttribute("data-tema",tema0||"aero");
     },"Legibilidad 7.9032");

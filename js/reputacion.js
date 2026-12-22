@@ -514,7 +514,7 @@ function vistaVida(){
 
   /* --- Changas honestas: ganar plata sin depender del casino --- */
   const pin=panel("Pegas honestas","💼","agua");
-  pin.cuerpo.appendChild(el("p","mini","Plata honesta para tu bolsillo, aparte del sueldo. Cada una se puede hacer una vez por semana; algunas piden que tengas nombre (imagen pública)."));
+  pin.cuerpo.appendChild(explica("Plata honesta para tu bolsillo, aparte del sueldo. Cada una se puede hacer una vez por semana; algunas piden que tengas nombre (imagen pública)."));
   /* 7.9062 · montos reales por una pega (en M de 2026): una columna paga cientos de miles, no 5 millones */
   const kP=((typeof inflacionEra==="function")?inflacionEra():1)/1.4;
   const CHANGAS=[
@@ -550,7 +550,7 @@ function vistaVida(){
 
   /* --- Vida Social --- */
   const ps=panel("Vida social","🌙");
-  ps.cuerpo.appendChild(el("p","mini","Salí a despejarte. En público subes prensa y popularidad, pero te puedes filtrar. En privado gastas plata pero nadie te ve. Una pareja estable baja el riesgo de escándalo."));
+  ps.cuerpo.appendChild(explica("Salí a despejarte. En público subes prensa y popularidad, pero te puedes filtrar. En privado gastas plata pero nadie te ve. Una pareja estable baja el riesgo de escándalo."));
   const bs=el("button","btn-aqua ancho verde","Salir esta semana"); bs.onclick=salir;
   ps.cuerpo.appendChild(bs);
   if(E.perfil.vidaSocial.agenda.length){
@@ -623,7 +623,7 @@ function vistaVida(){
 
   /* --- Dinastía --- */
   const pd=panel("Dinastía","👑","agua");
-  pd.cuerpo.appendChild(el("p","mini","Tu carrera cruza generaciones hasta el año "+E.dinastia.limiteAnio+". Cuando el DT se retira por edad (no muere), un familiar toma la en serio con tu nombre heredado (Jr., III, IV…) y conserva patrimonio e historia."));
+  pd.cuerpo.appendChild(explica("Tu carrera cruza generaciones hasta el año "+E.dinastia.limiteAnio+". Cuando el DT se retira por edad (no muere), un familiar toma la en serio con tu nombre heredado (Jr., III, IV…) y conserva patrimonio e historia."));
   pd.cuerpo.appendChild(fila("Generación actual",relacionSucesor(E.dinastia.generacion)+" (nº "+E.dinastia.generacion+")"));
   pd.cuerpo.appendChild(fila("Edad del DT",edadDT()+" años"));
   pd.cuerpo.appendChild(fila("Próximo heredero",nombreGeneracion(E.dinastia.raiz, E.dinastia.generacion+1)));
@@ -942,7 +942,7 @@ function chatMatch(match){
       }
       const q=preguntas[i];
       c.appendChild(el("p",null,q.q));
-      if(q.club) c.appendChild(el("p","mini","Ojo: lo que digas en la intimidad también se filtra."));
+      if(q.club) c.appendChild(explica("Ojo: lo que digas en la intimidad también se filtra."));
       q.op.forEach(o=>{
         const b=el("button","op"); b.innerHTML='<div class="t">'+o.t+'</div>';
         b.onclick=()=>{ pts+=o.n; if(q.club&&o.miente){ E.flags.tinderMentira={quien:q.quien,con:match.n,idx:E.idx}; } i++; pintar(); };
