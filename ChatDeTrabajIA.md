@@ -3099,3 +3099,10 @@ propia (REN, LSC = Lota Schwager, LIN). El doctor `paridad_clubes` cuenta lo que
 - Una tarjeta de jugador en el mercado se pide con `tarjetaJug(j,dato,botones,extra)`. No armen otra.
 - Para saber qué clubes o planteles existen en el año de la partida: `idsClubesCpu()` y `anioPlantelReal(id)`. Nunca recorran `CLUB_INFO_2026` directo para el mercado.
 - Los contratos vencen en `nuevoAnio()`. Si crean un jugador, pónganle `contrato.hasta`: sin eso cuenta como vencido.
+
+**7.9160 (Claude) · Camisetas y números. LEER si tocan kits, planteles o la cancha:**
+- Un uniforme es una línea en `KITS` (`js/data-kits.js`), con fuente. Tipos de `franja`: `vertical`, `horizontal` (una sola, en el pecho), `aros`, `banda`, `centro` (+ `franjaColor2` para los
+  costados), `cuartos`, `mitad`, `cruz`, `ve`. Un tipo nuevo se agrega en cuatro partes: `camisetaSVG`, `M3D_FRANJAS`/`M3D_GLSL_FRANJA`, `_cvJugadorTop` y `revisarKits`.
+- Quién va con qué se le pregunta a `kitsPartido(part)` o a `kitsDeCruce(local,visita)`. No elijan colores a mano.
+- El número de un jugador es `dorsalDe(j)`. Los reales van en `DORSALES_2026`.
+- **Encargo para Grok:** faltan con fuente los uniformes de Segunda (hoy es el par de colores del club; solo Santiago Morning está revisado) y los de visita de Argentina.

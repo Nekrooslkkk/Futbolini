@@ -173,7 +173,7 @@ function pantallaPrevia(part){
   const copaTit=part.tipo==="copa"?((part.torneo||"Copa")+" · "+part.ronda):(part.tipo==="amistoso"?"🤝 Amistoso":ligaTit);
   const cab=panel(copaTit, part.tipo==="copa"?"🏆":(part.tipo==="amistoso"?"🤝":"⚽"), part.tipo==="copa"?"agua":"");
   if(part.tipo==="amistoso") cab.cuerpo.appendChild(explica("Amistoso: no cuenta para la tabla ni gasta la semana. Roda minutos, sube la forma y deja taquilla si eres local."));
-  cab.cuerpo.appendChild(el("h2","tit",(part.local?E.clubNombre+" vs "+part.rivalNombre:part.rivalNombre+" vs "+E.clubNombre)));
+  cab.cuerpo.appendChild(carasDelPartido(part));   /* 7.9160 · las dos camisetas, con el kit que se va a ver en la cancha */
   cab.cuerpo.appendChild(el("p","mini",(part.local?"De local":"De visita")+" en "+part.sede+" · "+(typeof nombreDiaDe==="function"?nombreDiaDe(part)+" ":"")+fechaTxt(part.f)+" de "+E.anio+(part.hora?" · "+part.hora:"")+
     (part.apodo?" · "+part.apodo:"")));
   const meta=el("div","fila-meta");
@@ -238,16 +238,7 @@ function pantallaPrevia(part){
   }
   const once=onceIdeal();
   p1.cuerpo.appendChild(el("h3","sub","Once titular"));
-  const t=el("table","tabla-xi");
-  t.innerHTML="<thead><tr><th>Jugador</th><th>Pos</th><th class='n'>Niv</th><th class='n'>For</th><th class='n'>Can</th></tr></thead>";
-  const tb=el("tbody");
-  once.forEach(j=>{
-    const can=Math.round(j.cansancio||0);
-    const tr=el("tr",can>=18?"cans-alto":(can>=10?"cans-medio":null),
-      "<td>"+j.n+(j.real?" ●":"")+"</td><td>"+j.pos+"</td><td class='n'>"+j.nivel+"</td><td class='n'>"+Math.round(j.forma)+"</td>"+celdaCans(j));
-    tb.appendChild(tr);
-  });
-  t.appendChild(tb); p1.cuerpo.appendChild(t);
+  const ropa=kitsPartido(part); p1.cuerpo.appendChild(dibujarOnce(once,{kit:ropa.mio,arq:ropa.arq}));   /* 7.9160 · era una tabla */
   const les=E.plantel.filter(j=>j.lesion>0&&!j.vendido);
   const susP=E.plantel.filter(j=>!j.vendido&&!(j.lesion>0)&&estaSuspendido(j,part));
   if(les.length||susP.length) p1.cuerpo.appendChild(el("p","mini",(les.length?"Lesionados: "+les.map(j=>escHtml(j.n)).join(", ")+". ":"")+(susP.length?"Suspendidos: "+susP.map(j=>escHtml(j.n)).join(", ")+".":"")));
@@ -2028,8 +2019,9 @@ function penTween(el,attrs,ms,cb){
   })(performance.now());
 }
 function _dorsalDe(j){
-  const n=(j&&j.n)||"";
-  let h=7; for(let i=0;i<n.length;i++) h=(h*33+n.charCodeAt(i))|0;
+  if(typeof hayDorsales==="function"&&!hayDorsales()) return "";   /* 7.9160 · en 1925 no se usaban números */
+  const d=typeof dorsalDe==="function"?dorsalDe(j):0; if(d) return d;   /* el suyo, el mismo de la ficha */
+  const n=(j&&j.n)||""; let h=7; for(let i=0;i<n.length;i++) h=(h*33+n.charCodeAt(i))|0;
   return 1+(Math.abs(h)%30);
 }
 function _kitDe(id, fb){
@@ -2296,8 +2288,7 @@ function introBalonParado(tipo,P,pateador,arquero){
 function minijuegoPenal(P,pateador,opts){
   opts=opts||{};
   const arq=arqueroDe(P.rivalPlantel)||{n:"el arquero",nivel:70};
-  const kit=_kitDe(P.part&&P.part.rivalId, ["#1a6ad4","#111827"]);
-  const kitAtk=_kitDe(typeof E!=="undefined"&&E&&E.club, ["#f4f4f4","#111111"]);
+  const ropa=kitsPartido(P.part), kit=[ropa.riv.camiseta,ropa.riv.short], kitAtk=[ropa.mio.camiseta,ropa.mio.short];   /* 7.9160 · la misma del partido */
   let aim=null, tirado=false;
   const hinchada=_arcoHinchadaDe(P);
   modal(box=>{
@@ -2376,8 +2367,7 @@ function minijuegoTiroLibre(P){
   /* 7.9123 · la barrera tapa el medio de la valla (centros 151–205). El arquero no se queda pegado a la muralla:
      va al palo que esa barrera no cubre (78 y 282, adentro del poste 50 / 310). No se mueve la cámara ni el córner. */
   const arqX=kp?282:78;
-  const kit=_kitDe(P.part&&P.part.rivalId, ["#1a6ad4","#111827"]);
-  const kitAtk=_kitDe(typeof E!=="undefined"&&E&&E.club, ["#f4f4f4","#111111"]);
+  const ropa=kitsPartido(P.part), kit=[ropa.riv.camiseta,ropa.riv.short], kitAtk=[ropa.mio.camiseta,ropa.mio.short];   /* 7.9160 · la misma del partido */
   let aim=null, tirado=false;
   modal(box=>{
     const esc=_abrirEscenaArco(box, _tt("arco_tl_tit","Tiro libre"), "🎯");
@@ -2491,8 +2481,7 @@ function minijuegoCorner(P){
     || {n:"el cabeceador",nivel:70,rasgos:[]});
   const lado=Math.random()<0.5?"izq":"der";
   const bolaX=lado==="izq"?40:320;
-  const kit=_kitDe(P.part&&P.part.rivalId, ["#c0392b","#1a1a28"]);
-  const kitAtk=_kitDe(typeof E!=="undefined"&&E&&E.club, ["#f4f4f4","#111111"]);
+  const ropa=kitsPartido(P.part), kit=[ropa.riv.camiseta,ropa.riv.short], kitAtk=[ropa.mio.camiseta,ropa.mio.short];   /* 7.9160 · la misma del partido */
   const arqX=lado==="izq"?236:124;
   let aim=null, tirado=false;
   modal(box=>{

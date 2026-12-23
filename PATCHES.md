@@ -6325,3 +6325,34 @@ teléfono real. El robot toca al azar: que pase en verde no prueba que no quede 
 **Doctor (`js/dev-mesa.js`):** `mesa_compra`, `mesa_paga`, `contratos_vencen`, `mercado_epoca`. Ocho sabotajes probados, los ocho acusados.
 
 **Estado:** `test/todo.sh` ✅ completo · doctor sano en 32 clubes · banco de 302 partidas × 3 temporadas sin fallas (16 % de despidos el primer año, tope 25 %). No probado en un teléfono real.
+
+### 7.9160 — Las camisetas de verdad, los números de verdad y Colo-Colo con su historia
+
+**Camisetas (`js/camisetas.js`, `js/data-kits.js`):**
+- Los uniformes de Primera y Primera B 2026 estaban mal: salían del par de colores del club. Ahora son los del cuadro «Uniforme» de cada artículo de es.wikipedia.org (consultado el
+  23 dic 2026): Palestino con sus franjas verde, blanca y roja; Coquimbo a cuartos; Antofagasta mitad y mitad; Temuco con aros; Magallanes albiceleste; Santa Cruz con cruz; La Calera a rayas.
+- El mismo dibujo en todas partes: selector de club, plantel, ficha, previa, partido en 2D y en 3D (los dos modelos). Tipos: rayas, franja, aros, diagonal, centro, cuartos, mitad, cruz, V.
+  "Horizontal" pintaba aros: Católica y Boca salían rayadas de arriba abajo.
+- El número va sobre un paño liso y con color que se lee. Se fue el recuadro gris que lo rodeaba en 3D.
+- **Quién se cambia la camiseta** (`kitsDeCruce`): el local va con la titular; el que visita, también, y usa la alternativa solo si se confunden. Antes de visita ibas siempre con la alternativa.
+- El arquero nunca va del color de alguien en la cancha (`coloresArquero`). En 2D el tuyo iba siempre de amarillo, aunque tu club fuera amarillo.
+- Colo-Colo lleva el crespón negro sobre el escudo desde 1927, por David Arellano. En 1925 las camisetas no llevan número, y antes de 1993 no llevan apellido.
+
+- **Bug viejo cazado en una foto:** la mitad de los jugadores de la cancha tenía el pelo gris y medía hasta 12 % menos (`_cvLook` sacaba un índice negativo). Ahora además cada jugador tuyo
+  se ve igual en todos los partidos. Es una apariencia inventada, no la de la persona real.
+
+**Números y nombres:** 665 dorsales reales de 2026 en 32 clubes (`js/data-dorsales.js`, con fuente). El mismo en la ficha, la pizarra y la espalda del 3D. Se cambia en la ficha.
+
+**Pantallas:**
+- «Once probable» y la previa muestran la cancha con las once camisetas en vez de una tabla. Tocas una y abres al jugador.
+- Ficha del jugador ordenada: camiseta, nivel y techo, barras, datos en dos columnas. Al fichar hay presentación y eliges su número.
+- «Titular» marcaba a uno por puesto; ahora cuenta los que de verdad juegan con tu formación.
+- Barra de arriba en PC: siete tarjetas iguales pasaron a tener jerarquía. Caja y deuda grandes, lo tuyo en una sola. Cada una te lleva a su sección.
+- En los temas Claro e Insano el brillo del botón pasaba por encima de la letra: «Ver en vivo» y «Dirigir» se leían grises.
+
+**Colo-Colo (`js/data-cacique.js`):** seis cartas nuevas con hechos de 2025 y 2026 y su fuente: la deuda con el Fisco, el factoring, el nombre del estadio, los abonos, el crespón y las albas.
+
+**Doctor:** `camisetas_club`, `dorsales`, `dorsales_reales`, `rol_titular`, `cartas_cacique`, `choque_camisetas` (1.590 cruces), `apariencia_jugadores`, `barra_jerarquia`. Doce sabotajes probados, los doce acusados.
+
+**Estado:** `test/todo.sh` ✅ completo · doctor sano en 32 clubes · banco de 302 partidas × 3 temporadas sin fallas. Los diseños se simplifican (tramas y cuellos no están). Los uniformes de
+Segunda siguen siendo el par de colores del club, salvo Santiago Morning. No probado en un teléfono real.

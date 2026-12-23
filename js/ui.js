@@ -177,19 +177,19 @@ function pintarBarra(){
     orb.onclick=function(){ if(E && typeof irA==="function") irA("escritorio"); };
   }
   const part=proximoPartido();
-  const datos=[
-   ["Club",E.clubNombre,false,"bd-club"],
-   ["Fecha",(part?((typeof esMovil==="function"&&esMovil())?fechaTxt(part.f).replace(/ de (\S{3})\S*/," $1"):fechaTxt(part.f)+" · "+E.anio):"cierre"),false,"bd-fecha"],
-   ["Caja",plata(E.plata),E.plata<100],
-   ["Tu plata",plata((E.personal&&E.personal.bolsillo)||0),(E.personal&&E.personal.bolsillo<0),"bd-sec"],
-   ["Deuda",plata(E.deuda),E.deuda>3000],
-   ["Capital",E.capital+"/100",E.capital<15,"bd-sec"],
-   ["Imagen",Math.round(E.rep.publica)+"/100",E.rep.publica<25,"bd-sec"]
-  ];
+  /* 7.9160 · siete tarjetas iguales pesaban lo mismo: ahora la caja y la deuda van grandes, lo tuyo (plata, capital, imagen) en
+     una sola tarjeta, y cada una lleva a su sección */
   const eh=(typeof escHtml==="function")?escHtml:function(s){ return String(s==null?"":s); };
-  datos.forEach(([k,v,al,cls])=>{
-    bd.appendChild(el("div","bd"+(al?" alerta":"")+(cls?" "+cls:""),'<div class="k">'+eh(k)+'</div><div class="v">'+eh(v)+'</div>'));
-  });
+  const tarj=(k,v,al,cls,va)=>{ const d=el("div","bd"+(al?" alerta":"")+(cls?" "+cls:""),'<div class="k">'+eh(k)+'</div><div class="v">'+eh(v)+'</div>');
+    if(va){ d.setAttribute("role","button"); d.tabIndex=0; d.title=k+" · ir a "+nomSeccion(va,(SECCIONES.find(x=>x[0]===va)||[])[2]||va); d.onclick=()=>irA(va); d.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); irA(va); } }; }
+    return d; };
+  bd.appendChild(tarj("Club",E.clubNombre,false,"bd-club","institucion"));
+  bd.appendChild(tarj("Fecha",part?((typeof esMovil==="function"&&esMovil())?fechaTxt(part.f).replace(/ de (\S{3})\S*/," $1"):fechaTxt(part.f)+" · "+E.anio):"cierre",false,"bd-fecha","calendario"));
+  bd.appendChild(tarj("Caja",plata(E.plata),E.plata<100,"bd-plata","finanzas"));
+  bd.appendChild(tarj("Deuda",plata(E.deuda),E.deuda>3000,"bd-plata","finanzas"));
+  const yo=el("div","bd-yo bd-sec"), pl=(E.personal&&E.personal.bolsillo)||0;
+  yo.appendChild(tarj("Tu plata",plata(pl),pl<0,"","vida")); yo.appendChild(tarj("Capital",E.capital,E.capital<15,"","institucion")); yo.appendChild(tarj("Imagen",Math.round(E.rep.publica),E.rep.publica<25,"","vida"));
+  bd.appendChild(yo);
 }
 function pintarMenu(){
   const m=$("#menu"); m.innerHTML="";
@@ -389,7 +389,7 @@ function pickerClubes(cont){
     const esc=(typeof escudoHTML==="function")?escudoHTML(c.id,36,c.esc||"⚪"):(c.esc||"⚪");
     const er=erasDe(c.id);
     const chips='<span class="pick-eras">'+er.anios.map(a=>'<i>'+a+'</i>').join("")+(er.glorias?'<i class="gl" title="épocas de gloria">🏆'+er.glorias+'</i>':"")+'</span>';
-    const b=el("button","icono card-in",'<span class="g">'+esc+'</span><span class="n">'+escHtml(c.n)+'</span>'+(c.ciu?'<span class="ciu">'+escHtml(c.ciu)+'</span>':'')+chips);
+    const b=el("button","icono card-in",'<span class="g">'+esc+camisetaSVG({club:c.id,px:40,titulo:""})+'</span><span class="n">'+escHtml(c.n)+'</span>'+(c.ciu?'<span class="ciu">'+escHtml(c.ciu)+'</span>':'')+chips);
     const col=(typeof colorDeClub==="function")?colorDeClub(c.id):(c.colores&&c.colores[0]);
     if(col) b.style.borderLeft="4px solid "+col;
     b.style.animationDelay=Math.min(i*20,340)+"ms";
@@ -603,6 +603,7 @@ function elegirEpoca(id){
         c=el("div","cuerpo"); box.appendChild(c);
       }
       try{
+      c.appendChild(el("div","elige8",'<span>'+((typeof escudoHTML==="function"&&escudoHTML(id,64,info.esc))||info.esc)+'</span>'+camisetaSVG({club:id,px:84,titulo:"Camiseta de local"})+camisetaSVG({club:id,visita:true,px:84,titulo:"Camiseta de visita"})));   /* 7.9160 */
       c.appendChild(el("h3","sub","1 · Elige cuándo empezar"));
       const fe=el("div","fichas fichas-epoca");
       puntos.forEach(pt=>{
@@ -1676,16 +1677,16 @@ function rolProbable(j){
   if(j.cedido) return "cedido";
   if(typeof estaSuspendido==="function"&&estaSuspendido(j)) return "suspendido";
   const same=E.plantel.filter(x=>!x.vendido&&!x.cedido&&x.pos===j.pos).sort((a,b)=>b.nivel-a.nivel);
-  const i=same.findIndex(x=>x.n===j.n);
-  if(i===0) return "titular";
-  if(i===1) return "suplente";
+  const i=same.findIndex(x=>x.n===j.n), cupo=cuposDePuesto(j.pos);   /* 7.9160 · decía "suplente" al segundo mejor defensa, con cuatro en la cancha */
+  if(i<cupo) return "titular";
+  if(i<cupo+Math.max(1,Math.ceil(cupo/2))) return "suplente";
   return "fondo";
 }
 function lecturaJugador(j){
   const bits=[];
   bits.push(j.real?"Nombre documentado de esa temporada. Nivel, sueldo y valor son estimación.":"No está en el plantel público: es relleno de cantera.");
   const rol=rolProbable(j);
-  if(rol==="titular") bits.push("Hoy sería el primero en su puesto.");
+  if(rol==="titular") bits.push("Hoy juega de entrada.");
   if(rol==="fondo") bits.push("Está atrás en la fila: si no juega, la moral se come sola.");
   if(j.moral<45) bits.push("Cortado. Una venta mal hecha o un banco largo te explota el camarín.");
   if(j.forma>=82) bits.push("En racha.");
@@ -1807,18 +1808,7 @@ function vistaPlantel(){
       (typeof T==="function"?T("pla_pizarra_hint","La pizarra se arma en la previa del partido."):"La pizarra se arma en la previa del partido.")));
     /* 7.9096 · cupo de extranjeros: cuántos hay y quién queda fuera de la lista por el tope de citados */
     if(typeof etiquetaCupo==="function"){ const fu=(typeof resumenCupoPartido==="function")?resumenCupoPartido():""; pOnce.cuerpo.appendChild(el("p","mini pla-cupo",escHtml(etiquetaCupo()+(fu?" · "+fu:"")))); }
-    const tOnce=el("table","tabla-plantel");
-    tOnce.innerHTML="<thead><tr><th>Jugador</th><th>Pos</th><th class='n'>Niv</th><th class='n'>For</th></tr></thead>";
-    const tbO=el("tbody");
-    once.forEach(j=>{
-      const tr=el("tr");
-      const nom=(j.real?"● ":"")+(typeof escHtml==="function"?escHtml(j.n):j.n)+(j.lesion>0?" 🩹":"")+(estaSuspendido(j)?" 🟥":"");
-      tr.innerHTML="<td>"+nom+"</td><td>"+j.pos+"</td><td class='n'>"+j.nivel+"</td><td class='n'>"+Math.round(j.forma||0)+"</td>";
-      tr.style.cursor="pointer";
-      tr.onclick=()=>fichaJugador(j);
-      tbO.appendChild(tr);
-    });
-    tOnce.appendChild(tbO); pOnce.cuerpo.appendChild(tOnce);
+    pOnce.cuerpo.appendChild(dibujarOnce(once));   /* 7.9160 · era una tabla con los mismos datos que la de abajo */
     /* 7.9039 · sin "Ir a la previa / pizarra": era otro Jugar más (la previa se abre al jugar) */
   } else {
     pOnce.cuerpo.appendChild(el("p","mini",(typeof T==="function"?T("pla_sinpart","No hay partido para armar la pizarra."):"No hay once disponible.")));
@@ -1873,24 +1863,29 @@ function vistaPlantel(){
   t.appendChild(tb); p.cuerpo.appendChild(t);
   v.appendChild(p);
 }
+function _barraFicha(n,v,color,nota){ v=clamp(Math.round(v||0),0,100); return "<div class='fj-b'><span>"+n+"</span><i><u style='width:"+v+"%;background:"+color+"'></u></i><b>"+v+"</b>"+(nota?"<small>"+nota+"</small>":"")+"</div>"; }
 function fichaJugador(j){
   modal(box=>{
-    box.appendChild(el("div","cab",'<span class="ic">👤</span><span>'+j.n+(j.real?"":" · cantera")+'</span>'));
+    box.classList.add("ficha-jug");
+    box.appendChild(el("div","cab",'<span>'+escHtml(j.n)+(j.real?"":" · cantera")+'</span>'));
     const c=el("div","cuerpo"); box.appendChild(c);
-    c.appendChild(el("p","mini",lecturaJugador(j)));
-    c.appendChild(fila("Puesto",j.pos+" · "+j.edad+" años · "+rolProbable(j)));
-    c.appendChild(fila("Nivel / proyección",j.nivel+" / "+j.proy+(j.real?" · aprox.":"")));
-    c.appendChild(fila("Forma / moral",Math.round(j.forma)+" / "+Math.round(j.moral)));
-    { const rj=rendimientoJugador(j), sg=x=>(x>=0?"+":"−")+Math.abs(x).toFixed(1);
-      c.appendChild(el("div","mini rend-jug","En la cancha rinde <b>"+rj.total.toFixed(1)+"</b>: nivel "+rj.nivel+" "+sg(rj.forma)+" por forma "+sg(rj.moral)+" por moral "+sg(rj.cans)+" por cansancio."));
-      const ult=(j.charlas||[]).slice(-1)[0];
-      if(ult) c.appendChild(el("div","mini","Última charla: "+ult.tipo+((ult.anio===E.anio)?" · hace "+Math.max(0,(E.idx||0)-ult.idx)+" fecha(s)":" · "+ult.anio)+"."));
-    }
-    c.appendChild(fila("Cansancio",Math.round(j.cansancio||0)+((j.cansancio||0)>=18?" · piernas pesadas":((j.cansancio||0)>=10?" · un poco cargado":" · fresco"))));
-    c.appendChild(fila("Sueldo anual",plata(j.sueldo)));
-    c.appendChild(fila("Valor estimado",plata(j.valor)));
-    c.appendChild(fila("Minutos en la temporada",(j.minutosTemporada||0)+"' en "+(j.partidos||0)+" partidos"+(j.pie?" · pie "+j.pie:"")));
-    c.appendChild(fila("Contrato",typeof etqContrato==="function"?etqContrato(j):("hasta "+j.contrato.hasta)));
+    /* 7.9160 · la ficha: su camiseta, su nivel y cómo llega, a la vista; los datos en dos columnas */
+    const mio=!j.vendido&&!j.cedido&&E.plantel.indexOf(j)>=0, POS={ARQ:"Arquero",DEF:"Defensa",VOL:"Volante",DEL:"Delantero"}, rj=rendimientoJugador(j), sg=x=>(x>=0?"+":"−")+Math.abs(x).toFixed(1), can=Math.round(j.cansancio||0);
+    const top=el("div","fj-top"), elige=mio&&hayDorsales(), cam=el(elige?"button":"div","fj-cam",camisetaSVG(Object.assign({club:E.club,espalda:true,px:104,titulo:""},_enLaEspalda(j)))+(elige?"<small>Cambiar número</small>":""));
+    if(elige){ cam.setAttribute("aria-label","Cambiar el número de "+j.n); cam.onclick=()=>modalDorsal(j); }
+    top.appendChild(cam);
+    top.appendChild(el("div","fj-id","<b>"+(POS[j.pos]||j.pos)+"</b><span>"+j.edad+" años · "+rolProbable(j)+(j.pie?" · pie "+j.pie:"")+"</span><span class='fj-niv'>"+j.nivel+"<small>nivel</small></span><span class='fj-niv p'>"+j.proy+"<small>techo</small></span>"));
+    c.appendChild(top);
+    c.appendChild(el("div","fj-bs",_barraFicha("Forma",j.forma,"#2f9ed8")+_barraFicha("Moral",j.moral,"#46a35a")+_barraFicha("Piernas",100-can*3,can>=18?"#d9534f":(can>=10?"#e0a526":"#46a35a"),can>=18?"pesadas":(can>=10?"algo cargadas":"frescas"))));
+    c.appendChild(el("p","mini rend-jug","En la cancha rinde <b>"+rj.total.toFixed(1)+"</b>: nivel "+rj.nivel+" "+sg(rj.forma)+" por forma "+sg(rj.moral)+" por moral "+sg(rj.cans)+" por cansancio."));
+    if(j.lesion>0) c.appendChild(el("p","mini","🩹 Lesionado: fuera unas "+j.lesion+" semanas."));
+    { const s=j.susp||{}, am=j.amarillas||{}, nom=k=>k==="liga"?"el campeonato":escHtml(k), ks=Object.keys(s).filter(k=>s[k]>0);   /* 7.9156 · tarjetas */
+      if(ks.length) c.appendChild(el("p","mini","🟥 Suspendido: "+ks.map(k=>s[k]+(s[k]===1?" partido en ":" partidos en ")+nom(k)).join(" y ")+"."));
+      const ka=Object.keys(am).filter(k=>am[k]>0); if(ka.length) c.appendChild(el("p","mini","🟨 Amarillas: "+ka.map(k=>am[k]+" en "+nom(k)).join(" · ")+". A las 5 se pierde un partido.")); }
+    c.appendChild(el("div","fj-ds",[["Sueldo al año",plata(j.sueldo)],["Valor",plata(j.valor)],["Contrato",typeof etqContrato==="function"?etqContrato(j):("hasta "+j.contrato.hasta)],["Este año",(j.partidos||0)+(j.partidos===1?" partido":" partidos")+" · "+(j.minutosTemporada||0)+"' · "+(j.goles||0)+(j.goles===1?" gol":" goles")]].map(d=>"<div><span>"+d[0]+"</span><b>"+d[1]+"</b></div>").join("")));
+    c.appendChild(el("p","mini",escHtml(lecturaJugador(j))));
+    { const ult=(j.charlas||[]).slice(-1)[0];
+      if(ult) c.appendChild(el("p","mini","Última charla: "+ult.tipo+((ult.anio===E.anio)?" · hace "+Math.max(0,(E.idx||0)-ult.idx)+" fecha(s)":" · "+ult.anio)+".")); }
     if(j.rasgos.length) c.appendChild(el("p","mini","Rasgos: "+j.rasgos.join(", ")));
     /* 6.20 · qué hacen los rasgos con hook */
     const RASGOS_HOOK={
@@ -1901,21 +1896,17 @@ function fichaJugador(j){
     };
     const hooks=(j.rasgos||[]).filter(r=>RASGOS_HOOK[r]);
     if(hooks.length){ const box=el("div"); hooks.forEach(r=>box.appendChild(el("div","mini",RASGOS_HOOK[r]))); c.appendChild(box); }
-    if(j.lesion>0) c.appendChild(el("p","mini","Lesionado: fuera unas "+j.lesion+" semanas."));
-    { const s=j.susp||{}, am=j.amarillas||{}, nom=k=>k==="liga"?"el campeonato":escHtml(k), ks=Object.keys(s).filter(k=>s[k]>0);   /* 7.9156 · tarjetas */
-      if(ks.length) c.appendChild(el("p","mini","🟥 Suspendido: "+ks.map(k=>s[k]+(s[k]===1?" partido en ":" partidos en ")+nom(k)).join(" y ")+"."));
-      const ka=Object.keys(am).filter(k=>am[k]>0); if(ka.length) c.appendChild(el("p","mini","🟨 Amarillas: "+ka.map(k=>am[k]+" en "+nom(k)).join(" · ")+". A las 5 se pierde un partido.")); }
     if(j.cedido){ c.appendChild(el("div","resul mitad","🔄 Cedido a "+j.cedido.club+" hasta "+j.cedido.hasta+". Vuelve mejorado.")); }
     if(!j.cedido){
       const ch=charlaHecha(j);
       const bch=el("button","btn-aqua chico"+(ch?" gris":""),ch?"Ya hablaron esta semana":"Hablar y apoyar"); bch.disabled=ch;
       bch.onclick=()=>{ charlaJugador(j,"banco"); cerrarModal(); render(); };
-      const bex=el("button","btn-aqua chico"+(ch?" gris":""),"Exigir más"); bex.style.marginLeft="6px"; bex.disabled=ch;
+      const bex=el("button","btn-aqua chico"+(ch?" gris":""),"Exigir más"); bex.disabled=ch;
       bex.onclick=()=>{ charlaJugador(j,"exigir"); cerrarModal(); render(); };
       const resta=(j.contrato&&j.contrato.hasta||E.anio)-E.anio;
-      const brn=el("button","btn-aqua chico"+(resta>=2?" gris":" verde"),resta>=2?"Contrato hasta "+j.contrato.hasta:"Renovar (+2 años)"); brn.style.marginLeft="6px"; brn.disabled=resta>=2;
+      const brn=el("button","btn-aqua chico"+(resta>=2?" gris":" verde"),resta>=2?"Contrato hasta "+j.contrato.hasta:"Renovar (+2 años)"); brn.disabled=resta>=2;
       brn.onclick=()=>{ if(renovarContrato(j)){ cerrarModal(); render(); } };
-      c.appendChild(bch); c.appendChild(bex); c.appendChild(brn);
+      const acc=el("div","fj-acc"); [bch,bex,brn].forEach(b=>acc.appendChild(b)); c.appendChild(acc);
       const tieneOferta=E.ofertasPend&&E.ofertasPend.some(o=>o.jid===j.n);
       const bv=el("button","btn-aqua ancho verde"+(tieneOferta?" gris":""),tieneOferta?"Ya hay una oferta abierta":"Buscar comprador");
       bv.style.marginTop="8px";
@@ -2913,7 +2904,7 @@ function reaccionarPost(t,tipo){
     if(t._report) return aviso("Ya lo reportaste");
     /* 6 · reportar es más difícil: mientras tu imagen esté baja, no te dan bola */
     const pop=(E.rep&&E.rep.publica)||50;
-    if(pop<55){ aviso("🚩 Reportaste… pero con tu poca llegada, la plataforma ni te pesca. Ganate a la gente primero (imagen "+Math.round(pop)+"/100)."); return; }
+    if(pop<55){ aviso("🚩 Reportaste… pero con tu poca llegada, la plataforma ni te pesca. Gánate a la gente primero (imagen "+Math.round(pop)+"/100)."); return; }
     if(esRival){
       t._report=true; t.reportado=true;
       aviso("🚩 Reportado. Con tu peso, le bajaste el alcance a una cuenta rival."); moverSeguidores&&moverSeguidores(ri(5,40));

@@ -288,7 +288,7 @@ function modalComprar(j,abierto){
       const o={precio:of.precio,sueldo:of.sueldo,rol:of.rol,anios:of.anios,pago:of.pago,comision:com()};
       delete E.mesas[j.n];
       if(!abierto){ E.mesas[j.n]=m; cierre=true; pintar(); return; }
-      const nuevo=cerrarFichaje(j,o); cerrarModal(); render(); if(!nuevo._sinCupo) aviso("Fichaste a "+nuevo.n+". "+MESA_ROL[o.rol]+" hasta "+nuevo.contrato.hasta+".");
+      const desde=j.club, nuevo=cerrarFichaje(j,o); cerrarModal(); render(); if(!nuevo._sinCupo) presentarFichaje(nuevo,desde);
     };
     const ofrecer=()=>{ const r=mesaOfertar(m,j,of); guardar(); if(r.cierra){ firmar(); return; } pintar(); const s=box.querySelector(".mesa-sillas"); if(s) try{ s.scrollIntoView({block:"nearest"}); }catch(e){} };
     const pintar=()=>{

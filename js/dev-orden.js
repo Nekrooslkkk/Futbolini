@@ -62,3 +62,18 @@ devDoctorRegistrar({id:"calendario_meses", area:"interfaz", n:"Calendario por me
   } catch(e){ f.push("se cae: "+e.message); } finally{ u.tab=tab; u.filtro=fil; u.meses=mes; SEC=sec; }
   return f.length?_dmal(f.length+" problema(s)",f):_dok(tot+" partidos en "+d.querySelectorAll(".cs-mesc").length+" meses");
 }});
+
+/* 7.9160 · la barra de arriba con jerarquía, cada tarjeta lleva a su sección, y el brillo de los botones va detrás de la letra */
+devDoctorRegistrar({id:"barra_jerarquia", area:"interfaz", n:"Barra: caja y deuda grandes, lo tuyo junto, cada tarjeta abre su sección, y ningún brillo tapa la letra de un botón",
+  arreglo:"js/ui.js ▸ pintarBarra · css/base.css ▸ .bd-plata, .bd-yo, .btn-aqua::after (z-index:-1)", fn:function(){
+  if(typeof document==="undefined"||!document.getElementById("barraDatos")||!E||!E.club) return _dok("sin partida");
+  var f=[], sec=SEC, snap=clonarPartida(E), gu=window.guardar, bd=document.getElementById("barraDatos"), ids=SECCIONES.map(function(x){ return x[0]; });
+  try{ window.guardar=function(){}; pintarBarra(); var T=[].slice.call(bd.querySelectorAll(".bd")), n=T.map(function(x){ return x.querySelector(".k").textContent; });
+    ["Fecha","Caja","Deuda","Tu plata","Capital","Imagen"].forEach(function(k){ if(n.filter(function(x){ return x===k; }).length!==1) f.push("«"+k+"» aparece "+n.filter(function(x){ return x===k; }).length+" veces"); });
+    if(bd.children.length>5) f.push(bd.children.length+" tarjetas sueltas: la barra vuelve a pesar todo igual");
+    if(window.innerWidth>1100&&bd.offsetWidth){ var px=function(q){ return parseFloat(getComputedStyle(bd.querySelector(q)).fontSize); }; if(!(px(".bd-plata .v")>px(".bd-yo .v")*1.2)) f.push("la caja no se ve más grande que lo secundario"); }
+    for(var i=0;i<T.length;i++){ var d=[].slice.call(bd.querySelectorAll(".bd"))[i]; if(typeof d.onclick!=="function"){ f.push("«"+n[i]+"» no abre nada"); continue; } SEC="escritorio"; d.onclick(); if(ids.indexOf(SEC)<0||SEC==="escritorio") f.push("«"+n[i]+"» lleva a «"+SEC+"»"); }
+    var b=el("button","btn-aqua","Prueba"); document.body.appendChild(b); var c=getComputedStyle(b,"::after"); if(c.display!=="none"&&c.content!=="none"&&!(parseInt(c.zIndex,10)<0)) f.push("el brillo del botón va sobre la letra (z-index "+c.zIndex+")"); b.remove();
+  } catch(e){ f.push("se cae: "+e.message); } finally{ window.guardar=gu; restaurarPartida(snap); SEC=sec; render(); }
+  return f.length?_dmal(f.length+" problema(s)",f):_dok(n.length+" datos en "+bd.children.length+" tarjetas, todas llevan a su sección");
+}});

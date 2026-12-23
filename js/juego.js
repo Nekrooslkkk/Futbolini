@@ -1,5 +1,5 @@
 "use strict";
-/* Futbolini · 7.9159 · 166 archivos en uno, armado por scripts/juntar.js (mismo código que js/papa-armar.js). NO SE EDITA A MANO: se editan los archivos de js/orden.txt y se corre node scripts/juntar.js */
+/* Futbolini · 7.9160 · 170 archivos en uno, armado por scripts/juntar.js (mismo código que js/papa-armar.js). NO SE EDITA A MANO: se editan los archivos de js/orden.txt y se corre node scripts/juntar.js */
 
 /* ==== js/util.js ==== */
 "use strict";
@@ -9,7 +9,7 @@
 
 
 
-var VERSION="7.9159";
+var VERSION="7.9160";
 try{ if(typeof document!=="undefined") document.title="Futbolini "+VERSION+" — Conducción de clubes chilenos"; }catch(e){}
 var $=(s,c)=>(c||document).querySelector(s);
 var $$=(s,c)=>Array.from((c||document).querySelectorAll(s));
@@ -670,7 +670,7 @@ var FRASES={
     esc_metas_txt:"Metas de la dirigencia para este año. Se evalúan al cierre.",
     esc_como:"Cómo",
     esc_ayudante:"Ayudante",
-    esc_ayudante_txt:"Tu mano derecha, gratis y sin servidor. Preguntale de verdad: del rival, la plata, la meta, la copa, la barra.",
+    esc_ayudante_txt:"Tu mano derecha, gratis y sin servidor. Pregúntale de verdad: del rival, la plata, la meta, la copa, la barra.",
     esc_decs:"Decisiones sobre la mesa",
     esc_semana:"Lo que pasó esta semana",
     inst_poder:"Jugadas de poder",
@@ -770,7 +770,7 @@ var FRASES={
     ay_les:"Lesionados", ay_sinles:"No tienes lesionados de peso ahora.",
     ay_nopillo:"No te pillé bien. ¿Es del once, de la plata, de la meta o del rival?",
     ay_c_once:"el once", ay_c_plata:"la plata", ay_c_meta:"la meta", ay_c_rival:"el rival", ay_c_cam:"el camarín", ay_c_les:"los lesionados",
-    ay_ph:"Preguntale al ayudante… (rival, once, plata, camarín, meta, mercado…)", ay_preguntar:"Preguntar",
+    ay_ph:"Pregúntale al ayudante… (rival, once, plata, camarín, meta, mercado…)", ay_preguntar:"Preguntar",
     meta_ir:"Toca para ir a trabajar esta meta", meta_porque:"Por qué importa",
     meta_ok:"Meta cumplida. El directorio la da por buena.", meta_pregunta:"¿Qué hago con la meta",
     dec_elige:"Tu ayudante elegiría esta", dec_elige_ya:"El ayudante ya marcó su opción", dec_elige_txt:"El ayudante se la jugaría acá. Decides tú.", dec_elige_badge:"tu ayudante",
@@ -873,7 +873,7 @@ var FRASES={
     esc_metas_txt:"Las metas de la dirigencia pa este año. Al cierre te las cobran, no te dormái.",
     esc_como:"Cómo se hace",
     esc_ayudante:"Ayudante",
-    esc_ayudante_txt:"Tu mano derecha, gratis y sin servidor. Preguntale en serio: del rival, la plata, la meta, la copa, la barra. El weón lee el club de verdad.",
+    esc_ayudante_txt:"Tu mano derecha, gratis y sin servidor. Pregúntale en serio: del rival, la plata, la meta, la copa, la barra. El weón lee el club de verdad.",
     esc_decs:"Decisiones sobre la mesa",
     esc_semana:"Lo que pasó esta semana",
     inst_poder:"Jugadas de poder",
@@ -15955,7 +15955,7 @@ function modalComprar(j,abierto){
       const o={precio:of.precio,sueldo:of.sueldo,rol:of.rol,anios:of.anios,pago:of.pago,comision:com()};
       delete E.mesas[j.n];
       if(!abierto){ E.mesas[j.n]=m; cierre=true; pintar(); return; }
-      const nuevo=cerrarFichaje(j,o); cerrarModal(); render(); if(!nuevo._sinCupo) aviso("Fichaste a "+nuevo.n+". "+MESA_ROL[o.rol]+" hasta "+nuevo.contrato.hasta+".");
+      const desde=j.club, nuevo=cerrarFichaje(j,o); cerrarModal(); render(); if(!nuevo._sinCupo) presentarFichaje(nuevo,desde);
     };
     const ofrecer=()=>{ const r=mesaOfertar(m,j,of); guardar(); if(r.cierra){ firmar(); return; } pintar(); const s=box.querySelector(".mesa-sillas"); if(s) try{ s.scrollIntoView({block:"nearest"}); }catch(e){} };
     const pintar=()=>{
@@ -16036,6 +16036,170 @@ function modalVender(of,j){
     };
     pintar();
   },{clase:"ventana-so mesa-ventana"});
+}
+
+;
+/* ==== js/data-dorsales.js ==== */
+"use strict";
+
+
+
+
+
+
+
+var DORSALES_2026={
+  CC:{"Fernando de Paul":1,"Vozinha":29,"Eduardo Villanueva":12,"Jonathan Villagra":2,"Joaquín Sosa":4,"Matías Fernández":13,"Javier Méndez":20,"Erick Wiemberg":21,"Diego Ulloa":26,"Jeyson Rojas":28,"Iván Román":17,"Miguel Toledo":40,"Víctor Méndez":5,"Tomás Alarcón":6,"Álvaro Madrid":8,"Claudio Aquino":22,"Arturo Vidal":23,"Bastián Silva":41,"Francisco Marchant":7,"Javier Correa":9,"Lautaro Pastrán":10,"Marcos Bolados":11,"Maximiliano Romero":19,"Leandro Hernández":24},
+  UCH:{"Gabriel Castellón":25,"José Alburquenque":12,"Igor Lichnovsky":3,"Nicolás Ramírez":5,"Nicolás Fernández":6,"Marcelo Morales":14,"Fabián Hormazábal":17,"Matías Zaldivia":22,"Bianneider Tamayo":31,"Diego Vargas":4,"Israel Poblete":8,"Charles Aránguiz":20,"Javier Altamirano":19,"Tobías Reinhart":15,"Agustín Arce":28,"Ignacio Vásquez":23,"Eduardo Vargas":11,"Juan Martín Lucero":18,"Maximiliano Guerrero":7,"Octavio Rivero":9,"Gonzalo Reyna":32},
+  UC:{"Vicente Bernedo":1,"Darío Melo":27,"Martín Contreras":24,"Francisco Valdés":40,"Daniel González":2,"Branco Ampuero":19,"Cristián Cuevas":15,"Ignacio Pérez":4,"Sebastián Arancibia":6,"Matías Palavecino":10,"Jimmy Martínez":14,"Jhojan Valencia":20,"Justo Giani":7,"Fernando Zampedri":9,"Clemente Montes":11,"Juan Rossel":18,"Diego Corral":25,"Nicolás L'Huillier":39},
+  PAL:{"Sebastián Pérez":25,"Sebastián Salas":1,"Renato Canto":12,"Enzo Roco":3,"Dilan Zúñiga":28,"Ian Garguez":29,"Vicente Espinoza":2,"Antonio Ceza":4,"Jason León":23,"Joe Abrigo":14,"Ariel Martínez":10,"Nicolás Meza":8,"Francisco Montes":15,"César Munder":27,"Nelson Da Silva":19,"Gonzalo Tapia":20,"Martín Araya":21},
+  LIM:{"Matías Bórquez":1,"Claudio González":17,"Martin Smith":12,"Alfonso Parot":24,"Augusto Aguirre":2,"Javier Rojas":11,"Marcelo Flores":4,"Axel Alfonzo":5,"Carlos Morales":7,"César Fuentes":6,"Hugo Martínez":14,"Danilo Catalán":20,"Misael Llantén":25,"Tiago Galletto":27,"Flavio Moya":21,"Gonzalo Sosa":9,"Jean Meneses":16,"Daniel Castro":19,"Marcos Arturia":26,"Vicente Álvarez":15},
+  EVE:{"Ignacio González":1,"Esteban Kirkman":25,"Isaac Esquenazi":12,"Diego Oyarzún":24,"Hugo Magallanes":4,"Óscar Opazo":2,"Nicolás Baeza":14,"Vicente Fernández":15,"Cristopher Barrera":17,"Ramiro González":5,"Valentín Vidal":37,"Benjamín Berríos":21,"Joaquín Moya":7,"Lucas Soto":35,"Alan Medina":10,"Julián Alfaro":9,"Emiliano Ramos":11,"Cristian Palacios":30,"Braian Martínez":29,"Nicolás Montiel":40},
+  COQ:{"Gonzalo Flores":1,"Diego Sánchez":13,"Cristóbal Dorador":21,"Benjamín Gazzolo":2,"Elvis Hernández":4,"Manuel Fernández":3,"Dylan Escobar":5,"Francisco Salinas":17,"Sebastián Cabrera":28,"Juan Cornejo":16,"Lukas Soza":26,"Joshua Arancibia":19,"Sebastián Galani":7,"Alejandro Camargo":8,"Guido Vadalá":10,"Salvador Cordero":14,"Pablo Rodríguez":18,"Matías Zepeda":23,"Cristián Zavala":15,"Luis Riveros":27,"Alejandro Azócar":11,"Benjamín Chandía":30,"Martín Mundaca":20},
+  AUD:{"Tomás Ahumada":1,"Pedro Garrido":25,"Cristóbal Piña":12,"Enzo Ferrario":13,"Marcelo Ortiz":29,"Felipe Salomoni":3,"Óliver Rojas":16,"Raimundo Rebolledo":35,"Diego Monreal":14,"Cristóbal Muñoz":5,"Tomás Cayuqueo":15,"Marco Collao":8,"Federico Mateos":28,"César Pinares":19,"Ariel Uribe":30,"Nicolás Orellana":24,"Nicolás Aedo":18,"Bryan Soto":32,"Favian Loyola":17,"Franco Troyansky":11,"Diego Coelho":9,"Damián Pizarro":22,"Giovani Chiaverano":21,"Rodrigo Cabral":10,"Michael Vadulli":27,"Paolo Guajardo":7},
+  HUA:{"Sebastián Mella":1,"Christian Bravo":12,"Rodrigo Odriozola":25,"Guillermo Guaiquil":2,"Benjamín Mellado":3,"José Castro":4,"Rafael Caroca":5,"Nicolás Vargas":8,"Cristian Toro":20,"Lucas Velásquez":27,"Claudio Sepúlveda":6,"Ezequiel Cañete":10,"Carlos Herrera":21,"Maicol León":24,"Kevin Altez":30,"Nicolás Cárcamo":22,"Lionel Altamirano":9,"Mario Briceño":7,"Cris Martínez":23,"Maximiliano Rodríguez":15,"Juan Ignacio Figueroa":11,"Claudio Torres":29,"Luciano Arriagada":16},
+  OHI:{"Omar Carabalí":31,"Jorge Peña":1,"Diego Carreño":23,"Alan Robledo":22,"Tomás Avilés":17,"Miguel Brizuela":33,"Luis Pavez":6,"Felipe Faúndez":3,"Nicolás Garrido":21,"Leandro Díaz":20,"Benjamín Rojas":15,"Cristian Morales":2,"Felipe Ogaz":8,"Bryan Rabello":10,"Juan Leiva":11,"Santiago Toloza":7,"Gabriel Pinto":5,"Arnaldo Castillo":9,"Thiago Vecino":32,"Walter Bou":28,"Bastián Yáñez":29,"Ignacio Schor":25,"Esteban Moreira":18,"David Fernández":24},
+  NUB:{"Nicola Pérez":1,"Claudio Chandía":12,"Hernán Muñoz":25,"Osvaldo Bosso":4,"Felipe Campos":5,"Pablo Calderón":6,"Carlos Salomón":3,"Jovany Campusano":14,"Diego Sanhueza":16,"Sebastián Valencia":15,"Joaquín González":23,"Matías Plaza":10,"Manuel Rivera":28,"Gabriel Graciani":8,"Diego Céspedes":18,"Ignacio Tapia":19,"Daniel Saavedra":13,"Ignacio Jeraldino":20,"Franco Rami":9,"Fernando Ovelar":7,"Alex Valdés":22,"Esteban Calderón":26,"Lucas Molina":11,"Giovanny Ávalos":29},
+  COB:{"Alejandro Santander":12,"Matías Olguín":36,"José Tiznado":20,"Christian Moreno":18,"Franco Bechtholdt":16,"Juan Fuentes":17,"Antonio Castillo":15,"Aaron Astudillo":22,"Rodrigo Sandoval":4,"Guillermo Pacheco":23,"Bryan Carvallo":10,"Esteban Valencia":6,"Felipe Villagrán":38,"Steffan Pino":8,"Julián Brea":11,"César Yanis":7,"Franco Frías":32,"Renato Huerta":14,"Janpol Morales":39},
+  CAL:{"Nicolás Avellaneda":1,"Nelson Espinoza":12,"Benjamín Astudillo":22,"Juan Salomoni":15,"Nicolás Palma":3,"Cristián Gutiérrez":4,"Christopher Díaz":25,"Yonathan Andía":2,"Vicente Lavín":6,"Michael Maturana":26,"Camilo Moya":5,"Yerko Leiva":8,"Joan Cruz":20,"Rodrigo Pérez":23,"Joaquín Soto":29,"Bayron Oyarzo":7,"Kevin Méndez":10,"Matías Campos López":19,"Axel Encinas":18,"Martín Hiriart":17},
+  LSE:{"Eryin Sanhueza":22,"Ignacio Sáez":38,"José Tapia":31,"Lucas Alarcón":5,"Joaquín Gutiérrez":16,"Bruno Gutiérrez":21,"Yahir Salazar":17,"Fernando Dinamarca":26,"Matías Pinto":29,"Rafael Delgado":33,"Francis Mac Allister":4,"Gonzalo Escalante":8,"Sebastián Díaz":6,"Felipe Chamorro":14,"Matías Marín":23,"Joan Orellana":28,"Milovan Velásquez":20,"Jeisson Vargas":10,"Diego Rubio":11,"Ángelo Henríquez":9,"Alexander Oroz":7,"Gonzalo Figueroa":2,"Fabricio Díaz":24},
+  DCO:{"Nicolás Araya":25,"Nery Veloso":12,"Fausto Grillo":37,"Diego Carrasco":3,"Norman Rodríguez":21,"Ariel Cáceres":4,"Cristian Riquelme":23,"Jorge Henríquez":20,"Sebastián Martínez":14,"Mario Sandoval":16,"Ethan Espinoza":30,"Joaquín Montecinos":15,"Aldrix Jara":19,"Matías Cavalleri":24,"Fernando Romero":7,"Carlos Escobar":9},
+  UDC:{"Jorge Broun":1,"José Sanhueza":13,"Diego Matamala":12,"Osvaldo González":4,"Miguel Barbieri":3,"David Retamal":5,"Bastián Ubal":6,"Yerco Oyanedel":15,"Antonio Díaz":11,"Moisés González":17,"Jorge Espejo":21,"Patricio Romero":23,"Esteban Páez":2,"Jeison Fuentealba":10,"Facundo Mater":8,"Pablo Parra":14,"Bryan Ogaz":16,"Cristhofer Mesías":19,"Luis Rojas":20,"Harol Salgado":25,"Cecilio Waterman":18,"Daniel Barrea":9,"Iam González":7,"Cristóbal Zambrano":27},
+  CBL:{"Diego Tapia":30,"Hugo Araya":1,"Cristián Alarcón":12,"Bastián San Juan":4,"Rodolfo González":5,"Diego García":15,"David Tapia":17,"Felipe Fritz":28,"Felipe Saavedra":38,"Jorge Gatica":29,"Tomás Aránguiz":14,"Cristian Muga":21,"Facundo Velazco":32,"Sebastián Zúñiga":7,"Gustavo Gotti":11,"Vicente Conelli":9,"Cristian Insaurralde":10,"Juan Ignacio Duma":37,"Matías Sandoval":27,"Álvaro Delgado":22},
+  SW:{"Eduardo Miranda":1,"Bayron Martínez":36,"Raúl Olivares":12,"Sergio Felipe":18,"Pedro Navarro":16,"Axel Herrera":7,"Víctor Espinoza":4,"Luis Margas":3,"Cristóbal Cáceres":17,"Leandro Navarro":5,"Joaquín Silva":8,"Martín Villarroel":15,"Jorge Luna":10,"Dylan Portilla":38,"Marcos Camarda":9,"Cristóbal Ponce":14,"Javier Parraguez":22,"Ignacio Flores":23,"Vicente Vera":27,"Denilson San Martín":37},
+  SLQ:{"Fernando Abarzúa":12,"Tomás Charpentier":23,"Guillermo Avello":18,"Ignacio Meza":3,"Vicente Durán":4,"Luis Muñoz":6,"Nicolás Muñoz":13,"Joel Torres":5,"Daniel Monardes":14,"Franco Cortés":15,"Carlos Hormazábal":20,"Sebastián Parada":10,"Sergio Vergara":7,"Gael Acosta":8,"Martín Carreño":11},
+  ANT:{"Cristóbal Marín":1,"Fernando Hurtado":12,"Juan Pablo Cisternas":25,"Mathías Suárez":22,"Bastián Tapia":4,"Alex Ibacache":15,"Rodrigo Astorga":5,"Zacarías Abuhadba":13,"Manuel Maluenda":3,"Franko Siegler":23,"Sebastián Leyton":8,"Diego Rojas":10,"Kevin Campillay":14,"Fabián Manzano":21,"Nelson Sepúlveda":18,"Sergio Hinojosa":26,"Josepablo Monreal":9,"José Bandez":11,"Matías Gallegos":16,"Brayan Hurtado":17,"Christian Bravo":7},
+  MAG:{"Joaquín Muñoz":1,"Juan Pablo Zozaya":17,"Martín Riffo":12,"Matías Vásquez":4,"Jeremías James":6,"Claudio Meneses":22,"Felipe Yáñez":24,"Alonso Walters":3,"Hans Salinas":30,"Diego Figueroa":2,"Bruno Liuzzi":5,"Cristóbal Jorquera":10,"Diego Fernández":8,"Santiago Coronel":32,"Javier Quiroz":21,"Facundo Peraza":9,"Rubén Farfán":19,"Matías Fredes":11,"Milton Alegre":23,"Alessandro Toledo":7,"Ignacio Serpa":40},
+  UES:{"Julio Fierro":13,"Enzo Uribe":12,"Sebastián Pereira":21,"José Aja":18,"Bastián Roco":26,"Martín Ormeño":16,"Kevin Contreras":2,"Milovan Celis":4,"Pablo Aránguiz":10,"William Machado":5,"Ignacio Núñez":14,"Ulises Ojeda":23,"Renato Cordero":30,"Felipe Massri":17,"Benjamín Droguett":15,"Patricio Rubio":8,"Gabriel Norambuena":24,"Mitchell Wassenne":20,"Franco Ratotti":11},
+  REC:{"Álvaro Salazar":23,"José Ignacio Narr":13,"Jaime Vargas":22,"Francisco Alarcón":3,"Fabrizio Tomarelli":4,"Daniel Viveros":11,"Ignacio Lara":14,"Brayams Viveros":16,"Christian Cepeda":18,"Camilo Rodríguez":29,"Branco Provoste":7,"Mikel Arguinarena":10,"Federico Martin":8,"Felipe Báez":15,"Nicolás Carvajal":17,"Germán Estigarribia":9,"Pedro Sánchez":19,"Gonzalo Álvarez":21,"Carlos González":24},
+  PMO:{"Gonzalo Collao":29,"Luis Ureta":13,"Maximiliano Riveros":4,"Ariel Morales":2,"Byron Nieto":17,"Francisco Calisto":5,"Nicolás Mancilla":26,"Kevin Egaña":15,"Jesús Pino":3,"Juan Jaime":22,"Jason Flores":16,"Gabriel Castillo":23,"Alexis Sabella":18,"Cristóbal Vargas":10,"Fabián Espinoza":21,"Danilo Díaz":6,"Richard Paredes":8,"Reiner Castro":11,"Bryan Taiva":19,"Sebastián Pérez":28,"Salvador Negrete":30},
+  SMA:{"Rodrigo Saracho":1,"Benjamín Tapia":13,"Yerko Águila":3,"Álvaro Cazula":23,"Andrés Barboza":34,"Augusto Barrios":8,"Guillermo Cubillos":15,"Cristóbal Guerra":14,"Nicolás Aguirre":6,"Reiner Campos":36,"Mauricio Iturra":4,"Nahuel Donadell":22,"Boris Sagredo":10,"Javier Rivera":5,"Agustín Maidana":19,"Camilo Rencoret":26,"Nicolás Orrego":21,"Camilo Melivilú":9,"Bairon Monroy":7,"Gonzalo Reyes":16,"Nicolás Zedán":11,"Alfredo Ábalos":20},
+  COP:{"Nicolás Temperini":22,"Richard Leyton":1,"Benjamín Arce":12,"Marcelo Filla":20,"Fabián Torres":5,"John Santander":15,"Salvador Sánchez":29,"Nozomi Kimura":17,"Agustín Ortiz":4,"Diego Opazo":13,"Nicolás Suárez":3,"Axl Ríos":8,"Claudio Zamorano":6,"Iván Ledezma":10,"Gastón Pérez":26,"Enzo Fernández":21,"Lautaro Palacios":9,"Carlos Ross":7,"Manuel López":27,"Damián Sáez":34,"John Valladares":18},
+  TEM:{"Yerko Urra":13,"Juan José Garrido":1,"Franco Quijada":33,"Luis Casanova":28,"Enzo Lettieri":5,"Brian Torrealba":35,"Diego Zambrano":21,"Miguel Sanhueza":3,"Rodrigo González":23,"Franco Ortega":17,"Frank Valenzuela":4,"Diego Buonanotte":18,"Camilo Núñez":27,"Nicolás Astete":30,"Brayan Valdivia":15,"Brayan Troncoso":8,"César Huanca":29,"Luis Acevedo":9,"Nicolás Rivera":16,"Felipe Reynero":11,"Sebastián Molina":10,"Diego Sánchez":19},
+  IQQ:{"Daniel Castillo":12,"Zacarías López":25,"Henry Binimelis":22,"Mario López":6,"Franco Ledesma":26,"Vicente Concha":5,"Felipe Espinoza":21,"Jorge Ayala":15,"Dilan Rojas":14,"Simón Contreras":16,"Matías Blázquez":30,"Brayan Garrido":18,"Joaquín Pereyra":23,"Diego Orellana":20,"Agustín Venezia":8,"Álvaro Ramos":11,"Edson Puch":10,"Isaac Díaz":31,"César González":17,"Thomas Jones":7,"Dylan Arias":19},
+  USF:{"Andrés Fernández":1,"Leandro Cañete":12,"Martín Ibacache":25,"Valentín Perales":2,"Byron Guajardo":3,"Diego Bravo":5,"Kevin Serrano":19,"Diego Pereira":16,"Cristián Suárez":34,"Norberto Palmieri":8,"Gonzalo Jara":10,"Luis García":27,"Axel León":6,"Bruno Vides":23,"Agustín Fontana":20,"Nicolás Brun":21,"Franco Lobos":32,"Bairo Riveros":14,"Patricio Muñoz":18,"Benjamín Aravena":9},
+  CUR:{"Damián Tello":22,"Thomas Vergara":1,"Juan Ruz":12,"Rodrigo Colombo":4,"Henry Sanhueza":15,"Ronald de la Fuente":19,"Gabriel Sarria":3,"Francisco Oliver":40,"Cristopher Medina":14,"Enzo Ormeño":21,"Juan Pablo Gómez":39,"Joaquín Romo":8,"Bruno Veglio":5,"Javier Retamales":10,"Benjamín Inostroza":17,"Leandro Benegas":9,"Nicolás Fernández":7,"Ian Aliaga":11,"Mauro Lópes":25,"Antonio Ramírez":20},
+  SCR:{"Juan Dobboletta":29,"Maximiliano Henríquez":1,"Braian Camisassa":5,"Hardy Cavero":20,"Felipe Alvarado":12,"Esteban Flores":19,"David Tati":22,"Gino Alucema":4,"Diego Acevedo":8,"Santiago Mederos":10,"Hugo Herrera":18,"Diego Plaza":14,"Felipe Orellana":6,"Diego Arias":30,"Mathías Pinto":11,"Nadir Zeineddin":9,"Yashir Islame":34,"Juan Delgado":15,"Nicolás Barrios":23,"Cristian Pardo":7},
+  RAN:{"Cristian Campestrini":17,"Fabián Cerda":25,"Martín Torres":12,"Carlos Labrín":2,"Kevin Vásquez":3,"Claudio Servetti":27,"José Navarrete":4,"Lautaro Rigazzi":16,"Sebastián Silva":5,"Matías Cortés":6,"Juan Méndez":23,"Alejandro Márquez":8,"Iván Rozas":10,"Alonso Rodríguez":18,"Gary Moya":20,"Diego Plaza":22,"Junior Arias":9,"Ignacio Mesías":39,"Ignacio Ibáñez":7,"Damián González":19,"Manuel Vicuña":11}
+};
+
+;
+/* ==== js/camisetas.js ==== */
+"use strict";
+
+
+
+
+
+
+
+
+
+var _camN=0;
+var CAM_SILUETA="M34 9 C40 15 60 15 66 9 L82 15 C88 18 92 24 94 32 L99 50 L83 56 L78 43 L79 96 C60 101 40 101 21 96 L22 43 L17 56 L1 50 L6 32 C8 24 12 18 18 15 Z";
+function _camLuz(hex){ const n=parseInt(String(hex||"#888888").slice(1),16); return (0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))/255; }
+
+function kitDeClub(club,visita){
+  const k=piezaKit(club,!!visita); if(k) return k;
+  const c=typeof _kitDe==="function"?_kitDe(club,["#dfe6ea","#41525e"]):["#dfe6ea","#41525e"];
+  return visita?{camiseta:c[1],short:c[0],medias:c[1],franja:null,franjaColor:null}:{camiseta:c[0],short:c[1],medias:c[0],franja:null,franjaColor:null};
+}
+
+
+function llevaCrespon(club,visita,kit){ return club==="CC"&&(kit?_camLuz(kit.camiseta)>0.9:!visita)&&!(typeof E!=="undefined"&&E&&E.anio<1927); }
+function camisetaSVG(o){
+  o=o||{}; const k=o.kit||kitDeClub(o.club,!!o.visita), id="cam"+(++_camN), c=k.camiseta, det=k.franja?k.franjaColor:(Math.abs(_camLuz(k.short)-_camLuz(c))>0.18?k.short:(_camLuz(c)>0.5?"#22303a":"#ffffff"));
+  let raya="";
+  if(k.franja==="vertical") raya=[10,27,44,61,78].map(x=>"<rect x='"+x+"' y='0' width='9' height='104'/>").join("");
+  if(k.franja==="horizontal") raya="<rect x='0' y='42' width='100' height='15'/>";
+  if(k.franja==="banda") raya="<path d='M12 10 L30 6 L90 88 L78 104 Z'/>";
+  if(k.franja==="centro") raya="<rect x='39' y='0' width='22' height='104'/>"+(k.franjaColor2?"<g fill='"+k.franjaColor2+"'><rect x='0' y='0' width='29' height='104'/><rect x='71' y='0' width='29' height='104'/></g>":"");
+  if(k.franja==="cuartos") raya="<path d='M50 0 H100 V44 L50 55 Z M50 55 V104 H0 V66 Z'/>";
+  if(k.franja==="aros") raya=[24,46,68,90].map(y=>"<rect x='0' y='"+y+"' width='100' height='10'/>").join("");
+  if(k.franja==="ve") raya="<path d='M22 6 L50 50 L78 6 L92 14 L50 76 L8 14 Z'/>";
+  if(k.franja==="mitad") raya="<rect x='50' y='0' width='50' height='104'/>";
+  if(k.franja==="cruz") raya="<path d='M43 0 H57 V104 H43 Z M0 40 H100 V53 H0 Z'/>";
+  const tinta=_camLuz(k.franja==="horizontal"&&!o.espalda?k.franjaColor:c)>0.49?"#14202a":"#ffffff", borde=tinta==="#ffffff"?"rgba(0,0,0,.35)":"rgba(255,255,255,.55)";
+  const num=o.num!=null&&o.num!==""?"<text x='50' y='"+(o.nombre?72:68)+"' text-anchor='middle' font-family='FredokaF,Trebuchet MS,Arial,sans-serif' font-weight='700' font-size='"+(o.nombre?40:36)+"' fill='"+tinta+"' stroke='"+borde+"' stroke-width='1.6' paint-order='stroke'>"+escHtml(String(o.num))+"</text>":"";
+  const nom=o.nombre?"<text x='50' y='33' text-anchor='middle' font-family='Trebuchet MS,Arial,sans-serif' font-weight='700' font-size='"+(o.nombre.length>10?7.2:9)+"' letter-spacing='.6' fill='"+tinta+"' stroke='"+borde+"' stroke-width='.8' paint-order='stroke'>"+escHtml(o.nombre.toUpperCase().slice(0,14))+"</text>":"";
+  const px=o.px||64, fEsc=!o.espalda&&o.club&&px>=60&&typeof ESCUDOS_FOTOS!=="undefined"&&ESCUDOS_FOTOS[o.club];
+  const pecho=(o.espalda?"":(fEsc&&fEsc.src?"<image href='"+escHtml(fEsc.src)+"' x='57' y='31' width='13' height='13' preserveAspectRatio='xMidYMid meet'/>":"")+(llevaCrespon(o.club,o.visita,k)?"<rect x='56.5' y='26.4' width='14' height='2.6' fill='#0c0c0e'/>":""));
+  return "<svg class='camiseta' viewBox='0 0 100 104' width='"+px+"' height='"+Math.round(px*1.04)+"' role='img' aria-label='"+escHtml(o.titulo||"Camiseta")+"'>"+
+    "<defs><clipPath id='"+id+"c'><path d='"+CAM_SILUETA+"'/></clipPath><linearGradient id='"+id+"l' x1='0' y1='0' x2='1' y2='.25'><stop offset='0' stop-color='#fff' stop-opacity='.38'/><stop offset='.38' stop-color='#fff' stop-opacity='.05'/><stop offset='.72' stop-color='#000' stop-opacity='.04'/><stop offset='1' stop-color='#000' stop-opacity='.3'/></linearGradient></defs>"+
+    "<g clip-path='url(#"+id+"c)'><rect width='100' height='104' fill='"+c+"'/>"+(raya?"<g fill='"+k.franjaColor+"'"+">"+raya+"</g>"+(o.espalda&&num?"<rect x='27' y='22' width='46' height='58' rx='3' fill='"+c+"'/>":""):"")+
+      
+      "<path d='M-1 46 L18 53 L16 59 L-3 53 Z M101 46 L82 53 L84 59 L103 53 Z' fill='"+det+"'/><path d='M22 43 C23 30 21 22 18 15 M78 43 C77 30 79 22 82 15' fill='none' stroke='#000' stroke-opacity='.22' stroke-width='1.1'/>"+
+      "<path d='M27 92 C33 78 31 66 26 54 M74 93 C68 80 70 66 74 55' fill='none' stroke='#000' stroke-opacity='.13' stroke-width='2.2' stroke-linecap='round'/><rect width='100' height='104' fill='url(#"+id+"l)'/></g>"+
+    (o.espalda?"<path d='M34 9 C40 13 60 13 66 9' fill='none' stroke='"+det+"' stroke-width='4' stroke-linecap='round'/>":"<path d='M34 9 C38 24 62 24 66 9 C60 14 40 14 34 9 Z' fill='#000' fill-opacity='.42'/><path d='M34 9 C38 24 62 24 66 9' fill='none' stroke='"+det+"' stroke-width='3.4' stroke-linecap='round'/>")+
+    "<path d='"+CAM_SILUETA+"' fill='none' stroke='#0b141a' stroke-opacity='.55' stroke-width='1.3' stroke-linejoin='round'/>"+pecho+nom+num+"</svg>";
+}
+
+var DORSALES={ARQ:[1,12,25,30,40],DEF:[4,3,2,5,13,15,6,22,24,27,28,33],VOL:[8,10,6,5,16,14,18,20,21,23,26,29],DEL:[9,7,11,17,19,21,31,32,34]};
+function repartirDorsales(){
+  if(!E||!Array.isArray(E.plantel)) return 0;
+  const usado={}, faltan=[]; let n=0;
+  E.plantel.forEach(j=>{ if(!j||j.vendido||j.cedido){ if(j) delete j.dorsal; return; } if(Number.isInteger(j.dorsal)&&j.dorsal>0&&j.dorsal<100&&!usado[j.dorsal]) usado[j.dorsal]=1; else { delete j.dorsal; faltan.push(j); } });
+  const real=(E.anio>=2026&&typeof DORSALES_2026==="object"&&DORSALES_2026[E.club])||{};
+  for(let i=faltan.length-1;i>=0;i--){ const j=faltan[i], d=real[j.n]; if(d&&!usado[d]){ j.dorsal=d; usado[d]=1; n++; faltan.splice(i,1); } }
+  faltan.sort((a,b)=>(b.nivel||0)-(a.nivel||0)).forEach(j=>{ let d=(DORSALES[j.pos]||[]).find(x=>!usado[x]); for(let i=12;!d&&i<100;i++) if(!usado[i]) d=i; j.dorsal=d||99; usado[j.dorsal]=1; n++; });
+  return n;
+}
+
+
+function hayDorsales(){ return !E||E.anio>=1939; }
+function _enLaEspalda(j){ return {num:hayDorsales()?dorsalDe(j):"", nombre:!E||E.anio>=1993?nombreEspalda(j.n):""}; }
+function dorsalDe(j){ if(!j||!hayDorsales()) return ""; if(!j.dorsal&&E&&E.plantel&&E.plantel.indexOf(j)>=0) repartirDorsales(); return j.dorsal||""; }
+
+var SEGUNDO_NOMBRE=/^(Mart[ií]n|Jos[eé]|Luis|Carlos|Ignacio|Pablo|Manuel|Antonio|Andr[eé]s|Alberto|Alejandro|Esteban|Eduardo|Enrique|Felipe|Fernando|Francisco|Gabriel|Javier|Jes[uú]s|Mat[ií]as|Miguel|Nicol[aá]s|Patricio|Ram[oó]n|Ricardo|Roberto|Sebasti[aá]n|Tom[aá]s|David|Daniel|Cruz|Agust[ií]n|Emiliano|[ÁA]ngel|Mar[ií]a)$/;
+function nombreEspalda(n){ let p=String(n||"").trim().split(/\s+/); if(p.length>2&&SEGUNDO_NOMBRE.test(p[1])) p=[p[0]].concat(p.slice(2)); return p.length<2?p[0]||"":p.slice(1).join(" ").length<=14?p.slice(1).join(" "):p[1]; }
+
+function cuposDePuesto(pos){ const f=(typeof FORMACIONES==="object"&&FORMACIONES[(E&&E.tactica&&E.tactica.form)||"4-4-2"])||{def:4,vol:4,del:2}; return pos==="ARQ"?1:(pos==="DEF"?f.def:(pos==="VOL"?f.vol:f.del)); }
+
+function onceEnCancha(once){
+  const out=[], pone=(L,y)=>L.forEach((j,i)=>{ const n=L.length, x=n===1?50:(n===2?34+32*i:12.5+75*i/(n-1)), m=(n-1)/2, sube=n>2?Math.abs(i-m)/m*4:0; out.push({j:j,x:x,y:y-sube}); });
+  [["ARQ",87],["DEF",67],["VOL",42],["DEL",16]].forEach(([pos,y])=>pone((once||[]).filter(j=>j&&j.pos===pos),y));
+  return out;
+}
+function dibujarOnce(once,o){
+  o=o||{}; const c=el("div","once-cancha"); c.setAttribute("role","group"); c.setAttribute("aria-label","Tu once en la cancha");
+  c.innerHTML="<svg class='once-pasto' viewBox='0 0 100 100' preserveAspectRatio='none' aria-hidden='true'><g fill='none' stroke='#fff' stroke-opacity='.5' stroke-width='.45' vector-effect='non-scaling-stroke'><rect x='3' y='2.5' width='94' height='95'/><path d='M3 50 H97 M24 97.5 V83 H76 V97.5 M37 97.5 V92 H63 V97.5 M24 2.5 V17 H76 V2.5 M37 2.5 V8 H63 V2.5'/><ellipse cx='50' cy='50' rx='13' ry='9'/></g></svg>";
+  const suya=o.kit||kitDeClub(E.club,o.visita), camArq=o.arq||coloresArquero(suya.camiseta,null,suya.franjaColor).mio;
+  const rep={}; (once||[]).forEach(j=>{ const a=nombreEspalda(j.n); rep[a]=(rep[a]||0)+1; });
+  onceEnCancha(once).forEach(p=>{
+    const j=p.j, ap=nombreEspalda(j.n), nom=rep[ap]>1?j.n.charAt(0)+". "+ap:ap, b=el("button","once-j"), can=Math.round(j.cansancio||0), arq=j.pos==="ARQ";
+    b.style.left=p.x+"%"; b.style.top=p.y+"%"; b.title=j.n+" · nivel "+j.nivel;
+    b.setAttribute("aria-label",j.n+", "+j.pos+", nivel "+j.nivel+(can>=18?", cansado":""));
+    b.innerHTML=camisetaSVG({club:E.club,visita:o.visita,num:dorsalDe(j),espalda:true,px:44,titulo:"",kit:arq?{camiseta:camArq,short:"#14202a",franja:null}:suya})+
+      "<span class='once-n'>"+escHtml(nom)+(j.lesion>0?" 🩹":"")+(typeof estaSuspendido==="function"&&estaSuspendido(j)?" 🟥":"")+"</span><span class='once-v'><b>"+j.nivel+"</b><i style='--c:"+(can>=18?"#e5484d":(can>=10?"#f0b429":"#4cc06a"))+";--w:"+Math.max(8,100-can*3)+"%'></i></span>";
+    b.onclick=()=>fichaJugador(j); c.appendChild(b);
+  });
+  return c;
+}
+
+function kitsPartido(part){
+  const c=_cvColores({part:part}), f=(x,n)=>({camiseta:x,short:c["short"+n]||"#20242c",medias:c["medias"+n]||x,franja:c["franja"+n]||null,franjaColor:c["franjaColor"+n]||null,franjaColor2:c["franjaColor2"+n]||null});
+  return {mio:f(c.mio,"Mio"), riv:f(c.riv,"Riv"), arq:c.arqMio};
+}
+function carasDelPartido(part){
+  const k=kitsPartido(part), d=el("div","duelo8"), lado=(id,n,kit,vis)=>"<div class='duelo8-l'>"+camisetaSVG({club:id,visita:vis,kit:kit,px:92,titulo:"Camiseta de "+n})+"<b>"+escHtml(n)+"</b></div>";
+  const yo=lado(E.club,E.clubNombre,k.mio,!part.local), el2=lado(part.rivalId,part.rivalNombre,k.riv,!!part.local);
+  d.innerHTML=(part.local?yo:el2)+"<span class='duelo8-v'>vs</span>"+(part.local?el2:yo); return d;
+}
+
+function numerosLibres(){ const u={}; (E.plantel||[]).forEach(x=>{ if(x&&!x.vendido&&!x.cedido&&x.dorsal) u[x.dorsal]=1; }); const l=[]; for(let i=1;i<=99;i++) if(!u[i]) l.push(i); return l; }
+function ponerDorsal(j,n){ n=Math.round(Number(n)); if(!j||!(n>=1&&n<=99)||(numerosLibres().indexOf(n)<0&&j.dorsal!==n)) return false; j.dorsal=n; guardar(); return true; }
+function _numerosPara(j){ const L=numerosLibres(), q=(DORSALES[j.pos]||[]).filter(n=>L.indexOf(n)>=0); return q.concat(L.filter(n=>q.indexOf(n)<0)).slice(0,24).sort((a,b)=>a-b); }
+function _filaNumeros(j,alCambiar){
+  const f=el("div","fichas nums8"); _numerosPara(j).concat([dorsalDe(j)]).sort((a,b)=>a-b).forEach(n=>{ const b=el("button","ficha",String(n)); b.setAttribute("aria-pressed",n===j.dorsal?"true":"false"); b.onclick=()=>{ if(ponerDorsal(j,n)) alCambiar(); }; f.appendChild(b); }); return f;
+}
+function modalDorsal(j){
+  modal(box=>{ box.appendChild(el("div","cab","<span>El número de "+escHtml(j.n)+"</span>")); const c=el("div","cuerpo"); box.appendChild(c); const pinta=()=>{ c.innerHTML=""; c.appendChild(el("div","cam-grande",camisetaSVG(Object.assign({club:E.club,espalda:true,px:150},_enLaEspalda(j))))); c.appendChild(_filaNumeros(j,pinta)); const b=el("button","btn-aqua ancho verde","Listo"); b.onclick=()=>{ cerrarModal(); if(SEC==="plantel") render(); fichaJugador(j); }; c.appendChild(b); }; pinta(); });
+}
+function presentarFichaje(j,desde){
+  modal(box=>{ box.classList.add("presenta8"); box.appendChild(el("div","cab","<span>Presentación</span>")); const c=el("div","cuerpo"); box.appendChild(c); let ya=false;
+    const pinta=()=>{ c.innerHTML=""; c.appendChild(el("div","cam-grande"+(ya?"":" entra"),camisetaSVG(Object.assign({club:E.club,espalda:true,px:180},_enLaEspalda(j))))); ya=true;
+      c.appendChild(el("h2","tit",escHtml(j.n))); c.appendChild(el("p","mini cen",(desde?"Llega desde "+escHtml(desde)+". ":"")+"Contrato hasta "+j.contrato.hasta+"."+(hayDorsales()?" Elige su número.":""))); if(hayDorsales()) c.appendChild(_filaNumeros(j,pinta));
+      const b=el("button","btn-aqua ancho verde","A entrenar"); b.onclick=()=>{ cerrarModal(); render(); }; c.appendChild(b); }; pinta(); });
 }
 
 ;
@@ -20782,7 +20946,7 @@ function pantallaPrevia(part){
   const copaTit=part.tipo==="copa"?((part.torneo||"Copa")+" · "+part.ronda):(part.tipo==="amistoso"?"🤝 Amistoso":ligaTit);
   const cab=panel(copaTit, part.tipo==="copa"?"🏆":(part.tipo==="amistoso"?"🤝":"⚽"), part.tipo==="copa"?"agua":"");
   if(part.tipo==="amistoso") cab.cuerpo.appendChild(explica("Amistoso: no cuenta para la tabla ni gasta la semana. Roda minutos, sube la forma y deja taquilla si eres local."));
-  cab.cuerpo.appendChild(el("h2","tit",(part.local?E.clubNombre+" vs "+part.rivalNombre:part.rivalNombre+" vs "+E.clubNombre)));
+  cab.cuerpo.appendChild(carasDelPartido(part));   
   cab.cuerpo.appendChild(el("p","mini",(part.local?"De local":"De visita")+" en "+part.sede+" · "+(typeof nombreDiaDe==="function"?nombreDiaDe(part)+" ":"")+fechaTxt(part.f)+" de "+E.anio+(part.hora?" · "+part.hora:"")+
     (part.apodo?" · "+part.apodo:"")));
   const meta=el("div","fila-meta");
@@ -20847,16 +21011,7 @@ function pantallaPrevia(part){
   }
   const once=onceIdeal();
   p1.cuerpo.appendChild(el("h3","sub","Once titular"));
-  const t=el("table","tabla-xi");
-  t.innerHTML="<thead><tr><th>Jugador</th><th>Pos</th><th class='n'>Niv</th><th class='n'>For</th><th class='n'>Can</th></tr></thead>";
-  const tb=el("tbody");
-  once.forEach(j=>{
-    const can=Math.round(j.cansancio||0);
-    const tr=el("tr",can>=18?"cans-alto":(can>=10?"cans-medio":null),
-      "<td>"+j.n+(j.real?" ●":"")+"</td><td>"+j.pos+"</td><td class='n'>"+j.nivel+"</td><td class='n'>"+Math.round(j.forma)+"</td>"+celdaCans(j));
-    tb.appendChild(tr);
-  });
-  t.appendChild(tb); p1.cuerpo.appendChild(t);
+  const ropa=kitsPartido(part); p1.cuerpo.appendChild(dibujarOnce(once,{kit:ropa.mio,arq:ropa.arq}));   
   const les=E.plantel.filter(j=>j.lesion>0&&!j.vendido);
   const susP=E.plantel.filter(j=>!j.vendido&&!(j.lesion>0)&&estaSuspendido(j,part));
   if(les.length||susP.length) p1.cuerpo.appendChild(el("p","mini",(les.length?"Lesionados: "+les.map(j=>escHtml(j.n)).join(", ")+". ":"")+(susP.length?"Suspendidos: "+susP.map(j=>escHtml(j.n)).join(", ")+".":"")));
@@ -22637,8 +22792,9 @@ function penTween(el,attrs,ms,cb){
   })(performance.now());
 }
 function _dorsalDe(j){
-  const n=(j&&j.n)||"";
-  let h=7; for(let i=0;i<n.length;i++) h=(h*33+n.charCodeAt(i))|0;
+  if(typeof hayDorsales==="function"&&!hayDorsales()) return "";   
+  const d=typeof dorsalDe==="function"?dorsalDe(j):0; if(d) return d;   
+  const n=(j&&j.n)||""; let h=7; for(let i=0;i<n.length;i++) h=(h*33+n.charCodeAt(i))|0;
   return 1+(Math.abs(h)%30);
 }
 function _kitDe(id, fb){
@@ -22905,8 +23061,7 @@ function introBalonParado(tipo,P,pateador,arquero){
 function minijuegoPenal(P,pateador,opts){
   opts=opts||{};
   const arq=arqueroDe(P.rivalPlantel)||{n:"el arquero",nivel:70};
-  const kit=_kitDe(P.part&&P.part.rivalId, ["#1a6ad4","#111827"]);
-  const kitAtk=_kitDe(typeof E!=="undefined"&&E&&E.club, ["#f4f4f4","#111111"]);
+  const ropa=kitsPartido(P.part), kit=[ropa.riv.camiseta,ropa.riv.short], kitAtk=[ropa.mio.camiseta,ropa.mio.short];   
   let aim=null, tirado=false;
   const hinchada=_arcoHinchadaDe(P);
   modal(box=>{
@@ -22985,8 +23140,7 @@ function minijuegoTiroLibre(P){
   
 
   const arqX=kp?282:78;
-  const kit=_kitDe(P.part&&P.part.rivalId, ["#1a6ad4","#111827"]);
-  const kitAtk=_kitDe(typeof E!=="undefined"&&E&&E.club, ["#f4f4f4","#111111"]);
+  const ropa=kitsPartido(P.part), kit=[ropa.riv.camiseta,ropa.riv.short], kitAtk=[ropa.mio.camiseta,ropa.mio.short];   
   let aim=null, tirado=false;
   modal(box=>{
     const esc=_abrirEscenaArco(box, _tt("arco_tl_tit","Tiro libre"), "🎯");
@@ -23100,8 +23254,7 @@ function minijuegoCorner(P){
     || {n:"el cabeceador",nivel:70,rasgos:[]});
   const lado=Math.random()<0.5?"izq":"der";
   const bolaX=lado==="izq"?40:320;
-  const kit=_kitDe(P.part&&P.part.rivalId, ["#c0392b","#1a1a28"]);
-  const kitAtk=_kitDe(typeof E!=="undefined"&&E&&E.club, ["#f4f4f4","#111111"]);
+  const ropa=kitsPartido(P.part), kit=[ropa.riv.camiseta,ropa.riv.short], kitAtk=[ropa.mio.camiseta,ropa.mio.short];   
   const arqX=lado==="izq"?236:124;
   let aim=null, tirado=false;
   modal(box=>{
@@ -23610,52 +23763,68 @@ function seccionPrensa(p,res,P){
 
 
 
+
 var KITS={
   
+
+
   CC: {local:["#ffffff","#111111","#ffffff"], visita:["#111111","#ffffff","#111111"], franja:null},
   
-  UCH:{local:["#003da5","#ffffff","#003da5"], visita:["#ffffff","#003da5","#ffffff"], franja:null},
+  UCH:{local:["#0a37b8","#0a37b8","#0a37b8"], visita:["#ffffff","#ffffff","#ffffff"], franja:null},
   
-  UC: {local:["#ffffff","#00205b","#ffffff"], visita:["#00205b","#ffffff","#00205b"], franja:"horizontal", franjaColor:"#00205b", franjaVisita:"horizontal", franjaColorVisita:"#ffffff"},
+  UC: {local:["#ffffff","#0b4da2","#ffffff"], visita:["#e0141e","#ffffff","#0b5cc0"], franja:"horizontal", franjaColor:"#0b5cc0"},
   
-  EVE:{local:["#ffd100","#0033a0","#ffd100"], visita:["#0033a0","#ffd100","#0033a0"], franja:null},
-  PAL:{local:["#007a3d","#ffffff","#cc0000"], visita:["#ffffff","#007a3d","#ffffff"], franja:null},
+  EVE:{local:["#2464bf","#2464bf","#2464bf"], visita:["#edcc37","#edcc37","#ffdd00"], franja:null},
   
-  COQ:{local:["#ffd100","#111111","#ffd100"], visita:["#111111","#ffd100","#ffd100"], franja:null},
-  AUD:{local:["#007a33","#ffffff","#007a33"], visita:["#ffffff","#007a33","#ffffff"], franja:"vertical", franjaColor:"#ffffff", franjaVisita:"vertical", franjaColorVisita:"#007a33"},
+  PAL:{local:["#ffffff","#111111","#111111"], visita:["#111111","#111111","#111111"], franja:"centro", franjaColor:"#e0141e", franjaColor2:"#1f6e24"},
   
-  HUA:{local:["#111111","#0055a5","#111111"], visita:["#ffffff","#0055a5","#ffffff"], franja:null},
-  OHI:{local:["#00843d","#ffffff","#00843d"], visita:["#ffffff","#00843d","#ffffff"], franja:null},
-  NUB:{local:["#e30613","#ffffff","#e30613"], visita:["#ffffff","#e30613","#ffffff"], franja:null},
-  COB:{local:["#f36c21","#111111","#f36c21"], visita:["#111111","#f36c21","#f36c21"], franja:null},
+  COQ:{local:["#ffc414","#111111","#111111"], visita:["#ffffff","#ffffff","#ffffff"], franja:"cuartos", franjaColor:"#111111"},
   
-  CAL:{local:["#c8102e","#111111","#c8102e"], visita:["#ffffff","#c8102e","#ffffff"], franja:null},
-  LSE:{local:["#c8102e","#ffffff","#c8102e"], visita:["#ffffff","#c8102e","#ffffff"], franja:null},
-  DCO:{local:["#4b2e83","#ffffff","#4b2e83"], visita:["#ffffff","#4b2e83","#ffffff"], franja:null},
-  UDC:{local:["#ffcc00","#003da5","#ffcc00"], visita:["#ffffff","#003da5","#ffffff"], franja:"horizontal", franjaColor:"#003da5", franjaVisita:"horizontal", franjaColorVisita:"#003da5"},
+  AUD:{local:["#00995c","#00995c","#00995c"], visita:["#ffffff","#ffffff","#ffffff"], franja:null},
+  HUA:{local:["#2060af","#111111","#111111"], visita:["#ffffff","#ffffff","#ffffff"], franja:"vertical", franjaColor:"#111111"},
   
-  LIM:{local:["#0055a4","#ffffff","#0055a4"], visita:["#ffffff","#0055a4","#ffffff"], franja:null},
+  OHI:{local:["#83ccf9","#83ccf9","#83ccf9"], visita:["#ffe600","#111111","#f0d600"], franja:null},
+  
+  NUB:{local:["#e8101a","#e8101a","#e8101a"], visita:["#111111","#111111","#111111"], franja:null},
+  COB:{local:["#ff6600","#ff6600","#ffffff"], visita:["#0a7f0a","#0a7f0a","#0a7f0a"], franja:null},
+  
+  CAL:{local:["#ee1111","#ee1111","#ee1111"], visita:["#ffffff","#ffffff","#ffffff"], franja:"vertical", franjaColor:"#ffffff"},
+  
+  LSE:{local:["#8b0f14","#8b0f14","#8b0f14"], visita:["#ffffff","#ffffff","#ffffff"], franja:null},
+  
+  DCO:{local:["#643792","#ffffff","#643792"], visita:["#ffffff","#643792","#ffffff"], franja:null},
+  
+  UDC:{local:["#ffcc00","#0a1240","#0a1240"], visita:["#ffffff","#ffffff","#ffffff"], franja:"horizontal", franjaColor:"#003da5"},
+  
+  LIM:{local:["#111111","#111111","#111111"], visita:["#f2f2f2","#ffffff","#ffffff"], franja:"centro", franjaColor:"#111111", franjaColor2:"#c8141e"},
+  
 
   
-  SW: {local:["#007a33","#ffffff","#007a33"], visita:["#ffffff","#007a33","#ffffff"], franja:null},
-  CBL:{local:["#f36c21","#111111","#f36c21"], visita:["#111111","#f36c21","#f36c21"], franja:null},
+  SW: {local:["#206040","#ffffff","#206040"], visita:["#ffffff","#206040","#ffffff"], franja:null},
+  CBL:{local:["#ff6600","#ff6600","#ff6600"], visita:["#ffffff","#ffffff","#ffffff"], franja:null},
+  SLQ:{local:["#ffdf00","#111111","#ffdf00"], visita:["#111111","#111111","#111111"], franja:null},
+  ANT:{local:["#0044aa","#0044aa","#ffffff"], visita:["#ee1111","#111111","#111111"], franja:"mitad", franjaColor:"#ffffff", franjaVisita:"mitad", franjaColorVisita:"#111111"},
   
-  SLQ:{local:["#ffd100","#111111","#ffd100"], visita:["#111111","#ffd100","#ffd100"], franja:null},
-  ANT:{local:["#0055a4","#ffffff","#0055a4"], visita:["#ffffff","#0055a4","#ffffff"], franja:null},
-  MAG:{local:["#003da5","#ffffff","#003da5"], visita:["#ffffff","#003da5","#ffffff"], franja:null},
-  UES:{local:["#c8102e","#ffd100","#c8102e"], visita:["#ffd100","#c8102e","#ffd100"], franja:null},
-  REC:{local:["#007a33","#ffffff","#007a33"], visita:["#ffffff","#007a33","#ffffff"], franja:null},
-  PMO:{local:["#007a33","#ffffff","#007a33"], visita:["#ffffff","#007a33","#ffffff"], franja:null},
-  SMA:{local:["#0055a4","#ffffff","#0055a4"], visita:["#ffffff","#0055a4","#ffffff"], franja:null},
-  COP:{local:["#ffd100","#007a33","#ffd100"], visita:["#007a33","#ffd100","#007a33"], franja:null},
-  TEM:{local:["#007a33","#ffffff","#007a33"], visita:["#ffffff","#007a33","#ffffff"], franja:null},
-  IQQ:{local:["#0055a4","#ffffff","#0055a4"], visita:["#ffffff","#0055a4","#ffffff"], franja:null},
+  MAG:{local:["#ffffff","#ffffff","#ffffff"], visita:["#ffa8ca","#111111","#111111"], franja:"vertical", franjaColor:"#66ccee"},
   
-  USF:{local:["#007a33","#ffffff","#007a33"], visita:["#ffffff","#007a33","#ffffff"], franja:null},
-  CUR:{local:["#c8102e","#111111","#c8102e"], visita:["#ffffff","#c8102e","#ffffff"], franja:null},
-  SCR:{local:["#c8102e","#111111","#c8102e"], visita:["#ffffff","#111111","#ffffff"], franja:null},
+  UES:{local:["#db2220","#2156a2","#111111"], visita:["#ffffff","#ffffff","#ffffff"], franja:null},
   
-  RAN:{local:["#c8102e","#111111","#c8102e"], visita:["#111111","#c8102e","#c8102e"], franja:null},
+  REC:{local:["#001a57","#001a57","#001a57"], visita:["#ffffff","#ffffff","#ffffff"], franja:null},
+  
+  PMO:{local:["#ffffff","#009242","#ffffff"], visita:["#111111","#111111","#111111"], franja:null},
+  SMA:{local:["#00aaee","#00aaee","#00aaee"], visita:["#ee1111","#ee1111","#ee1111"], franja:null},
+  COP:{local:["#ffffff","#ffffff","#ffffff"], visita:["#ee1111","#ee1111","#ee1111"], franja:null},
+  TEM:{local:["#028132","#ffffff","#ffffff"], visita:["#111111","#111111","#111111"], franja:"aros", franjaColor:"#ffffff"},
+  
+  IQQ:{local:["#80cfff","#111111","#111111"], visita:["#ffffff","#ffffff","#ffffff"], franja:null},
+  
+  USF:{local:["#ffffff","#ffffff","#ffffff"], visita:["#ee1111","#ee1111","#ee1111"], franja:null},
+  CUR:{local:["#ffffff","#111111","#ffffff"], visita:["#ee1111","#ee1111","#ee1111"], franja:"banda", franjaColor:"#ee1111"},
+  
+  SCR:{local:["#003399","#ffffff","#ffffff"], visita:["#0066cc","#0066cc","#0066cc"], franja:"cruz", franjaColor:"#ffffff"},
+  
+  RAN:{local:["#ee1111","#ee1111","#ee1111"], visita:["#ffffff","#ffffff","#ffffff"], franja:"vertical", franjaColor:"#111111"},
+  
 
   
   TRA:{local:["#007a33","#ffffff","#007a33"], visita:["#ffffff","#007a33","#ffffff"], franja:null},
@@ -23666,7 +23835,8 @@ var KITS={
   RSJ:{local:["#ffffff","#007a33","#ffffff"], visita:["#007a33","#ffffff","#007a33"], franja:null},
   SCI:{local:["#111111","#e89bb8","#111111"], visita:["#e89bb8","#111111","#e89bb8"], franja:null},
   
-  SMO:{local:["#ffffff","#007a33","#ffffff"], visita:["#007a33","#ffffff","#007a33"], franja:null},
+  SMO:{local:["#ffffff","#111111","#ffffff"], visita:["#ffc020","#111111","#111111"], franja:"ve", franjaColor:"#111111", franjaVisita:"ve", franjaColorVisita:"#111111"},
+  
   LSC:{local:["#007a33","#ffffff","#007a33"], visita:["#ffffff","#007a33","#ffffff"], franja:null},
   OSO:{local:["#c8102e","#111111","#c8102e"], visita:["#111111","#c8102e","#c8102e"], franja:null},
   LIN:{local:["#c8102e","#ffffff","#c8102e"], visita:["#ffffff","#c8102e","#ffffff"], franja:null},
@@ -23691,7 +23861,7 @@ var KITS={
   
   IND:{local:["#e31837","#e31837","#e31837"], visita:["#ffffff","#e31837","#ffffff"], franja:null},
   
-  VEL:{local:["#ffffff","#003da5","#ffffff"], visita:["#003da5","#ffffff","#003da5"], franja:null},
+  VEL:{local:["#ffffff","#003da5","#ffffff"], visita:["#003da5","#ffffff","#003da5"], franja:"ve", franjaColor:"#003da5", franjaVisita:"ve", franjaColorVisita:"#ffffff"},
   
   SLO:{local:["#003da5","#003da5","#003da5"], visita:["#ffffff","#003da5","#ffffff"], franja:"vertical", franjaColor:"#e31837", franjaVisita:"vertical", franjaColorVisita:"#e31837"},
   
@@ -23738,7 +23908,10 @@ var KITS={
 };
 
 
+var KITS_ANTES={COB:"CBL"};
+
 function piezaKit(id, visita){
+  if(typeof E!=="undefined"&&E&&E.anio<2009&&KITS_ANTES[id]) id=KITS_ANTES[id];
   const k=(typeof KITS==="object")&&id&&KITS[id];
   if(!k||!k.local||k.local.length<3) return null;
   const vis=!!visita && k.visita && k.visita.length>=3;
@@ -23746,14 +23919,15 @@ function piezaKit(id, visita){
   return {
     camiseta:a[0], short:a[1], medias:a[2],
     franja:vis?(k.franjaVisita||null):(k.franja||null),
-    franjaColor:vis?(k.franjaColorVisita||null):(k.franjaColor||null)
+    franjaColor:vis?(k.franjaColorVisita||null):(k.franjaColor||null),
+    franjaColor2:vis?(k.franjaColor2Visita||null):(k.franjaColor2||null)
   };
 }
 
 
 function revisarKits(ids, kits){
   const HEX=/^#[0-9a-fA-F]{6}$/;
-  const FRANJA={vertical:1, horizontal:1, banda:1};
+  const FRANJA={vertical:1, horizontal:1, banda:1, centro:1, cuartos:1, aros:1, mitad:1, cruz:1, ve:1};
   const mal=[], sin=[];
   const K=kits||{};
   (ids||[]).forEach(function(id){
@@ -23766,6 +23940,7 @@ function revisarKits(ids, kits){
     });
     if(k.franja!=null && !FRANJA[k.franja]) mal.push(id+" franja="+k.franja);
     if(k.franja && !HEX.test(String(k.franjaColor||""))) mal.push(id+" franjaColor="+k.franjaColor);
+    if(k.franjaColor2!=null && !HEX.test(String(k.franjaColor2))) mal.push(id+" franjaColor2="+k.franjaColor2);
     if(k.franjaVisita!=null && !FRANJA[k.franjaVisita]) mal.push(id+" franjaVisita="+k.franjaVisita);
     if(k.franjaVisita && !HEX.test(String(k.franjaColorVisita||""))) mal.push(id+" franjaColorVisita="+k.franjaColorVisita);
   });
@@ -23831,7 +24006,17 @@ function _cvNuevoEstado(P){
     lastYo:mk.yo, lastOtro:mk.otro, seq:null, redVibra:0, redLado:0,
     penalSeq:0, penalDive:0, penalSeen:0, cartel:null };
 }
-function _cvSeed(P){ _cvSt=_cvNuevoEstado(P); _cvExpulsados(_cvSt,P,true); }
+function _cvSeed(P){ _cvSt=_cvNuevoEstado(P); _cvExpulsados(_cvSt,P,true); _cvNumeros(_cvSt,P); }
+
+function _cvNumeros(st,P){
+  if(!st||!P||!Array.isArray(P.once)||st._numDe===P.once||(P.clubMio&&E&&P.clubMio!==E.club)||typeof dorsalDe!=="function") return false;
+  st._numDe=P.once; const l=_cvNombres(P); if(!l) return false;
+  const de={}; P.once.forEach(j=>{ if(j) de[j.n]=dorsalDe(j); }); l.completos.forEach((n,i)=>{ const p=st.jug[i]; if(!n||!p) return; if(de[n]) p.num=de[n]; if(p.nom!==n){ p.nom=n; p._look=null; } });
+  const rv=(P.part&&P.part.rivalId)||"rival"; for(let i=11;i<22;i++){ const p=st.jug[i]; if(p&&!p.nom){ p.nom=rv+"#"+i; p._look=null; } }
+  if(!hayDorsales()) st.jug.forEach(p=>{ p.num=""; });
+  if(typeof C3D==="object"&&C3D.est&&C3D.est.st===st) _c3dPintar(C3D.est);
+  return true;
+}
 
 
 
@@ -24745,7 +24930,7 @@ function _cvStep(P,dt,stOpc){
   const bx0=st.ball.x, by0=st.ball.y;
   if(st.redVibra>0) st.redVibra=Math.max(0,st.redVibra-dt*1.1);
   if(P && !stOpc){
-    _cvExpulsados(st,P,false); _cvPlanVivo(st,P);
+    _cvExpulsados(st,P,false); _cvPlanVivo(st,P); _cvNumeros(st,P);
     const mk=_cvMarcador(P);
     const ult=(P.golesDetalle||[]).slice(-1)[0]||{};
     const cx={tipo:ult.tipo,yo:mk.yo,otro:mk.otro,noms:_cvNombres(P)};
@@ -24780,38 +24965,45 @@ function _cvStep(P,dt,stOpc){
   st._rodado=((st._rodado||0)+Math.hypot((st.ball.x-bx0)*105,(st.ball.y-by0)*68)*1.6)%(Math.PI*2);
 }
 
+
+
+
 function _cvHex(c){ let s=String(c||"").replace("#",""); if(s.length===3) s=s[0]+s[0]+s[1]+s[1]+s[2]+s[2]; const n=parseInt(s,16); return isNaN(n)?[200,200,200]:[(n>>16)&255,(n>>8)&255,n&255]; }
 function _cvLejos(a,b){ const x=_cvHex(a), y=_cvHex(b); return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2]); }
+
+function kitManchas(k){ const f=k.franja, w=f?({vertical:0.5,aros:0.5,cuartos:0.5,mitad:0.5,cruz:0.3,centro:0.3}[f]||0.18):0, w2=f==="centro"&&k.franjaColor2?0.35:0;
+  const m=[[k.camiseta,1-w-w2]]; if(w&&k.franjaColor) m.push([k.franjaColor,w]); if(w2) m.push([k.franjaColor2,w2]); return m; }
+
+function kitsChocan(a,b){
+  const A=kitManchas(a), B=kitManchas(b), pro=M=>M.reduce((r,x)=>{ const c=_cvHex(x[0]); return [r[0]+c[0]*x[1],r[1]+c[1]*x[1],r[2]+c[2]*x[1]]; },[0,0,0]), x=pro(A), y=pro(B);
+  return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])<110||A.some(p=>p[1]>=0.45&&B.some(q=>q[1]>=0.45&&_cvLejos(p[0],q[0])<95));
+}
+
+function kitsDeCruce(idLocal,idVisita){
+  const kit=(id,v,c)=>(id&&typeof kitDeClub==="function"&&kitDeClub(id,v))||{camiseta:c,short:"#20242c",medias:c,franja:null,franjaColor:null};
+  const L=kit(idLocal,false,"#eef3ff"), V=kit(idVisita,false,"#e5484d");
+  if(!kitsChocan(L,V)) return {local:L,visita:V};
+  const alt=kit(idVisita,true,"#1d2a44"); if(!kitsChocan(L,alt)) return {local:L,visita:alt};
+  
+  const c=["#f4f4f4","#1d2a44","#ffd23c"].sort((p,q)=>Math.min(...kitManchas(L).map(m=>_cvLejos(m[0],q)))-Math.min(...kitManchas(L).map(m=>_cvLejos(m[0],p))))[0];
+  return {local:L,visita:{camiseta:c,short:c,medias:c,franja:null,franjaColor:null}};
+}
+
+var ARQ_COLORES=["#1f9d55","#f5c518","#7a3fd1","#ff7a1a","#18a0c8","#a8e03a","#f06aa8","#d9dde2","#222428"];
+function coloresArquero(mio,riv,fm,fr){
+  const usa=[mio,riv,fm,fr].filter(Boolean), min=(c,L)=>Math.min(...L.map(u=>_cvLejos(c,u))),
+    de=otro=>{ const L=usa.concat(otro||[]); return ARQ_COLORES.find(c=>min(c,L)>120)||ARQ_COLORES.slice().sort((p,q)=>min(q,L)-min(p,L))[0]; }, a=de();
+  return {mio:a,riv:de([a])};
+}
+var _CV_CRUCE={k:"",r:null};
 function _cvColores(P){
-  let mio="#eef3ff", riv="#e5484d";
-  let shortMio=null, shortRiv=null, mediasMio=null, mediasRiv=null;
-  let franjaMio=null, franjaRiv=null, franjaColorMio=null, franjaColorRiv=null;
-  try{
-    const id=(P&&P.clubMio)||(typeof E!=="undefined"&&E&&E.club);   
-    const deVisita=!!(P&&P.part&&P.part.local===false);
-    const p=(typeof piezaKit==="function")&&piezaKit(id, deVisita);
-    if(p){ mio=p.camiseta; shortMio=p.short; mediasMio=p.medias; franjaMio=p.franja; franjaColorMio=p.franjaColor; }
-    else { const ic=(typeof infoClub==="function")&&infoClub(id); if(ic&&ic.color) mio=ic.color; }
-  }catch(e){}
-  try{
-    const rid=P&&P.part&&P.part.rivalId;
-    const p0=(typeof piezaKit==="function")&&rid&&piezaKit(rid, false);
-    if(p0){
-      let p=p0;
-      if(_cvLejos(mio, p.camiseta)<120){ const p1=piezaKit(rid, true); if(p1) p=p1; }
-      riv=p.camiseta; shortRiv=p.short; mediasRiv=p.medias; franjaRiv=p.franja; franjaColorRiv=p.franjaColor;
-    } else {
-      const ir=rid&&(typeof infoClub==="function")&&infoClub(rid);
-      if(ir&&ir.color) riv=ir.color;
-    }
-  }catch(e){}
-  if(_cvLejos(mio, riv)<120){
-    const a=_cvHex(mio);
-    riv=(a[0]+a[1]+a[2]>420)?"#1d2a44":"#f4f4f4";
-    franjaRiv=null; franjaColorRiv=null;   
-  }
-  return {mio:mio, riv:riv, shortMio:shortMio, shortRiv:shortRiv, mediasMio:mediasMio, mediasRiv:mediasRiv,
-    franjaMio:franjaMio, franjaRiv:franjaRiv, franjaColorMio:franjaColorMio, franjaColorRiv:franjaColorRiv};
+  const E0=(typeof E!=="undefined"&&E)||null, id=(P&&P.clubMio)||(E0&&E0.club), rid=P&&P.part&&P.part.rivalId, fuera=!!(P&&P.part&&P.part.local===false);   
+  const k=id+"|"+rid+"|"+fuera+"|"+(E0&&E0.anio); if(_CV_CRUCE.k===k) return _CV_CRUCE.r;
+  const c=fuera?kitsDeCruce(rid,id):kitsDeCruce(id,rid), m=fuera?c.visita:c.local, r=fuera?c.local:c.visita;
+  const ar=coloresArquero(m.camiseta,r.camiseta,m.franjaColor,r.franjaColor);
+  _CV_CRUCE={k:k, r:{arqMio:ar.mio, arqRiv:ar.riv, mio:m.camiseta, riv:r.camiseta, shortMio:m.short, shortRiv:r.short, mediasMio:m.medias, mediasRiv:r.medias, franjaMio:m.franja, franjaRiv:r.franja,
+    franjaColorMio:m.franjaColor, franjaColorRiv:r.franjaColor, franjaColor2Mio:m.franjaColor2||null, franjaColor2Riv:r.franjaColor2||null}};
+  return _CV_CRUCE.r;
 }
 
 var _CV_MEMO={};
@@ -24957,12 +25149,16 @@ function _cvArcoTop(ctx,C,lado,vib,t){
   ctx.beginPath(); ctx.arc(xa,ya,S*0.16,0,Math.PI*2); ctx.arc(xa,yb,S*0.16,0,Math.PI*2); ctx.fill();
 }
 
-var CV_PIEL=["#f1c9a5","#e0ac7e","#c68b5c","#a86e42","#8a5634","#5e3a22"], CV_PELO=["#1b1410","#2e2016","#4a3020","#6b4a2a","#c9a15a","#101010","#3a2a20"];
 
-function _cvLook(p,i){ if(!p._look){ const h=(i*2654435761)>>>0; p._look={piel:CV_PIEL[h%CV_PIEL.length],pelo:CV_PELO[(h>>5)%CV_PELO.length],pelado:((h>>9)%11)===0,
-  peinado:1+((h>>13)&1), barba:((h>>15)&3)===0,
-  
-  talla:0.94+((h>>17)%13)*0.01, cabeza:0.96+((h>>21)%9)*0.01, grosor:0.94+((h>>25)%15)*0.01, ojos:[0,0,0,0,0,0,0,1,1,2][(h>>3)%10]}; } return p._look; }
+
+var CV_PIEL=["#f1c9a5","#e0ac7e","#e0ac7e","#e0ac7e","#d29a6b","#d29a6b","#c68b5c","#c68b5c","#a86e42","#8a5634","#5e3a22"], CV_PELO=["#1b1410","#1b1410","#101010","#101010","#2e2016","#2e2016","#3a2a20","#4a3020","#6b4a2a","#c9a15a"];
+
+function _cvLook(p,i){ if(p._look) return p._look;
+  let h=2166136261; const t=String(p.nom||"jugador"+i*7919); for(let k=0;k<t.length;k++) h=Math.imul(h^t.charCodeAt(k),16777619);
+  const r=n=>{ h=Math.imul(h^(h>>>15),2246822519); h=Math.imul(h^(h>>>13),3266489917); h^=h>>>16; return (h>>>0)%n; };
+  return (p._look={piel:CV_PIEL[r(CV_PIEL.length)],pelo:CV_PELO[r(CV_PELO.length)],pelado:r(12)===0,peinado:1+r(2),barba:r(4)===0,
+    
+    talla:0.94+r(13)*0.01,cabeza:0.96+r(9)*0.01,grosor:0.94+r(15)*0.01,ojos:[0,0,0,0,0,0,0,1,1,2][r(10)]}); }
 
 function _cvJugadorTop(ctx,C,p,i,camiseta,short,medias,conNum,dueno,franja,franjaColor){
   const S=Math.max(C.S*2.1,C.modo==="completa"?13:7);                     
@@ -25006,8 +25202,10 @@ function _cvJugadorTop(ctx,C,p,i,camiseta,short,medias,conNum,dueno,franja,franj
     ctx.save();
     ctx.beginPath(); ctx.ellipse(0,0,S*0.17,S*0.31,0,0,Math.PI*2); ctx.clip();
     ctx.fillStyle=franjaColor;
-    if(franja==="horizontal") ctx.fillRect(-S*0.045,-S*0.34,S*0.09,S*0.68);
+    if(franja==="horizontal"||franja==="cruz") ctx.fillRect(-S*0.045,-S*0.34,S*0.09,S*0.68);
     else if(franja==="banda"){ ctx.rotate(-0.85); ctx.fillRect(-S*0.05,-S*0.5,S*0.1,S); }
+    else if(franja==="centro") ctx.fillRect(-S*0.2,-S*0.07,S*0.4,S*0.14);
+    else if(franja==="mitad"||franja==="cuartos") ctx.fillRect(-S*0.2,0,S*0.4,S*0.34);
     else { const w=S*0.04; ctx.fillRect(-S*0.2,-w*2.15,S*0.4,w); ctx.fillRect(-S*0.2,-w*0.5,S*0.4,w); ctx.fillRect(-S*0.2,w*1.15,S*0.4,w); }
     ctx.restore();
   }
@@ -25086,7 +25284,7 @@ function _cvDraw(ctx,w,h,stOpc,P){
   st.jug.forEach((p,i)=>{
     const qx=C.sx(p.x*105), qy=C.sy(p.y*68); if(qx<-40||qx>w+40||qy<-40||qy>h+40) return;
     const gk=p.rol==="gk";
-    const camiseta=gk?(p.mio?"#f2c230":"#2fb5a9"):(p.mio?col.mio:col.riv);
+    const camiseta=gk?(p.mio?col.arqMio:col.arqRiv):(p.mio?col.mio:col.riv);
     const short=gk?_cvSombra(camiseta,0.55):(p.mio?(col.shortMio||_cvSombra(camiseta,0.65)):(col.shortRiv||_cvSombra(camiseta,0.65)));
     const medias=gk?_cvSombra(camiseta,0.2):(p.mio?(col.mediasMio||_cvSombra(camiseta,0.2)):(col.mediasRiv||_cvSombra(camiseta,0.2)));
     _cvJugadorTop(ctx,C,p,i,camiseta,short,medias,conNum,i===st.own,gk?null:(p.mio?col.franjaMio:col.franjaRiv),gk?null:(p.mio?col.franjaColorMio:col.franjaColorRiv));
@@ -25790,19 +25988,19 @@ function pintarBarra(){
     orb.onclick=function(){ if(E && typeof irA==="function") irA("escritorio"); };
   }
   const part=proximoPartido();
-  const datos=[
-   ["Club",E.clubNombre,false,"bd-club"],
-   ["Fecha",(part?((typeof esMovil==="function"&&esMovil())?fechaTxt(part.f).replace(/ de (\S{3})\S*/," $1"):fechaTxt(part.f)+" · "+E.anio):"cierre"),false,"bd-fecha"],
-   ["Caja",plata(E.plata),E.plata<100],
-   ["Tu plata",plata((E.personal&&E.personal.bolsillo)||0),(E.personal&&E.personal.bolsillo<0),"bd-sec"],
-   ["Deuda",plata(E.deuda),E.deuda>3000],
-   ["Capital",E.capital+"/100",E.capital<15,"bd-sec"],
-   ["Imagen",Math.round(E.rep.publica)+"/100",E.rep.publica<25,"bd-sec"]
-  ];
+  
+
   const eh=(typeof escHtml==="function")?escHtml:function(s){ return String(s==null?"":s); };
-  datos.forEach(([k,v,al,cls])=>{
-    bd.appendChild(el("div","bd"+(al?" alerta":"")+(cls?" "+cls:""),'<div class="k">'+eh(k)+'</div><div class="v">'+eh(v)+'</div>'));
-  });
+  const tarj=(k,v,al,cls,va)=>{ const d=el("div","bd"+(al?" alerta":"")+(cls?" "+cls:""),'<div class="k">'+eh(k)+'</div><div class="v">'+eh(v)+'</div>');
+    if(va){ d.setAttribute("role","button"); d.tabIndex=0; d.title=k+" · ir a "+nomSeccion(va,(SECCIONES.find(x=>x[0]===va)||[])[2]||va); d.onclick=()=>irA(va); d.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); irA(va); } }; }
+    return d; };
+  bd.appendChild(tarj("Club",E.clubNombre,false,"bd-club","institucion"));
+  bd.appendChild(tarj("Fecha",part?((typeof esMovil==="function"&&esMovil())?fechaTxt(part.f).replace(/ de (\S{3})\S*/," $1"):fechaTxt(part.f)+" · "+E.anio):"cierre",false,"bd-fecha","calendario"));
+  bd.appendChild(tarj("Caja",plata(E.plata),E.plata<100,"bd-plata","finanzas"));
+  bd.appendChild(tarj("Deuda",plata(E.deuda),E.deuda>3000,"bd-plata","finanzas"));
+  const yo=el("div","bd-yo bd-sec"), pl=(E.personal&&E.personal.bolsillo)||0;
+  yo.appendChild(tarj("Tu plata",plata(pl),pl<0,"","vida")); yo.appendChild(tarj("Capital",E.capital,E.capital<15,"","institucion")); yo.appendChild(tarj("Imagen",Math.round(E.rep.publica),E.rep.publica<25,"","vida"));
+  bd.appendChild(yo);
 }
 function pintarMenu(){
   const m=$("#menu"); m.innerHTML="";
@@ -26002,7 +26200,7 @@ function pickerClubes(cont){
     const esc=(typeof escudoHTML==="function")?escudoHTML(c.id,36,c.esc||"⚪"):(c.esc||"⚪");
     const er=erasDe(c.id);
     const chips='<span class="pick-eras">'+er.anios.map(a=>'<i>'+a+'</i>').join("")+(er.glorias?'<i class="gl" title="épocas de gloria">🏆'+er.glorias+'</i>':"")+'</span>';
-    const b=el("button","icono card-in",'<span class="g">'+esc+'</span><span class="n">'+escHtml(c.n)+'</span>'+(c.ciu?'<span class="ciu">'+escHtml(c.ciu)+'</span>':'')+chips);
+    const b=el("button","icono card-in",'<span class="g">'+esc+camisetaSVG({club:c.id,px:40,titulo:""})+'</span><span class="n">'+escHtml(c.n)+'</span>'+(c.ciu?'<span class="ciu">'+escHtml(c.ciu)+'</span>':'')+chips);
     const col=(typeof colorDeClub==="function")?colorDeClub(c.id):(c.colores&&c.colores[0]);
     if(col) b.style.borderLeft="4px solid "+col;
     b.style.animationDelay=Math.min(i*20,340)+"ms";
@@ -26216,6 +26414,7 @@ function elegirEpoca(id){
         c=el("div","cuerpo"); box.appendChild(c);
       }
       try{
+      c.appendChild(el("div","elige8",'<span>'+((typeof escudoHTML==="function"&&escudoHTML(id,64,info.esc))||info.esc)+'</span>'+camisetaSVG({club:id,px:84,titulo:"Camiseta de local"})+camisetaSVG({club:id,visita:true,px:84,titulo:"Camiseta de visita"})));   
       c.appendChild(el("h3","sub","1 · Elige cuándo empezar"));
       const fe=el("div","fichas fichas-epoca");
       puntos.forEach(pt=>{
@@ -27289,16 +27488,16 @@ function rolProbable(j){
   if(j.cedido) return "cedido";
   if(typeof estaSuspendido==="function"&&estaSuspendido(j)) return "suspendido";
   const same=E.plantel.filter(x=>!x.vendido&&!x.cedido&&x.pos===j.pos).sort((a,b)=>b.nivel-a.nivel);
-  const i=same.findIndex(x=>x.n===j.n);
-  if(i===0) return "titular";
-  if(i===1) return "suplente";
+  const i=same.findIndex(x=>x.n===j.n), cupo=cuposDePuesto(j.pos);   
+  if(i<cupo) return "titular";
+  if(i<cupo+Math.max(1,Math.ceil(cupo/2))) return "suplente";
   return "fondo";
 }
 function lecturaJugador(j){
   const bits=[];
   bits.push(j.real?"Nombre documentado de esa temporada. Nivel, sueldo y valor son estimación.":"No está en el plantel público: es relleno de cantera.");
   const rol=rolProbable(j);
-  if(rol==="titular") bits.push("Hoy sería el primero en su puesto.");
+  if(rol==="titular") bits.push("Hoy juega de entrada.");
   if(rol==="fondo") bits.push("Está atrás en la fila: si no juega, la moral se come sola.");
   if(j.moral<45) bits.push("Cortado. Una venta mal hecha o un banco largo te explota el camarín.");
   if(j.forma>=82) bits.push("En racha.");
@@ -27420,18 +27619,7 @@ function vistaPlantel(){
       (typeof T==="function"?T("pla_pizarra_hint","La pizarra se arma en la previa del partido."):"La pizarra se arma en la previa del partido.")));
     
     if(typeof etiquetaCupo==="function"){ const fu=(typeof resumenCupoPartido==="function")?resumenCupoPartido():""; pOnce.cuerpo.appendChild(el("p","mini pla-cupo",escHtml(etiquetaCupo()+(fu?" · "+fu:"")))); }
-    const tOnce=el("table","tabla-plantel");
-    tOnce.innerHTML="<thead><tr><th>Jugador</th><th>Pos</th><th class='n'>Niv</th><th class='n'>For</th></tr></thead>";
-    const tbO=el("tbody");
-    once.forEach(j=>{
-      const tr=el("tr");
-      const nom=(j.real?"● ":"")+(typeof escHtml==="function"?escHtml(j.n):j.n)+(j.lesion>0?" 🩹":"")+(estaSuspendido(j)?" 🟥":"");
-      tr.innerHTML="<td>"+nom+"</td><td>"+j.pos+"</td><td class='n'>"+j.nivel+"</td><td class='n'>"+Math.round(j.forma||0)+"</td>";
-      tr.style.cursor="pointer";
-      tr.onclick=()=>fichaJugador(j);
-      tbO.appendChild(tr);
-    });
-    tOnce.appendChild(tbO); pOnce.cuerpo.appendChild(tOnce);
+    pOnce.cuerpo.appendChild(dibujarOnce(once));   
     
   } else {
     pOnce.cuerpo.appendChild(el("p","mini",(typeof T==="function"?T("pla_sinpart","No hay partido para armar la pizarra."):"No hay once disponible.")));
@@ -27486,24 +27674,29 @@ function vistaPlantel(){
   t.appendChild(tb); p.cuerpo.appendChild(t);
   v.appendChild(p);
 }
+function _barraFicha(n,v,color,nota){ v=clamp(Math.round(v||0),0,100); return "<div class='fj-b'><span>"+n+"</span><i><u style='width:"+v+"%;background:"+color+"'></u></i><b>"+v+"</b>"+(nota?"<small>"+nota+"</small>":"")+"</div>"; }
 function fichaJugador(j){
   modal(box=>{
-    box.appendChild(el("div","cab",'<span class="ic">👤</span><span>'+j.n+(j.real?"":" · cantera")+'</span>'));
+    box.classList.add("ficha-jug");
+    box.appendChild(el("div","cab",'<span>'+escHtml(j.n)+(j.real?"":" · cantera")+'</span>'));
     const c=el("div","cuerpo"); box.appendChild(c);
-    c.appendChild(el("p","mini",lecturaJugador(j)));
-    c.appendChild(fila("Puesto",j.pos+" · "+j.edad+" años · "+rolProbable(j)));
-    c.appendChild(fila("Nivel / proyección",j.nivel+" / "+j.proy+(j.real?" · aprox.":"")));
-    c.appendChild(fila("Forma / moral",Math.round(j.forma)+" / "+Math.round(j.moral)));
-    { const rj=rendimientoJugador(j), sg=x=>(x>=0?"+":"−")+Math.abs(x).toFixed(1);
-      c.appendChild(el("div","mini rend-jug","En la cancha rinde <b>"+rj.total.toFixed(1)+"</b>: nivel "+rj.nivel+" "+sg(rj.forma)+" por forma "+sg(rj.moral)+" por moral "+sg(rj.cans)+" por cansancio."));
-      const ult=(j.charlas||[]).slice(-1)[0];
-      if(ult) c.appendChild(el("div","mini","Última charla: "+ult.tipo+((ult.anio===E.anio)?" · hace "+Math.max(0,(E.idx||0)-ult.idx)+" fecha(s)":" · "+ult.anio)+"."));
-    }
-    c.appendChild(fila("Cansancio",Math.round(j.cansancio||0)+((j.cansancio||0)>=18?" · piernas pesadas":((j.cansancio||0)>=10?" · un poco cargado":" · fresco"))));
-    c.appendChild(fila("Sueldo anual",plata(j.sueldo)));
-    c.appendChild(fila("Valor estimado",plata(j.valor)));
-    c.appendChild(fila("Minutos en la temporada",(j.minutosTemporada||0)+"' en "+(j.partidos||0)+" partidos"+(j.pie?" · pie "+j.pie:"")));
-    c.appendChild(fila("Contrato",typeof etqContrato==="function"?etqContrato(j):("hasta "+j.contrato.hasta)));
+    
+    const mio=!j.vendido&&!j.cedido&&E.plantel.indexOf(j)>=0, POS={ARQ:"Arquero",DEF:"Defensa",VOL:"Volante",DEL:"Delantero"}, rj=rendimientoJugador(j), sg=x=>(x>=0?"+":"−")+Math.abs(x).toFixed(1), can=Math.round(j.cansancio||0);
+    const top=el("div","fj-top"), elige=mio&&hayDorsales(), cam=el(elige?"button":"div","fj-cam",camisetaSVG(Object.assign({club:E.club,espalda:true,px:104,titulo:""},_enLaEspalda(j)))+(elige?"<small>Cambiar número</small>":""));
+    if(elige){ cam.setAttribute("aria-label","Cambiar el número de "+j.n); cam.onclick=()=>modalDorsal(j); }
+    top.appendChild(cam);
+    top.appendChild(el("div","fj-id","<b>"+(POS[j.pos]||j.pos)+"</b><span>"+j.edad+" años · "+rolProbable(j)+(j.pie?" · pie "+j.pie:"")+"</span><span class='fj-niv'>"+j.nivel+"<small>nivel</small></span><span class='fj-niv p'>"+j.proy+"<small>techo</small></span>"));
+    c.appendChild(top);
+    c.appendChild(el("div","fj-bs",_barraFicha("Forma",j.forma,"#2f9ed8")+_barraFicha("Moral",j.moral,"#46a35a")+_barraFicha("Piernas",100-can*3,can>=18?"#d9534f":(can>=10?"#e0a526":"#46a35a"),can>=18?"pesadas":(can>=10?"algo cargadas":"frescas"))));
+    c.appendChild(el("p","mini rend-jug","En la cancha rinde <b>"+rj.total.toFixed(1)+"</b>: nivel "+rj.nivel+" "+sg(rj.forma)+" por forma "+sg(rj.moral)+" por moral "+sg(rj.cans)+" por cansancio."));
+    if(j.lesion>0) c.appendChild(el("p","mini","🩹 Lesionado: fuera unas "+j.lesion+" semanas."));
+    { const s=j.susp||{}, am=j.amarillas||{}, nom=k=>k==="liga"?"el campeonato":escHtml(k), ks=Object.keys(s).filter(k=>s[k]>0);   
+      if(ks.length) c.appendChild(el("p","mini","🟥 Suspendido: "+ks.map(k=>s[k]+(s[k]===1?" partido en ":" partidos en ")+nom(k)).join(" y ")+"."));
+      const ka=Object.keys(am).filter(k=>am[k]>0); if(ka.length) c.appendChild(el("p","mini","🟨 Amarillas: "+ka.map(k=>am[k]+" en "+nom(k)).join(" · ")+". A las 5 se pierde un partido.")); }
+    c.appendChild(el("div","fj-ds",[["Sueldo al año",plata(j.sueldo)],["Valor",plata(j.valor)],["Contrato",typeof etqContrato==="function"?etqContrato(j):("hasta "+j.contrato.hasta)],["Este año",(j.partidos||0)+(j.partidos===1?" partido":" partidos")+" · "+(j.minutosTemporada||0)+"' · "+(j.goles||0)+(j.goles===1?" gol":" goles")]].map(d=>"<div><span>"+d[0]+"</span><b>"+d[1]+"</b></div>").join("")));
+    c.appendChild(el("p","mini",escHtml(lecturaJugador(j))));
+    { const ult=(j.charlas||[]).slice(-1)[0];
+      if(ult) c.appendChild(el("p","mini","Última charla: "+ult.tipo+((ult.anio===E.anio)?" · hace "+Math.max(0,(E.idx||0)-ult.idx)+" fecha(s)":" · "+ult.anio)+".")); }
     if(j.rasgos.length) c.appendChild(el("p","mini","Rasgos: "+j.rasgos.join(", ")));
     
     const RASGOS_HOOK={
@@ -27514,21 +27707,17 @@ function fichaJugador(j){
     };
     const hooks=(j.rasgos||[]).filter(r=>RASGOS_HOOK[r]);
     if(hooks.length){ const box=el("div"); hooks.forEach(r=>box.appendChild(el("div","mini",RASGOS_HOOK[r]))); c.appendChild(box); }
-    if(j.lesion>0) c.appendChild(el("p","mini","Lesionado: fuera unas "+j.lesion+" semanas."));
-    { const s=j.susp||{}, am=j.amarillas||{}, nom=k=>k==="liga"?"el campeonato":escHtml(k), ks=Object.keys(s).filter(k=>s[k]>0);   
-      if(ks.length) c.appendChild(el("p","mini","🟥 Suspendido: "+ks.map(k=>s[k]+(s[k]===1?" partido en ":" partidos en ")+nom(k)).join(" y ")+"."));
-      const ka=Object.keys(am).filter(k=>am[k]>0); if(ka.length) c.appendChild(el("p","mini","🟨 Amarillas: "+ka.map(k=>am[k]+" en "+nom(k)).join(" · ")+". A las 5 se pierde un partido.")); }
     if(j.cedido){ c.appendChild(el("div","resul mitad","🔄 Cedido a "+j.cedido.club+" hasta "+j.cedido.hasta+". Vuelve mejorado.")); }
     if(!j.cedido){
       const ch=charlaHecha(j);
       const bch=el("button","btn-aqua chico"+(ch?" gris":""),ch?"Ya hablaron esta semana":"Hablar y apoyar"); bch.disabled=ch;
       bch.onclick=()=>{ charlaJugador(j,"banco"); cerrarModal(); render(); };
-      const bex=el("button","btn-aqua chico"+(ch?" gris":""),"Exigir más"); bex.style.marginLeft="6px"; bex.disabled=ch;
+      const bex=el("button","btn-aqua chico"+(ch?" gris":""),"Exigir más"); bex.disabled=ch;
       bex.onclick=()=>{ charlaJugador(j,"exigir"); cerrarModal(); render(); };
       const resta=(j.contrato&&j.contrato.hasta||E.anio)-E.anio;
-      const brn=el("button","btn-aqua chico"+(resta>=2?" gris":" verde"),resta>=2?"Contrato hasta "+j.contrato.hasta:"Renovar (+2 años)"); brn.style.marginLeft="6px"; brn.disabled=resta>=2;
+      const brn=el("button","btn-aqua chico"+(resta>=2?" gris":" verde"),resta>=2?"Contrato hasta "+j.contrato.hasta:"Renovar (+2 años)"); brn.disabled=resta>=2;
       brn.onclick=()=>{ if(renovarContrato(j)){ cerrarModal(); render(); } };
-      c.appendChild(bch); c.appendChild(bex); c.appendChild(brn);
+      const acc=el("div","fj-acc"); [bch,bex,brn].forEach(b=>acc.appendChild(b)); c.appendChild(acc);
       const tieneOferta=E.ofertasPend&&E.ofertasPend.some(o=>o.jid===j.n);
       const bv=el("button","btn-aqua ancho verde"+(tieneOferta?" gris":""),tieneOferta?"Ya hay una oferta abierta":"Buscar comprador");
       bv.style.marginTop="8px";
@@ -28526,7 +28715,7 @@ function reaccionarPost(t,tipo){
     if(t._report) return aviso("Ya lo reportaste");
     
     const pop=(E.rep&&E.rep.publica)||50;
-    if(pop<55){ aviso("🚩 Reportaste… pero con tu poca llegada, la plataforma ni te pesca. Ganate a la gente primero (imagen "+Math.round(pop)+"/100)."); return; }
+    if(pop<55){ aviso("🚩 Reportaste… pero con tu poca llegada, la plataforma ni te pesca. Gánate a la gente primero (imagen "+Math.round(pop)+"/100)."); return; }
     if(esRival){
       t._report=true; t.reportado=true;
       aviso("🚩 Reportado. Con tu peso, le bajaste el alcance a una cuenta rival."); moverSeguidores&&moverSeguidores(ri(5,40));
@@ -39637,7 +39826,7 @@ var VOZ_76=[
  {ctx:"meta_hinchada",registro:"cl",txt:"Si la popular calla de local, perdiste antes del himno. Pactas o se nota."},
  {ctx:"meta_hinchada",registro:"neutro",txt:"Un ídolo vendido se siente dos años. Un descuento de entrada, un mes. Elige."},
  {ctx:"ayudante",registro:"cl",txt:"Pregúntame como mano derecha: ¿el domingo? ¿vendemos a alguien? ¿hablo con el capitán?"},
- {ctx:"ayudante",registro:"neutro",txt:"El ayudante lee el club. No es un tutorial. Preguntale del rival, la plata, el camarín."},
+ {ctx:"ayudante",registro:"neutro",txt:"El ayudante lee el club. No es un tutorial. Pregúntale del rival, la plata, el camarín."},
  {ctx:"ayudante",registro:"cl",txt:"¿El domingo? El rival y si somos favoritos. Nada de Libertadores si estamos en Segunda."},
  {ctx:"ayudante",registro:"neutro",txt:"Tres preguntas útiles: el próximo partido, un nombre que sobre, el capitán."},
  {ctx:"noticia_imp",registro:"neutro",txt:"La tabla se mueve arriba: un grande gana y el que está en Segunda ya sabe quién llega fuerte."},
@@ -39707,7 +39896,7 @@ var VOZ_NOTICIAS_76=[
  {tipo:"imp",t:"📰 El banco no espera al clásico",d:"La deuda es un tipo en traje. Finanzas: un tramo, no otro crédito."},
  {tipo:"chiste",t:"😄 El plan se cumplió",d:"Lo dijeron en conferencia. El plan, aparentemente, era este."},
  {tipo:"chiste",t:"😄 El VAR dibujó la raya con el codo",d:"Cuatro minutos de revisión. El estadio ya había cambiado de humor."},
- {tipo:"club",t:"📰 El ayudante no es un tutorial",d:"Preguntale ¿el domingo? ¿vendemos a alguien? ¿hablo con el capitán?"},
+ {tipo:"club",t:"📰 El ayudante no es un tutorial",d:"Pregúntale ¿el domingo? ¿vendemos a alguien? ¿hablo con el capitán?"},
  {tipo:"club",t:"📰 Segunda es zona, no Libertadores",d:"12 fechas, top 3 a liguilla. El Monumental no es tu casa si no eres Colo-Colo."},
  {tipo:"imp",t:"📰 Argentina también tiene tabla",d:"Si manejas un club de la Liga Profesional, Calendario muestra la de 30, no la Copa Chile."},
  {tipo:"chiste",t:"😄 El tesorero faltó a la asamblea",d:"El único que tenía un número. El resto trajo eslóganes."},
@@ -46357,6 +46546,146 @@ var ARCOS_801={
 })();
 
 ;
+/* ==== js/data-cacique.js ==== */
+"use strict";
+
+
+
+
+
+
+
+var DECISIONES_CACIQUE=[
+_d801("ccx_fisco","CC",2026,"institucional","alto",5,
+  "La deuda que decide de quién es el club",
+  "La concesión se firmó con una condición: si la deuda con el Fisco no se paga a tiempo, las acciones vuelven al Club Social, o sea a los socios. Ahora la deuda bajó y la sociedad anónima puede terminar de pagarla antes. En la oficina lo celebran. En la sede social, no.",
+  [
+    _o801("Pagarla cuanto antes","La sociedad se queda. Es plata que no va al equipo.",44,{directorio:12,sponsors:6,socios:-14,hinchada:-8},
+      "Pagaste un tramo grande y el directorio respira. En la sede colgaron un lienzo que pregunta a quién le sirve.",
+      "Pagaste lo que se pudo. Ni la oficina ni la sede quedaron conformes.",
+      "Vaciaste la caja para pagar y la semana siguiente faltó para el plantel.",
+      {be:{plata:-110,deuda:-190},me:{plata:-80,deuda:-110},we:{plata:-120,deuda:-120,moral:-3}}),
+    _o801("Pagar la cuota del año, ni un peso más","Sin apuro y sin explicar mucho.",34,{socios:4,directorio:-4},
+      "Se paga lo que toca. El tema queda guardado, que no es lo mismo que resuelto.",
+      "Se pagó, pero alguien contó que hubo discusión.",
+      "La prensa publicó que el club eligió no apurarse. Todos entendieron cosas distintas.",
+      {be:{plata:-30,deuda:-35},me:{plata:-30,deuda:-35},we:{plata:-30,deuda:-35},wg:{directorio:-6,prensa:-4}}),
+    _o801("Sentar a los socios a la mesa","Mostrarles las cuentas y firmar un acuerdo.",50,{socios:14,hinchada:8,directorio:-12},
+      "Quedó escrito: los socios ven las cuentas dos veces al año. A dos directores no les hizo ninguna gracia.",
+      "Hubo reunión y foto. El acuerdo quedó para la próxima.",
+      "Los accionistas se enteraron por la radio y en la junta pidieron tu puesto.",
+      {be:{prestigio:4,capital:4},we:{capital:-8},wg:{directorio:-10}})
+  ],
+  {historia:"Un contador auditor explicó el contrato en la prensa en abril de 2026: si la deuda no se paga antes de 2035, el Club Social recupera el 99 % de las acciones; si se paga, la sociedad anónima conserva la mitad. La deuda con el Fisco pasó de $11.814 millones (2024) a $5.327 millones (2025). Fuente: alairelibre.cl, 4 de abril de 2026."}),
+_d801("ccx_factoring","CC",2026,"institucional","alto",8,
+  "La plata que se pide afuera",
+  "Este mes no alcanza para la planilla completa y los bancos no le prestan al club: es una de las cosas que dejó la quiebra. Queda el factoring, una empresa que te adelanta la plata que todavía no cobras y se queda con una buena tajada.",
+  [
+    _o801("Firmar el adelanto","Entra plata hoy. Mañana debes más.",40,{camarin:6,directorio:4,socios:-8},
+      "Pagaste los sueldos el día que tocaba. La cuenta quedó para otro mes, con intereses.",
+      "Entró menos de lo prometido: la letra chica era larga.",
+      "Se supo. El titular decía «Colo-Colo debe hasta lo que no ha ganado».",
+      {be:{plata:150,deuda:200},me:{plata:110,deuda:180},we:{plata:110,deuda:200,riesgo:4},wg:{prensa:-10}}),
+    _o801("Pedirle plazo al plantel","Decirles la verdad en el camarín.",52,{camarin:-8,socios:4},
+      "Les mostraste los números. El capitán aceptó esperar tres semanas, y te lo va a cobrar.",
+      "Aceptaron, pero de mala gana. Se notó el domingo.",
+      "Uno lo contó afuera y al otro día había un sindicalista en la puerta.",
+      {be:{moral:-1,capital:3},me:{moral:-5},we:{moral:-8},wg:{camarin:-10,prensa:-6}}),
+    _o801("Recortar en la oficina","Los sueldos de arriba primero.",46,{directorio:-12,socios:8,hinchada:8},
+      "Bajaste sueldos de gerentes. Alcanzó justo, y por una vez la cuenta no la pagó el utilero.",
+      "Recortaste un poco. El resto se pagó con lo que había en caja.",
+      "Se fueron dos gerentes y uno se llevó los contratos en la cabeza.",
+      {be:{plata:50,prestigio:3},me:{plata:15},we:{plata:-20},wg:{directorio:-8}})
+  ],
+  {historia:"En diciembre de 2025 la prensa contó que el club debía más de 2.000 millones de pesos a un factoring, y que desde la quiebra no puede pedir créditos en los bancos. Fuente: eldinamo.cl, 3 de diciembre de 2025."}),
+_d801("ccx_nombre","CC",2026,"institucional","alto",6,
+  "¿Cuánto vale llamarse Monumental?",
+  "El estadio nuevo, para 60 mil personas, cuesta más de lo que el club tiene. La salida sobre la mesa es venderle el nombre a una marca por diez años. Hoy el estadio se llama Monumental David Arellano, como el que fundó el club.",
+  [
+    _o801("Vender el nombre completo","La plata grande. Arellano sale del letrero.",56,{sponsors:14,directorio:10,socios:-14,hinchada:-14},
+      "Firmaste. La gente le sigue diciendo Monumental, y en la tele dicen la marca.",
+      "Firmaste por menos: la marca vio las protestas y pidió rebaja.",
+      "Pintaron el letrero nuevo la primera noche. La marca pidió explicaciones.",
+      {be:{plata:260,prestigio:-3},me:{plata:170,prestigio:-3},we:{plata:120,prestigio:-6,riesgo:5},wg:{sponsors:-10}}),
+    _o801("La marca al lado, Arellano se queda","Menos plata, menos pelea.",44,{sponsors:8,hinchada:-4,socios:2},
+      "Quedó largo y feo en el letrero, pero el nombre sigue ahí.",
+      "La marca aceptó pagando la mitad.",
+      "La marca se fue con otro club. Volviste a foja cero.",
+      {be:{plata:140},me:{plata:80},we:{plata:0},wg:{sponsors:-8}}),
+    _o801("Sin marca: un bono para los hinchas","Que lo levante la gente, de a poco.",54,{hinchada:14,socios:12,sponsors:-8,directorio:-8},
+      "Miles compraron su ladrillo con el nombre escrito. No paga el estadio, pero nadie más lo puede decir.",
+      "Se vendió un tercio de los bonos. Bonito, y lejos de alcanzar.",
+      "Se vendió poco y hubo que explicar en qué se gastó. Mal negocio, peor vergüenza.",
+      {be:{plata:70,prestigio:6},me:{plata:30,prestigio:2},we:{plata:5,prestigio:-3},wg:{prensa:-6}})
+  ],
+  {historia:"En abril de 2026 el club anunció una alianza con una firma de Estados Unidos para buscar la marca que le ponga nombre al estadio y ayude a pagar la remodelación, pensada para 60 mil personas. Fuente: biobiochile.cl, 28 de abril de 2026."}),
+_d801("ccx_abonos","CC",2026,"socios","medio",11,
+  "Los dueños también hacen la fila",
+  "Salió el precio del abono y no trae descuento ni preventa para los socios del Club Social. Dicen que ellos no son clientes: que son los dueños. La venta va lenta y el tesorero mira la planilla.",
+  [
+    _o801("Devolverles el descuento y la preventa","Ellos pagan una cuota todos los meses.",32,{socios:14,hinchada:6,directorio:-8},
+      "Corregiste en 48 horas. Los socios compraron primero y arrastraron al resto.",
+      "Lo devolviste, pero tarde. Muchos ya habían comprado caro.",
+      "Lo devolviste y se quejaron los que no son socios. No había salida limpia.",
+      {be:{plata:20,prestigio:3},me:{plata:-10},we:{plata:-20},wg:{hinchada:-6}}),
+    _o801("Mantener el precio","El abono vale lo que vale.",50,{directorio:8,socios:-14,hinchada:-10},
+      "Se vendió menos, y más caro. En la planilla cuadra; en la galería hay huecos.",
+      "Se vendió poco. Hay fechas en que se escucha al técnico desde la tribuna.",
+      "El Club Social sacó una carta pública y la leyó hasta el que no iba a comprar.",
+      {be:{plata:90,moral:-2},me:{plata:45,moral:-3},we:{plata:20,moral:-4},wg:{prensa:-8}}),
+    _o801("Bajar solo las galerías","Que Arica y Galvarino vuelvan a estar llenas.",42,{hinchada:12,comunidad:8,directorio:-6},
+      "Se llenaron los dos codos. El rival lo dijo en la conferencia: acá no se escucha nada.",
+      "Vino más gente, no toda la que se esperaba.",
+      "La reventa compró primero y las vendió al doble en la puerta.",
+      {be:{plata:15,moral:5},me:{plata:-10,moral:2},we:{plata:-15,riesgo:4},wg:{hinchada:-8}})
+  ],
+  {historia:"En noviembre de 2026 el Club Social y Deportivo pidió en público recuperar la preventa y el descuento de sus socios en los abonos 2027, que iban de $201.000 a $645.000. Fuente: emol.com, 26 de noviembre de 2026."}),
+_d801("ccx_crespon","CC",2026,"hinchada","alto",4,
+  "La cinta negra",
+  "La camiseta lleva una cinta negra por David Arellano, el fundador, que murió por un golpe en una gira por España. La marca que hace la ropa muestra el diseño nuevo y la cinta no está: dicen que ensucia la línea y que en la tienda nadie la pide.",
+  [
+    _o801("La cinta no se toca","Que rehagan el diseño entero.",36,{hinchada:14,socios:12,sponsors:-8},
+      "La rehicieron. En el lanzamiento un viejo la tocó con el dedo antes de comprarla.",
+      "La pusieron, más chica. Hay que acercarse para verla.",
+      "La marca cobró el rediseño y la camiseta salió dos meses tarde.",
+      {be:{prestigio:5,plata:-10},me:{prestigio:1,plata:-10},we:{plata:-45}}),
+    _o801("Solo en la de partido","El que quiere la de verdad, que pague la de verdad.",48,{sponsors:8,hinchada:-8,socios:-6},
+      "Pasó casi sin ruido. Casi.",
+      "En la calle se nota quién pudo comprar la cara.",
+      "Una niña preguntó en un video por qué la suya no tenía luto. Lo vieron millones.",
+      {be:{plata:60},me:{plata:35,prestigio:-2},we:{plata:15,prestigio:-6},wg:{hinchada:-10,prensa:-8}}),
+    _o801("Sacarla este año","Vende más y se ve moderna.",64,{sponsors:14,hinchada:-20,socios:-16},
+      "Vendió bien en las tiendas del aeropuerto. En la galería la gente se la cosió con hilo negro.",
+      "Vendió como siempre. Nadie entendió para qué.",
+      "Duró nueve días. Tuviste que pedir perdón y botar las camisetas.",
+      {be:{plata:110,prestigio:-6},me:{plata:40,prestigio:-7},we:{plata:-60,prestigio:-10,riesgo:4},wg:{sponsors:-8,prensa:-8}})
+  ],
+  {historia:"David Arellano murió en Valladolid el 3 de mayo de 1927, de una peritonitis causada por un golpe en un partido de la gira del día anterior. Desde entonces la camiseta lleva un crespón negro. Fuente: es.wikipedia.org/wiki/David_Arellano."}),
+_d801("ccx_albas","CC",2026,"camarin","medio",7,
+  "Las campeonas de América piden la cancha",
+  "El equipo femenino quiere jugar en el Monumental, no solo la final. El encargado del pasto dice que no aguanta dos partidos por semana. Ellas contestan que la Libertadores que ganaron también está en la vitrina.",
+  [
+    _o801("Abrirles el Monumental toda la temporada","Mismo pasto, mismo arriendo, mismas luces.",50,{comunidad:12,socios:8,tecnico:-8},
+      "Fueron once mil un sábado al mediodía. Varias niñas salieron pidiendo la 10.",
+      "Fue menos gente de la esperada, y más que cualquier otro sábado.",
+      "El pasto llegó roto al partido de los hombres y ya sabes a quién culparon.",
+      {be:{prestigio:5,plata:-15},me:{prestigio:2,plata:-20},we:{plata:-30,moral:-3},wg:{tecnico:-8}}),
+    _o801("Los clásicos y la fase final","Un punto medio que se pueda cumplir.",36,{comunidad:8,socios:4},
+      "Quedó por escrito, con fechas. Es la primera vez.",
+      "Se jugó un clásico. El otro se cambió de cancha tres días antes.",
+      "Prometiste tres partidos y se jugó uno. La capitana lo contó sin subir la voz.",
+      {be:{prestigio:3,plata:-8},me:{plata:-8},we:{prestigio:-3},wg:{comunidad:-10,prensa:-6}}),
+    _o801("Este año no","No hay plata para dos calendarios.",46,{directorio:6,comunidad:-12},
+      "Nadie hizo escándalo. Tampoco nadie se sorprendió, que es peor.",
+      "Contestaste con un correo. Lo publicaron.",
+      "Se fueron dos titulares a un club que sí les abría el estadio.",
+      {be:{plata:15},me:{prestigio:-2},we:{prestigio:-5},wg:{comunidad:-8,prensa:-8}})
+  ],
+  {historia:"Colo-Colo ganó la Copa Libertadores Femenina de 2012, jugada en Brasil. Fuente: es.wikipedia.org."})
+];
+(function(){ if(typeof DECISIONES==="undefined") return; const ya=new Set(DECISIONES.map(d=>d.id)); DECISIONES_CACIQUE.forEach(d=>{ if(!ya.has(d.id)) DECISIONES.push(d); }); })();
+
+;
 /* ==== js/data-996.js ==== */
 "use strict";
 
@@ -50104,7 +50433,7 @@ devDoctorRegistrar({id:"cupo_extranjeros", area:"motor", n:"Cupo de extranjeros:
 }});
 
 
-var VOSEO_RX=/(?:^|[^\wáéíóúñ])(vos|sos|podés|tenés|querés|sabés|hacés|decís|venís|quedás|perdés|seguís|ganás|jugás|dormís|pagá|vendé|cedé|bajá|subí la|cerrá|mirá|pensá|jugá|tomá|hacé|tené|andá|fijate|cont[aá](?:me|nos)|mand[aá](?:me|nos)|av[ií]s[aá](?:me|nos)|acord[aá]te|reunite|arreglate|(?:resolv|mov|pon|vend|ced|eleg|ped|cerr|pens|mostr|entend|defend|volv|sub|escrib)[aeí]?(?:el[ao]s?|al[ao]s?|il[ao]s?)|podís|tenís|querís|sabís|jugái|negociái|dejái|firmái)(?![\wáéíóúñ])/i;
+var VOSEO_RX=/(?:^|[^\wáéíóúñ])(vos|sos|podés|tenés|querés|sabés|hacés|decís|venís|quedás|perdés|seguís|ganás|jugás|dormís|pagá|vendé|cedé|bajá|subí la|cerrá|mirá|pensá|jugá|tomá|hacé|tené|andá|fijate|cont[aá](?:me|nos)|mand[aá](?:me|nos)|av[ií]s[aá](?:me|nos)|acord[aá]te|reunite|arreglate|(?:pregunt|gan|and|jug|qued|dej|llev|compr|busc|tir|sac|apur|prepar|olvid|imagin|cuid)a(?:le|les|lo|la|los|las|te)|(?:hac|pon|dec|ped|met|corr|ofrec|escrib)[ei]l(?:e|es|o|a|os|as)|(?:resolv|mov|pon|vend|ced|eleg|ped|cerr|pens|mostr|entend|defend|volv|sub|escrib)[aeí]?(?:el[ao]s?|al[ao]s?|il[ao]s?)|podís|tenís|querís|sabís|jugái|negociái|dejái|firmái)(?![\wáéíóúñ])/i;
 function devVoseo(){
   var out=[], vistos={};
   function mira(donde,txt){ if(!txt||out.length>=12) return; var m=String(txt).match(VOSEO_RX); if(m){ var k=donde+m[1]; if(vistos[k]) return; vistos[k]=1;
@@ -54371,6 +54700,21 @@ devDoctorRegistrar({id:"calendario_meses", area:"interfaz", n:"Calendario por me
   return f.length?_dmal(f.length+" problema(s)",f):_dok(tot+" partidos en "+d.querySelectorAll(".cs-mesc").length+" meses");
 }});
 
+
+devDoctorRegistrar({id:"barra_jerarquia", area:"interfaz", n:"Barra: caja y deuda grandes, lo tuyo junto, cada tarjeta abre su sección, y ningún brillo tapa la letra de un botón",
+  arreglo:"js/ui.js ▸ pintarBarra · css/base.css ▸ .bd-plata, .bd-yo, .btn-aqua::after (z-index:-1)", fn:function(){
+  if(typeof document==="undefined"||!document.getElementById("barraDatos")||!E||!E.club) return _dok("sin partida");
+  var f=[], sec=SEC, snap=clonarPartida(E), gu=window.guardar, bd=document.getElementById("barraDatos"), ids=SECCIONES.map(function(x){ return x[0]; });
+  try{ window.guardar=function(){}; pintarBarra(); var T=[].slice.call(bd.querySelectorAll(".bd")), n=T.map(function(x){ return x.querySelector(".k").textContent; });
+    ["Fecha","Caja","Deuda","Tu plata","Capital","Imagen"].forEach(function(k){ if(n.filter(function(x){ return x===k; }).length!==1) f.push("«"+k+"» aparece "+n.filter(function(x){ return x===k; }).length+" veces"); });
+    if(bd.children.length>5) f.push(bd.children.length+" tarjetas sueltas: la barra vuelve a pesar todo igual");
+    if(window.innerWidth>1100&&bd.offsetWidth){ var px=function(q){ return parseFloat(getComputedStyle(bd.querySelector(q)).fontSize); }; if(!(px(".bd-plata .v")>px(".bd-yo .v")*1.2)) f.push("la caja no se ve más grande que lo secundario"); }
+    for(var i=0;i<T.length;i++){ var d=[].slice.call(bd.querySelectorAll(".bd"))[i]; if(typeof d.onclick!=="function"){ f.push("«"+n[i]+"» no abre nada"); continue; } SEC="escritorio"; d.onclick(); if(ids.indexOf(SEC)<0||SEC==="escritorio") f.push("«"+n[i]+"» lleva a «"+SEC+"»"); }
+    var b=el("button","btn-aqua","Prueba"); document.body.appendChild(b); var c=getComputedStyle(b,"::after"); if(c.display!=="none"&&c.content!=="none"&&!(parseInt(c.zIndex,10)<0)) f.push("el brillo del botón va sobre la letra (z-index "+c.zIndex+")"); b.remove();
+  } catch(e){ f.push("se cae: "+e.message); } finally{ window.guardar=gu; restaurarPartida(snap); SEC=sec; render(); }
+  return f.length?_dmal(f.length+" problema(s)",f):_dok(n.length+" datos en "+bd.children.length+" tarjetas, todas llevan a su sección");
+}});
+
 ;
 /* ==== js/dev-temporada.js ==== */
 "use strict";
@@ -54737,6 +55081,98 @@ if(typeof devDoctorRegistrar==="function"){
       return f.length?_dmal(f[0],f):_dok(Object.keys(nom).length+" clubes y "+pool.length+" jugadores, todos de "+E.anio+" · "+rec.length+" recomendados");
     }});
 }
+
+;
+/* ==== js/dev-camisetas.js ==== */
+"use strict";
+
+
+
+
+function _contraste8(a,b){ const L=h=>{ const n=parseInt(String(h).slice(1),16), f=v=>{ v/=255; return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4); }; return 0.2126*f(n>>16&255)+0.7152*f(n>>8&255)+0.0722*f(n&255); }, x=L(a), y=L(b); return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05); }
+if(typeof devDoctorRegistrar==="function"){
+devDoctorRegistrar({id:"camisetas_club", area:"contenido", n:"Cada club tiene su camiseta dibujada: local y visita se distinguen y el número se lee",
+  arreglo:"js/data-kits.js (colores y franja con fuente) · js/camisetas.js ▸ camisetaSVG", fn:function(){
+  const ids=clubesElegibles().lista.map(c=>c.id), sin=[], f=[];
+  ids.forEach(id=>{
+    if(!piezaKit(id,false)) sin.push(id);
+    const a=kitDeClub(id,false), b=kitDeClub(id,true);
+    if(_cvLejos(a.camiseta,b.camiseta)<90&&JSON.stringify([a.franja,a.short])===JSON.stringify([b.franja,b.short])) f.push(id+": local y visita casi iguales ("+a.camiseta+" / "+b.camiseta+")");
+    [a,b].forEach((k,i)=>{ const h=camisetaSVG({club:id,visita:!!i,num:8,espalda:true}), m=h.match(/<text[^>]*fill='(#[0-9a-f]{6})'/i);
+      if(!m) f.push(id+": sin número"); else if(_contraste8(m[1],k.camiseta)<3) f.push(id+(i?" visita":" local")+": el número no se lee ("+m[1]+" sobre "+k.camiseta+")");
+      if(/undefined|NaN|null/.test(h)) f.push(id+": el dibujo trae un dato vacío"); });
+  });
+  return f.length?_dmal(f.length+" problema(s)",f.slice(0,12)):_dok(ids.length+" clubes con su camiseta"+(sin.length?" · solo con los dos colores: "+sin.join(", "):""));
+}});
+devDoctorRegistrar({id:"dorsales", area:"plantel", n:"Cada jugador tiene su número, sin repetir, y es el mismo que lleva en la cancha (también el que entra)",
+  arreglo:"js/camisetas.js ▸ repartirDorsales, dorsalDe · js/cancha.js ▸ _cvNumeros", fn:function(){
+  if(!E) return _dok("sin partida");
+  if(!hayDorsales()){ const st=_cvNuevoEstado({once:onceIdeal(),part:{local:true}}); _cvNumeros(st,{once:onceIdeal(),part:{local:true}}); return st.jug.some(p=>p.num!=="")||E.plantel.some(j=>dorsalDe(j))?_dmal("en "+E.anio+" las camisetas no llevaban número",["js/camisetas.js ▸ hayDorsales"]):_dok("en "+E.anio+" todavía no se usaban números: camisetas lisas"); }
+  const f=_enCopia(()=>{
+    const m=[], viv=E.plantel.filter(j=>!j.vendido&&!j.cedido); viv.forEach(dorsalDe);
+    const D=viv.map(j=>j.dorsal); if(D.some(d=>!(d>=1&&d<=99))) m.push("hay jugadores sin número"); if(new Set(D).size!==D.length) m.push("números repetidos: "+D.filter((d,i)=>D.indexOf(d)!==i).join(","));
+    
+    const v=viv[2], libre=v.dorsal, nu=Object.assign({},viv[3],{n:"_sonda_dorsal",dorsal:viv[4].dorsal}); v.vendido=true; E.plantel.push(nu); repartirDorsales();
+    if(v.dorsal) m.push("el vendido se quedó con el "+libre); if(nu.dorsal===viv[4].dorsal||!nu.dorsal) m.push("el que llegó pisa el "+viv[4].dorsal);
+    if(ponerDorsal(nu,viv[4].dorsal)) m.push("dejó elegir un número ocupado");
+    
+    const once=onceIdeal(), P={once:once,part:{local:true}}, st=_cvNuevoEstado(P); _cvNumeros(st,P);
+    const ve=()=>st.jug.slice(0,11).map(p=>p.num).sort((a,b)=>a-b).join(), debe=L=>L.map(dorsalDe).sort((a,b)=>a-b).join();
+    if(once.length===11&&ve()!==debe(once)) m.push("en la cancha salen "+ve()+" y el once lleva "+debe(once));
+    const banca=E.plantel.find(j=>!j.vendido&&!j.cedido&&once.indexOf(j)<0&&j.pos!=="ARQ"), sale=once.find(j=>banca&&j.pos===banca.pos);
+    if(banca&&sale){ P.once=once.map(x=>x===sale?banca:x); _cvNumeros(st,P); if(ve()!==debe(P.once)) m.push("el que entra no lleva su número"); }
+    return m; });
+  return f.length?_dmal("números mal repartidos",f):_dok(E.plantel.filter(j=>!j.vendido).length+" con número propio, el mismo en la ficha y en la cancha");
+}});
+devDoctorRegistrar({id:"dorsales_reales", area:"contenido", n:"Los números reales de 2026 son de jugadores que están en el plantel y no se repiten",
+  arreglo:"js/data-dorsales.js (un nombre cambió en js/data-2026*.js, o hay dos con el mismo número)", fn:function(){
+  const f=[]; let n=0;
+  Object.keys(DORSALES_2026).forEach(id=>{ const d=DORSALES_2026[id], v=Object.keys(d).map(k=>d[k]); n+=v.length; if(new Set(v).size!==v.length) f.push(id+": números repetidos"); if(v.some(x=>!(x>=1&&x<=99))) f.push(id+": número fuera de 1–99"); if(!clubLookup(id)) f.push(id+": ese club no existe"); });
+  if(E&&E.anio===2026&&DORSALES_2026[E.club]&&(E.idx||0)<2){ const g=E.plantel.filter(j=>j.real).map(j=>j.n), no=Object.keys(DORSALES_2026[E.club]).filter(k=>g.indexOf(k)<0); if(no.length>4) f.push(E.club+": no están en el plantel "+no.slice(0,6).join(", ")); }
+  return f.length?_dmal("números reales con problemas",f):_dok(n+" números reales en "+Object.keys(DORSALES_2026).length+" clubes");
+}});
+devDoctorRegistrar({id:"rol_titular", area:"plantel", n:"La ficha dice «titular» a once jugadores, no a uno por puesto", arreglo:"js/ui.js ▸ rolProbable · js/camisetas.js ▸ cuposDePuesto", fn:function(){
+  if(!E) return _dok("sin partida");
+  const t={}; E.plantel.filter(j=>!j.vendido&&!j.cedido).forEach(j=>{ const r=rolProbable(j); if(r==="titular") t[j.pos]=(t[j.pos]||0)+1; });
+  const mal=["ARQ","DEF","VOL","DEL"].filter(p=>{ const hay=E.plantel.filter(j=>!j.vendido&&!j.cedido&&j.pos===p&&!(j.lesion>0)&&!estaSuspendido(j)).length; return (t[p]||0)>cuposDePuesto(p)||((t[p]||0)<cuposDePuesto(p)-2&&hay>=cuposDePuesto(p)+2); });
+  return mal.length?_dmal("titulares mal contados",mal.map(p=>p+": "+(t[p]||0)+" y juegan "+cuposDePuesto(p))):_dok("titulares por puesto: "+["ARQ","DEF","VOL","DEL"].map(p=>p+" "+(t[p]||0)).join(" · "));
+}});
+devDoctorRegistrar({id:"cartas_cacique", area:"contenido", n:"Las cartas propias de Colo-Colo sirven también después de 2026 y cada una trae su hecho con fuente", arreglo:"js/data-cacique.js: sin años en el texto; el hecho y la fuente van en `historia`", fn:function(){
+  const f=[], ids=new Set(DECISIONES.map(d=>d.id));
+  DECISIONES_CACIQUE.forEach(d=>{ if(!ids.has(d.id)) f.push(d.id+" no llega al juego"); if(/\b(19|20)\d\d\b/.test(textoDecision(d))) f.push(d.id+" lleva un año en el texto"); if(!/Fuente: /.test(d.historia||"")) f.push(d.id+" sin fuente"); if(!d.op||d.op.length<3) f.push(d.id+" con menos de tres salidas"); });
+  if(E&&E.club==="CC"&&E.eraBase===2026){ const v=DECISIONES.filter(d=>d.club==="CC"&&d.anio===2026).filter(d=>textoVigente(textoDecision(d),"CC")).length; if(v<6) f.push("para 2027 quedan solo "+v+" cartas propias"); }
+  return f.length?_dmal(f.length+" problema(s)",f):_dok(DECISIONES_CACIQUE.length+" cartas de Colo-Colo con fuente y sin fecha de vencimiento");
+}});
+}
+
+devDoctorRegistrar({id:"choque_camisetas", area:"contenido", n:"En ningún cruce los dos equipos salen parecidos, y el local va con la titular",
+  arreglo:"js/cancha.js ▸ kitsDeCruce, kitsChocan · js/data-kits.js", fn:function(){
+  if(typeof kitsDeCruce!=="function") return _dmal("falta kitsDeCruce()");
+  const f=[], grupos={}; let n=0, cambios=0;
+  clubesElegibles().lista.forEach(c=>{ const g=String(c.div||c.liga||c.pais||"todos"); (grupos[g]=grupos[g]||[]).push(c.id); });
+  Object.keys(grupos).forEach(g=>grupos[g].forEach(a=>grupos[g].forEach(b=>{ if(a===b) return; n++; const r=kitsDeCruce(a,b);
+    const ar=coloresArquero(r.local.camiseta,r.visita.camiseta,r.local.franjaColor,r.visita.franjaColor);
+    if([r.local.camiseta,r.visita.camiseta].some(c=>_cvLejos(c,ar.mio)<90||_cvLejos(c,ar.riv)<90)||_cvLejos(ar.mio,ar.riv)<90) f.push(a+"–"+b+": un arquero se confunde ("+ar.mio+", "+ar.riv+")");
+    if(kitsChocan(r.local,r.visita)) f.push(a+"–"+b+": "+r.local.camiseta+" contra "+r.visita.camiseta);
+    if(r.local.camiseta!==kitDeClub(a,false).camiseta) f.push(a+" de local no usa la titular");
+    if(r.visita.camiseta!==kitDeClub(b,false).camiseta) cambios++; })));
+  
+  const caso=(x,y,ch)=>{ if(kitsChocan(kitDeClub(x,false),kitDeClub(y,false))!==ch) f.push("«"+x+" y "+y+(ch?" se confunden» y no lo ve":" se distinguen» y las cambia")); };
+  if(KITS.CAL){ caso("CAL","NUB",true); caso("CC","UC",true); caso("CC","UCH",false); caso("COQ","CC",false); }
+  return f.length?_dmal(f.length+" problema(s)",f.slice(0,12)):_dok(n+" cruces revisados; en "+cambios+" el que visita usa la alternativa");
+}});
+
+devDoctorRegistrar({id:"apariencia_jugadores", area:"contenido", n:"Cada jugador de la cancha tiene piel, pelo y estatura válidos, y se ve igual de un partido a otro",
+  arreglo:"js/cancha.js ▸ _cvLook (ojo con >> sobre números sin signo) y _cvNumeros (p.nom)", fn:function(){
+  const f=[], pelo={}, piel={}; let n=0;
+  const mira=(L,q)=>{ n++; pelo[L.pelo]=(pelo[L.pelo]||0)+1; piel[L.piel]=(piel[L.piel]||0)+1;
+    if(CV_PELO.indexOf(L.pelo)<0) f.push(q+": pelo "+L.pelo); if(CV_PIEL.indexOf(L.piel)<0) f.push(q+": piel "+L.piel);
+    if(!(L.talla>=0.94&&L.talla<=1.07)) f.push(q+": estatura ×"+L.talla); if([0,1,2].indexOf(L.ojos)<0) f.push(q+": ojos "+L.ojos); if(!(L.cabeza>=0.96&&L.cabeza<=1.05&&L.grosor>=0.94&&L.grosor<=1.09)) f.push(q+": cuerpo fuera de rango"); };
+  for(let i=0;i<22;i++) mira(_cvLook({},i),"lugar "+i);
+  const nom=((E&&E.plantel)||[]).map(j=>j.n).concat(Array.from({length:200},(x,i)=>"Prueba "+i)); nom.forEach(x=>{ const a=_cvLook({nom:x},3), b=_cvLook({nom:x},17); mira(a,x); if(JSON.stringify(a)!==JSON.stringify(b)) f.push(x+" cambia de cara según el puesto"); });
+  if(Object.keys(pelo).length<5||Object.keys(piel).length<5) f.push("todos se parecen: "+Object.keys(pelo).length+" pelos y "+Object.keys(piel).length+" pieles");
+  return f.length?_dmal(f.length+" problema(s)",f.slice(0,12)):_dok(n+" apariencias revisadas, "+Object.keys(piel).length+" tonos de piel y "+Object.keys(pelo).length+" de pelo");
+}});
 
 ;
 /* ==== js/dev-partido.js ==== */
@@ -58895,7 +59331,7 @@ function _almaDecision(c){
       "No es una pregunta retórica: quieren un número y una fecha.",
     posturas:{socios:35,hinchada:20,directorio:-15,prensa:10},
     consejo:{
-      tesorero:"Cualquier obra sale de la misma caja que paga sueldos. Decilo así, sin maquillaje.",
+      tesorero:"Cualquier obra sale de la misma caja que paga sueldos. Dilo así, sin maquillaje.",
       deportivo:"Si prometemos obras y bajamos el plantel, la tabla nos lo va a cobrar en junio.",
       prensa:"Una respuesta clara, aunque sea un no, rinde más que otra promesa sin fecha."
     },
@@ -63766,12 +64202,12 @@ function htmlArcoVivo(opts){
   if(cam.frontal){
     const pp=proyectar(cam,cam.modo==="tl"?-1.5:-1.1,0,cam.Zb+(cam.modo==="tl"?2.2:1.8)), kk=pp.k/ARCO3D.pxMetro;
     pat='<g id="a3-pateador" transform="translate('+pp.x.toFixed(1)+' '+pp.y.toFixed(1)+') scale('+kk.toFixed(3)+')" data-x="'+pp.x.toFixed(1)+'" data-y="'+pp.y.toFixed(1)+'" data-esc="'+kk.toFixed(3)+'">'+
-      '<g class="a3-pat">'+_figPersona({kit:kitAtk, pose:"parado", espalda:true, num:opts.dorsal||10, piel:ARCO_PIELES[(sem+3)%ARCO_PIELES.length], pelo:ARCO_PELOS[(sem+2)%ARCO_PELOS.length]})+'</g></g>';
+      '<g class="a3-pat">'+_figPersona({kit:kitAtk, pose:"parado", espalda:true, num:opts.dorsal!=null?opts.dorsal:10, piel:ARCO_PIELES[(sem+3)%ARCO_PIELES.length], pelo:ARCO_PELOS[(sem+2)%ARCO_PELOS.length]})+'</g></g>';
   } else {
     
     const pp=proyectar(cam,(ARCO3D.cornerX+1.1)*cam.sg,0,ARCO3D.cornerZ-1.2), kk=+(pp.k/ARCO3D.pxMetro).toFixed(3), px=+pp.x.toFixed(1), py=+pp.y.toFixed(1);
     pat='<g id="a3-pateador" transform="translate('+px+' '+py+') scale('+kk+')" data-x="'+px+'" data-y="'+py+'" data-esc="'+kk+'">'+
-      '<g class="a3-pat">'+_figPersona({kit:kitAtk, pose:"parado", espalda:true, num:opts.dorsal||7, piel:ARCO_PIELES[(sem+3)%ARCO_PIELES.length], pelo:ARCO_PELOS[(sem+2)%ARCO_PELOS.length]})+'</g></g>';
+      '<g class="a3-pat">'+_figPersona({kit:kitAtk, pose:"parado", espalda:true, num:opts.dorsal!=null?opts.dorsal:7, piel:ARCO_PIELES[(sem+3)%ARCO_PIELES.length], pelo:ARCO_PELOS[(sem+2)%ARCO_PELOS.length]})+'</g></g>';
   }
   return ''+
     '<g id="arco-cam" data-modo="'+cam.modo+'" data-lado="'+lado+'" data-cam="'+[lbx,lby,sbx,sby,bolaS.toFixed(3)].join(",")+'" data-hc="'+hc.join(",")+'"></g>'+
@@ -69944,9 +70380,7 @@ function _c3dPiezas(scene,perfil){
 
 function _c3dPintar(est){
   const P=est.piezas, st=est.st, col=(typeof _cvColores==="function")?_cvColores(est.P):{mio:"#eef3ff",riv:"#e5484d"};
-  const C=new THREE.Color(), lejos=(a,b)=>(typeof _cvLejos==="function")?_cvLejos(a,b):999;
-  const arqueroDe=(base)=>["#1f9d55","#f5c518","#7a3fd1","#ff7a1a","#18a0c8"].find(c=>lejos(c,col.mio)>140&&lejos(c,col.riv)>140&&lejos(c,base)>140)||"#222428";
-  const arqMio=arqueroDe(col.mio), arqRiv=arqueroDe(arqMio);
+  const C=new THREE.Color(), arqMio=col.arqMio||"#1f9d55", arqRiv=col.arqRiv||"#f5c518";   
   est.franjas=[];
   for(let i=0;i<22;i++){
     const p=st&&st.jug[i]; if(!p) continue;
@@ -69975,8 +70409,8 @@ function _c3dPintar(est){
     const real=!!(I.D&&I.D.tex);   
     modelo3dPintar(I.malla.material,{piel:look.piel, camiseta:cam, short:gk?"#1b1d22":((mio?col.shortMio:col.shortRiv)||"#20242c"),
       medias:gk?cam:((mio?col.mediasMio:col.mediasRiv)||cam), botines:gk?"#f2f2f2":"#15161a", pelo:(look.pelado&&!real)?look.piel:look.pelo,
-      manos:gk?"#f3f6fa":look.piel, franja:fr&&frc?fr:null, franjaCol:frc,
-      peinado:look.pelado?0:(look.peinado||1), barba:!!look.barba, ojos:look.ojos||0, num:p.num||(i%11)+1});   
+      manos:gk?"#f3f6fa":look.piel, franja:fr&&frc?fr:null, franjaCol:frc, franjaCol2:mio?col.franjaColor2Mio:col.franjaColor2Riv,
+      peinado:look.pelado?0:(look.peinado||1), barba:!!look.barba, ojos:look.ojos||0, num:p.num===""?0:p.num||(i%11)+1});   
     
     if(real&&typeof modelo3dCuerpo==="function") modelo3dCuerpo(I,{talla:(look.talla||1)+(gk?0.03:0),cabeza:look.cabeza,grosor:look.grosor}); }
   Object.keys(P).forEach(n=>{ if(P[n].instanceColor) P[n].instanceColor.needsUpdate=true; });
@@ -70122,8 +70556,8 @@ function _c3dPose(est,i,o){
   TR.copy(B); _c3dT(TR,0,c.cadera+0.04,0); _c3dR(TR,o.pitch||0,o.twist||0,0);
   K.W.copy(TR); _c3dT(K.W,0,0.33,0); P.torso.setMatrixAt(i,K.W);
   const fr=est.franjas[i];
-  if(fr==="horizontal"){ K.W.copy(TR); _c3dT(K.W,0,0.39,0); _c3dS(K.W,0.42,0.12,0.3); P.franja.setMatrixAt(i,K.W); }
-  else if(fr==="vertical"){ K.W.copy(TR); _c3dT(K.W,0,0.33,0); _c3dS(K.W,0.11,0.56,0.3); P.franja.setMatrixAt(i,K.W); }
+  if(fr==="horizontal"||fr==="aros"){ K.W.copy(TR); _c3dT(K.W,0,0.39,0); _c3dS(K.W,0.42,0.12,0.3); P.franja.setMatrixAt(i,K.W); }
+  else if(fr==="vertical"||fr==="centro"||fr==="cruz"){ K.W.copy(TR); _c3dT(K.W,0,0.33,0); _c3dS(K.W,0.11,0.56,0.3); P.franja.setMatrixAt(i,K.W); }
   else if(fr==="banda"){ K.W.copy(TR); _c3dT(K.W,0,0.35,0); _c3dR(K.W,0,0,0.75); _c3dS(K.W,0.1,0.62,0.3); P.franja.setMatrixAt(i,K.W); }
   else P.franja.setMatrixAt(i,K.cero);
   
@@ -71853,11 +72287,11 @@ var M3D_GLSL_TELA=
 var _M3D_NUMTEX=null;
 function _m3dTexNumeros(){
   if(_M3D_NUMTEX||typeof document==="undefined"||typeof THREE==="undefined") return _M3D_NUMTEX;
-  const c=document.createElement("canvas"); c.width=640; c.height=96; const x=c.getContext("2d");
+  const c=document.createElement("canvas"); c.width=320; c.height=48; const x=c.getContext("2d"); x.scale(0.5,0.5);
   x.fillStyle="#000"; x.fillRect(0,0,640,96); x.fillStyle="#fff"; x.textAlign="center"; x.textBaseline="middle";
   x.font="900 92px 'Arial Narrow','Helvetica Neue',Arial,sans-serif";
   for(let d=0;d<10;d++){ x.save(); x.translate(d*64+32,52); x.scale(0.82,1); x.fillText(String(d),0,0); x.restore(); }
-  const t=new THREE.CanvasTexture(c); t.minFilter=THREE.LinearMipmapLinearFilter; t.magFilter=THREE.LinearFilter; t.generateMipmaps=true;
+  const t=new THREE.CanvasTexture(c); t.minFilter=THREE.LinearFilter; t.magFilter=THREE.LinearFilter; t.generateMipmaps=false;   
   return (_M3D_NUMTEX=t);
 }
 function _m3dTelaU(){ return {uTela:{value:1}, uNumTex:{value:_m3dTexNumeros()}, uNum:{value:0}, uNumCol:{value:new THREE.Color(1,1,1)}, uVivo:{value:new THREE.Color(1,1,1)}}; }
@@ -71865,17 +72299,35 @@ function _m3dTelaU(){ return {uTela:{value:1}, uNumTex:{value:_m3dTexNumeros()},
 function _m3dLuz(hex){ let s=String(hex||"#888").replace("#",""); if(s.length===3) s=s[0]+s[0]+s[1]+s[1]+s[2]+s[2]; const n=parseInt(s,16); if(isNaN(n)) return 0.5;
   return (0.299*((n>>16)&255)+0.587*((n>>8)&255)+0.114*(n&255))/255; }
 
+
+
+var M3D_FRANJAS={horizontal:1,vertical:2,banda:3,centro:4,cuartos:5,aros:6,mitad:7,cruz:8,ve:9};
+var M3D_GLSL_FRANJA=
+  "{ float fa=(vReposo.y-uCorteB.x)/max(0.05,uCorteA.z-uCorteB.x), fx=vReposo.x, f=0.0, f2=0.0;\n"+
+  "  if(uFranja<1.5) f=step(0.47,fa)*step(fa,0.72)*step(abs(fx),uCorteA.x);\n"+
+  "  else if(uFranja<2.5) f=step(0.5,fract(fx*7.0+0.25));\n"+
+  "  else if(uFranja<3.5) f=1.0-step(0.075,abs(fx+(vReposo.y-1.33)*0.85));\n"+
+  "  else if(uFranja<4.5){ f=1.0-step(0.062,abs(fx)); f2=step(0.108,abs(fx)); }\n"+
+  "  else if(uFranja<5.5) f=1.0-abs(step(0.0,fx)-step(0.5,fa));\n"+
+  "  else if(uFranja<6.5) f=step(0.5,fract(vReposo.y*5.5));\n"+
+  "  else if(uFranja<7.5) f=step(0.0,fx);\n"+
+  "  else if(uFranja<8.5) f=max(1.0-step(0.045,abs(fx)),step(0.5,fa)*step(fa,0.68)*step(abs(fx),uCorteA.x));\n"+
+  "  else f=(1.0-step(0.036,abs(vReposo.y-(uCorteA.z-0.27)-abs(fx)*1.15)))*step(abs(fx),uCorteA.x);\n"+
+  
+  "  if(uNum>0.5&&vReposo.z<uCuelloZ-0.015&&abs(fx)<0.125&&abs(fa-0.55)<0.29){ f=0.0; f2=0.0; }\n"+
+  "  kc=mix(mix(kc,uFranjaCol,f),uFranjaCol2,f2); }\n";
+
 function modelo3dMaterial(colores,D){
   if(D&&D.tex) return _m3dMaterialReal(colores,D);
   const m=new THREE.MeshLambertMaterial({color:0xffffff});
-  const U=Object.assign({uKit:{value:[0,1,2,3,4,5,6,7].map(()=>new THREE.Color())}, uFranja:{value:0}, uFranjaCol:{value:new THREE.Color()}},
+  const U=Object.assign({uKit:{value:[0,1,2,3,4,5,6,7].map(()=>new THREE.Color())}, uFranja:{value:0}, uFranjaCol:{value:new THREE.Color()}, uFranjaCol2:{value:new THREE.Color()}},
     _m3dCortesU(D||MODELO3D.datos),_m3dTelaU());
   m.userData.u=U;
   m.onBeforeCompile=function(sh){
     Object.assign(sh.uniforms,U);
     sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute vec4 kitA;\nattribute vec4 kitB;\nvarying vec4 vKitA;\nvarying vec4 vKitB;\nvarying vec3 vReposo;")
       .replace("#include <begin_vertex>","#include <begin_vertex>\nvKitA=kitA; vKitB=kitB; vReposo=position;");
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform vec3 uKit[8];\nuniform float uFranja;\nuniform vec3 uFranjaCol;\n"+M3D_GLSL_CORTES_U+M3D_GLSL_TELA_U+"varying vec4 vKitA;\nvarying vec4 vKitB;\nvarying vec3 vReposo;")
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform vec3 uKit[8];\nuniform float uFranja;\nuniform vec3 uFranjaCol;\nuniform vec3 uFranjaCol2;\n"+M3D_GLSL_CORTES_U+M3D_GLSL_TELA_U+"varying vec4 vKitA;\nvarying vec4 vKitB;\nvarying vec3 vReposo;")
       .replace("vec4 diffuseColor = vec4( diffuse, opacity );",
         
         "float kz=0.0; float km=vKitA.x;\n"+
@@ -71883,15 +72335,11 @@ function modelo3dMaterial(colores,D){
         "if(vKitB.x>km){km=vKitB.x;kz=4.0;} if(vKitB.y>km){km=vKitB.y;kz=5.0;} if(vKitB.z>km){km=vKitB.z;kz=6.0;} if(vKitB.w>km){km=vKitB.w;kz=7.0;}\n"+
         M3D_GLSL_CORTES+
         "vec3 kc=kz<0.5?uKit[0]:(kz<1.5?uKit[1]:(kz<2.5?uKit[2]:(kz<3.5?uKit[3]:(kz<4.5?uKit[4]:(kz<5.5?uKit[5]:(kz<6.5?uKit[6]:uKit[7]))))));\n"+
-        "if(kz>0.5&&kz<1.5&&uFranja>0.5){ float f=0.0;\n"+
-        "  if(uFranja<1.5) f=step(0.5,fract(vReposo.y*5.5));\n"+
-        "  else if(uFranja<2.5) f=step(0.5,fract(vReposo.x*7.0+0.25));\n"+
-        "  else f=1.0-step(0.075,abs(vReposo.x+(vReposo.y-1.3)*0.85));\n"+
-        "  kc=mix(kc,uFranjaCol,f); }\n"+
+        "if(kz>0.5&&kz<1.5&&uFranja>0.5)\n"+M3D_GLSL_FRANJA+
         M3D_GLSL_TELA+
         "vec4 diffuseColor = vec4( diffuse*kc, opacity );");
   };
-  m.customProgramCacheKey=function(){ return "m3dkit3"; };
+  m.customProgramCacheKey=function(){ return "m3dkit4"; };
   if(colores) modelo3dPintar(m,colores);
   return m;
 }
@@ -71901,7 +72349,7 @@ function modelo3dMaterial(colores,D){
 function _m3dMaterialReal(colores,D){
   const m=new THREE.MeshLambertMaterial({color:0xffffff});
   const ref=new THREE.Color().set((D.extra&&D.extra.pielRef)||"#a16e4d").convertSRGBToLinear();
-  const U={uKit:{value:[0,1,2,3,4,5,6,7].map(()=>new THREE.Color())}, uFranja:{value:0}, uFranjaCol:{value:new THREE.Color()},
+  const U={uKit:{value:[0,1,2,3,4,5,6,7].map(()=>new THREE.Color())}, uFranja:{value:0}, uFranjaCol:{value:new THREE.Color()}, uFranjaCol2:{value:new THREE.Color()},
     uAtlas:{value:D.tex}, uTinte:{value:new THREE.Color(1,1,1)}, uRef:{value:ref}, uRefLum:{value:0.2126*ref.r+0.7152*ref.g+0.0722*ref.b},
     uPeinado:{value:1}, uBarba:{value:0}, uGuante:{value:0}, uOjo:{value:new THREE.Color(1,1,1)}, uOjoW:{value:0},
 
@@ -71915,7 +72363,7 @@ function _m3dMaterialReal(colores,D){
         "transformed+=normal*(kitA.y*0.010+kitA.z*0.016);\n"+
         "float m3dOcu=0.0; if(peinado>0.5){ if(peinado<2.5){ if(abs(peinado-uPeinado)>0.5) m3dOcu=1.0; } else if(uBarba<0.5) m3dOcu=1.0; }")
       .replace("#include <project_vertex>","#include <project_vertex>\nif(m3dOcu>0.5) gl_Position=vec4(2.0,2.0,2.0,1.0);");
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform vec3 uKit[8];\nuniform float uFranja;\nuniform vec3 uFranjaCol;\nuniform sampler2D uAtlas;\nuniform vec3 uTinte;\nuniform vec3 uRef;\nuniform float uRefLum;\n"+M3D_GLSL_CORTES_U+M3D_GLSL_TELA_U+"uniform float uGuante;\nuniform float uLumPelo;\nuniform vec3 uOjo;\nuniform float uOjoW;\nvarying vec4 vKitA;\nvarying vec4 vKitB;\nvarying vec3 vReposo;\nvarying vec2 vUvR;")
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform vec3 uKit[8];\nuniform float uFranja;\nuniform vec3 uFranjaCol;\nuniform vec3 uFranjaCol2;\nuniform sampler2D uAtlas;\nuniform vec3 uTinte;\nuniform vec3 uRef;\nuniform float uRefLum;\n"+M3D_GLSL_CORTES_U+M3D_GLSL_TELA_U+"uniform float uGuante;\nuniform float uLumPelo;\nuniform vec3 uOjo;\nuniform float uOjoW;\nvarying vec4 vKitA;\nvarying vec4 vKitB;\nvarying vec3 vReposo;\nvarying vec2 vUvR;")
       .replace("vec4 diffuseColor = vec4( diffuse, opacity );",
         "float kz=0.0; float km=vKitA.x;\n"+
         "if(vKitA.y>km){km=vKitA.y;kz=1.0;} if(vKitA.z>km){km=vKitA.z;kz=2.0;} if(vKitA.w>km){km=vKitA.w;kz=3.0;}\n"+
@@ -71935,15 +72383,11 @@ function _m3dMaterialReal(colores,D){
         "else if(kz>5.5) kc=uGuante>0.5?uKit[6]:m3dPiel;\n"+
         "else if(kz>4.5) kc=uKit[5]*clamp(dot(m3dTx.rgb,vec3(0.3333))/uLumPelo,0.45,1.5);\n"+
         "else { kc=kz<1.5?uKit[1]:(kz<2.5?uKit[2]:(kz<3.5?uKit[3]:uKit[4]));\n"+
-        "  if(kz<1.5&&uFranja>0.5){ float f=0.0;\n"+
-        "    if(uFranja<1.5) f=step(0.5,fract(vReposo.y*5.5));\n"+
-        "    else if(uFranja<2.5) f=step(0.5,fract(vReposo.x*7.0+0.25));\n"+
-        "    else f=1.0-step(0.075,abs(vReposo.x+(vReposo.y-1.35)*0.85));\n"+
-        "    kc=mix(kc,uFranjaCol,f); } }\n"+
+        "  if(kz<1.5&&uFranja>0.5)\n"+M3D_GLSL_FRANJA+"}\n"+
         M3D_GLSL_TELA+
         "vec4 diffuseColor = vec4( diffuse*kc, opacity );");
   };
-  m.customProgramCacheKey=function(){ return "m3dreal3"; };
+  m.customProgramCacheKey=function(){ return "m3dreal4"; };
   if(colores) modelo3dPintar(m,colores);
   return m;
 }
@@ -71963,11 +72407,11 @@ function modelo3dCuerpo(I,c){
 function modelo3dPintar(m,c){
   const U=m.userData.u, col=(typeof c3dCol==="function")?c3dCol:((h,C)=>C.set(h));
   [c.piel,c.camiseta,c.short,c.medias,c.botines,c.pelo,c.manos||c.piel,c.piel].forEach((h,k)=>col(h||"#888888",U.uKit.value[k]));
-  U.uFranja.value=c.franja==="horizontal"?1:(c.franja==="vertical"?2:(c.franja==="banda"?3:0));
+  U.uFranja.value=M3D_FRANJAS[c.franja]||0; col(c.franjaCol2||c.franjaCol||"#ffffff",U.uFranjaCol2.value);
   col(c.franjaCol||c.camiseta||"#ffffff",U.uFranjaCol.value);
   
 
-  if(U.uTela){ const lc=_m3dLuz(c.camiseta), claro=lc>0.55;
+  if(U.uTela){ const lc=_m3dLuz(c.camiseta), claro=lc>0.49;
     const cand=[c.vivo,c.franja?c.franjaCol:null,c.short].filter(function(h){ return h&&Math.abs(_m3dLuz(h)-lc)>0.18; })[0]||(claro?"#20242c":"#f2f2f2");
     col(cand,U.uVivo.value); col(c.numCol||(claro?(_m3dLuz(cand)<0.4?cand:"#15161a"):"#f6f6f6"),U.uNumCol.value);
     U.uNum.value=Math.max(0,Math.min(99,c.num|0)); U.uTela.value=c.tela===false?0:1;
@@ -74212,4 +74656,4 @@ function plegarVista(){
 
 ;
 ;self.__papaOK=1;
-self.JUEGO_ARCHIVOS=["js/util.js","js/iconos8.js","js/fondo8.js","js/explica.js","js/donar.js","js/idiomas.js","js/data-liga.js","js/data-escudos.js","js/data-plantel.js","js/data-grok.js","js/data-historia.js","js/data-periodistas.js","js/data-grupos.js","js/data-storylines.js","js/data-decisiones.js","js/data-decisiones-plus.js","js/data-eventos.js","js/data-proc.js","js/motor.js","js/partidas.js","js/data-estadios.js","js/data-clubes2026.js","js/data-grok-plus.js","js/data-b2026.js","js/data-segunda2026.js","js/temporadas.js","js/temporada-2027.js","js/data-clubes-meta.js","js/liga-registrar.js","js/data-argentina2026.js","js/data-2006.js","js/data-1925.js","js/data-1991-plus.js","js/partido.js","js/carrera.js","js/mercado.js","js/negociacion.js","js/ia.js","js/data-copas2026.js","js/redes.js","js/reputacion.js","js/retrato.js","js/casino.js","js/bolsa.js","js/memoria.js","js/barra.js","js/logros.js","js/storylines.js","js/nube.js","js/servidor.js","js/ui-partido.js","js/data-kits.js","js/cancha.js","js/gritos.js","js/momentos.js","js/data-proximamente.js","js/ui.js","js/ventanas.js","js/multi.js","js/data-voz.js","js/data-tuits.js","js/data-tuits-76.js","js/plop-motor.js","js/data-grok-beta.js","js/data-32.js","js/data-35.js","js/data-36.js","js/data-historico.js","js/data-superprompt-83.js","js/data-formato2026.js","js/mundo.js","js/pulido.js","js/data-voz-76.js","js/data-epocas-78.js","js/federacion.js","js/federacion-poder.js","js/epoca-intro.js","js/data-tarea-e.js","js/data-huecos-87.js","js/data-planteles.js","js/data-caza-97.js","js/data-caza-98.js","js/data-plop-equipo.js","js/data-planteles-epoca.js","js/data-rigor-801.js","js/data-996.js","js/data-998.js","js/data-999.js","js/dev-esquema.js","js/dev-auditor.js","js/dev-editor.js","js/dev-clonar.js","js/dev-cobertura.js","js/dev-doctor.js","js/data-fixture2026.js","js/dev-decisiones.js","js/dev-banco.js","js/dev-3d.js","js/dev-orden.js","js/dev-temporada.js","js/dev-firme.js","js/dev-mesa.js","js/dev-partido.js","js/dev-diseno.js","js/data-afa-rigor.js","js/data-alma-9012.js","js/data-alma-9013.js","js/data-alma-9014.js","js/ui-jornada.js","js/data-preguntas-92.js","js/mundo-vivo.js","js/data-alma-arg.js","js/data-epocas-alma.js","js/copas-vivas.js","js/copas-epocas.js","js/mundo-epoca.js","js/offline.js","js/papa-armar.js","js/papa.js","js/vida-ui.js","js/calendario-real.js","js/noticias-relevantes.js","js/estadio-dibujo.js","js/plop-mejoras.js","js/economia-real.js","js/vida-real.js","js/amistosos.js","js/conmebol-ko.js","js/calendario-sofa.js","js/data-respuestas.js","js/prensa-real.js","js/historia-carrera.js","js/ajustes-real.js","js/arco3d.js","js/interfaz-aero.js","js/data-alma-9077.js","js/data-nuevos-2027.js","js/data-historia-clubes.js","js/poder-sombra.js","js/vida-hoy.js","js/metas-real.js","js/temporadas-archivo.js","js/data-ranuras.js","js/aero7.js","js/plop-perfil.js","js/data-plop-banco.js","js/plop-vivo.js","js/pizarra-auto.js","js/arco-realismo.js","js/arco-gl.js","js/red3d.js","js/cancha3d.js","js/entrada3d.js","js/data-estadios3d.js","js/estadio3d.js","js/modelo3d.js","js/bp3d.js","js/arranque-justo.js","js/extranjeros.js","js/rendimiento.js","js/ayudante.js","js/estrellas.js","js/sonido.js","js/correo.js","js/escritorio-vista.js","js/plegar.js"];
+self.JUEGO_ARCHIVOS=["js/util.js","js/iconos8.js","js/fondo8.js","js/explica.js","js/donar.js","js/idiomas.js","js/data-liga.js","js/data-escudos.js","js/data-plantel.js","js/data-grok.js","js/data-historia.js","js/data-periodistas.js","js/data-grupos.js","js/data-storylines.js","js/data-decisiones.js","js/data-decisiones-plus.js","js/data-eventos.js","js/data-proc.js","js/motor.js","js/partidas.js","js/data-estadios.js","js/data-clubes2026.js","js/data-grok-plus.js","js/data-b2026.js","js/data-segunda2026.js","js/temporadas.js","js/temporada-2027.js","js/data-clubes-meta.js","js/liga-registrar.js","js/data-argentina2026.js","js/data-2006.js","js/data-1925.js","js/data-1991-plus.js","js/partido.js","js/carrera.js","js/mercado.js","js/negociacion.js","js/data-dorsales.js","js/camisetas.js","js/ia.js","js/data-copas2026.js","js/redes.js","js/reputacion.js","js/retrato.js","js/casino.js","js/bolsa.js","js/memoria.js","js/barra.js","js/logros.js","js/storylines.js","js/nube.js","js/servidor.js","js/ui-partido.js","js/data-kits.js","js/cancha.js","js/gritos.js","js/momentos.js","js/data-proximamente.js","js/ui.js","js/ventanas.js","js/multi.js","js/data-voz.js","js/data-tuits.js","js/data-tuits-76.js","js/plop-motor.js","js/data-grok-beta.js","js/data-32.js","js/data-35.js","js/data-36.js","js/data-historico.js","js/data-superprompt-83.js","js/data-formato2026.js","js/mundo.js","js/pulido.js","js/data-voz-76.js","js/data-epocas-78.js","js/federacion.js","js/federacion-poder.js","js/epoca-intro.js","js/data-tarea-e.js","js/data-huecos-87.js","js/data-planteles.js","js/data-caza-97.js","js/data-caza-98.js","js/data-plop-equipo.js","js/data-planteles-epoca.js","js/data-rigor-801.js","js/data-cacique.js","js/data-996.js","js/data-998.js","js/data-999.js","js/dev-esquema.js","js/dev-auditor.js","js/dev-editor.js","js/dev-clonar.js","js/dev-cobertura.js","js/dev-doctor.js","js/data-fixture2026.js","js/dev-decisiones.js","js/dev-banco.js","js/dev-3d.js","js/dev-orden.js","js/dev-temporada.js","js/dev-firme.js","js/dev-mesa.js","js/dev-camisetas.js","js/dev-partido.js","js/dev-diseno.js","js/data-afa-rigor.js","js/data-alma-9012.js","js/data-alma-9013.js","js/data-alma-9014.js","js/ui-jornada.js","js/data-preguntas-92.js","js/mundo-vivo.js","js/data-alma-arg.js","js/data-epocas-alma.js","js/copas-vivas.js","js/copas-epocas.js","js/mundo-epoca.js","js/offline.js","js/papa-armar.js","js/papa.js","js/vida-ui.js","js/calendario-real.js","js/noticias-relevantes.js","js/estadio-dibujo.js","js/plop-mejoras.js","js/economia-real.js","js/vida-real.js","js/amistosos.js","js/conmebol-ko.js","js/calendario-sofa.js","js/data-respuestas.js","js/prensa-real.js","js/historia-carrera.js","js/ajustes-real.js","js/arco3d.js","js/interfaz-aero.js","js/data-alma-9077.js","js/data-nuevos-2027.js","js/data-historia-clubes.js","js/poder-sombra.js","js/vida-hoy.js","js/metas-real.js","js/temporadas-archivo.js","js/data-ranuras.js","js/aero7.js","js/plop-perfil.js","js/data-plop-banco.js","js/plop-vivo.js","js/pizarra-auto.js","js/arco-realismo.js","js/arco-gl.js","js/red3d.js","js/cancha3d.js","js/entrada3d.js","js/data-estadios3d.js","js/estadio3d.js","js/modelo3d.js","js/bp3d.js","js/arranque-justo.js","js/extranjeros.js","js/rendimiento.js","js/ayudante.js","js/estrellas.js","js/sonido.js","js/correo.js","js/escritorio-vista.js","js/plegar.js"];

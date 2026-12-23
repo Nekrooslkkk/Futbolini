@@ -39,6 +39,8 @@ js/partido.js
 js/carrera.js
 js/mercado.js
 js/negociacion.js
+js/data-dorsales.js
+js/camisetas.js
 js/ia.js
 js/data-copas2026.js
 js/redes.js
@@ -87,6 +89,7 @@ js/data-caza-98.js
 js/data-plop-equipo.js
 js/data-planteles-epoca.js
 js/data-rigor-801.js
+js/data-cacique.js
 js/data-996.js
 js/data-998.js
 js/data-999.js
@@ -104,6 +107,7 @@ js/dev-orden.js
 js/dev-temporada.js
 js/dev-firme.js
 js/dev-mesa.js
+js/dev-camisetas.js
 js/dev-partido.js
 js/dev-diseno.js
 js/data-afa-rigor.js

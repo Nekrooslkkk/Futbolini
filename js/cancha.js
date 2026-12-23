@@ -55,7 +55,17 @@ function _cvNuevoEstado(P){
     lastYo:mk.yo, lastOtro:mk.otro, seq:null, redVibra:0, redLado:0,
     penalSeq:0, penalDive:0, penalSeen:0, cartel:null };
 }
-function _cvSeed(P){ _cvSt=_cvNuevoEstado(P); _cvExpulsados(_cvSt,P,true); }
+function _cvSeed(P){ _cvSt=_cvNuevoEstado(P); _cvExpulsados(_cvSt,P,true); _cvNumeros(_cvSt,P); }
+/* 7.9160 · en la espalda va el número de tu jugador (js/camisetas.js ▸ dorsalDe), también del que entra; antes eran del 1 al 11 por puesto */
+function _cvNumeros(st,P){
+  if(!st||!P||!Array.isArray(P.once)||st._numDe===P.once||(P.clubMio&&E&&P.clubMio!==E.club)||typeof dorsalDe!=="function") return false;
+  st._numDe=P.once; const l=_cvNombres(P); if(!l) return false;
+  const de={}; P.once.forEach(j=>{ if(j) de[j.n]=dorsalDe(j); }); l.completos.forEach((n,i)=>{ const p=st.jug[i]; if(!n||!p) return; if(de[n]) p.num=de[n]; if(p.nom!==n){ p.nom=n; p._look=null; } });
+  const rv=(P.part&&P.part.rivalId)||"rival"; for(let i=11;i<22;i++){ const p=st.jug[i]; if(p&&!p.nom){ p.nom=rv+"#"+i; p._look=null; } }
+  if(!hayDorsales()) st.jug.forEach(p=>{ p.num=""; });
+  if(typeof C3D==="object"&&C3D.est&&C3D.est.st===st) _c3dPintar(C3D.est);
+  return true;
+}
 /* 7.9156 · LA ROJA SE VE: el expulsado camina a la banda y se va; quedan diez en la cancha (antes seguían los once).
    Truco: su lado (p.mio) pasa de true/false a 1/0. Todo lo que pregunta "¿es de los míos?" compara con === y ya no lo cuenta
    (pases, marcas, remates, barrera), pero los que pintan solo miran si es verdadero o falso y le dejan su camiseta. */
@@ -969,7 +979,7 @@ function _cvStep(P,dt,stOpc){
   const bx0=st.ball.x, by0=st.ball.y;
   if(st.redVibra>0) st.redVibra=Math.max(0,st.redVibra-dt*1.1);
   if(P && !stOpc){
-    _cvExpulsados(st,P,false); _cvPlanVivo(st,P);
+    _cvExpulsados(st,P,false); _cvPlanVivo(st,P); _cvNumeros(st,P);
     const mk=_cvMarcador(P);
     const ult=(P.golesDetalle||[]).slice(-1)[0]||{};
     const cx={tipo:ult.tipo,yo:mk.yo,otro:mk.otro,noms:_cvNombres(P)};
@@ -1003,39 +1013,46 @@ function _cvStep(P,dt,stOpc){
   st.jug.forEach(p=>{ if((p._vel||0)<0.05){ const a=Math.atan2((st.ball.y-p.y)*68,(st.ball.x-p.x)*105), da=Math.atan2(Math.sin(a-(p._ang||0)),Math.cos(a-(p._ang||0))); p._ang=(p._ang||0)+da*Math.min(1,dt*4); } });
   st._rodado=((st._rodado||0)+Math.hypot((st.ball.x-bx0)*105,(st.ball.y-by0)*68)*1.6)%(Math.PI*2);
 }
-/* ---------- colores de camiseta (si chocan, el rival va de alternativa) ---------- */
+/* ---------- colores de camiseta ----------
+   7.9160 · como en la cancha: el local va siempre con la titular y el que cambia es el que visita, y solo si se confunden. Antes,
+   de visita ibas SIEMPRE con la alternativa (Colo-Colo de negro aunque enfrente estuviera la U de azul) y solo se miraba el color
+   de fondo: con las camisetas de verdad, La Calera (roja y blanca) contra Ñublense (roja) no "chocaban". */
 function _cvHex(c){ let s=String(c||"").replace("#",""); if(s.length===3) s=s[0]+s[0]+s[1]+s[1]+s[2]+s[2]; const n=parseInt(s,16); return isNaN(n)?[200,200,200]:[(n>>16)&255,(n>>8)&255,n&255]; }
 function _cvLejos(a,b){ const x=_cvHex(a), y=_cvHex(b); return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2]); }
+/* los colores de una camiseta y cuánto ocupa cada uno */
+function kitManchas(k){ const f=k.franja, w=f?({vertical:0.5,aros:0.5,cuartos:0.5,mitad:0.5,cruz:0.3,centro:0.3}[f]||0.18):0, w2=f==="centro"&&k.franjaColor2?0.35:0;
+  const m=[[k.camiseta,1-w-w2]]; if(w&&k.franjaColor) m.push([k.franjaColor,w]); if(w2) m.push([k.franjaColor2,w2]); return m; }
+/* se confunden si los colores promedio se parecen, o si comparten uno que ocupa casi la mitad de las dos */
+function kitsChocan(a,b){
+  const A=kitManchas(a), B=kitManchas(b), pro=M=>M.reduce((r,x)=>{ const c=_cvHex(x[0]); return [r[0]+c[0]*x[1],r[1]+c[1]*x[1],r[2]+c[2]*x[1]]; },[0,0,0]), x=pro(A), y=pro(B);
+  return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])<110||A.some(p=>p[1]>=0.45&&B.some(q=>q[1]>=0.45&&_cvLejos(p[0],q[0])<95));
+}
+/* qué se pone cada uno: idLocal recibe, idVisita viaja. Devuelve los dos kits (piezaKit) */
+function kitsDeCruce(idLocal,idVisita){
+  const kit=(id,v,c)=>(id&&typeof kitDeClub==="function"&&kitDeClub(id,v))||{camiseta:c,short:"#20242c",medias:c,franja:null,franjaColor:null};
+  const L=kit(idLocal,false,"#eef3ff"), V=kit(idVisita,false,"#e5484d");
+  if(!kitsChocan(L,V)) return {local:L,visita:V};
+  const alt=kit(idVisita,true,"#1d2a44"); if(!kitsChocan(L,alt)) return {local:L,visita:alt};
+  /* ni la alternativa sirve: camiseta de emergencia lisa, la que más se distinga */
+  const c=["#f4f4f4","#1d2a44","#ffd23c"].sort((p,q)=>Math.min(...kitManchas(L).map(m=>_cvLejos(m[0],q)))-Math.min(...kitManchas(L).map(m=>_cvLejos(m[0],p))))[0];
+  return {local:L,visita:{camiseta:c,short:c,medias:c,franja:null,franjaColor:null}};
+}
+/* los dos arqueros: un color que no sea de ninguno de los dos equipos ni del otro arquero (2D, 3D y pizarra usan este) */
+const ARQ_COLORES=["#1f9d55","#f5c518","#7a3fd1","#ff7a1a","#18a0c8","#a8e03a","#f06aa8","#d9dde2","#222428"];
+function coloresArquero(mio,riv,fm,fr){
+  const usa=[mio,riv,fm,fr].filter(Boolean), min=(c,L)=>Math.min(...L.map(u=>_cvLejos(c,u))),
+    de=otro=>{ const L=usa.concat(otro||[]); return ARQ_COLORES.find(c=>min(c,L)>120)||ARQ_COLORES.slice().sort((p,q)=>min(q,L)-min(p,L))[0]; }, a=de();
+  return {mio:a,riv:de([a])};
+}
+let _CV_CRUCE={k:"",r:null};
 function _cvColores(P){
-  let mio="#eef3ff", riv="#e5484d";
-  let shortMio=null, shortRiv=null, mediasMio=null, mediasRiv=null;
-  let franjaMio=null, franjaRiv=null, franjaColorMio=null, franjaColorRiv=null;
-  try{
-    const id=(P&&P.clubMio)||(typeof E!=="undefined"&&E&&E.club);   /* 7.9116 · el duelo trae su propio club */
-    const deVisita=!!(P&&P.part&&P.part.local===false);
-    const p=(typeof piezaKit==="function")&&piezaKit(id, deVisita);
-    if(p){ mio=p.camiseta; shortMio=p.short; mediasMio=p.medias; franjaMio=p.franja; franjaColorMio=p.franjaColor; }
-    else { const ic=(typeof infoClub==="function")&&infoClub(id); if(ic&&ic.color) mio=ic.color; }
-  }catch(e){}
-  try{
-    const rid=P&&P.part&&P.part.rivalId;
-    const p0=(typeof piezaKit==="function")&&rid&&piezaKit(rid, false);
-    if(p0){
-      let p=p0;
-      if(_cvLejos(mio, p.camiseta)<120){ const p1=piezaKit(rid, true); if(p1) p=p1; }
-      riv=p.camiseta; shortRiv=p.short; mediasRiv=p.medias; franjaRiv=p.franja; franjaColorRiv=p.franjaColor;
-    } else {
-      const ir=rid&&(typeof infoClub==="function")&&infoClub(rid);
-      if(ir&&ir.color) riv=ir.color;
-    }
-  }catch(e){}
-  if(_cvLejos(mio, riv)<120){
-    const a=_cvHex(mio);
-    riv=(a[0]+a[1]+a[2]>420)?"#1d2a44":"#f4f4f4";
-    franjaRiv=null; franjaColorRiv=null;   /* la camiseta de emergencia no hereda la raya de un kit que no es */
-  }
-  return {mio:mio, riv:riv, shortMio:shortMio, shortRiv:shortRiv, mediasMio:mediasMio, mediasRiv:mediasRiv,
-    franjaMio:franjaMio, franjaRiv:franjaRiv, franjaColorMio:franjaColorMio, franjaColorRiv:franjaColorRiv};
+  const E0=(typeof E!=="undefined"&&E)||null, id=(P&&P.clubMio)||(E0&&E0.club), rid=P&&P.part&&P.part.rivalId, fuera=!!(P&&P.part&&P.part.local===false);   /* 7.9116 · el duelo trae su propio club */
+  const k=id+"|"+rid+"|"+fuera+"|"+(E0&&E0.anio); if(_CV_CRUCE.k===k) return _CV_CRUCE.r;
+  const c=fuera?kitsDeCruce(rid,id):kitsDeCruce(id,rid), m=fuera?c.visita:c.local, r=fuera?c.local:c.visita;
+  const ar=coloresArquero(m.camiseta,r.camiseta,m.franjaColor,r.franjaColor);
+  _CV_CRUCE={k:k, r:{arqMio:ar.mio, arqRiv:ar.riv, mio:m.camiseta, riv:r.camiseta, shortMio:m.short, shortRiv:r.short, mediasMio:m.medias, mediasRiv:r.medias, franjaMio:m.franja, franjaRiv:r.franja,
+    franjaColorMio:m.franjaColor, franjaColorRiv:r.franjaColor, franjaColor2Mio:m.franjaColor2||null, franjaColor2Riv:r.franjaColor2||null}};
+  return _CV_CRUCE.r;
 }
 /* 7.9107 · memorizados: se pedían para cada jugador en cada cuadro (22 × 60 por segundo, parseando el color) */
 const _CV_MEMO={};
@@ -1180,13 +1197,17 @@ function _cvArcoTop(ctx,C,lado,vib,t){
   ctx.fillStyle="#fbfbfb"; ctx.fillRect(xa-S*0.1,ya-S*0.1,S*0.2,yb-ya+S*0.2);
   ctx.beginPath(); ctx.arc(xa,ya,S*0.16,0,Math.PI*2); ctx.arc(xa,yb,S*0.16,0,Math.PI*2); ctx.fill();
 }
-/* piel y pelo: fijos por jugador (no cambian de un cuadro a otro) */
-const CV_PIEL=["#f1c9a5","#e0ac7e","#c68b5c","#a86e42","#8a5634","#5e3a22"], CV_PELO=["#1b1410","#2e2016","#4a3020","#6b4a2a","#c9a15a","#101010","#3a2a20"];
+/* piel y pelo: fijos por jugador (no cambian de un cuadro a otro). Es una apariencia inventada, no la de la persona real.
+   7.9160 · la cuenta usaba >> con un número sin signo: en la mitad de los jugadores daba negativo y les tocaba pelo gris y hasta
+   12 % menos de estatura. Ahora sale del nombre: tu jugador se ve igual en todos los partidos */
+const CV_PIEL=["#f1c9a5","#e0ac7e","#e0ac7e","#e0ac7e","#d29a6b","#d29a6b","#c68b5c","#c68b5c","#a86e42","#8a5634","#5e3a22"], CV_PELO=["#1b1410","#1b1410","#101010","#101010","#2e2016","#2e2016","#3a2a20","#4a3020","#6b4a2a","#c9a15a"];
 /* 7.9139 · también el peinado (1 rapado, 2 partido) y la barba, que usa el jugador realista del 3D */
-function _cvLook(p,i){ if(!p._look){ const h=(i*2654435761)>>>0; p._look={piel:CV_PIEL[h%CV_PIEL.length],pelo:CV_PELO[(h>>5)%CV_PELO.length],pelado:((h>>9)%11)===0,
-  peinado:1+((h>>13)&1), barba:((h>>15)&3)===0,
-  /* 7.9140 · estatura (1,72 a 1,94 m en el realista), cabeza, piernas y ojos (7 de cada 10 café) */
-  talla:0.94+((h>>17)%13)*0.01, cabeza:0.96+((h>>21)%9)*0.01, grosor:0.94+((h>>25)%15)*0.01, ojos:[0,0,0,0,0,0,0,1,1,2][(h>>3)%10]}; } return p._look; }
+function _cvLook(p,i){ if(p._look) return p._look;
+  let h=2166136261; const t=String(p.nom||"jugador"+i*7919); for(let k=0;k<t.length;k++) h=Math.imul(h^t.charCodeAt(k),16777619);
+  const r=n=>{ h=Math.imul(h^(h>>>15),2246822519); h=Math.imul(h^(h>>>13),3266489917); h^=h>>>16; return (h>>>0)%n; };
+  return (p._look={piel:CV_PIEL[r(CV_PIEL.length)],pelo:CV_PELO[r(CV_PELO.length)],pelado:r(12)===0,peinado:1+r(2),barba:r(4)===0,
+    /* 7.9140 · estatura (1,72 a 1,94 m en el realista), cabeza, piernas y ojos (7 de cada 10 café) */
+    talla:0.94+r(13)*0.01,cabeza:0.96+r(9)*0.01,grosor:0.94+r(15)*0.01,ojos:[0,0,0,0,0,0,0,1,1,2][r(10)]}); }
 /* jugador visto desde arriba: sombras de focos, piernas, brazos, hombros con camiseta, número, cabeza */
 function _cvJugadorTop(ctx,C,p,i,camiseta,short,medias,conNum,dueno,franja,franjaColor){
   const S=Math.max(C.S*2.1,C.modo==="completa"?13:7);                     /* GTA: los monos más grandes que la escala real, para leerlos (y visibles en la vista completa) */
@@ -1230,8 +1251,10 @@ function _cvJugadorTop(ctx,C,p,i,camiseta,short,medias,conNum,dueno,franja,franj
     ctx.save();
     ctx.beginPath(); ctx.ellipse(0,0,S*0.17,S*0.31,0,0,Math.PI*2); ctx.clip();
     ctx.fillStyle=franjaColor;
-    if(franja==="horizontal") ctx.fillRect(-S*0.045,-S*0.34,S*0.09,S*0.68);
+    if(franja==="horizontal"||franja==="cruz") ctx.fillRect(-S*0.045,-S*0.34,S*0.09,S*0.68);
     else if(franja==="banda"){ ctx.rotate(-0.85); ctx.fillRect(-S*0.05,-S*0.5,S*0.1,S); }
+    else if(franja==="centro") ctx.fillRect(-S*0.2,-S*0.07,S*0.4,S*0.14);
+    else if(franja==="mitad"||franja==="cuartos") ctx.fillRect(-S*0.2,0,S*0.4,S*0.34);
     else { const w=S*0.04; ctx.fillRect(-S*0.2,-w*2.15,S*0.4,w); ctx.fillRect(-S*0.2,-w*0.5,S*0.4,w); ctx.fillRect(-S*0.2,w*1.15,S*0.4,w); }
     ctx.restore();
   }
@@ -1310,7 +1333,7 @@ function _cvDraw(ctx,w,h,stOpc,P){
   st.jug.forEach((p,i)=>{
     const qx=C.sx(p.x*105), qy=C.sy(p.y*68); if(qx<-40||qx>w+40||qy<-40||qy>h+40) return;
     const gk=p.rol==="gk";
-    const camiseta=gk?(p.mio?"#f2c230":"#2fb5a9"):(p.mio?col.mio:col.riv);
+    const camiseta=gk?(p.mio?col.arqMio:col.arqRiv):(p.mio?col.mio:col.riv);
     const short=gk?_cvSombra(camiseta,0.55):(p.mio?(col.shortMio||_cvSombra(camiseta,0.65)):(col.shortRiv||_cvSombra(camiseta,0.65)));
     const medias=gk?_cvSombra(camiseta,0.2):(p.mio?(col.mediasMio||_cvSombra(camiseta,0.2)):(col.mediasRiv||_cvSombra(camiseta,0.2)));
     _cvJugadorTop(ctx,C,p,i,camiseta,short,medias,conNum,i===st.own,gk?null:(p.mio?col.franjaMio:col.franjaRiv),gk?null:(p.mio?col.franjaColorMio:col.franjaColorRiv));

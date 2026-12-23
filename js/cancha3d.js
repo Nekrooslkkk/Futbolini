@@ -258,9 +258,7 @@ function _c3dPiezas(scene,perfil){
 /* colores de cada pieza para los 22 (camiseta real, arquero distinto, piel y pelo de cada uno) */
 function _c3dPintar(est){
   const P=est.piezas, st=est.st, col=(typeof _cvColores==="function")?_cvColores(est.P):{mio:"#eef3ff",riv:"#e5484d"};
-  const C=new THREE.Color(), lejos=(a,b)=>(typeof _cvLejos==="function")?_cvLejos(a,b):999;
-  const arqueroDe=(base)=>["#1f9d55","#f5c518","#7a3fd1","#ff7a1a","#18a0c8"].find(c=>lejos(c,col.mio)>140&&lejos(c,col.riv)>140&&lejos(c,base)>140)||"#222428";
-  const arqMio=arqueroDe(col.mio), arqRiv=arqueroDe(arqMio);
+  const C=new THREE.Color(), arqMio=col.arqMio||"#1f9d55", arqRiv=col.arqRiv||"#f5c518";   /* 7.9160 · js/cancha.js coloresArquero */
   est.franjas=[];
   for(let i=0;i<22;i++){
     const p=st&&st.jug[i]; if(!p) continue;
@@ -289,8 +287,8 @@ function _c3dPintar(est){
     const real=!!(I.D&&I.D.tex);   /* 7.9139 · el realista: el pelado igual tiene cejas (color de pelo) y cada uno su peinado */
     modelo3dPintar(I.malla.material,{piel:look.piel, camiseta:cam, short:gk?"#1b1d22":((mio?col.shortMio:col.shortRiv)||"#20242c"),
       medias:gk?cam:((mio?col.mediasMio:col.mediasRiv)||cam), botines:gk?"#f2f2f2":"#15161a", pelo:(look.pelado&&!real)?look.piel:look.pelo,
-      manos:gk?"#f3f6fa":look.piel, franja:fr&&frc?fr:null, franjaCol:frc,
-      peinado:look.pelado?0:(look.peinado||1), barba:!!look.barba, ojos:look.ojos||0, num:p.num||(i%11)+1});   /* 7.9151 · el dorsal */
+      manos:gk?"#f3f6fa":look.piel, franja:fr&&frc?fr:null, franjaCol:frc, franjaCol2:mio?col.franjaColor2Mio:col.franjaColor2Riv,
+      peinado:look.pelado?0:(look.peinado||1), barba:!!look.barba, ojos:look.ojos||0, num:p.num===""?0:p.num||(i%11)+1});   /* 7.9151 · el dorsal */
     /* 7.9140 · el realista además con su estatura, cabeza y piernas (el maniquí queda igual para todos) */
     if(real&&typeof modelo3dCuerpo==="function") modelo3dCuerpo(I,{talla:(look.talla||1)+(gk?0.03:0),cabeza:look.cabeza,grosor:look.grosor}); }
   Object.keys(P).forEach(n=>{ if(P[n].instanceColor) P[n].instanceColor.needsUpdate=true; });
@@ -436,8 +434,8 @@ function _c3dPose(est,i,o){
   TR.copy(B); _c3dT(TR,0,c.cadera+0.04,0); _c3dR(TR,o.pitch||0,o.twist||0,0);
   K.W.copy(TR); _c3dT(K.W,0,0.33,0); P.torso.setMatrixAt(i,K.W);
   const fr=est.franjas[i];
-  if(fr==="horizontal"){ K.W.copy(TR); _c3dT(K.W,0,0.39,0); _c3dS(K.W,0.42,0.12,0.3); P.franja.setMatrixAt(i,K.W); }
-  else if(fr==="vertical"){ K.W.copy(TR); _c3dT(K.W,0,0.33,0); _c3dS(K.W,0.11,0.56,0.3); P.franja.setMatrixAt(i,K.W); }
+  if(fr==="horizontal"||fr==="aros"){ K.W.copy(TR); _c3dT(K.W,0,0.39,0); _c3dS(K.W,0.42,0.12,0.3); P.franja.setMatrixAt(i,K.W); }
+  else if(fr==="vertical"||fr==="centro"||fr==="cruz"){ K.W.copy(TR); _c3dT(K.W,0,0.33,0); _c3dS(K.W,0.11,0.56,0.3); P.franja.setMatrixAt(i,K.W); }
   else if(fr==="banda"){ K.W.copy(TR); _c3dT(K.W,0,0.35,0); _c3dR(K.W,0,0,0.75); _c3dS(K.W,0.1,0.62,0.3); P.franja.setMatrixAt(i,K.W); }
   else P.franja.setMatrixAt(i,K.cero);
   /* la cadera gira con el paso: el short y las piernas salen de ella */

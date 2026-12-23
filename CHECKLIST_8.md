@@ -1,37 +1,36 @@
-# CHECKLIST 8.00 — el camino (actualizado 30 sep 2026, 7.9116)
+# CHECKLIST 8.00 — el camino (actualizado 23 dic 2026, 7.9160)
 
-## ROAD TO 8.00 · revisión completa (29 sep 2026, Opus 5.5) — Opus · Grok · Sonnet · ChatGPT
-**Dónde estamos, sin maquillaje:** el motor ya no se cae. 255 arranques × 3 temporadas sin fallas, partidas de 7.9003
-cargan y siguen, 108+ chequeos del doctor en verde. Lo que falta para la 8.00 **no es arreglar**, es **terminar de
-sentirlo**: cinco cosas de FASE A a medias, la puerta del celu barato sin volver a medir desde la cancha nueva, y la
-puerta humana sin abrir. Ninguna IA puede abrir la puerta 4: esa es tuya.
+## ROAD TO 8.00 · dónde estamos
+**Sin maquillaje:** lo que pediste para la 8.00 está construido. Queda pulir, y queda la puerta que ninguna IA puede abrir: que tú y tus amigos lo jueguen.
 
-### Estado de las 4 puertas
+### Las 4 puertas
 | Puerta | Estado | Qué falta |
 |---|---|---|
-| 1 · Doctor + suites + banco + saves | 🟢 abierta | mantenerla: cada tanda corre las 5 pruebas antes de subir |
-| 2 · Cero deuda | 🟡 5 ítems | negociación, camisetas, voz PLOP, textos 2–4, "economía quedó corta" |
-| 3 · Celu barato (CPU 6×) | 🟢 medida (7.9115, 7.9119) | secciones ≤212 ms, semana ≤337 ms, partido 2,5 % lentos; 0 % CPU con el juego quieto y −43 % al cambiar de sección en liviano (7.9119); 🥔 Modo papa abre 3× más rápido (7.9120); falta el Android real (humano) |
-| 4 · Humanos | 🔴 cerrada | tu temporada con un club chico + 2–3 amigos 30 min |
+| 1 · Doctor + suites + banco + saves | 🟢 abierta | mantenerla: `bash test/todo.sh`, `bash test/doctor_todos.sh`, `TEMPS=3 bash test/banco.sh` antes de subir |
+| 2 · Cero deuda | 🟡 4 ítems | ver «Lo que falta» |
+| 3 · Celu barato (CPU 6×) | 🟡 medida en 7.9119, falta repetirla con las pantallas de 7.9153 en adelante | medir de nuevo con `devRendimiento()`; y un Android real (humano) |
+| 4 · Humanos | 🔴 cerrada | tu temporada con un club chico + 2 o 3 amigos media hora |
 
-### Qué pulir, en orden (y quién)
-1. ~~**Merge y validación de lo de Sonnet 7.9112**~~ ✅ 7.9113 (y la 7.9114 de camisetas en 7.9115).
-2. **Temas:** insano con la barra de Jugar abajo (arreglado en 7.9113: `filter` animado en el body) → **Opus**. Después,
-   una pasada de contraste por sección en negro/claro/insano (lo nuevo: "Tu vida hoy", cancha, balón parado).
-3. ~~**Puerta 3:** medir con CPU 6×~~ ✅ 7.9115 (y se sacó un trabón de ~2 s al entrar al partido). Queda probar en un
-   Android real → **tú**.
-4. **Economía larga:** correr el banco a 10 temporadas en 20 clubes y mirar deriva de caja, deuda, planilla y
-   sueldos → **Opus** mide, **Grok** trae caja/deuda real de B y Segunda con fuente (G3), **tú** dices qué te
-   quedó corto (5 líneas de juego real, sin eso no se toca).
-5. **Negociación del mercado más viva** (último sistema a medias de FASE A) → **Opus** motor, **Sonnet** las voces del
-   representante y del club vendedor.
-6. **Barra superior** (7 tarjetas → 3 grandes + menú) y **tutorial de 5 pasos** → **Opus** la estructura, **Sonnet**
-   el texto del tutorial.
-7. **Contenido que da vida:** voz por club en PLOP (bloque 5) y prensa/decisiones (bloques 2–4) → **Sonnet**.
-   ~~Camisetas reales (G1)~~ ✅ 7.9114. Reacción del área en el 3D (G2) no se hace: pisa la cancha 3D de 7.9122. Fotos de estadio siguen abiertas (sin Wikimedia, pedido del autor). Sonidos → 7.9123.
-8. **Playtest de afuera antes que el tuyo:** **ChatGPT** (C1) juega como alguien nuevo y deja el informe; así tus
-   amigos no tropiezan con lo obvio.
-9. **Puerta 4** → **tú**. Android real barato, una temporada con un club de Segunda, y los amigos.
+### Lo que se hizo desde la 7.9116 (detalle en PATCHES.md)
+- [x] Cancha 3D con cuerpos, tela, estadios chilenos y pelota con física (7.9126–7.9154)
+- [x] El gol del motor es el gol que se ve (7.9138, 7.9150)
+- [x] Diseño propio: Dark Aero con Frutiger, logo, letras e íconos (7.9153). *(Cierra «Íconos Aero propios».)*
+- [x] Celular ordenado, menos texto, paquete más liviano (7.9155)
+- [x] Preguntas de lo que pasa en el partido y órdenes que se ven (7.9156)
+- [x] Temporada 2027, un archivo de texto por año (7.9157)
+- [x] Seguridad y partidas dañadas, robot que toca todo (7.9158)
+- [x] Mesa de negociación, contratos que vencen, mercado por época (7.9159). *(Cierra «negociación más viva».)*
+- [x] Camisetas y números reales de Primera y B, barra con jerarquía, once en la cancha (7.9160). *(Cierra «barra superior».)*
+- [x] Historia real, con fuente, de 35 clubes: toda la Primera, toda la B y cuatro de Segunda (`js/data-historia-clubes.js`)
+- ~~Tutorial de 5 pasos~~: descartado por el autor («es como un tutorial infinito»). En su lugar, menos texto y ayudas que se abren si las pides.
+
+### Lo que falta, en orden
+1. **Economía larga** → medir 10 temporadas en 20 clubes: caja, deuda y sueldos. Que ninguno se haga millonario solo ni quiebre sin culpa.
+2. **Voz por club en PLOP**: hoy la gente de Palestino y la de Cobreloa hablan parecido.
+3. **Contraste por tema**: pasada completa en Claro e Insano (los botones ya están, 7.9160).
+4. **Puerta 3**: volver a medir el celu barato.
+5. **Resultados reales 2026**, fechas 24 a 30, cuando haya una segunda fuente que los confirme.
+6. **Puerta 4** → tú.
 
 ### Reglas para que cuatro IA no se pisen
 - Cada una trabaja en su rama y **Opus mezcla a `main`** después de correr las 5 pruebas (doctor, núcleo, dev, banco,
@@ -59,7 +58,7 @@ Sistemas que el autor pidió y todavía no existen o están a medias.
 - [x] **Liga argentina con Apertura y Clausura** (el Clausura nunca se instalaba) (7.9108)
 - [x] **Pantalla del partido ordenada** en celu y PC (7.9105)
 - [x] Mercado: tope de citados por partido (5 de 6) en la lista (7.9096)
-- [ ] Mercado: negociación más viva
+- [x] Mercado: negociación más viva (7.9159, `js/negociacion.js`)
 - [x] **Cancha en vivo cenital tipo GTA con dibujo tipo PES**, sin parpadeo en el celu (7.9111)
 - [x] Balón parado 3D con el área poblada por reglamento (7.9111)
 - [x] Vida: "Tu vida hoy" + sueldo y gastos a la escala del club (7.9111)
@@ -79,11 +78,11 @@ Sistemas que el autor pidió y todavía no existen o están a medias.
 Nada nuevo: solo que lo que hay se sienta terminado.
 - [x] Limpieza L1: borradas las 280 líneas muertas (7.9110)
 - [x] Voseo fuera de personajes argentinos → 0 en datos y pantallas; doctor `sin_voseo` lo vigila (7.9096)
-- [ ] Barra superior: 7 tarjetas es mucho → jerarquía (lo importante grande, el resto en un menú)
+- [x] Barra superior: jerarquía, caja y deuda grandes, lo tuyo en una sola (7.9160)
 - [x] Sonidos cortos (clic, aviso, gol, pito) por oscilador, con interruptor y Animaciones OFF (7.9123, `js/sonido.js`). Sin mp3.
-- [ ] Íconos Aero propios (las 14 ranuras de `js/data-ranuras.js`) — humano o provisorios SVG
+- [x] Íconos Aero propios (7.9153, `ico8`)
 - [ ] Fotos de estadio que faltan (15 Chile + 30 Argentina). No se bajan de Wikimedia: el autor lo prohibió.
-- [ ] Tutorial de 5 pasos para quien entra por primera vez (lo que traben los amigos de beta)
+- ~~Tutorial de 5 pasos~~ descartado por el autor; en su lugar, menos texto (7.9153, 7.9155)
 - [x] Rendimiento 2ª pasada: layouts forzados de `render` fuera; scroll del celu estable (7.9103). Cargar `dev-*.js` solo
       al abrir: medido, no conviene (±50 ms)
 - [x] Emulación de Android barato completa (Moto G4, CPU 4×, 3G lento): segunda apertura 0,9 s, sin internet 0,7 s,
@@ -132,7 +131,7 @@ Cosas que NO tocan el motor y que se pueden hacer siempre, de a poco:
 ## UI (Claude)
 - [x] Barra superior no corta Deuda a anchos medios (base.css, 7.99951-ui)
 - [x] Panel de situación duplicado ("El club hoy" vs "Tu situación") — quitado el mío
-- [ ] Reorganizar jerarquía de la barra (7 tarjetas es mucho) — *coordinar con Grok, es su ui.js*
+- [x] Reorganizar jerarquía de la barra (7.9160)
 - [x] Mobile 390px real (Playwright): 0 overflow en 5 secciones. Fix legibilidad botones aqua a 2 líneas + gramática 'decisiones'.
 - [ ] Consistencia de ventanas Aero (que ninguna pantalla quede a medio camino entre estilos)
 

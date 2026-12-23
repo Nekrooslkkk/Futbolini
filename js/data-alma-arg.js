@@ -147,7 +147,7 @@ function _almaDecision(c){
       "No es una pregunta retórica: quieren un número y una fecha.",
     posturas:{socios:35,hinchada:20,directorio:-15,prensa:10},
     consejo:{
-      tesorero:"Cualquier obra sale de la misma caja que paga sueldos. Decilo así, sin maquillaje.",
+      tesorero:"Cualquier obra sale de la misma caja que paga sueldos. Dilo así, sin maquillaje.",
       deportivo:"Si prometemos obras y bajamos el plantel, la tabla nos lo va a cobrar en junio.",
       prensa:"Una respuesta clara, aunque sea un no, rinde más que otra promesa sin fecha."
     },

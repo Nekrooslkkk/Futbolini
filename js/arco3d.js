@@ -353,12 +353,12 @@ function htmlArcoVivo(opts){
   if(cam.frontal){
     const pp=proyectar(cam,cam.modo==="tl"?-1.5:-1.1,0,cam.Zb+(cam.modo==="tl"?2.2:1.8)), kk=pp.k/ARCO3D.pxMetro;
     pat='<g id="a3-pateador" transform="translate('+pp.x.toFixed(1)+' '+pp.y.toFixed(1)+') scale('+kk.toFixed(3)+')" data-x="'+pp.x.toFixed(1)+'" data-y="'+pp.y.toFixed(1)+'" data-esc="'+kk.toFixed(3)+'">'+
-      '<g class="a3-pat">'+_figPersona({kit:kitAtk, pose:"parado", espalda:true, num:opts.dorsal||10, piel:ARCO_PIELES[(sem+3)%ARCO_PIELES.length], pelo:ARCO_PELOS[(sem+2)%ARCO_PELOS.length]})+'</g></g>';
+      '<g class="a3-pat">'+_figPersona({kit:kitAtk, pose:"parado", espalda:true, num:opts.dorsal!=null?opts.dorsal:10, piel:ARCO_PIELES[(sem+3)%ARCO_PIELES.length], pelo:ARCO_PELOS[(sem+2)%ARCO_PELOS.length]})+'</g></g>';
   } else {
     /* el que cobra, afuera de la cancha y detrás de la pelota (de espalda a la cámara) */
     const pp=proyectar(cam,(ARCO3D.cornerX+1.1)*cam.sg,0,ARCO3D.cornerZ-1.2), kk=+(pp.k/ARCO3D.pxMetro).toFixed(3), px=+pp.x.toFixed(1), py=+pp.y.toFixed(1);
     pat='<g id="a3-pateador" transform="translate('+px+' '+py+') scale('+kk+')" data-x="'+px+'" data-y="'+py+'" data-esc="'+kk+'">'+
-      '<g class="a3-pat">'+_figPersona({kit:kitAtk, pose:"parado", espalda:true, num:opts.dorsal||7, piel:ARCO_PIELES[(sem+3)%ARCO_PIELES.length], pelo:ARCO_PELOS[(sem+2)%ARCO_PELOS.length]})+'</g></g>';
+      '<g class="a3-pat">'+_figPersona({kit:kitAtk, pose:"parado", espalda:true, num:opts.dorsal!=null?opts.dorsal:7, piel:ARCO_PIELES[(sem+3)%ARCO_PIELES.length], pelo:ARCO_PELOS[(sem+2)%ARCO_PELOS.length]})+'</g></g>';
   }
   return ''+
     '<g id="arco-cam" data-modo="'+cam.modo+'" data-lado="'+lado+'" data-cam="'+[lbx,lby,sbx,sby,bolaS.toFixed(3)].join(",")+'" data-hc="'+hc.join(",")+'"></g>'+

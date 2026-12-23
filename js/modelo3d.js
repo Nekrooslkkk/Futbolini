@@ -237,29 +237,47 @@ const M3D_GLSL_TELA=
 let _M3D_NUMTEX=null;
 function _m3dTexNumeros(){
   if(_M3D_NUMTEX||typeof document==="undefined"||typeof THREE==="undefined") return _M3D_NUMTEX;
-  const c=document.createElement("canvas"); c.width=640; c.height=96; const x=c.getContext("2d");
+  const c=document.createElement("canvas"); c.width=320; c.height=48; const x=c.getContext("2d"); x.scale(0.5,0.5);
   x.fillStyle="#000"; x.fillRect(0,0,640,96); x.fillStyle="#fff"; x.textAlign="center"; x.textBaseline="middle";
   x.font="900 92px 'Arial Narrow','Helvetica Neue',Arial,sans-serif";
   for(let d=0;d<10;d++){ x.save(); x.translate(d*64+32,52); x.scale(0.82,1); x.fillText(String(d),0,0); x.restore(); }
-  const t=new THREE.CanvasTexture(c); t.minFilter=THREE.LinearMipmapLinearFilter; t.magFilter=THREE.LinearFilter; t.generateMipmaps=true;
+  const t=new THREE.CanvasTexture(c); t.minFilter=THREE.LinearFilter; t.magFilter=THREE.LinearFilter; t.generateMipmaps=false;   /* 7.9160 · con mipmaps salía un recuadro gris alrededor del número */
   return (_M3D_NUMTEX=t);
 }
 function _m3dTelaU(){ return {uTela:{value:1}, uNumTex:{value:_m3dTexNumeros()}, uNum:{value:0}, uNumCol:{value:new THREE.Color(1,1,1)}, uVivo:{value:new THREE.Color(1,1,1)}}; }
 /* claro u oscuro (para elegir el color del número y del vivo sobre la camiseta) */
 function _m3dLuz(hex){ let s=String(hex||"#888").replace("#",""); if(s.length===3) s=s[0]+s[0]+s[1]+s[1]+s[2]+s[2]; const n=parseInt(s,16); if(isNaN(n)) return 0.5;
   return (0.299*((n>>16)&255)+0.587*((n>>8)&255)+0.114*(n&255))/255; }
+/* 7.9160 · el dibujo de la camiseta, uno para los dos modelos. Antes "horizontal" pintaba aros (Católica y Boca salían rayadas de
+   arriba abajo): ahora es UNA banda en el pecho y los aros son otra cosa. 1 banda · 2 rayas · 3 diagonal · 4 centro (Palestino:
+   una franja al medio y los costados de otro color) · 5 cuartos (Coquimbo) · 6 aros · 7 mitades · 8 cruz · 9 la V */
+const M3D_FRANJAS={horizontal:1,vertical:2,banda:3,centro:4,cuartos:5,aros:6,mitad:7,cruz:8,ve:9};
+const M3D_GLSL_FRANJA=
+  "{ float fa=(vReposo.y-uCorteB.x)/max(0.05,uCorteA.z-uCorteB.x), fx=vReposo.x, f=0.0, f2=0.0;\n"+
+  "  if(uFranja<1.5) f=step(0.47,fa)*step(fa,0.72)*step(abs(fx),uCorteA.x);\n"+
+  "  else if(uFranja<2.5) f=step(0.5,fract(fx*7.0+0.25));\n"+
+  "  else if(uFranja<3.5) f=1.0-step(0.075,abs(fx+(vReposo.y-1.33)*0.85));\n"+
+  "  else if(uFranja<4.5){ f=1.0-step(0.062,abs(fx)); f2=step(0.108,abs(fx)); }\n"+
+  "  else if(uFranja<5.5) f=1.0-abs(step(0.0,fx)-step(0.5,fa));\n"+
+  "  else if(uFranja<6.5) f=step(0.5,fract(vReposo.y*5.5));\n"+
+  "  else if(uFranja<7.5) f=step(0.0,fx);\n"+
+  "  else if(uFranja<8.5) f=max(1.0-step(0.045,abs(fx)),step(0.5,fa)*step(fa,0.68)*step(abs(fx),uCorteA.x));\n"+
+  "  else f=(1.0-step(0.036,abs(vReposo.y-(uCorteA.z-0.27)-abs(fx)*1.15)))*step(abs(fx),uCorteA.x);\n"+
+  /* el paño liso detrás del número: sin él, el 10 rojo de Palestino caía sobre la franja roja */
+  "  if(uNum>0.5&&vReposo.z<uCuelloZ-0.015&&abs(fx)<0.125&&abs(fa-0.55)<0.29){ f=0.0; f2=0.0; }\n"+
+  "  kc=mix(mix(kc,uFranjaCol,f),uFranjaCol2,f2); }\n";
 /* ---------- material con los colores del club por zona (camiseta con franjas) ---------- */
 function modelo3dMaterial(colores,D){
   if(D&&D.tex) return _m3dMaterialReal(colores,D);
   const m=new THREE.MeshLambertMaterial({color:0xffffff});
-  const U=Object.assign({uKit:{value:[0,1,2,3,4,5,6,7].map(()=>new THREE.Color())}, uFranja:{value:0}, uFranjaCol:{value:new THREE.Color()}},
+  const U=Object.assign({uKit:{value:[0,1,2,3,4,5,6,7].map(()=>new THREE.Color())}, uFranja:{value:0}, uFranjaCol:{value:new THREE.Color()}, uFranjaCol2:{value:new THREE.Color()}},
     _m3dCortesU(D||MODELO3D.datos),_m3dTelaU());
   m.userData.u=U;
   m.onBeforeCompile=function(sh){
     Object.assign(sh.uniforms,U);
     sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute vec4 kitA;\nattribute vec4 kitB;\nvarying vec4 vKitA;\nvarying vec4 vKitB;\nvarying vec3 vReposo;")
       .replace("#include <begin_vertex>","#include <begin_vertex>\nvKitA=kitA; vKitB=kitB; vReposo=position;");
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform vec3 uKit[8];\nuniform float uFranja;\nuniform vec3 uFranjaCol;\n"+M3D_GLSL_CORTES_U+M3D_GLSL_TELA_U+"varying vec4 vKitA;\nvarying vec4 vKitB;\nvarying vec3 vReposo;")
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform vec3 uKit[8];\nuniform float uFranja;\nuniform vec3 uFranjaCol;\nuniform vec3 uFranjaCol2;\n"+M3D_GLSL_CORTES_U+M3D_GLSL_TELA_U+"varying vec4 vKitA;\nvarying vec4 vKitB;\nvarying vec3 vReposo;")
       .replace("vec4 diffuseColor = vec4( diffuse, opacity );",
         /* la zona que más pesa en este punto (borde nítido entre camiseta y piel, sin mezclas raras) */
         "float kz=0.0; float km=vKitA.x;\n"+
@@ -267,15 +285,11 @@ function modelo3dMaterial(colores,D){
         "if(vKitB.x>km){km=vKitB.x;kz=4.0;} if(vKitB.y>km){km=vKitB.y;kz=5.0;} if(vKitB.z>km){km=vKitB.z;kz=6.0;} if(vKitB.w>km){km=vKitB.w;kz=7.0;}\n"+
         M3D_GLSL_CORTES+
         "vec3 kc=kz<0.5?uKit[0]:(kz<1.5?uKit[1]:(kz<2.5?uKit[2]:(kz<3.5?uKit[3]:(kz<4.5?uKit[4]:(kz<5.5?uKit[5]:(kz<6.5?uKit[6]:uKit[7]))))));\n"+
-        "if(kz>0.5&&kz<1.5&&uFranja>0.5){ float f=0.0;\n"+
-        "  if(uFranja<1.5) f=step(0.5,fract(vReposo.y*5.5));\n"+
-        "  else if(uFranja<2.5) f=step(0.5,fract(vReposo.x*7.0+0.25));\n"+
-        "  else f=1.0-step(0.075,abs(vReposo.x+(vReposo.y-1.3)*0.85));\n"+
-        "  kc=mix(kc,uFranjaCol,f); }\n"+
+        "if(kz>0.5&&kz<1.5&&uFranja>0.5)\n"+M3D_GLSL_FRANJA+
         M3D_GLSL_TELA+
         "vec4 diffuseColor = vec4( diffuse*kc, opacity );");
   };
-  m.customProgramCacheKey=function(){ return "m3dkit3"; };
+  m.customProgramCacheKey=function(){ return "m3dkit4"; };
   if(colores) modelo3dPintar(m,colores);
   return m;
 }
@@ -285,7 +299,7 @@ function modelo3dMaterial(colores,D){
 function _m3dMaterialReal(colores,D){
   const m=new THREE.MeshLambertMaterial({color:0xffffff});
   const ref=new THREE.Color().set((D.extra&&D.extra.pielRef)||"#a16e4d").convertSRGBToLinear();
-  const U={uKit:{value:[0,1,2,3,4,5,6,7].map(()=>new THREE.Color())}, uFranja:{value:0}, uFranjaCol:{value:new THREE.Color()},
+  const U={uKit:{value:[0,1,2,3,4,5,6,7].map(()=>new THREE.Color())}, uFranja:{value:0}, uFranjaCol:{value:new THREE.Color()}, uFranjaCol2:{value:new THREE.Color()},
     uAtlas:{value:D.tex}, uTinte:{value:new THREE.Color(1,1,1)}, uRef:{value:ref}, uRefLum:{value:0.2126*ref.r+0.7152*ref.g+0.0722*ref.b},
     uPeinado:{value:1}, uBarba:{value:0}, uGuante:{value:0}, uOjo:{value:new THREE.Color(1,1,1)}, uOjoW:{value:0},
 
@@ -299,7 +313,7 @@ function _m3dMaterialReal(colores,D){
         "transformed+=normal*(kitA.y*0.010+kitA.z*0.016);\n"+
         "float m3dOcu=0.0; if(peinado>0.5){ if(peinado<2.5){ if(abs(peinado-uPeinado)>0.5) m3dOcu=1.0; } else if(uBarba<0.5) m3dOcu=1.0; }")
       .replace("#include <project_vertex>","#include <project_vertex>\nif(m3dOcu>0.5) gl_Position=vec4(2.0,2.0,2.0,1.0);");
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform vec3 uKit[8];\nuniform float uFranja;\nuniform vec3 uFranjaCol;\nuniform sampler2D uAtlas;\nuniform vec3 uTinte;\nuniform vec3 uRef;\nuniform float uRefLum;\n"+M3D_GLSL_CORTES_U+M3D_GLSL_TELA_U+"uniform float uGuante;\nuniform float uLumPelo;\nuniform vec3 uOjo;\nuniform float uOjoW;\nvarying vec4 vKitA;\nvarying vec4 vKitB;\nvarying vec3 vReposo;\nvarying vec2 vUvR;")
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform vec3 uKit[8];\nuniform float uFranja;\nuniform vec3 uFranjaCol;\nuniform vec3 uFranjaCol2;\nuniform sampler2D uAtlas;\nuniform vec3 uTinte;\nuniform vec3 uRef;\nuniform float uRefLum;\n"+M3D_GLSL_CORTES_U+M3D_GLSL_TELA_U+"uniform float uGuante;\nuniform float uLumPelo;\nuniform vec3 uOjo;\nuniform float uOjoW;\nvarying vec4 vKitA;\nvarying vec4 vKitB;\nvarying vec3 vReposo;\nvarying vec2 vUvR;")
       .replace("vec4 diffuseColor = vec4( diffuse, opacity );",
         "float kz=0.0; float km=vKitA.x;\n"+
         "if(vKitA.y>km){km=vKitA.y;kz=1.0;} if(vKitA.z>km){km=vKitA.z;kz=2.0;} if(vKitA.w>km){km=vKitA.w;kz=3.0;}\n"+
@@ -319,15 +333,11 @@ function _m3dMaterialReal(colores,D){
         "else if(kz>5.5) kc=uGuante>0.5?uKit[6]:m3dPiel;\n"+
         "else if(kz>4.5) kc=uKit[5]*clamp(dot(m3dTx.rgb,vec3(0.3333))/uLumPelo,0.45,1.5);\n"+
         "else { kc=kz<1.5?uKit[1]:(kz<2.5?uKit[2]:(kz<3.5?uKit[3]:uKit[4]));\n"+
-        "  if(kz<1.5&&uFranja>0.5){ float f=0.0;\n"+
-        "    if(uFranja<1.5) f=step(0.5,fract(vReposo.y*5.5));\n"+
-        "    else if(uFranja<2.5) f=step(0.5,fract(vReposo.x*7.0+0.25));\n"+
-        "    else f=1.0-step(0.075,abs(vReposo.x+(vReposo.y-1.35)*0.85));\n"+
-        "    kc=mix(kc,uFranjaCol,f); } }\n"+
+        "  if(kz<1.5&&uFranja>0.5)\n"+M3D_GLSL_FRANJA+"}\n"+
         M3D_GLSL_TELA+
         "vec4 diffuseColor = vec4( diffuse*kc, opacity );");
   };
-  m.customProgramCacheKey=function(){ return "m3dreal3"; };
+  m.customProgramCacheKey=function(){ return "m3dreal4"; };
   if(colores) modelo3dPintar(m,colores);
   return m;
 }
@@ -347,11 +357,11 @@ function modelo3dCuerpo(I,c){
 function modelo3dPintar(m,c){
   const U=m.userData.u, col=(typeof c3dCol==="function")?c3dCol:((h,C)=>C.set(h));
   [c.piel,c.camiseta,c.short,c.medias,c.botines,c.pelo,c.manos||c.piel,c.piel].forEach((h,k)=>col(h||"#888888",U.uKit.value[k]));
-  U.uFranja.value=c.franja==="horizontal"?1:(c.franja==="vertical"?2:(c.franja==="banda"?3:0));
+  U.uFranja.value=M3D_FRANJAS[c.franja]||0; col(c.franjaCol2||c.franjaCol||"#ffffff",U.uFranjaCol2.value);
   col(c.franjaCol||c.camiseta||"#ffffff",U.uFranjaCol.value);
   /* 7.9151 · la tela: el VIVO (cuello, puños, vuelta de las medias) es el color de la franja o el del short si se distingue
      de la camiseta, y si no un tono más claro u oscuro; el NÚMERO va en el color que más contraste con la camiseta */
-  if(U.uTela){ const lc=_m3dLuz(c.camiseta), claro=lc>0.55;
+  if(U.uTela){ const lc=_m3dLuz(c.camiseta), claro=lc>0.49;
     const cand=[c.vivo,c.franja?c.franjaCol:null,c.short].filter(function(h){ return h&&Math.abs(_m3dLuz(h)-lc)>0.18; })[0]||(claro?"#20242c":"#f2f2f2");
     col(cand,U.uVivo.value); col(c.numCol||(claro?(_m3dLuz(cand)<0.4?cand:"#15161a"):"#f6f6f6"),U.uNumCol.value);
     U.uNum.value=Math.max(0,Math.min(99,c.num|0)); U.uTela.value=c.tela===false?0:1;

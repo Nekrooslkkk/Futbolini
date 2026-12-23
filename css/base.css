@@ -77,6 +77,10 @@ button{background:none;border:none}
    (7 tarjetas no caben con los botones). Las secundarias (Tu plata, Capital,
    Imagen — que viven en sus propias vistas) se esconden ya desde 1100px, así
    Caja y DEUDA siempre se ven. A ≤640px la regla de abajo saca también el Club. */
+/* 7.9160 · jerarquía: caja y deuda grandes, lo tuyo en una sola tarjeta */
+.bd[role=button]{cursor:pointer} .bd[role=button]:focus-visible{outline:2px solid #fff;outline-offset:1px}
+@media(min-width:1101px){ .bd-plata{min-width:104px} .bd-plata .v{font-size:18px !important;line-height:1.1 !important} .bd-club,.bd-fecha{background:none !important;border-color:transparent !important;box-shadow:none !important}
+  .bd-yo{display:flex;margin-left:10px;border:1px solid rgba(128,150,160,.45);border-radius:4px;overflow:hidden} .bd-yo .bd{min-width:62px;border:0 !important;border-radius:0 !important;background:none !important;box-shadow:none !important} .bd-yo .bd+.bd{border-left:1px solid rgba(128,150,160,.35) !important} }
 @media(max-width:1100px){ .bd-sec{display:none} }
 /* En el celular la barra queda apretada: dejamos el escudo y los 3 datos vitales (Fecha, Caja, Deuda),
    sin scroll horizontal. Capital e Imagen viven en sus propias vistas. */
@@ -138,7 +142,9 @@ h3.sub{font-family:var(--f-titulo);font-size:14px;margin-bottom:4px}
 /* ---------- botones ---------- */
 .btn-aqua{position:relative;border-radius:5px;padding:8px 17px;font-weight:700;font-size:13px;
   cursor:pointer;border:1px solid rgba(255,255,255,.6);overflow:hidden;transition:filter .12s,transform .1s}
-.btn-aqua::after{content:"";position:absolute;top:1px;left:7%;right:7%;height:44%;border-radius:4px;
+/* 7.9160 · el brillo va DETRÁS de la letra (antes la tapaba: «Ver en vivo» se leía gris en Claro e Insano) */
+.btn-aqua{isolation:isolate}
+.btn-aqua::after{content:"";z-index:-1;position:absolute;top:1px;left:7%;right:7%;height:44%;border-radius:4px;
   background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0));pointer-events:none}
 .btn-aqua:hover{filter:brightness(1.08)}
 .btn-aqua:active{transform:translateY(1px)}
