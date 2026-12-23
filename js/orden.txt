@@ -38,6 +38,7 @@ js/data-1991-plus.js
 js/partido.js
 js/carrera.js
 js/mercado.js
+js/negociacion.js
 js/ia.js
 js/data-copas2026.js
 js/redes.js
@@ -102,6 +103,7 @@ js/dev-3d.js
 js/dev-orden.js
 js/dev-temporada.js
 js/dev-firme.js
+js/dev-mesa.js
 js/dev-partido.js
 js/dev-diseno.js
 js/data-afa-rigor.js

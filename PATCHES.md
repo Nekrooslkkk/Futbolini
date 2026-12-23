@@ -6300,3 +6300,28 @@ botones al azar en 7 partidas (celular y PC) y miles de partidas dañadas a prop
 
 **Estado:** `test/todo.sh` ✅ completo · doctor sano en 32 clubes · banco de 302 partidas × 3 temporadas sin fallas · robot: más de 20.000 toques, las últimas semillas en verde. No probado en un
 teléfono real. El robot toca al azar: que pase en verde no prueba que no quede ningún bug.
+
+### 7.9159 — La mesa de negociación, contratos que vencen de verdad y el mercado de cada época
+
+**Fichar y vender ahora es sentarse a una mesa (`js/negociacion.js`):**
+- El club vendedor tiene un piso, una paciencia y, a veces, a otro interesado. Le ofreces, contesta con una cifra, y si lo aburres se levanta y vuelve en unas semanas (`E.mesas`).
+- Se paga al **contado**, en **dos cuotas** (la segunda vence a las 20 semanas) o con **parte de la futura venta** (20 %). Vender funciona igual, al revés.
+- Con el jugador se habla después: sueldo, años y papel en el equipo. El sueldo que te dicen es uno que de verdad firma. Si le prometes ser titular y no juega, reclama y baja su moral.
+- Regatear bien baja el precio cerca de 9 % en unas cinco idas y vueltas.
+
+**Contratos:** la ficha decía "se vence este año" y no pasaba nada. Ahora, si no lo renuevas, al cambiar de año puede
+  **irse gratis**: casi seguro el que está enojado, a veces el que tiene representante y nivel de sobra, casi nunca el que está contento (ese firma por un año más y pide un 8 % de
+  aumento). Se van cuatro como máximo y nunca te dejan sin arquero. El aviso llega pasada la mitad del año.
+
+**Cada época con su gente:**
+- En 1925, 1991 o 2006 el mercado ofrecía jugadores de 2026, y los rivales salían a la cancha con planteles de 2026. Ahora cada año usa solo planteles de su época
+  (`anioPlantelReal`, `idsClubesCpu`). En 2026 ya no aparecen clubes amateur de 1925 vendiendo jugadores.
+- Las partidas viejas se limpian solas al abrir (`limpiarCpuEpoca`).
+- El ayudante recomendaba extranjeros que no podías inscribir. Ahora dice "libera uno antes" o busca el mejor que no ocupa cupo.
+- Colo-Colo y la U no contaban como rivales en el mercado: un jugador cruzaba de vereda sin problema. Ya no.
+
+**Mercado más ordenado:** una sola tarjeta por jugador en toda la sección (`tarjetaJug`), las ofertas arriba solo si hay, y los filtros cambian la lista sin mover la pantalla.
+
+**Doctor (`js/dev-mesa.js`):** `mesa_compra`, `mesa_paga`, `contratos_vencen`, `mercado_epoca`. Ocho sabotajes probados, los ocho acusados.
+
+**Estado:** `test/todo.sh` ✅ completo · doctor sano en 32 clubes · banco de 302 partidas × 3 temporadas sin fallas (16 % de despidos el primer año, tope 25 %). No probado en un teléfono real.

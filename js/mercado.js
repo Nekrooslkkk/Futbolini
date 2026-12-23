@@ -114,7 +114,7 @@ function ventaFlash(j){
   if(plantelDisponible()<=PLANTEL_MIN_VENTA){ aviso("Te quedan "+plantelDisponible()+" jugadores: si vendes otro no armas la lista. Ficha primero.",5000); return; }
   const pct=rnd(0.40,0.55);
   const monto=Math.round(j.valor*pct);
-  j.vendido=true; E.plata+=monto;
+  j.vendido=true; cobrarVenta(j,monto,"contado","");
   const ref=j.rasgos&&(j.rasgos.includes("ídolo")||j.rasgos.includes("capitán"));
   E.ind.plantel=clamp(E.ind.plantel-Math.round(j.nivel/14),0,100);
   aplicarGrupos({directorio:-12, hinchada:ref?-12:-4});
@@ -132,7 +132,9 @@ function ventaFlash(j){
 function puedeCeder(j){ return j && !j.vendido && !j.cedido && j.edad<=23; }
 function cederPrestamo(j){
   if(!puedeCeder(j)) return;
-  const club=CLUBES_COMPRADORES[Math.floor(Math.random()*CLUBES_COMPRADORES.length)];
+  /* 7.9159 · un juvenil se foguea en un club de su país y de su época, de menos cartel que el tuyo */
+  const cerca=idsClubesCpu().filter(id=>id!==E.club&&paisDeClub(id)===paisDeClub(E.club)&&(((clubMundo(id)||{}).fuerza||60)<=((clubMundo(E.club)||{}).fuerza||60)));
+  const club=cerca.length?_nomClubCpu(elige(cerca)):elige(CLUBES_COMPRADORES);
   j.cedido={desde:E.anio, hasta:E.anio+1, club:club};
   E.ind.plantel=clamp(Math.round(mediaPlantel()),0,100);
   notificar({t:j.n+" se va a préstamo",tipo:"neutro",
@@ -162,43 +164,8 @@ function responderOferta(notif, modo){
   const aceptar=modo===true||modo==="aceptar";
   const contra=modo==="contra";
 
-  /* --- contraoferta: el otro club puede subir o retirarse --- */
-  if(contra){
-    if(of._contraHecha){
-      if(typeof aviso==="function") aviso("Ya pediste más por esta oferta.");
-      return;
-    }
-    of._contraHecha=true;
-    const rr=Math.random();
-    if(rr<0.42){
-      /* aceptan subir ~12-22% */
-      const sube=Math.round(of.monto*(0.12+Math.random()*0.10));
-      of.monto+=sube;
-      notificar({t:of.comprador+" mejora la oferta",tipo:"mercado",
-        d:of.comprador+" aceptó negociar y subió a "+plata(of.monto)+" por "+of.jid+
-          ". La oferta sigue abierta: puedes aceptar o rechazar desde Avisos.",
-        acc:{tipo:"ofertaJugador", ofertaId:of.id, resuelta:false}});
-      /* la notif original queda resuelta; la nueva es la viva */
-      if(notif.acc) notif.acc.resuelta=true;
-    } else if(rr<0.72){
-      /* se mantienen firmes */
-      notificar({t:of.comprador+" no sube",tipo:"neutro",
-        d:of.comprador+" se mantiene en "+plata(of.monto)+" por "+of.jid+
-          ". Última chance: aceptar o rechazar.",
-        acc:{tipo:"ofertaJugador", ofertaId:of.id, resuelta:false}});
-      if(notif.acc) notif.acc.resuelta=true;
-    } else {
-      /* se retiran ofendidos */
-      E.ofertasPend=E.ofertasPend.filter(o=>o.id!==of.id);
-      E.mercadoLog.rechazadas[of.jid]=E.idx;
-      if(notif.acc) notif.acc.resuelta=true;
-      notificar({t:of.comprador+" se retiró",tipo:"malo",
-        d:"Al pedir más plata, "+of.comprador+" se ofendió y retiró la oferta por "+of.jid+
-          ". No van a volver a llamar en un tiempo."});
-    }
-    guardar();
-    return;
-  }
+  /* 7.9159 · pedir más ya no es un dado: se conversa en la mesa */
+  if(contra){ if(j) modalVender(of,j); return; }
 
   /* --- aceptar / rechazar (cierra la oferta) --- */
   if(notif.acc) notif.acc.resuelta=true;
@@ -221,7 +188,7 @@ function responderOferta(notif, modo){
       guardar();
       return;
     }
-    j.vendido=true; E.plata+=of.monto;
+    j.vendido=true; const entro=cobrarVenta(j,of.monto,of.pago||"contado",of.comprador);
     const ref=j.rasgos&&(j.rasgos.includes("ídolo")||j.rasgos.includes("capitán"));
     E.ind.plantel=clamp(E.ind.plantel-Math.round(j.nivel/14),0,100);
     aplicarGrupos({hinchada:ref?-12:-2, directorio:8});
@@ -242,6 +209,8 @@ function responderOferta(notif, modo){
       txt="Se cerró la salida de "+j.n+" a "+of.comprador+" por "+plata(of.monto)+
         ". Entra la plata a la caja y el plantel baja un poco de nivel. Decisión fría de conducción.";
     }
+    if(entro<of.monto-0.05) txt+=" Hoy entraron "+plata(entro)+(of.pago==="cuotas"?"; la otra mitad, en "+MESA_CUOTA_SEM+" semanas.":".");
+    if(of.pago==="futura") txt+=" Te guardaste el "+Math.round(MESA_FUTURA*100)+" % de su próxima venta.";
     notificar({t:"Vendiste a "+j.n,tipo:"bueno",d:txt});
     if(typeof redesReaccion==="function") redesReaccion("venta",{n:j.n,ref:ref,edad:j.edad,nivel:j.nivel});
   } else {
@@ -300,7 +269,7 @@ function interesJugador(j,oferta){
   v += (E.ind.prestigio-50)*0.6;
   /* bajar de categoría pesa (menos al veterano que busca minutos); ir al clásico rival, también */
   if(bajaDeDivision(j)) v -= (j.edad>=32?10:24)*(divisionDeClub(j.clubId)-miDivision()<-1?1.4:1);
-  if(typeof esRivalidadRegional==="function"&&j.clubId&&esRivalidadRegional(E.club,j.clubId)) v-=15;
+  if(j.clubId&&esClasico({rivalId:j.clubId})) v-=15;
   v += clamp((oferta.sueldo-j.pidesueldo)/Math.max(1,j.pidesueldo)*45,-30,30);
   v += ({titular:12, promesa:(j.edad<=22?14:0), suplente:-10}[oferta.rol]||0);
   v += (E.plata>300?4:0);
@@ -426,19 +395,23 @@ function pintarVoces(donde,voces){
 
 function cerrarFichaje(j,oferta){
   const comision=oferta.comision||0;
-  E.plata-=(oferta.precio+comision);
+  const pago=oferta.pago||"contado", anios=oferta.anios||(oferta.rol==="promesa"?5:3);
+  E.plata-=mesaHoy({precio:oferta.precio,pago:pago},comision);
+  if(pago==="cuotas") anotarCuota(j.club,j.n,oferta.precio/2);
   const nuevo=Object.assign({}, j, {
     sueldo:oferta.sueldo, rol:oferta.rol, real:!!j.real, forma:66, moral:70,
-    contrato:{hasta:E.anio+2+(oferta.rol==="promesa"?2:0), clausula:Math.max(30, Math.round((j.valor||80)*1.7))}, lesion:0, goles:0, partidos:0, tarjetas:0
+    contrato:{hasta:E.anio+anios-1, clausula:Math.max(30, Math.round((j.valor||80)*1.7))}, lesion:0, goles:0, partidos:0, tarjetas:0
   });
-  delete nuevo.precio; delete nuevo.pidesueldo; delete nuevo.club;
+  delete nuevo.precio; delete nuevo.pidesueldo; delete nuevo.club; delete nuevo.futura; delete nuevo.promesaRol; delete nuevo._porque; delete nuevo._por;
+  if(pago==="futura") nuevo.futura={pct:MESA_FUTURA,club:j.club||"su club anterior"};
+  if(oferta.rol==="titular") nuevo.promesaRol={anio:E.anio,idx:E.idx,min:0};
   if(j.clubId && typeof cpuQuitar==="function") cpuQuitar(j.clubId, j.n);
   delete nuevo.clubId;
   E.plantel.push(nuevo);
   E.ind.plantel=clamp(Math.round(mediaPlantel()),0,100);
   const m=mercadoSemana(); if(m&&m.objetivos) m.objetivos=m.objetivos.filter(x=>x!==j && !(x.n===j.n && x.clubId===j.clubId));
   notificar({t:"Fichaste a "+nuevo.n,tipo:"bueno",
-    d:"Se incorpora "+nuevo.n+" ("+nuevo.pos+", nivel "+nuevo.nivel+") como "+oferta.rol+". Costó "+plata(oferta.precio)+
+    d:"Se incorpora "+nuevo.n+" ("+nuevo.pos+", nivel "+nuevo.nivel+") como "+(MESA_ROL[oferta.rol]||oferta.rol).toLowerCase()+", con contrato hasta "+nuevo.contrato.hasta+". Costó "+plata(oferta.precio)+(pago==="cuotas"?" en 2 cuotas (la otra mitad, en "+MESA_CUOTA_SEM+" semanas)":(pago==="futura"?" y el "+Math.round(MESA_FUTURA*100)+" % de una venta futura":""))+
       (comision?" + "+plata(comision)+" de comisión al representante":"")+
       " y gana "+plata(oferta.sueldo)+" al año. El nivel del plantel se recalcula."});
   if(typeof redesReaccion==="function") redesReaccion("ficha",{n:nuevo.n});
@@ -450,7 +423,7 @@ function dejarPreacuerdo(j, oferta, firme){
   const pa={
     id:"pa"+(E._paid=(E._paid||0)+1),
     j:{n:j.n,pos:j.pos,edad:j.edad,nivel:j.nivel,proy:j.proy,valor:j.valor,sueldo:j.sueldo,real:!!j.real,rasgos:j.rasgos||[],club:j.club,clubId:j.clubId},
-    precio:oferta.precio, sueldo:oferta.sueldo, rol:oferta.rol||"titular",
+    precio:oferta.precio, sueldo:oferta.sueldo, rol:oferta.rol||"titular", pago:oferta.pago||"contado", anios:oferta.anios,
     comision:oferta.comision||(typeof comisionRep==="function"?comisionRep(oferta.precio,j):0),
     firme:!!firme, anio:E.anio, idx:E.idx, precioMercado:j.precio||j.valor
   };
@@ -473,14 +446,14 @@ function cotizarPreacuerdo(pa){
 }
 function ejecutarPreacuerdo(pa){
   if(!pa||!pa.j) return false;
-  const costo=(pa.precio||0)+(pa.comision||0);
+  const costo=mesaHoy({precio:pa.precio||0,pago:pa.pago},pa.comision);
   if((E.plata||0)<costo){
     notificar({t:"No te alcanza el trato de "+pa.j.n, tipo:"malo",
       d:"El preacuerdo de "+pa.j.n+" pide "+plata(costo)+" y no está en la caja. Sigue vivo: junta plata o suéltalo."});
     return false;
   }
   const j=Object.assign({}, pa.j, {precio:pa.precio, pidesueldo:pa.sueldo});
-  const oferta={precio:pa.precio, sueldo:pa.sueldo, rol:pa.rol, comision:pa.comision};
+  const oferta={precio:pa.precio, sueldo:pa.sueldo, rol:pa.rol, comision:pa.comision, pago:pa.pago, anios:pa.anios};
   cerrarFichaje(j, oferta);
   E.preacuerdos=(E.preacuerdos||[]).filter(function(x){ return x.id!==pa.id; });
   guardar();
@@ -540,142 +513,88 @@ function comisionRep(precio,j){ const pct=5+(semilla((j&&j.n)||"rep")%9); return
 /* ============================================================
    UI del mercado
    ============================================================ */
+/* 7.9159 · una tarjeta por jugador, igual en todo el mercado: nivel, nombre y a la derecha lo que se puede hacer */
+function tarjetaJug(j,dato,botones,extra){
+  const d=el("div","mj"), niv=j.nivel||0, ch=(typeof escudoChip==="function"&&j.clubId)?escudoChip(j.clubId,16)+" ":"";
+  d.appendChild(el("div","mj-n","<span class='mj-niv "+(niv>=75?"a":(niv>=60?"b":""))+"' title='Nivel'>"+niv+"</span>"+escHtml(j.n)+(typeof esExtranjero==="function"&&esExtranjero(j)?" <span title='Extranjero: ocupa cupo'>🌎</span>":"")));
+  d.appendChild(el("div","mj-d",ch+dato));
+  const bs=el("div","mj-b"); (botones||[]).forEach(x=>{ const b=el("button","btn-aqua chico "+(x[2]||""),x[0]); b.type="button"; b.onclick=x[1]; if(x[3]) b.disabled=true; bs.appendChild(b); }); d.appendChild(bs);
+  if(extra) d.appendChild(el("div","mj-x",extra));
+  return d;
+}
+function _mjDatos(j){ return [j.club&&escHtml(j.club),j.pos,(j.edad||"?")+" años"].concat((j.edad||30)<=26&&(j.proy||0)>(j.nivel||0)+4?["techo "+j.proy]:[]).filter(Boolean).join(" · "); }
 function vistaMercado(){
-  const v=$("#vista");
-  const abierto=mercadoAbierto();
-  const firma=(typeof puedeFirmar==="function")?puedeFirmar():abierto;
+  const v=$("#vista"), firma=puedeFirmar();
   const cab=panel("Mercado de fichajes","🧳","agua");
-  cab.cuerpo.appendChild(el("p","mini",(typeof T==="function"?T("merc_ventana",
-    "La ventana abre en enero-febrero y junio-julio. Fuera de eso negocias y dejas el trato hecho; firmas cuando el mercado lo permite."):
-    "La ventana abre en enero-febrero y junio-julio. Fuera de eso negocias y dejas el trato hecho; firmas cuando el mercado lo permite.")+
-    " "+(abierto?("<b>"+(typeof T==="function"?T("merc_lluvia","Ventana abierta"):"Ventana abierta")+"</b>."):
-      ("<b>"+(typeof T==="function"?T("merc_cerrada","Ventana cerrada · próxima: "):"Ventana cerrada · próxima: ")+proximaVentana()+"</b>."))+
-    " Los objetivos son jugadores de verdad de los otros clubes. Vender no es un botón: habla el jugador, el representante, la prensa y la hinchada."));
-  cab.cuerpo.appendChild(fila("Caja disponible",plata(E.plata)));
-  if(inflacionEra()!==1) cab.cuerpo.appendChild(fila("Inflación de la era","×"+inflacionEra().toFixed(2)));
+  cab.cuerpo.appendChild(el("div","merc-tira","<span><i class='merc-luz"+(firma?" on":"")+"'></i>"+(firma?T("merc_lluvia","Ventana abierta"):T("merc_cerrada","Ventana cerrada · próxima: ")+proximaVentana())+"</span><span>Caja <b>"+plata(E.plata)+"</b></span>"));
+  const debo=(E.cuotasPend||[]).filter(x=>!x.mio), cobro=(E.cuotasPend||[]).filter(x=>x.mio), suma=L=>L.reduce((t,x)=>t+x.monto,0);
+  if(debo.length) cab.cuerpo.appendChild(fila("Debes en cuotas <span class='mini'>"+debo.map(x=>escHtml(x.n)).join(", ")+"</span>",plata(suma(debo))));
+  if(cobro.length) cab.cuerpo.appendChild(fila("Te deben en cuotas <span class='mini'>"+cobro.map(x=>escHtml(x.n)).join(", ")+"</span>",plata(suma(cobro))));
+  if((E.futurasMias||[]).length) cab.cuerpo.appendChild(fila("Tienes el 20 % de","<span class='mini'>"+E.futurasMias.map(x=>escHtml(x.n)).join(", ")+"</span>"));
+  cab.cuerpo.appendChild(explica(T("merc_ventana","La ventana abre en enero-febrero y junio-julio. Fuera de eso negocias y dejas el trato hecho; firmas cuando el mercado lo permite.")+(inflacionEra()!==1?" Los precios van con la época (×"+inflacionEra().toFixed(2)+").":"")));
   v.appendChild(cab);
 
-  const pres=(E.preacuerdos||[]);
+  const pres=(E.preacuerdos||[]).filter(pa=>pa&&pa.j);
   if(pres.length){
-    const pp=panel((typeof T==="function"?T("merc_pre","Preacuerdos"):"Preacuerdos"),"📝","alerta");
-    pres.forEach(function(pa){
-      if(!pa||!pa.j) return;
-      const actual=(typeof cotizarPreacuerdo==="function")?cotizarPreacuerdo(pa):(pa.precioActual||pa.precio);
-      const d=el("div","resul mitad");
-      d.innerHTML="<b>"+pa.j.n+"</b> <span class='mini'>("+(pa.j.club||"—")+")</span><br>"+
-        (pa.firme?"Trato firme":"Palabra")+" · acordado <b>"+plata(pa.precio)+"</b> · el mercado ahora "+plata(actual);
-      const cont=el("div"); cont.style.marginTop="6px";
-      if(firma){
-        const bf=el("button","btn-aqua chico verde","Firmar a "+plata(pa.precio));
-        bf.onclick=function(){ ejecutarPreacuerdo(pa); render(); };
-        cont.appendChild(bf);
-      } else {
-        cont.appendChild(el("span","mini","Espera a "+proximaVentana()+" para firmar."));
-      }
-      const bx=el("button","btn-aqua chico gris","Soltar"); bx.style.marginLeft="6px";
-      bx.onclick=function(){
-        E.preacuerdos=(E.preacuerdos||[]).filter(function(x){ return x.id!==pa.id; });
-        guardar(); render();
-      };
-      cont.appendChild(bx);
-      d.appendChild(cont);
-      pp.cuerpo.appendChild(d);
-    });
+    const pp=panel(T("merc_pre","Preacuerdos"),"📝","alerta");
+    pres.forEach(pa=>{ const suelta=["Soltar",()=>{ E.preacuerdos=E.preacuerdos.filter(x=>x.id!==pa.id); guardar(); render(); },"gris"];
+      pp.cuerpo.appendChild(tarjetaJug(pa.j,(pa.firme?"Trato firme":"Palabra")+" por <b>"+plata(pa.precio)+"</b> · hoy piden "+plata(cotizarPreacuerdo(pa)),
+        firma?[["Firmar",()=>{ ejecutarPreacuerdo(pa); render(); },"verde"],suelta]:[suelta],firma?"":"Se firma en "+proximaVentana()+".")); });
     v.appendChild(pp);
   }
 
   /* --- ofertas entrantes (persistentes) --- */
-  const pe=panel("Ofertas por tus jugadores","📥",(E.ofertasPend&&E.ofertasPend.length)?"alerta":"");
-  if(!E.ofertasPend||!E.ofertasPend.length) pe.cuerpo.appendChild(el("p","mini","No hay ofertas abiertas. Cuando un club pregunte por alguien tuyo, te va a llegar un aviso."));
-  (E.ofertasPend||[]).forEach(of=>{
-    const j=E.plantel.find(x=>x.n===of.jid&&!x.vendido); if(!j) return;
-    const d=el("div","resul mitad");
-    d.innerHTML="<b>"+of.comprador+" quiere a "+j.n+"</b><br>"+
-      j.pos+" · nivel "+j.nivel+" · ofrecen <b>"+plata(of.monto)+"</b> (valor "+plata(j.valor)+")";
-    const cont=el("div"); cont.style.marginTop="6px";
-    const nOf=()=>(E.notifs||[]).find(x=>x.acc&&x.acc.ofertaId===of.id&&!x.acc.resuelta);
-    const ba=el("button","btn-aqua chico verde","Hablar / negociar");
-    ba.onclick=()=>modalVender(of,j,firma);
-    const bc=el("button","btn-aqua chico","Pedir más"); bc.style.marginLeft="6px";
-    bc.onclick=()=>{ const n=nOf(); if(n) responderOferta(n,"contra"); render(); };
-    const br=el("button","btn-aqua chico gris","Rechazar"); br.style.marginLeft="6px";
-    br.onclick=()=>{ const n=nOf(); if(n) responderOferta(n,"rechazar"); render(); };
-    cont.appendChild(ba); cont.appendChild(bc); cont.appendChild(br); d.appendChild(cont);
-    pe.cuerpo.appendChild(d);
+  const vivas=(E.ofertasPend||[]).map(of=>[of,E.plantel.find(x=>x.n===of.jid&&!x.vendido)]).filter(x=>x[1]);
+  const pe=panel("Ofertas por tus jugadores","📥","alerta");
+  vivas.forEach(([of,j])=>{ const f=of.monto/Math.max(0.1,j.valor);
+    pe.cuerpo.appendChild(tarjetaJug(j,escHtml(of.comprador)+" ofrece <b>"+plata(of.monto)+"</b> · vale "+plata(j.valor)+(of.pagaClausula?" · pagan la cláusula":(f>=1.1?" · buena oferta":(f<0.9?" · oferta baja":""))),
+      [["Negociar",()=>modalVender(of,j),"verde"],["Rechazar",()=>{ responderOf(of,"rechazar"); render(); },"gris"]])); });
+  if(vivas.length) v.appendChild(pe); else cab.cuerpo.appendChild(el("p","mini","Nadie ha preguntado por los tuyos. Cuando llamen, te avisamos."));
+
+  /* --- objetivos para comprar (con filtros) --- */
+  const po=panel("Objetivos en el mercado","📤");
+  po.cuerpo.appendChild(explica(firma?T("merc_obj_abierta","Ventana abierta: cierra ahora si te convence. Son jugadores de los otros clubes, no inventados."):T("merc_obj_cerrada","Ventana cerrada: puedes negociar y dejar el trato hecho.")));
+  const inp=el("input","pick-buscar"); inp.type="search"; inp.placeholder="Busca un jugador o un club…"; inp.value=MERC_FILTRO.q||""; inp.style.margin="0 0 6px";
+  po.cuerpo.appendChild(inp);
+  const resBox=el("div","merc-res"), fp=el("div","fichas"), pinta=()=>pintarResultadosMercado(resBox,firma);
+  [["pos","","Todas"],["pos","ARQ","ARQ"],["pos","DEF","DEF"],["pos","VOL","VOL"],["pos","DEL","DEL"],["joven",1,"Hasta 23"],["barato",1,"Me alcanza"]].forEach(([c,k,n])=>{
+    const b=el("button","ficha",n), on=()=>c==="pos"?MERC_FILTRO.pos===k:!!MERC_FILTRO[c]; b.type="button"; b._on=on;
+    /* se filtra acá mismo: antes cada toque repintaba el mercado entero y la página saltaba arriba */
+    b.onclick=()=>{ if(c==="pos") MERC_FILTRO.pos=k; else MERC_FILTRO[c]=!MERC_FILTRO[c]; [].forEach.call(fp.children,x=>x.setAttribute("aria-pressed",x._on()?"true":"false")); pinta(); };
+    b.setAttribute("aria-pressed",on()?"true":"false"); fp.appendChild(b);
   });
-  v.appendChild(pe);
+  po.cuerpo.appendChild(fp); po.cuerpo.appendChild(resBox);
+  /* 7.9053 · búsqueda en vivo (sin Enter) y tolerante: "colo colo" encuentra "Colo-Colo", sin tildes */
+  let tmr=null;
+  inp.oninput=function(){ MERC_FILTRO.q=inp.value||""; clearTimeout(tmr); tmr=setTimeout(pinta,180); };
+  pinta(); v.appendChild(po);
 
   /* --- vender jugadores (buscar comprador / rematar) --- */
   const pv=panel("Vender jugadores","💸");
-  pv.cuerpo.appendChild(explica("«Buscar comprador» ofrece al jugador y espera interés. «Rematar» lo vende YA por el 40-55% del valor (plata urgente, pero el directorio lo castiga)."));
-  E.plantel.filter(j=>!j.vendido&&!j.cedido).sort((a,b)=>b.valor-a.valor).slice(0,12).forEach(j=>{
-    const row=el("div","resul mitad");
-    row.innerHTML='<b>'+(j.real?"● ":"")+j.n+'</b> <span class="mini">'+j.pos+" · niv "+j.nivel+" · "+plata(j.valor)+'</span>';
-    const cont=el("div"); cont.style.marginTop="5px";
-    const tiene=E.ofertasPend&&E.ofertasPend.some(o=>o.jid===j.n);
-    const b=el("button","btn-aqua chico"+(tiene?" gris":""),"Buscar comprador"); b.disabled=tiene;
-    b.onclick=()=>buscarComprador(j);
-    const br=el("button","btn-aqua chico rojo","Rematar"); br.style.marginLeft="6px";
-    br.onclick=()=>{ if(confirm("¿Rematar a "+j.n+" por ~"+plata(Math.round(j.valor*0.47))+"? El directorio no lo va a perdonar.")){ ventaFlash(j); render(); } };
-    cont.appendChild(b); cont.appendChild(br); row.appendChild(cont);
-    pv.cuerpo.appendChild(row);
+  pv.cuerpo.appendChild(explica("«Buscar comprador» ofrece al jugador y espera interés. «Rematar» lo vende YA por el 40-55 % del valor: plata urgente, pero el directorio lo castiga."));
+  E.plantel.filter(j=>!j.vendido&&!j.cedido&&!j.prestamo).sort((a,b)=>b.valor-a.valor).slice(0,12).forEach(j=>{
+    const tiene=(E.ofertasPend||[]).some(o=>o.jid===j.n);
+    pv.cuerpo.appendChild(tarjetaJug(j,j.pos+" · "+j.edad+" años · vale <b>"+plata(j.valor)+"</b>"+(j.contrato&&j.contrato.hasta<=E.anio?" · contrato vence este año":""),
+      [[tiene?"Con oferta":"Buscar comprador",()=>buscarComprador(j),tiene?"gris":"",tiene],
+       ["Rematar",()=>{ if(confirm("¿Rematar a "+j.n+" por ~"+plata(Math.round(j.valor*0.47))+"? El directorio no lo va a perdonar.")){ ventaFlash(j); render(); } },"rojo"]]));
   });
   v.appendChild(pv);
 
   /* --- cesiones a préstamo --- */
   const pc=panel("Cesiones a préstamo","🔄");
-  pc.cuerpo.appendChild(explica("Manda juveniles (≤23) a foguearse una temporada. Vuelven con más nivel; mientras tanto no los tienes y el otro club les paga el sueldo."));
+  pc.cuerpo.appendChild(explica("Un juvenil (hasta 23) se va una temporada a jugar a otro club, que le paga el sueldo. Vuelve con más nivel; mientras tanto no lo tienes. Sirve si acá no entra en el once."));
   const cedidos=E.plantel.filter(j=>!j.vendido&&j.cedido);
-  if(cedidos.length){
-    pc.cuerpo.appendChild(el("h3","sub","En préstamo ahora"));
-    cedidos.forEach(j=>pc.cuerpo.appendChild(el("div","fila","<span>"+j.n+' <span class="mini">'+j.pos+" · niv "+j.nivel+'</span></span><b class="mini">'+j.cedido.club+" · vuelve "+j.cedido.hasta+"</b>")));
-  }
+  cedidos.forEach(j=>pc.cuerpo.appendChild(tarjetaJug(j,j.pos+" · en "+escHtml(j.cedido.club)+" · vuelve en "+j.cedido.hasta)));
   const cedibles=E.plantel.filter(puedeCeder).sort((a,b)=>b.proy-a.proy).slice(0,10);
-  if(cedibles.length){
-    pc.cuerpo.appendChild(el("h3","sub","Se pueden ceder"));
-    cedibles.forEach(j=>{
-      const row=el("div","fila");
-      row.innerHTML='<span>'+j.n+' <span class="mini">'+j.pos+" · "+j.edad+"a · niv "+j.nivel+" · proy "+j.proy+'</span></span>';
-      const b=el("button","btn-aqua chico","Ceder");
-      b.onclick=()=>{ cederPrestamo(j); render(); };
-      row.appendChild(b); pc.cuerpo.appendChild(row);
-    });
-  } else if(!cedidos.length){ pc.cuerpo.appendChild(el("p","mini","No tienes juveniles para ceder ahora mismo.")); }
+  cedibles.forEach(j=>pc.cuerpo.appendChild(tarjetaJug(j,_mjDatos(j),[["Ceder",()=>{ cederPrestamo(j); render(); }]])));
+  if(!cedibles.length&&!cedidos.length) pc.cuerpo.appendChild(el("p","mini","No tienes juveniles para ceder ahora mismo."));
   v.appendChild(pc);
-
-  /* --- objetivos para comprar (con filtros) --- */
-  const po=panel("Objetivos en el mercado","📤");
-  po.cuerpo.appendChild(el("p","mini",abierto
-    ?(typeof T==="function"?T("merc_obj_abierta","Ventana abierta: cierra ahora si te convence. Son jugadores de los otros clubes, no inventados."):"Ventana abierta: cierra ahora si te convence. Son jugadores de los otros clubes, no inventados.")
-    :(typeof T==="function"?T("merc_obj_cerrada","Ventana cerrada: puedes negociar y dejar el trato hecho; firmas en "+proximaVentana()+"."):("Ventana cerrada: puedes negociar y dejar el trato hecho; firmas en "+proximaVentana()+"."))));
-  /* filtros */
-  po.cuerpo.appendChild(el("label","lb","Posición"));
-  const fp=el("div","fichas");
-  [["","Todas"],["ARQ","ARQ"],["DEF","DEF"],["VOL","VOL"],["DEL","DEL"]].forEach(([k,n])=>{
-    const b=el("button","ficha",n); b.setAttribute("aria-pressed",MERC_FILTRO.pos===k?"true":"false");
-    b.onclick=()=>{ MERC_FILTRO.pos=k; render(); }; fp.appendChild(b);
-  });
-  po.cuerpo.appendChild(fp);
-  const fx=el("div","fichas");
-  [["joven","Jóvenes (≤23)"],["barato","Dentro de mi caja"]].forEach(([k,n])=>{
-    const b=el("button","ficha",n); b.setAttribute("aria-pressed",MERC_FILTRO[k]?"true":"false");
-    b.onclick=()=>{ MERC_FILTRO[k]=!MERC_FILTRO[k]; render(); }; fx.appendChild(b);
-  });
-  po.cuerpo.appendChild(fx);
-  const inp=el("input","pick-buscar"); inp.type="search"; inp.placeholder="Buscar en todos los clubes: jugador o club…"; inp.value=MERC_FILTRO.q||"";
-  inp.style.margin="6px 0";
-  po.cuerpo.appendChild(inp);
-  const resBox=el("div","merc-res"); po.cuerpo.appendChild(resBox);
-  /* 7.9053 · búsqueda en vivo (sin Enter) y tolerante: "colo colo" encuentra "Colo-Colo", sin tildes */
-  let tmr=null;
-  inp.oninput=function(){ MERC_FILTRO.q=inp.value||""; clearTimeout(tmr); tmr=setTimeout(function(){ pintarResultadosMercado(resBox,firma); },180); };
-  pintarResultadosMercado(resBox,firma);
-  v.appendChild(po);
 }
 function _normBusq(t){ return String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim(); }
 /* 7.9053 · recomendados del ayudante: lo que te FALTA, con el porqué */
 function recomendadosMercado(){
-  const pool=(typeof poolMercadoReal==="function")?poolMercadoReal():[];
+  /* 7.9159 · no recomienda a quien no puedes inscribir (cupo de extranjeros lleno) */
+  const pool=poolMercadoReal().filter(j=>typeof cupoPermite!=="function"||cupoPermite(j).ok);
   const mios=(E.plantel||[]).filter(j=>!j.vendido&&!j.cedido);
   const f=(typeof FORMACIONES!=="undefined"&&FORMACIONES[(E.tactica&&E.tactica.form)||"4-4-2"])||{def:4,vol:4,del:2};
   const cupo={ARQ:1,DEF:f.def,VOL:f.vol,DEL:f.del}, peor={};
@@ -700,6 +619,12 @@ function recomendadosMercado(){
       meter(Object.assign({},j,{_porque:"Mejora tu "+j.pos+" ("+peor[j.pos]+" → "+j.nivel+"), pero te faltan "+plata(Math.max(0,j.precio-caja))+": habría que vender o endeudarse"}));
     }
   }
+  /* 7.9159 · si ya tienes lo mejor del país, dilo con nombres: quién sirve para rotar y a quién traer si liberas un cupo */
+  if(out.length<4){
+    const ya=j=>out.some(x=>x.n===j.n);
+    ["ARQ","DEF","VOL","DEL"].forEach(pos=>{ const j=pool.filter(x=>x.pos===pos&&x.precio<=caja&&!ya(x)).sort((a,b)=>b.nivel-a.nivel)[0]; if(j) out.push(Object.assign({},j,{_porque:"El mejor "+pos+" que te alcanza sin ocupar cupo: para pelear el puesto"})); });
+    if(typeof cupoPermite==="function") poolMercadoReal().filter(j=>!cupoPermite(j).ok&&j.nivel>=peor[j.pos]+3&&j.precio<=caja).sort((a,b)=>b.nivel-a.nivel).slice(0,3).forEach(j=>out.push(Object.assign({},j,{_porque:"Mejora tu "+j.pos+" ("+peor[j.pos]+" → "+j.nivel+"), pero no te queda cupo de extranjero: libera uno antes"})));
+  }
   pool.filter(j=>j.edad<=21 && (j.proy||0)>=j.nivel+8 && j.precio<=caja && out.indexOf(j)<0).sort((a,b)=>(b.proy-b.nivel)-(a.proy-a.nivel)).slice(0,3)
     .forEach(j=>out.push(Object.assign({},j,{_porque:"Apuesta a futuro: "+j.edad+" años, techo "+j.proy})));
   return out;
@@ -708,7 +633,7 @@ function pintarResultadosMercado(box,firma){
   box.innerHTML="";
   const q=_normBusq(MERC_FILTRO.q);
   const pool=q?((typeof poolMercadoReal==="function")?poolMercadoReal():[]):recomendadosMercado();
-  if(!q) box.appendChild(el("h3","sub","🧭 Recomendados por el ayudante"));
+  if(!q) box.appendChild(el("h3","sub","Los que recomienda el ayudante"));
   const lista=pool.filter(j=>
     (!MERC_FILTRO.pos||j.pos===MERC_FILTRO.pos) &&
     (!MERC_FILTRO.joven||j.edad<=23) &&
@@ -718,199 +643,12 @@ function pintarResultadosMercado(box,firma){
   if(q) box.appendChild(el("p","mini",lista.length+" resultado(s) en todos los clubes"+(lista.length>=60?" (se muestran los 60 de más nivel)":"")+"."));
   if(!lista.length) box.appendChild(el("p","mini",q?"Nadie con esa búsqueda.":"El ayudante no encuentra nada que te mejore dentro de tu caja."));
   lista.forEach(j=>{
-    const d=el("div","resul mitad");
-    d.innerHTML="<b>"+(j.real?"● ":"")+escHtml(j.n)+(typeof esExtranjero==="function"&&esExtranjero(j)?" <span title='Extranjero: ocupa cupo'>🌎</span>":"")+" <span class='mini'>("+((typeof escudoChip==="function"&&j.clubId)?escudoChip(j.clubId,14):"")+escHtml(j.club||"—")+")</span></b><br>"+
-      j.pos+" · "+j.edad+" años · nivel "+j.nivel+(j.proy>j.nivel+4?" · proy "+j.proy:"")+
-      " · piden <b>"+plata(j.precio)+"</b> + sueldo "+plata(j.pidesueldo)+
-      (j._porque?"<div class='mini merc-porque'>🧭 "+escHtml(j._porque)+"</div>":"");
-    const oj=E.ojeados&&E.ojeados[j.n];
-    if(oj) d.appendChild(el("div","mini","🔍 <b>Informe:</b> "+oj.caracter+" · "+oj.fisico+" · "+oj.techo+" · "+oj.humor));
-    const cont=el("div"); cont.style.marginTop="6px";
-    if(!oj){
-      const bo=el("button","btn-aqua chico","Ojear ("+plata(costoOjeo(j))+")");
-      bo.onclick=()=>ojear(j); cont.appendChild(bo);
-    }
-    const b=el("button","btn-aqua chico verde",firma?"Negociar / Comprar":"Negociar / dejar trato"); if(!oj) b.style.marginLeft="6px";
-    b.onclick=()=>modalComprar(j,firma);
-    cont.appendChild(b); d.appendChild(cont);
-    box.appendChild(d);
+    const oj=E.ojeados&&E.ojeados[j.n], m=E.mesas&&E.mesas[j.n], viva=m&&_mesaViva(m);
+    box.appendChild(tarjetaJug(j,_mjDatos(j)+"<br>Piden <b>"+plata(viva&&m.rota==null?m.pide:j.precio)+"</b> · sueldo "+plata(j.pidesueldo),
+      [[viva&&m.rota!=null?"No contestan":(viva?"Seguir":"Negociar"),()=>modalComprar(j,firma),"verde"]].concat(oj?[]:[["Ojear "+plata(costoOjeo(j)),()=>ojear(j)]]),
+      [j._porque&&"🧭 "+escHtml(j._porque),oj&&"🔍 "+escHtml([oj.caracter,oj.fisico,oj.techo,oj.humor].join(" · "))].filter(Boolean).join("<br>")));
   });
 }
 var MERC_FILTRO={pos:"",joven:false,barato:false,q:""};
 
-/* Negociación de compra en 2-3 pasos: tu oferta → contraoferta → cierre.
-   Insistir cuesta (suben lo que piden); a las 3 rondas se levantan de la mesa. */
-function modalComprar(j,abierto){
-  if(typeof puedeFirmar==="function") abierto=puedeFirmar();
-  const oferta={ precio:j.precio, sueldo:j.pidesueldo, rol:"titular", comisionRebaja:false, comisionIntento:false };
-  const minP=Math.max(1,Math.round(j.precio*0.5)), maxP=Math.round(j.precio*1.7);
-  const minS=Math.max(1,Math.round(j.pidesueldo*0.7)), maxS=Math.round(j.pidesueldo*2);
-  let paso=1, contra=null, ronda=0, exigePrecio=Math.round(j.precio*0.9);
-  const comAct=()=>Math.round(comisionRep(oferta.precio,j)*(oferta.comisionRebaja?0.5:1));
-  const costoTotal=()=>oferta.precio+comAct();
-  modal(box=>{
-    const irPreacuerdo=()=>{ paso=4; pintar(); };
-    const cerrar=()=>{ oferta.comision=comAct(); const nuevo=cerrarFichaje(j,oferta); cerrarModal(); render(); aviso("Fichaste a "+nuevo.n+" ("+oferta.rol+")"); };
-    const dejar=function(firme){
-      oferta.comision=comAct();
-      dejarPreacuerdo(j, oferta, firme);
-      cerrarModal(); render();
-      aviso(firme?("Trato firme con "+j.n):("Palabra dejada con "+j.n));
-    };
-    const regatearComision=()=>{
-      if(oferta.comisionIntento){ if(typeof aviso==="function") aviso("Ya le apretaste la mano al representante."); return; }
-      oferta.comisionIntento=true;
-      if(Math.random()<0.5){ oferta.comisionRebaja=true; if(typeof aviso==="function") aviso("El representante aflojó: comisión a la mitad."); }
-      else { if(typeof aviso==="function") aviso("El representante no baja un peso. Es lo que es."); }
-      pintar();
-    };
-    /* evalúa la oferta actual: aceptan, o arman contraoferta */
-    const evaluar=()=>{
-      ronda++;
-      const cok=oferta.precio>=exigePrecio, jok=jugadorAcepta(j,oferta);
-      if(cok&&jok){
-        if(!abierto){ irPreacuerdo(); return; }
-        if(E.plata<costoTotal()){ contra={cerrado:false,msg:"Se pusieron de acuerdo, pero no te alcanza la caja: precio "+plata(oferta.precio)+" + comisión "+plata(comAct())+"."}; paso=2; pintar(); return; }
-        cerrar(); return;
-      }
-      contra={cerrado:false};
-      if(!cok) contra.precio=exigePrecio;
-      if(!jok){ contra.sueldo=Math.max(oferta.sueldo, Math.round(j.pidesueldo*1.12)); contra.rol=(j.edad<=22?"promesa":"titular"); }
-      contra.msg = "El club "+(cok?"acepta el precio":"pide "+plata(contra.precio))+
-        (jok?"":" · el jugador quiere "+plata(contra.sueldo)+(contra.rol&&contra.rol!==oferta.rol?" y ser "+contra.rol:""))+
-        (!jok&&bajaDeDivision(j)?". «Bajar de categoría no está en mis planes»: solo lo convence la plata y ser titular.":"");
-      paso=2; pintar();
-    };
-    const insistir=()=>{
-      /* pequeña chance de que cedan; si no, suben la vara y vuelven a contraofertar */
-      if(Math.random()<Math.max(0.05,0.28-ronda*0.08)){ // ceden a tu oferta actual
-        if(!abierto){ irPreacuerdo(); return; }
-        if(E.plata<costoTotal()){ evaluar(); return; }
-        cerrar(); return;
-      }
-      exigePrecio=Math.round(exigePrecio*1.06);
-      if(ronda>=3){ paso=3; pintar(); return; }   // se levantan de la mesa
-      evaluar();
-    };
-    const aceptarContra=()=>{
-      if(contra.precio) oferta.precio=contra.precio;
-      if(contra.sueldo) oferta.sueldo=contra.sueldo;
-      if(contra.rol) oferta.rol=contra.rol;
-      if(!abierto){ irPreacuerdo(); return; }
-      if(E.plata<costoTotal()){ contra.msg="Aceptaste, pero no te alcanza la caja: precio "+plata(oferta.precio)+" + comisión "+plata(comAct())+"."; pintar(); return; }
-      cerrar();
-    };
-    const pintar=()=>{
-      box.innerHTML="";
-      box.appendChild(el("div","cab",'<span class="ic">🧳</span><span>Fichar a '+j.n+'</span>'));
-      const c=el("div","cuerpo"); box.appendChild(c);
-      c.appendChild(el("p","mini",j.club+" · "+j.pos+" · "+j.edad+" años · nivel "+j.nivel+
-        (j.proy>j.nivel+4?" · proyección "+j.proy:"")+". Piden "+plata(j.precio)+" y sueldo "+plata(j.pidesueldo)+"."));
-
-      if(paso===1){
-        c.appendChild(el("label","lb","Precio ofrecido — <b id='mcPrecio'>"+plata(oferta.precio)+"</b>"));
-        const sp=el("input"); sp.type="range"; sp.min=minP; sp.max=maxP; sp.step=Math.max(1,Math.round(j.precio*0.02)); sp.value=oferta.precio; sp.className="rango";
-        sp.oninput=()=>{ oferta.precio=parseInt(sp.value,10); const e=document.getElementById("mcPrecio"); if(e)e.textContent=plata(oferta.precio); };
-        c.appendChild(sp);
-        c.appendChild(el("label","lb","Sueldo ofrecido — <b id='mcSueldo'>"+plata(oferta.sueldo)+"</b>"));
-        const ss=el("input"); ss.type="range"; ss.min=minS; ss.max=maxS; ss.step=Math.max(1,Math.round(j.pidesueldo*0.03)); ss.value=oferta.sueldo; ss.className="rango";
-        ss.oninput=()=>{ oferta.sueldo=parseInt(ss.value,10); const e=document.getElementById("mcSueldo"); if(e)e.textContent=plata(oferta.sueldo); };
-        c.appendChild(ss);
-        c.appendChild(el("label","lb","Rol prometido"));
-        const fr=el("div","fichas");
-        [["titular","Titular"],["promesa","Promesa"],["suplente","Suplente"]].forEach(([k,n])=>{
-          const b=el("button","ficha",n); b.setAttribute("aria-pressed",oferta.rol===k?"true":"false");
-          b.onclick=()=>{ oferta.rol=k; pintar(); }; fr.appendChild(b);
-        });
-        c.appendChild(fr);
-        const cj=el("div","resul mitad"); cj.style.marginTop="8px";
-        cj.innerHTML="🤝 <b>Representante:</b> comisión "+plata(comAct())+(oferta.comisionRebaja?" <span class='mini'>(rebajada)</span>":"")+
-          "<br><span class='mini'>Se paga aparte del precio. Total a desembolsar: <b>"+plata(costoTotal())+"</b>.</span>";
-        c.appendChild(cj);
-        if(!oferta.comisionIntento){
-          const brc=el("button","btn-aqua chico amarillo","Regatear comisión"); brc.style.marginBottom="6px";
-          brc.onclick=regatearComision; c.appendChild(brc);
-        }
-        const b=el("button","btn-aqua ancho verde","Enviar oferta"); b.style.marginTop="4px";
-        b.onclick=evaluar; c.appendChild(b);
-      } else if(paso===2){
-        c.appendChild(el("div","resul mitad","<b>Respuesta (ronda "+ronda+"):</b><br>"+contra.msg));
-        if(typeof vocesMercado==="function") pintarVoces(c, vocesMercado(j,oferta,"compra"));
-        if(contra.precio||contra.sueldo){
-          const ba=el("button","btn-aqua ancho verde","Aceptar la contraoferta"); ba.onclick=aceptarContra; c.appendChild(ba);
-          const bi=el("button","btn-aqua ancho"); bi.textContent="Insistir con mi oferta"; bi.style.marginTop="6px"; bi.onclick=insistir; c.appendChild(bi);
-        } else {
-          const bv=el("button","btn-aqua ancho"); bv.textContent="Volver a la mesa"; bv.onclick=()=>{ paso=1; pintar(); }; c.appendChild(bv);
-        }
-      } else if(paso===4){
-        c.appendChild(el("div","resul bien","<b>El trato está.</b> La ventana abre en "+proximaVentana()+". Puedes dejarlo firme (entra solo a este precio, suba o baje el mercado) o dejar la palabra y confirmar cuando abra."));
-        c.appendChild(el("p","mini","Precio acordado: <b>"+plata(oferta.precio)+"</b> + comisión "+plata(comAct())+" · "+j.n+" de "+(j.club||"—")+"."));
-        const bf=el("button","btn-aqua ancho verde","Trato firme · este precio");
-        bf.onclick=function(){ dejar(true); };
-        c.appendChild(bf);
-        const bp=el("button","btn-aqua ancho"); bp.textContent="Dejar la palabra · confirmo cuando abra"; bp.style.marginTop="6px";
-        bp.onclick=function(){ dejar(false); };
-        c.appendChild(bp);
-      } else { /* paso 3: se cayó */
-        c.appendChild(el("div","resul mal","El club se levantó de la mesa: insististe demasiado y se enfriaron. Prueba con otro objetivo."));
-      }
-      const x=el("button","btn-aqua ancho gris",paso===3?"Cerrar":"Dejarlo pasar"); x.style.marginTop="6px"; x.onclick=cerrarModal;
-      c.appendChild(x);
-    };
-    pintar();
-  });
-}
-
-/* Mesa de venta: hablan el jugador, el representante, la prensa y la hinchada.
-   El jugador puede negarse aunque el DT acepte. */
-function modalVender(of,j,abierto){
-  modal(box=>{
-    const pintar=()=>{
-      box.innerHTML="";
-      const cuerpo=(typeof montarBarraSO==="function")
-        ? montarBarraSO(box,"Oferta por "+j.n,"📥",function(){ cerrarModal(); })
-        : (function(){ box.appendChild(el("div","cab",'<span class="ic">📥</span><span>Oferta por '+j.n+'</span>')); const c=el("div","cuerpo"); box.appendChild(c); return c; })();
-      const q=jugadorQuiereSalir(j,of);
-      cuerpo.appendChild(el("p",null,of.comprador+" ofrece <b>"+plata(of.monto)+"</b> por "+j.n+" (valor "+plata(j.valor)+", moral "+Math.round(j.moral||70)+")."));
-      cuerpo.appendChild(el("p","mini",q.razon+(q.obligatorio?" · cláusula: se va sí o sí.":"")));
-      pintarVoces(cuerpo, vocesMercado(j,of,"venta"));
-      const nOf=()=>(E.notifs||[]).find(x=>x.acc&&x.acc.ofertaId===of.id&&!x.acc.resuelta);
-      if(q.obligatorio || q.quiere){
-        const b=el("button","btn-aqua ancho verde",(q.obligatorio?"Pagar / aceptar cláusula":"Aceptar: el jugador quiere irse")+" · "+plata(of.monto));
-        b.onclick=()=>{ const n=nOf(); if(n) responderOferta(n,"aceptar"); cerrarModal(); render(); };
-        cuerpo.appendChild(b);
-      } else if(of._jugadorDijoNo){
-        cuerpo.appendChild(el("div","resul mitad","Ya dijo que no. Puedes convencerlo (a veces afloja) o dejarlo."));
-        const cv=el("button","btn-aqua ancho verde","Convencerlo");
-        cv.onclick=()=>{
-          const ok=convencerSalida(j,of);
-          if(ok){
-            of._forzado=true;
-            const n=nOf(); if(n) responderOferta(n,"aceptar");
-            aviso(j.n+" aceptó irse, a regañadientes");
-          } else {
-            j.moral=clamp((j.moral||70)-6,0,100);
-            if(typeof aplicarGrupos==="function") aplicarGrupos({camarin:-4,hinchada:esReferente(j)?-6:-2});
-            notificar({t:j.n+" se plantó",tipo:"malo",
-              d:"Lo apretaste y se plantó. Moral −6. El camarín lo leyó. "+of.comprador+" sigue esperando, pero el tipo no se mueve."});
-            aviso(j.n+" se plantó");
-          }
-          cerrarModal(); render();
-        };
-        cuerpo.appendChild(cv);
-      } else {
-        const b=el("button","btn-aqua ancho","Proponerle la salida");
-        b.onclick=()=>{ const n=nOf(); if(n) responderOferta(n,"aceptar"); cerrarModal(); render(); };
-        cuerpo.appendChild(b);
-        cuerpo.appendChild(el("p","mini","Si no quiere, la oferta no se cierra. Habla. El ídolo pesa, la moral pesa, la cláusula pesa."));
-      }
-      const bc=el("button","btn-aqua ancho","Pedir más plata"); bc.style.marginTop="6px";
-      bc.onclick=()=>{ const n=nOf(); if(n) responderOferta(n,"contra"); cerrarModal(); render(); };
-      cuerpo.appendChild(bc);
-      const x=el("button","btn-aqua ancho gris","Rechazar la oferta"); x.style.marginTop="6px";
-      x.onclick=()=>{ const n=nOf(); if(n) responderOferta(n,"rechazar"); cerrarModal(); render(); };
-      cuerpo.appendChild(x);
-    };
-    pintar();
-  },{clase:"ventana-so"});
-}
+/* 7.9159 · la mesa de comprar y vender vive en js/negociacion.js */

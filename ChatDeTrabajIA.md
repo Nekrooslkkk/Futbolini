@@ -3093,3 +3093,9 @@ propia (REN, LSC = Lota Schwager, LIN). El doctor `paridad_clubes` cuenta lo que
 - Archivo o carpeta nueva que el juego pida por red: va en `server/archivos.js`, o el servidor propio contesta 404.
 - Antes de subir: `bash test/todo.sh`. Ahora trae el robot (`mono`) con una semilla distinta cada vez. Si cae, el resumen dice la semilla: `SEMILLA=n bash test/mono.sh` la repite, y
   `FOTOS=carpeta` deja la foto de cada falla.
+
+**7.9159 (Claude) · Mercado. LEER si tocan fichajes, ventas o planteles rivales:**
+- Toda venta pasa por `cobrarVenta(j,monto,pago,comprador)`: no sumen a `E.plata` a mano. Toda compra la cierra `cerrarFichaje(j,oferta)`; las ventanas son `modalComprar(j)` y `modalVender(of,j)`.
+- Una tarjeta de jugador en el mercado se pide con `tarjetaJug(j,dato,botones,extra)`. No armen otra.
+- Para saber qué clubes o planteles existen en el año de la partida: `idsClubesCpu()` y `anioPlantelReal(id)`. Nunca recorran `CLUB_INFO_2026` directo para el mercado.
+- Los contratos vencen en `nuevoAnio()`. Si crean un jugador, pónganle `contrato.hasta`: sin eso cuenta como vencido.

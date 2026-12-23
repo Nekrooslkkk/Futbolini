@@ -1097,7 +1097,7 @@ devDoctorRegistrar({id:"mercado_busqueda", area:"motor", n:"Mercado: se busca en
   if(typeof poolMercadoReal!=="function"||typeof _normBusq!=="function") return _dmal("sin búsqueda de mercado");
   var pool=poolMercadoReal(), clubes={}; pool.forEach(function(j){ clubes[j.clubId]=1; });
   var nClub=Object.keys(clubes).length;
-  if(nClub<20) falta.push("la búsqueda solo cubre "+nClub+" clubes");
+  if(nClub<(eraVieja()?10:20)) falta.push("la búsqueda solo cubre "+nClub+" clubes");
   if(E.club!=="CC"){ var q=_normBusq("colo colo"), cc=pool.filter(function(j){ return _normBusq(j.club).indexOf(q)>=0; }).length;
     if(!cc) falta.push("buscar «colo colo» no encuentra a nadie de Colo-Colo"); }
   if(typeof recomendadosMercado==="function"){

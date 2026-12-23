@@ -351,8 +351,8 @@ function gruposDeInicio(club){
 }
 /* 7.9158 · una partida dañada (guardado cortado, archivo tocado a mano, versión muy vieja) no abría: pantalla en blanco y adiós.
    Ahora la pieza que viene rota se saca y se arma de nuevo; el resto de la partida queda como estaba. */
-const FORMA_OBJETOS=["ind","rep","grupos","estatutos","flags","tabla","decHechas","decProc","mercadoLog","tactica","temporada","carrera","staff","precios","perfil","dinastia","personal","config","bolsa","finanzas","barra","plopVerif"];
-const FORMA_LISTAS=["mods","plantel","calendario","decPend","bandeja","cronica","titulos","redes","promesas","historialAnual","ultimaFecha","timeline","notifs","ofertasPend","pendientesEncadenadas","divergencias","coincidencias","objetivos","memoria","plopLikes"];
+const FORMA_OBJETOS=["ind","rep","grupos","estatutos","flags","mesas","tabla","decHechas","decProc","mercadoLog","tactica","temporada","carrera","staff","precios","perfil","dinastia","personal","config","bolsa","finanzas","barra","plopVerif"];
+const FORMA_LISTAS=["mods","plantel","calendario","decPend","bandeja","cronica","titulos","redes","promesas","historialAnual","ultimaFecha","timeline","notifs","ofertasPend","preacuerdos","cuotasPend","futurasMias","pendientesEncadenadas","divergencias","coincidencias","objetivos","memoria","plopLikes"];
 const FORMA_ADENTRO=[["tactica","pizarra",1],["tactica","pizQuimica",1],["tactica","roles",0],["perfil","vidaSocial",0],["perfil","tinder",0],["perfil","pareja",0],["perfil","hijos",1],["personal","propiedades",1],["personal","autos",1],["dinastia","historial",1],["mercadoLog","vendidos",1],["mercadoLog","rechazadas",0]];   /* [parte, campo, ¿es lista?] */
 function esObjetoPlano(x){ return !!x&&typeof x==="object"&&!Array.isArray(x); }
 /* 1 · antes de tocar la liga: afuera lo que no tiene la forma que toca (lo que falta lo llena normalizarEstado o el paso 2) */
@@ -404,6 +404,7 @@ function normalizarEstado(){
   if(typeof initLigaMod==="function") initLigaMod();   /* ascenso/descenso: rosters por-save */
   if(typeof activarLiga==="function") activarLiga(E.eraBase);
   const rearmadas=rearmarLoQueFalta(E);
+  try{ limpiarCpuEpoca(); }catch(e){}   /* 7.9159 */
   if(rotas.length||rearmadas.length){ if(window.console) console.warn("partida reparada:",rotas.concat(rearmadas).join(", "));
     if(rearmadas.some(k=>/^(plantel|calendario|tabla)$/.test(k))&&typeof aviso==="function") aviso("Esta partida venía dañada: se rearmó "+rearmadas.filter(k=>/^(plantel|calendario|tabla)$/.test(k)).join(" y ")+". Lo demás quedó como estaba.",7000); }
   if(typeof aplicarReformasAlTorneo==="function") aplicarReformasAlTorneo();
@@ -960,7 +961,7 @@ function reconquistarJugador(j){
 function venderJugador(j,monto){
   monto=monto||Math.round(j.valor*rnd(.75,1.2));
   j.vendido=true; j.estado="vendido";
-  E.plata+=monto;
+  cobrarVenta(j,monto,"contado","");
   E.ind.plantel=clamp(E.ind.plantel-Math.round(j.nivel/14),0,100);
   E.mercadoLog=E.mercadoLog||{}; E.mercadoLog.vendidos=E.mercadoLog.vendidos||[];
   E.mercadoLog.vendidos.push({n:j.n,monto:monto,anio:E.anio});
@@ -1303,6 +1304,7 @@ function tickSemana(){
   const neto=ingresoSemanal()-costoSemanal();
   aplicarEfectos({plata:neto});
   if(typeof tickCuotaDeuda==="function") tickCuotaDeuda();
+  pagarCuotas(); revisarPromesasRol(); avisarContratos();   /* 7.9159 · lo que firmaste en la mesa */
   if(typeof prensaFiltra==="function") prensaFiltra();
   avanzarObras();
   if(typeof actualizarBolsa==="function") actualizarBolsa();
@@ -1671,6 +1673,7 @@ function nuevoAnio(){
      hacia su proyección; uno al que no le diste minutos (banca, lesiones, mal rendimiento)
      se estanca o baja. Nada queda congelado: la decisión de hacerlo jugar tiene consecuencia. */
   E.plantel=E.plantel.filter(j=>!j.vendido&&!j.ventaFin);
+  cobrarFuturasMias(); vencerContratos(); E.mesas={};   /* 7.9159 */
   const evol=[];
   E.plantel.forEach(j=>{
     j.edad++;

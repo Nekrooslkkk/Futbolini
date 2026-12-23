@@ -42,13 +42,15 @@ function presupuestoCompra(id){
   return _r(p*_infl()/INFL_2026);
 }
 const COMPRADORES_AFUERA=["un club de la MLS","un club brasileño","un club mexicano","un club de Arabia Saudita","un club argentino","un club de Portugal"];
+/* 7.9159 · quién compraba en cada época: ni la MLS (1996) ni Arabia existían como destino en 1991, y en 1925 se cruzaba la cordillera */
+function compradoresAfuera(){ const a=(E&&E.anio)||2026; return a<1940?["un club argentino","un club uruguayo","un club de provincia"]:(a<2005?["un club argentino","un club mexicano","un club español","un club brasileño","un club colombiano"]:COMPRADORES_AFUERA); }
 function compradorPara(j,rr,monto){
   rr=rr||Math.random;
   let ids=(typeof idsClubesCpu==="function")?idsClubesCpu().filter(id=>id!==(E&&E.club)):[];
   const miDiv=(typeof miDivision==="function")?miDivision():1;
   const pueden=ids.filter(id=>presupuestoCompra(id)>=monto*0.9 && divisionDe(id)<=Math.max(miDiv,1));
   if(pueden.length){ const id=pueden[Math.floor(rr()*pueden.length)]; return {id:id, n:(typeof _nomClubCpu==="function"?_nomClubCpu(id):id)}; }
-  return {id:null, n:COMPRADORES_AFUERA[Math.floor(rr()*COMPRADORES_AFUERA.length)]};
+  return {id:null, n:(L=>L[Math.floor(rr()*L.length)])(compradoresAfuera())};
 }
 /* ---------- jugadores libres (sin pase) ---------- */
 function jugadoresLibres(){
@@ -152,14 +154,9 @@ function panelLibresPrestamos(){
     const lista=(MERC_EXTRA==="libres"?jugadoresLibres():prestables().sort((a,b)=>b.nivel-a.nivel))
       .filter(j=>!MERC_FILTRO.pos||j.pos===MERC_FILTRO.pos).slice(0,MERC_EXTRA==="libres"?24:20);
     if(!lista.length) box.appendChild(el("p","mini","No hay nadie disponible con ese filtro."));
-    lista.forEach(j=>{
-      const d=el("div","resul mitad");
-      const costo=MERC_EXTRA==="libres"?("prima "+plata(j.prima)+" + sueldo "+plata(j.pidesueldo)):("préstamo "+plata(costoPrestamo(j))+" + medio sueldo "+plata(Math.max(1,Math.round((j.sueldo||10)*0.5))));
-      d.innerHTML="<b>"+(j.real?"● ":"")+escHtml(j.n)+" <span class='mini'>("+escHtml(MERC_EXTRA==="libres"?"libre":(j.club||"—"))+")</span></b><br>"+
-        j.pos+" · "+j.edad+" años · nivel "+j.nivel+(j.proy>j.nivel+4?" · proy "+j.proy:"")+" · "+costo;
-      const b=el("button","btn-aqua chico verde",MERC_EXTRA==="libres"?"Fichar libre":"Pedir a préstamo"); b.style.marginTop="6px"; b.disabled=!abierta;
-      b.onclick=()=>{ const r=MERC_EXTRA==="libres"?ficharLibre(j):pedirPrestamo(j); aviso(r.msg); if(r.ok) render(); };
-      d.appendChild(b); box.appendChild(d);
+    lista.forEach(j=>{ const li=MERC_EXTRA==="libres";
+      box.appendChild(tarjetaJug(j,(li?j.pos+" · "+j.edad+" años"+((j.proy||0)>j.nivel+4?" · techo "+j.proy:"")+"<br>Prima <b>"+plata(j.prima)+"</b> · sueldo "+plata(j.pidesueldo):_mjDatos(j)+"<br>Préstamo <b>"+plata(costoPrestamo(j))+"</b> · medio sueldo "+plata(Math.max(1,Math.round((j.sueldo||10)*0.5)))),
+        [[li?"Fichar":"Pedir",()=>{ const r=li?ficharLibre(j):pedirPrestamo(j); aviso(r.msg); if(r.ok) render(); },"verde",!abierta]]));
     });
   };
   pintar();

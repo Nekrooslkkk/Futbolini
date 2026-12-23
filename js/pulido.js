@@ -631,39 +631,6 @@ function pulirInstitucion74(){
     }
   });
 }
-function pulirMercado74(){
-  const need=huecoPlantel74();
-  $$("#vista .panel").forEach(p=>{
-    const tit=panelTitulo74(p);
-    if(tit==="Objetivos en el mercado"){
-      const c=p.cuerpo||p.querySelector(".cuerpo");
-      if(c && !c.querySelector(".merc-need-cab")){
-        const d=el("p","mini merc-need-cab");
-        d.innerHTML=need.length
-          ?"Objetivo = un jugador que el ojeador te marca esta semana. <b>Tu plantel está corto de "+need.join(", ")+"</b>: prioriza esos. Ojear cuesta poco y te dice si el techo vale la plata. Negociar no es apretar «comprar»: precio, sueldo y rol. A las 3 rondas se levantan."
-          :"Objetivo = un jugador que el ojeador te marca esta semana. El plantel está cubierto; ficha solo si es un salto de nivel. Ojear antes. Negociar: precio + sueldo + rol.";
-        c.insertBefore(d, c.firstChild&&c.firstChild.nextSibling);
-      }
-      p.querySelectorAll(".resul").forEach(n=>{
-        n.classList.add("merc-card");
-        if(need.length){
-          const pos=need.find(x=>n.textContent.indexOf(x)>=0);
-          if(pos && !n.querySelector(".merc-need")) n.appendChild(el("div","merc-need","Te falta profundidad acá ("+pos+")."));
-        }
-      });
-    }
-    if(tit==="Cesiones a préstamo"){
-      const c=p.cuerpo||p.querySelector(".cuerpo");
-      if(c && !c.querySelector(".merc-ces")){
-        const d=el("p","mini merc-ces","Cesión = el pibe se va un año, el otro club le paga el sueldo, vuelve con más nivel y minutos. Sirve si no te entra en el once y tiene proyección. No cedas al titular ni al que es tu único ARQ.");
-        if(c.firstChild) c.insertBefore(d, c.firstChild.nextSibling);
-      }
-    }
-    if(tit==="Vender jugadores"){
-      p.querySelectorAll(".resul").forEach(n=>n.classList.add("merc-card"));
-    }
-  });
-}
 function pulirAjustes74(host){
   const v=host||$("#vista"); if(!v) return;
   if(v.querySelector(".aj-anim-74")) return;
@@ -734,11 +701,6 @@ function pulirCalendario75(){
     const orig=vistaInstitucion;
     vistaInstitucion=function(){ orig.apply(this,arguments); try{ pulirInstitucion74(); }catch(e){} };
     vistaInstitucion._p74=true;
-  }
-  if(typeof vistaMercado==="function" && !vistaMercado._p74){
-    const orig=vistaMercado;
-    vistaMercado=function(){ orig.apply(this,arguments); try{ pulirMercado74(); }catch(e){} };
-    vistaMercado._p74=true;
   }
   if(typeof vistaAjustes==="function" && !vistaAjustes._p74){
     const orig=vistaAjustes;

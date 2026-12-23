@@ -5,7 +5,7 @@
    ============================================================ */
 
 /* Versión única del juego (una sola fuente de verdad). */
-const VERSION="7.9158";
+const VERSION="7.9159";
 try{ if(typeof document!=="undefined") document.title="Futbolini "+VERSION+" — Conducción de clubes chilenos"; }catch(e){}
 const $=(s,c)=>(c||document).querySelector(s);
 const $$=(s,c)=>Array.from((c||document).querySelectorAll(s));
@@ -182,7 +182,7 @@ function aviso(txt,ms){
   const s=String(txt==null?"":txt);
   const explicito=arguments.length>=2 && ms!=null && ms!=="";
   const dura=explicito?Math.max(0, Math.round(+ms)||0):(s.length>90?7000:4500);
-  /* 7.9158 · el mismo aviso dos veces seguidas es uno solo. Y en el celular van de a uno, en fila: tres apilados tapaban los botones del partido */
+  /* 7.9159 · el mismo aviso dos veces seguidas es uno solo. Y en el celular van de a uno, en fila: tres apilados tapaban los botones del partido */
   const ult=cont.lastElementChild;
   if(ult&&ult.textContent===s&&!ult.classList.contains("aviso-sale")){ _avisoReloj(ult,dura); return; }
   if(_avisoAngosto()&&cont.children.length){

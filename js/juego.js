@@ -1,5 +1,5 @@
 "use strict";
-/* Futbolini · 7.9158 · 164 archivos en uno, armado por scripts/juntar.js (mismo código que js/papa-armar.js). NO SE EDITA A MANO: se editan los archivos de js/orden.txt y se corre node scripts/juntar.js */
+/* Futbolini · 7.9159 · 166 archivos en uno, armado por scripts/juntar.js (mismo código que js/papa-armar.js). NO SE EDITA A MANO: se editan los archivos de js/orden.txt y se corre node scripts/juntar.js */
 
 /* ==== js/util.js ==== */
 "use strict";
@@ -9,7 +9,7 @@
 
 
 
-var VERSION="7.9158";
+var VERSION="7.9159";
 try{ if(typeof document!=="undefined") document.title="Futbolini "+VERSION+" — Conducción de clubes chilenos"; }catch(e){}
 var $=(s,c)=>(c||document).querySelector(s);
 var $$=(s,c)=>Array.from((c||document).querySelectorAll(s));
@@ -2725,7 +2725,7 @@ function plantelGenerado(clave, fuerza, pais){
 
 function plantelRival(idOrNombre,fuerza){
   const id=idClubDe(idOrNombre);
-  if(id && typeof cpuPlantel==="function"){
+  if(id && typeof E!=="undefined" && E && (anioPlantelReal(id)!=null || !paisDeRival(idOrNombre,id))){
     try{
       const pl=cpuPlantel(id);
       if(pl&&pl.length>=11){
@@ -2744,7 +2744,7 @@ function plantelRival(idOrNombre,fuerza){
   let reales=pack&&(pack[anio]||null);
   if(!reales && pack){
     const ys=Object.keys(pack).map(Number).filter(function(n){ return !isNaN(n); }).sort(function(a,b){ return b-a; });
-    const y=ys.find(function(x){ return x<=anio; })||ys[0];
+    const y=ys.find(function(x){ return x<=anio && !(E&&eraVieja()&&x>=2026); });
     if(y!=null) reales=pack[y];
   }
   if(reales&&reales.length>=11){
@@ -2758,18 +2758,42 @@ function plantelRival(idOrNombre,fuerza){
 
 
 
+
+
+
+function eraVieja(){ const b=E&&E.eraBase; return typeof b==="number"&&b<2026; }
+
+function anioPlantelReal(id){
+  const pack=typeof PLANTELES_REALES==="object"&&PLANTELES_REALES[id]; if(!pack) return null;
+  const anio=(E&&E.anio)||2026, vieja=eraVieja();
+  const L=Object.keys(pack).map(Number).filter(n=>!isNaN(n)&&n<=anio&&!(vieja&&n>=2026)).sort((x,y)=>y-x);
+  if(L.length&&!(vieja&&anio-L[0]>12)) return L[0];   
+  
+  const c=vieja?Object.keys(pack).map(Number).filter(n=>n>anio&&n-anio<=2&&n<2026).sort((x,y)=>x-y):[];
+  return c.length?c[0]:null;
+}
 function idsClubesCpu(){
   const ids={};
-  if(typeof PLANTELES_REALES==="object") Object.keys(PLANTELES_REALES).forEach(function(id){ ids[id]=1; });
-  [typeof LIGA_2026!=="undefined"&&LIGA_2026, typeof LIGA_B_2026!=="undefined"&&LIGA_B_2026,
-   typeof LIGA_C_2026!=="undefined"&&LIGA_C_2026, typeof CLUBES_NUEVOS!=="undefined"&&CLUBES_NUEVOS, typeof LIGA_ARG_2026!=="undefined"&&LIGA_ARG_2026,
-   typeof LIGA91!=="undefined"&&LIGA91].forEach(function(L){
-    if(Array.isArray(L)) L.forEach(function(c){ if(c&&c.id) ids[c.id]=1; });
-  });
-  if(typeof LIGAS==="object") Object.keys(LIGAS).forEach(function(era){
-    (LIGAS[era]||[]).forEach(function(c){ if(c&&c.id) ids[c.id]=1; });
-  });
+  if(!eraVieja()){
+    [typeof LIGA_2026!=="undefined"&&LIGA_2026, typeof LIGA_B_2026!=="undefined"&&LIGA_B_2026, typeof LIGA_C_2026!=="undefined"&&LIGA_C_2026,
+     typeof CLUBES_NUEVOS!=="undefined"&&CLUBES_NUEVOS, typeof LIGA_ARG_2026!=="undefined"&&LIGA_ARG_2026].forEach(L=>{ if(Array.isArray(L)) L.forEach(c=>{ if(c&&c.id) ids[c.id]=1; }); });
+    return Object.keys(ids);
+  }
+  const nombres={}, nom=x=>String(x||"").toLowerCase();
+  ((typeof LIGAS==="object"&&LIGAS[E.eraBase])||clubesLigaActual()).forEach(c=>{ ids[c.id]=1; nombres[nom(c.n)]=1; });
+  Object.keys(PLANTELES_REALES).forEach(id=>{ const y=anioPlantelReal(id); if(!ids[id]&&y!=null&&!nombres[nom(_nomClubCpu(id))]) ids[id]=1; });
   return Object.keys(ids);
+}
+
+function limpiarCpuEpoca(){
+  if(!E||!E.cpu||!E.cpu.sq||E.cpu.v===2) return 0;
+  const vale={}; idsClubesCpu().forEach(id=>{ vale[id]=1; }); let n=0;
+  Object.keys(E.cpu.sq).forEach(id=>{
+    const pack=PLANTELES_REALES[id]||{}, y=anioPlantelReal(id), tengo={}; (E.cpu.sq[id]||[]).forEach(j=>{ if(j) tengo[j.n]=1; });
+    const futuro=eraVieja()&&Object.keys(pack).some(k=>+k>(y||0)&&+k>=2006&&pack[k].filter(a=>tengo[a[0]]).length>=3&&(+k>E.anio||+k>=2026));
+    if(!vale[id]||futuro){ delete E.cpu.sq[id]; n++; }
+  });
+  E.cpu.v=2; if(n) E.mercado=null; return n;
 }
 function _nomClubCpu(id){
   try{
@@ -2780,31 +2804,13 @@ function _nomClubCpu(id){
   return id;
 }
 function cpuSeedFromData(id, ySrc){
-  const pack=typeof PLANTELES_REALES==="object"&&PLANTELES_REALES[id];
-  if(pack){
-    let y=ySrc;
-    if(y==null || !pack[y]){
-      const years=Object.keys(pack).map(Number).filter(function(n){ return !isNaN(n); }).sort(function(a,b){ return b-a; });
-      const anio=(typeof E!=="undefined"&&E&&E.anio)||2026;
-      y=years.find(function(x){ return x<=anio; });
-      if(y==null) y=years[0];
-    }
-    if(y!=null && pack[y] && pack[y].length){
-      return pack[y].map(function(a){ return jugadorDesde(a); });
-    }
-  }
+  const pack=typeof PLANTELES_REALES==="object"&&PLANTELES_REALES[id], y=pack&&pack[ySrc]&&anioPlantelReal(id)===ySrc?ySrc:anioPlantelReal(id);
+  if(y!=null&&pack[y].length) return pack[y].map(function(a){ return jugadorDesde(a); });
   const c=(typeof clubMundo==="function"&&clubMundo(id))||(typeof CLUB_POR_ID==="object"&&CLUB_POR_ID[id])||{};
   if(typeof armarPlantel==="function") return armarPlantel(id, (typeof E!=="undefined"&&E&&E.anio)||2026, c.fuerza||60);
   return [];
 }
-function cpuAnioFuente(id){
-  const pack=typeof PLANTELES_REALES==="object"&&PLANTELES_REALES[id];
-  if(!pack) return (typeof E!=="undefined"&&E&&E.anio)||2026;
-  const years=Object.keys(pack).map(Number).filter(function(n){ return !isNaN(n); }).sort(function(a,b){ return b-a; });
-  const anio=(typeof E!=="undefined"&&E&&E.anio)||2026;
-  const y=years.find(function(x){ return x<=anio; });
-  return y!=null?y:(years[0]||anio);
-}
+function cpuAnioFuente(id){ const y=anioPlantelReal(id); return y!=null?y:((E&&E.anio)||2026); }
 function cpuEnvejecerUno(pl, id, anio, rr){
   pl=(pl||[]).slice();
   rr=rr||function(){ return Math.random(); };
@@ -2838,7 +2844,7 @@ function cpuEnvejecerUno(pl, id, anio, rr){
 }
 function cpuAsegurar(id){
   if(!id || typeof E==="undefined" || !E) return [];
-  if(!E.cpu) E.cpu={anio:null, sq:{}};
+  if(!E.cpu) E.cpu={anio:null, sq:{}, v:2};
   if(E.cpu.sq[id] && E.cpu.sq[id].length) return E.cpu.sq[id];
   const ySrc=cpuAnioFuente(id);
   let pl=cpuSeedFromData(id, ySrc);
@@ -2853,7 +2859,7 @@ function cpuAsegurar(id){
 }
 function cpuAsegurarTodos(){
   if(typeof E==="undefined" || !E) return;
-  if(!E.cpu) E.cpu={anio:null, sq:{}};
+  if(!E.cpu) E.cpu={anio:null, sq:{}, v:2};
   idsClubesCpu().forEach(function(id){ if(id!==E.club) cpuAsegurar(id); });
   if(E.cpu.anio==null) E.cpu.anio=E.anio;
 }
@@ -2922,7 +2928,7 @@ function poolMercadoReal(){
   const out=[];
   const yo=E.club;
   const pre=(E.preacuerdos||[]).reduce(function(s,pa){ if(pa&&pa.j&&pa.j.n) s[pa.j.n]=1; return s; },{});
-  Object.keys((E.cpu&&E.cpu.sq)||{}).forEach(function(id){
+  idsClubesCpu().forEach(function(id){
     if(id===yo) return;
     (E.cpu.sq[id]||[]).forEach(function(j){
       if(!j || j.vendido || j.cedido || pre[j.n]) return;
@@ -7132,8 +7138,8 @@ function gruposDeInicio(club){
 }
 
 
-var FORMA_OBJETOS=["ind","rep","grupos","estatutos","flags","tabla","decHechas","decProc","mercadoLog","tactica","temporada","carrera","staff","precios","perfil","dinastia","personal","config","bolsa","finanzas","barra","plopVerif"];
-var FORMA_LISTAS=["mods","plantel","calendario","decPend","bandeja","cronica","titulos","redes","promesas","historialAnual","ultimaFecha","timeline","notifs","ofertasPend","pendientesEncadenadas","divergencias","coincidencias","objetivos","memoria","plopLikes"];
+var FORMA_OBJETOS=["ind","rep","grupos","estatutos","flags","mesas","tabla","decHechas","decProc","mercadoLog","tactica","temporada","carrera","staff","precios","perfil","dinastia","personal","config","bolsa","finanzas","barra","plopVerif"];
+var FORMA_LISTAS=["mods","plantel","calendario","decPend","bandeja","cronica","titulos","redes","promesas","historialAnual","ultimaFecha","timeline","notifs","ofertasPend","preacuerdos","cuotasPend","futurasMias","pendientesEncadenadas","divergencias","coincidencias","objetivos","memoria","plopLikes"];
 var FORMA_ADENTRO=[["tactica","pizarra",1],["tactica","pizQuimica",1],["tactica","roles",0],["perfil","vidaSocial",0],["perfil","tinder",0],["perfil","pareja",0],["perfil","hijos",1],["personal","propiedades",1],["personal","autos",1],["dinastia","historial",1],["mercadoLog","vendidos",1],["mercadoLog","rechazadas",0]];   
 function esObjetoPlano(x){ return !!x&&typeof x==="object"&&!Array.isArray(x); }
 
@@ -7185,6 +7191,7 @@ function normalizarEstado(){
   if(typeof initLigaMod==="function") initLigaMod();   
   if(typeof activarLiga==="function") activarLiga(E.eraBase);
   const rearmadas=rearmarLoQueFalta(E);
+  try{ limpiarCpuEpoca(); }catch(e){}   
   if(rotas.length||rearmadas.length){ if(window.console) console.warn("partida reparada:",rotas.concat(rearmadas).join(", "));
     if(rearmadas.some(k=>/^(plantel|calendario|tabla)$/.test(k))&&typeof aviso==="function") aviso("Esta partida venía dañada: se rearmó "+rearmadas.filter(k=>/^(plantel|calendario|tabla)$/.test(k)).join(" y ")+". Lo demás quedó como estaba.",7000); }
   if(typeof aplicarReformasAlTorneo==="function") aplicarReformasAlTorneo();
@@ -7741,7 +7748,7 @@ function reconquistarJugador(j){
 function venderJugador(j,monto){
   monto=monto||Math.round(j.valor*rnd(.75,1.2));
   j.vendido=true; j.estado="vendido";
-  E.plata+=monto;
+  cobrarVenta(j,monto,"contado","");
   E.ind.plantel=clamp(E.ind.plantel-Math.round(j.nivel/14),0,100);
   E.mercadoLog=E.mercadoLog||{}; E.mercadoLog.vendidos=E.mercadoLog.vendidos||[];
   E.mercadoLog.vendidos.push({n:j.n,monto:monto,anio:E.anio});
@@ -8084,6 +8091,7 @@ function tickSemana(){
   const neto=ingresoSemanal()-costoSemanal();
   aplicarEfectos({plata:neto});
   if(typeof tickCuotaDeuda==="function") tickCuotaDeuda();
+  pagarCuotas(); revisarPromesasRol(); avisarContratos();   
   if(typeof prensaFiltra==="function") prensaFiltra();
   avanzarObras();
   if(typeof actualizarBolsa==="function") actualizarBolsa();
@@ -8452,6 +8460,7 @@ function nuevoAnio(){
 
 
   E.plantel=E.plantel.filter(j=>!j.vendido&&!j.ventaFin);
+  cobrarFuturasMias(); vencerContratos(); E.mesas={};   
   const evol=[];
   E.plantel.forEach(j=>{
     j.edad++;
@@ -15115,7 +15124,7 @@ function ventaFlash(j){
   if(plantelDisponible()<=PLANTEL_MIN_VENTA){ aviso("Te quedan "+plantelDisponible()+" jugadores: si vendes otro no armas la lista. Ficha primero.",5000); return; }
   const pct=rnd(0.40,0.55);
   const monto=Math.round(j.valor*pct);
-  j.vendido=true; E.plata+=monto;
+  j.vendido=true; cobrarVenta(j,monto,"contado","");
   const ref=j.rasgos&&(j.rasgos.includes("ídolo")||j.rasgos.includes("capitán"));
   E.ind.plantel=clamp(E.ind.plantel-Math.round(j.nivel/14),0,100);
   aplicarGrupos({directorio:-12, hinchada:ref?-12:-4});
@@ -15133,7 +15142,9 @@ function ventaFlash(j){
 function puedeCeder(j){ return j && !j.vendido && !j.cedido && j.edad<=23; }
 function cederPrestamo(j){
   if(!puedeCeder(j)) return;
-  const club=CLUBES_COMPRADORES[Math.floor(Math.random()*CLUBES_COMPRADORES.length)];
+  
+  const cerca=idsClubesCpu().filter(id=>id!==E.club&&paisDeClub(id)===paisDeClub(E.club)&&(((clubMundo(id)||{}).fuerza||60)<=((clubMundo(E.club)||{}).fuerza||60)));
+  const club=cerca.length?_nomClubCpu(elige(cerca)):elige(CLUBES_COMPRADORES);
   j.cedido={desde:E.anio, hasta:E.anio+1, club:club};
   E.ind.plantel=clamp(Math.round(mediaPlantel()),0,100);
   notificar({t:j.n+" se va a préstamo",tipo:"neutro",
@@ -15164,42 +15175,7 @@ function responderOferta(notif, modo){
   const contra=modo==="contra";
 
   
-  if(contra){
-    if(of._contraHecha){
-      if(typeof aviso==="function") aviso("Ya pediste más por esta oferta.");
-      return;
-    }
-    of._contraHecha=true;
-    const rr=Math.random();
-    if(rr<0.42){
-      
-      const sube=Math.round(of.monto*(0.12+Math.random()*0.10));
-      of.monto+=sube;
-      notificar({t:of.comprador+" mejora la oferta",tipo:"mercado",
-        d:of.comprador+" aceptó negociar y subió a "+plata(of.monto)+" por "+of.jid+
-          ". La oferta sigue abierta: puedes aceptar o rechazar desde Avisos.",
-        acc:{tipo:"ofertaJugador", ofertaId:of.id, resuelta:false}});
-      
-      if(notif.acc) notif.acc.resuelta=true;
-    } else if(rr<0.72){
-      
-      notificar({t:of.comprador+" no sube",tipo:"neutro",
-        d:of.comprador+" se mantiene en "+plata(of.monto)+" por "+of.jid+
-          ". Última chance: aceptar o rechazar.",
-        acc:{tipo:"ofertaJugador", ofertaId:of.id, resuelta:false}});
-      if(notif.acc) notif.acc.resuelta=true;
-    } else {
-      
-      E.ofertasPend=E.ofertasPend.filter(o=>o.id!==of.id);
-      E.mercadoLog.rechazadas[of.jid]=E.idx;
-      if(notif.acc) notif.acc.resuelta=true;
-      notificar({t:of.comprador+" se retiró",tipo:"malo",
-        d:"Al pedir más plata, "+of.comprador+" se ofendió y retiró la oferta por "+of.jid+
-          ". No van a volver a llamar en un tiempo."});
-    }
-    guardar();
-    return;
-  }
+  if(contra){ if(j) modalVender(of,j); return; }
 
   
   if(notif.acc) notif.acc.resuelta=true;
@@ -15222,7 +15198,7 @@ function responderOferta(notif, modo){
       guardar();
       return;
     }
-    j.vendido=true; E.plata+=of.monto;
+    j.vendido=true; const entro=cobrarVenta(j,of.monto,of.pago||"contado",of.comprador);
     const ref=j.rasgos&&(j.rasgos.includes("ídolo")||j.rasgos.includes("capitán"));
     E.ind.plantel=clamp(E.ind.plantel-Math.round(j.nivel/14),0,100);
     aplicarGrupos({hinchada:ref?-12:-2, directorio:8});
@@ -15243,6 +15219,8 @@ function responderOferta(notif, modo){
       txt="Se cerró la salida de "+j.n+" a "+of.comprador+" por "+plata(of.monto)+
         ". Entra la plata a la caja y el plantel baja un poco de nivel. Decisión fría de conducción.";
     }
+    if(entro<of.monto-0.05) txt+=" Hoy entraron "+plata(entro)+(of.pago==="cuotas"?"; la otra mitad, en "+MESA_CUOTA_SEM+" semanas.":".");
+    if(of.pago==="futura") txt+=" Te guardaste el "+Math.round(MESA_FUTURA*100)+" % de su próxima venta.";
     notificar({t:"Vendiste a "+j.n,tipo:"bueno",d:txt});
     if(typeof redesReaccion==="function") redesReaccion("venta",{n:j.n,ref:ref,edad:j.edad,nivel:j.nivel});
   } else {
@@ -15301,7 +15279,7 @@ function interesJugador(j,oferta){
   v += (E.ind.prestigio-50)*0.6;
   
   if(bajaDeDivision(j)) v -= (j.edad>=32?10:24)*(divisionDeClub(j.clubId)-miDivision()<-1?1.4:1);
-  if(typeof esRivalidadRegional==="function"&&j.clubId&&esRivalidadRegional(E.club,j.clubId)) v-=15;
+  if(j.clubId&&esClasico({rivalId:j.clubId})) v-=15;
   v += clamp((oferta.sueldo-j.pidesueldo)/Math.max(1,j.pidesueldo)*45,-30,30);
   v += ({titular:12, promesa:(j.edad<=22?14:0), suplente:-10}[oferta.rol]||0);
   v += (E.plata>300?4:0);
@@ -15427,19 +15405,23 @@ function pintarVoces(donde,voces){
 
 function cerrarFichaje(j,oferta){
   const comision=oferta.comision||0;
-  E.plata-=(oferta.precio+comision);
+  const pago=oferta.pago||"contado", anios=oferta.anios||(oferta.rol==="promesa"?5:3);
+  E.plata-=mesaHoy({precio:oferta.precio,pago:pago},comision);
+  if(pago==="cuotas") anotarCuota(j.club,j.n,oferta.precio/2);
   const nuevo=Object.assign({}, j, {
     sueldo:oferta.sueldo, rol:oferta.rol, real:!!j.real, forma:66, moral:70,
-    contrato:{hasta:E.anio+2+(oferta.rol==="promesa"?2:0), clausula:Math.max(30, Math.round((j.valor||80)*1.7))}, lesion:0, goles:0, partidos:0, tarjetas:0
+    contrato:{hasta:E.anio+anios-1, clausula:Math.max(30, Math.round((j.valor||80)*1.7))}, lesion:0, goles:0, partidos:0, tarjetas:0
   });
-  delete nuevo.precio; delete nuevo.pidesueldo; delete nuevo.club;
+  delete nuevo.precio; delete nuevo.pidesueldo; delete nuevo.club; delete nuevo.futura; delete nuevo.promesaRol; delete nuevo._porque; delete nuevo._por;
+  if(pago==="futura") nuevo.futura={pct:MESA_FUTURA,club:j.club||"su club anterior"};
+  if(oferta.rol==="titular") nuevo.promesaRol={anio:E.anio,idx:E.idx,min:0};
   if(j.clubId && typeof cpuQuitar==="function") cpuQuitar(j.clubId, j.n);
   delete nuevo.clubId;
   E.plantel.push(nuevo);
   E.ind.plantel=clamp(Math.round(mediaPlantel()),0,100);
   const m=mercadoSemana(); if(m&&m.objetivos) m.objetivos=m.objetivos.filter(x=>x!==j && !(x.n===j.n && x.clubId===j.clubId));
   notificar({t:"Fichaste a "+nuevo.n,tipo:"bueno",
-    d:"Se incorpora "+nuevo.n+" ("+nuevo.pos+", nivel "+nuevo.nivel+") como "+oferta.rol+". Costó "+plata(oferta.precio)+
+    d:"Se incorpora "+nuevo.n+" ("+nuevo.pos+", nivel "+nuevo.nivel+") como "+(MESA_ROL[oferta.rol]||oferta.rol).toLowerCase()+", con contrato hasta "+nuevo.contrato.hasta+". Costó "+plata(oferta.precio)+(pago==="cuotas"?" en 2 cuotas (la otra mitad, en "+MESA_CUOTA_SEM+" semanas)":(pago==="futura"?" y el "+Math.round(MESA_FUTURA*100)+" % de una venta futura":""))+
       (comision?" + "+plata(comision)+" de comisión al representante":"")+
       " y gana "+plata(oferta.sueldo)+" al año. El nivel del plantel se recalcula."});
   if(typeof redesReaccion==="function") redesReaccion("ficha",{n:nuevo.n});
@@ -15451,7 +15433,7 @@ function dejarPreacuerdo(j, oferta, firme){
   const pa={
     id:"pa"+(E._paid=(E._paid||0)+1),
     j:{n:j.n,pos:j.pos,edad:j.edad,nivel:j.nivel,proy:j.proy,valor:j.valor,sueldo:j.sueldo,real:!!j.real,rasgos:j.rasgos||[],club:j.club,clubId:j.clubId},
-    precio:oferta.precio, sueldo:oferta.sueldo, rol:oferta.rol||"titular",
+    precio:oferta.precio, sueldo:oferta.sueldo, rol:oferta.rol||"titular", pago:oferta.pago||"contado", anios:oferta.anios,
     comision:oferta.comision||(typeof comisionRep==="function"?comisionRep(oferta.precio,j):0),
     firme:!!firme, anio:E.anio, idx:E.idx, precioMercado:j.precio||j.valor
   };
@@ -15474,14 +15456,14 @@ function cotizarPreacuerdo(pa){
 }
 function ejecutarPreacuerdo(pa){
   if(!pa||!pa.j) return false;
-  const costo=(pa.precio||0)+(pa.comision||0);
+  const costo=mesaHoy({precio:pa.precio||0,pago:pa.pago},pa.comision);
   if((E.plata||0)<costo){
     notificar({t:"No te alcanza el trato de "+pa.j.n, tipo:"malo",
       d:"El preacuerdo de "+pa.j.n+" pide "+plata(costo)+" y no está en la caja. Sigue vivo: junta plata o suéltalo."});
     return false;
   }
   const j=Object.assign({}, pa.j, {precio:pa.precio, pidesueldo:pa.sueldo});
-  const oferta={precio:pa.precio, sueldo:pa.sueldo, rol:pa.rol, comision:pa.comision};
+  const oferta={precio:pa.precio, sueldo:pa.sueldo, rol:pa.rol, comision:pa.comision, pago:pa.pago, anios:pa.anios};
   cerrarFichaje(j, oferta);
   E.preacuerdos=(E.preacuerdos||[]).filter(function(x){ return x.id!==pa.id; });
   guardar();
@@ -15541,142 +15523,88 @@ function comisionRep(precio,j){ const pct=5+(semilla((j&&j.n)||"rep")%9); return
 
 
 
+
+function tarjetaJug(j,dato,botones,extra){
+  const d=el("div","mj"), niv=j.nivel||0, ch=(typeof escudoChip==="function"&&j.clubId)?escudoChip(j.clubId,16)+" ":"";
+  d.appendChild(el("div","mj-n","<span class='mj-niv "+(niv>=75?"a":(niv>=60?"b":""))+"' title='Nivel'>"+niv+"</span>"+escHtml(j.n)+(typeof esExtranjero==="function"&&esExtranjero(j)?" <span title='Extranjero: ocupa cupo'>🌎</span>":"")));
+  d.appendChild(el("div","mj-d",ch+dato));
+  const bs=el("div","mj-b"); (botones||[]).forEach(x=>{ const b=el("button","btn-aqua chico "+(x[2]||""),x[0]); b.type="button"; b.onclick=x[1]; if(x[3]) b.disabled=true; bs.appendChild(b); }); d.appendChild(bs);
+  if(extra) d.appendChild(el("div","mj-x",extra));
+  return d;
+}
+function _mjDatos(j){ return [j.club&&escHtml(j.club),j.pos,(j.edad||"?")+" años"].concat((j.edad||30)<=26&&(j.proy||0)>(j.nivel||0)+4?["techo "+j.proy]:[]).filter(Boolean).join(" · "); }
 function vistaMercado(){
-  const v=$("#vista");
-  const abierto=mercadoAbierto();
-  const firma=(typeof puedeFirmar==="function")?puedeFirmar():abierto;
+  const v=$("#vista"), firma=puedeFirmar();
   const cab=panel("Mercado de fichajes","🧳","agua");
-  cab.cuerpo.appendChild(el("p","mini",(typeof T==="function"?T("merc_ventana",
-    "La ventana abre en enero-febrero y junio-julio. Fuera de eso negocias y dejas el trato hecho; firmas cuando el mercado lo permite."):
-    "La ventana abre en enero-febrero y junio-julio. Fuera de eso negocias y dejas el trato hecho; firmas cuando el mercado lo permite.")+
-    " "+(abierto?("<b>"+(typeof T==="function"?T("merc_lluvia","Ventana abierta"):"Ventana abierta")+"</b>."):
-      ("<b>"+(typeof T==="function"?T("merc_cerrada","Ventana cerrada · próxima: "):"Ventana cerrada · próxima: ")+proximaVentana()+"</b>."))+
-    " Los objetivos son jugadores de verdad de los otros clubes. Vender no es un botón: habla el jugador, el representante, la prensa y la hinchada."));
-  cab.cuerpo.appendChild(fila("Caja disponible",plata(E.plata)));
-  if(inflacionEra()!==1) cab.cuerpo.appendChild(fila("Inflación de la era","×"+inflacionEra().toFixed(2)));
+  cab.cuerpo.appendChild(el("div","merc-tira","<span><i class='merc-luz"+(firma?" on":"")+"'></i>"+(firma?T("merc_lluvia","Ventana abierta"):T("merc_cerrada","Ventana cerrada · próxima: ")+proximaVentana())+"</span><span>Caja <b>"+plata(E.plata)+"</b></span>"));
+  const debo=(E.cuotasPend||[]).filter(x=>!x.mio), cobro=(E.cuotasPend||[]).filter(x=>x.mio), suma=L=>L.reduce((t,x)=>t+x.monto,0);
+  if(debo.length) cab.cuerpo.appendChild(fila("Debes en cuotas <span class='mini'>"+debo.map(x=>escHtml(x.n)).join(", ")+"</span>",plata(suma(debo))));
+  if(cobro.length) cab.cuerpo.appendChild(fila("Te deben en cuotas <span class='mini'>"+cobro.map(x=>escHtml(x.n)).join(", ")+"</span>",plata(suma(cobro))));
+  if((E.futurasMias||[]).length) cab.cuerpo.appendChild(fila("Tienes el 20 % de","<span class='mini'>"+E.futurasMias.map(x=>escHtml(x.n)).join(", ")+"</span>"));
+  cab.cuerpo.appendChild(explica(T("merc_ventana","La ventana abre en enero-febrero y junio-julio. Fuera de eso negocias y dejas el trato hecho; firmas cuando el mercado lo permite.")+(inflacionEra()!==1?" Los precios van con la época (×"+inflacionEra().toFixed(2)+").":"")));
   v.appendChild(cab);
 
-  const pres=(E.preacuerdos||[]);
+  const pres=(E.preacuerdos||[]).filter(pa=>pa&&pa.j);
   if(pres.length){
-    const pp=panel((typeof T==="function"?T("merc_pre","Preacuerdos"):"Preacuerdos"),"📝","alerta");
-    pres.forEach(function(pa){
-      if(!pa||!pa.j) return;
-      const actual=(typeof cotizarPreacuerdo==="function")?cotizarPreacuerdo(pa):(pa.precioActual||pa.precio);
-      const d=el("div","resul mitad");
-      d.innerHTML="<b>"+pa.j.n+"</b> <span class='mini'>("+(pa.j.club||"—")+")</span><br>"+
-        (pa.firme?"Trato firme":"Palabra")+" · acordado <b>"+plata(pa.precio)+"</b> · el mercado ahora "+plata(actual);
-      const cont=el("div"); cont.style.marginTop="6px";
-      if(firma){
-        const bf=el("button","btn-aqua chico verde","Firmar a "+plata(pa.precio));
-        bf.onclick=function(){ ejecutarPreacuerdo(pa); render(); };
-        cont.appendChild(bf);
-      } else {
-        cont.appendChild(el("span","mini","Espera a "+proximaVentana()+" para firmar."));
-      }
-      const bx=el("button","btn-aqua chico gris","Soltar"); bx.style.marginLeft="6px";
-      bx.onclick=function(){
-        E.preacuerdos=(E.preacuerdos||[]).filter(function(x){ return x.id!==pa.id; });
-        guardar(); render();
-      };
-      cont.appendChild(bx);
-      d.appendChild(cont);
-      pp.cuerpo.appendChild(d);
-    });
+    const pp=panel(T("merc_pre","Preacuerdos"),"📝","alerta");
+    pres.forEach(pa=>{ const suelta=["Soltar",()=>{ E.preacuerdos=E.preacuerdos.filter(x=>x.id!==pa.id); guardar(); render(); },"gris"];
+      pp.cuerpo.appendChild(tarjetaJug(pa.j,(pa.firme?"Trato firme":"Palabra")+" por <b>"+plata(pa.precio)+"</b> · hoy piden "+plata(cotizarPreacuerdo(pa)),
+        firma?[["Firmar",()=>{ ejecutarPreacuerdo(pa); render(); },"verde"],suelta]:[suelta],firma?"":"Se firma en "+proximaVentana()+".")); });
     v.appendChild(pp);
   }
 
   
-  const pe=panel("Ofertas por tus jugadores","📥",(E.ofertasPend&&E.ofertasPend.length)?"alerta":"");
-  if(!E.ofertasPend||!E.ofertasPend.length) pe.cuerpo.appendChild(el("p","mini","No hay ofertas abiertas. Cuando un club pregunte por alguien tuyo, te va a llegar un aviso."));
-  (E.ofertasPend||[]).forEach(of=>{
-    const j=E.plantel.find(x=>x.n===of.jid&&!x.vendido); if(!j) return;
-    const d=el("div","resul mitad");
-    d.innerHTML="<b>"+of.comprador+" quiere a "+j.n+"</b><br>"+
-      j.pos+" · nivel "+j.nivel+" · ofrecen <b>"+plata(of.monto)+"</b> (valor "+plata(j.valor)+")";
-    const cont=el("div"); cont.style.marginTop="6px";
-    const nOf=()=>(E.notifs||[]).find(x=>x.acc&&x.acc.ofertaId===of.id&&!x.acc.resuelta);
-    const ba=el("button","btn-aqua chico verde","Hablar / negociar");
-    ba.onclick=()=>modalVender(of,j,firma);
-    const bc=el("button","btn-aqua chico","Pedir más"); bc.style.marginLeft="6px";
-    bc.onclick=()=>{ const n=nOf(); if(n) responderOferta(n,"contra"); render(); };
-    const br=el("button","btn-aqua chico gris","Rechazar"); br.style.marginLeft="6px";
-    br.onclick=()=>{ const n=nOf(); if(n) responderOferta(n,"rechazar"); render(); };
-    cont.appendChild(ba); cont.appendChild(bc); cont.appendChild(br); d.appendChild(cont);
-    pe.cuerpo.appendChild(d);
+  const vivas=(E.ofertasPend||[]).map(of=>[of,E.plantel.find(x=>x.n===of.jid&&!x.vendido)]).filter(x=>x[1]);
+  const pe=panel("Ofertas por tus jugadores","📥","alerta");
+  vivas.forEach(([of,j])=>{ const f=of.monto/Math.max(0.1,j.valor);
+    pe.cuerpo.appendChild(tarjetaJug(j,escHtml(of.comprador)+" ofrece <b>"+plata(of.monto)+"</b> · vale "+plata(j.valor)+(of.pagaClausula?" · pagan la cláusula":(f>=1.1?" · buena oferta":(f<0.9?" · oferta baja":""))),
+      [["Negociar",()=>modalVender(of,j),"verde"],["Rechazar",()=>{ responderOf(of,"rechazar"); render(); },"gris"]])); });
+  if(vivas.length) v.appendChild(pe); else cab.cuerpo.appendChild(el("p","mini","Nadie ha preguntado por los tuyos. Cuando llamen, te avisamos."));
+
+  
+  const po=panel("Objetivos en el mercado","📤");
+  po.cuerpo.appendChild(explica(firma?T("merc_obj_abierta","Ventana abierta: cierra ahora si te convence. Son jugadores de los otros clubes, no inventados."):T("merc_obj_cerrada","Ventana cerrada: puedes negociar y dejar el trato hecho.")));
+  const inp=el("input","pick-buscar"); inp.type="search"; inp.placeholder="Busca un jugador o un club…"; inp.value=MERC_FILTRO.q||""; inp.style.margin="0 0 6px";
+  po.cuerpo.appendChild(inp);
+  const resBox=el("div","merc-res"), fp=el("div","fichas"), pinta=()=>pintarResultadosMercado(resBox,firma);
+  [["pos","","Todas"],["pos","ARQ","ARQ"],["pos","DEF","DEF"],["pos","VOL","VOL"],["pos","DEL","DEL"],["joven",1,"Hasta 23"],["barato",1,"Me alcanza"]].forEach(([c,k,n])=>{
+    const b=el("button","ficha",n), on=()=>c==="pos"?MERC_FILTRO.pos===k:!!MERC_FILTRO[c]; b.type="button"; b._on=on;
+    
+    b.onclick=()=>{ if(c==="pos") MERC_FILTRO.pos=k; else MERC_FILTRO[c]=!MERC_FILTRO[c]; [].forEach.call(fp.children,x=>x.setAttribute("aria-pressed",x._on()?"true":"false")); pinta(); };
+    b.setAttribute("aria-pressed",on()?"true":"false"); fp.appendChild(b);
   });
-  v.appendChild(pe);
+  po.cuerpo.appendChild(fp); po.cuerpo.appendChild(resBox);
+  
+  let tmr=null;
+  inp.oninput=function(){ MERC_FILTRO.q=inp.value||""; clearTimeout(tmr); tmr=setTimeout(pinta,180); };
+  pinta(); v.appendChild(po);
 
   
   const pv=panel("Vender jugadores","💸");
-  pv.cuerpo.appendChild(explica("«Buscar comprador» ofrece al jugador y espera interés. «Rematar» lo vende YA por el 40-55% del valor (plata urgente, pero el directorio lo castiga)."));
-  E.plantel.filter(j=>!j.vendido&&!j.cedido).sort((a,b)=>b.valor-a.valor).slice(0,12).forEach(j=>{
-    const row=el("div","resul mitad");
-    row.innerHTML='<b>'+(j.real?"● ":"")+j.n+'</b> <span class="mini">'+j.pos+" · niv "+j.nivel+" · "+plata(j.valor)+'</span>';
-    const cont=el("div"); cont.style.marginTop="5px";
-    const tiene=E.ofertasPend&&E.ofertasPend.some(o=>o.jid===j.n);
-    const b=el("button","btn-aqua chico"+(tiene?" gris":""),"Buscar comprador"); b.disabled=tiene;
-    b.onclick=()=>buscarComprador(j);
-    const br=el("button","btn-aqua chico rojo","Rematar"); br.style.marginLeft="6px";
-    br.onclick=()=>{ if(confirm("¿Rematar a "+j.n+" por ~"+plata(Math.round(j.valor*0.47))+"? El directorio no lo va a perdonar.")){ ventaFlash(j); render(); } };
-    cont.appendChild(b); cont.appendChild(br); row.appendChild(cont);
-    pv.cuerpo.appendChild(row);
+  pv.cuerpo.appendChild(explica("«Buscar comprador» ofrece al jugador y espera interés. «Rematar» lo vende YA por el 40-55 % del valor: plata urgente, pero el directorio lo castiga."));
+  E.plantel.filter(j=>!j.vendido&&!j.cedido&&!j.prestamo).sort((a,b)=>b.valor-a.valor).slice(0,12).forEach(j=>{
+    const tiene=(E.ofertasPend||[]).some(o=>o.jid===j.n);
+    pv.cuerpo.appendChild(tarjetaJug(j,j.pos+" · "+j.edad+" años · vale <b>"+plata(j.valor)+"</b>"+(j.contrato&&j.contrato.hasta<=E.anio?" · contrato vence este año":""),
+      [[tiene?"Con oferta":"Buscar comprador",()=>buscarComprador(j),tiene?"gris":"",tiene],
+       ["Rematar",()=>{ if(confirm("¿Rematar a "+j.n+" por ~"+plata(Math.round(j.valor*0.47))+"? El directorio no lo va a perdonar.")){ ventaFlash(j); render(); } },"rojo"]]));
   });
   v.appendChild(pv);
 
   
   const pc=panel("Cesiones a préstamo","🔄");
-  pc.cuerpo.appendChild(explica("Manda juveniles (≤23) a foguearse una temporada. Vuelven con más nivel; mientras tanto no los tienes y el otro club les paga el sueldo."));
+  pc.cuerpo.appendChild(explica("Un juvenil (hasta 23) se va una temporada a jugar a otro club, que le paga el sueldo. Vuelve con más nivel; mientras tanto no lo tienes. Sirve si acá no entra en el once."));
   const cedidos=E.plantel.filter(j=>!j.vendido&&j.cedido);
-  if(cedidos.length){
-    pc.cuerpo.appendChild(el("h3","sub","En préstamo ahora"));
-    cedidos.forEach(j=>pc.cuerpo.appendChild(el("div","fila","<span>"+j.n+' <span class="mini">'+j.pos+" · niv "+j.nivel+'</span></span><b class="mini">'+j.cedido.club+" · vuelve "+j.cedido.hasta+"</b>")));
-  }
+  cedidos.forEach(j=>pc.cuerpo.appendChild(tarjetaJug(j,j.pos+" · en "+escHtml(j.cedido.club)+" · vuelve en "+j.cedido.hasta)));
   const cedibles=E.plantel.filter(puedeCeder).sort((a,b)=>b.proy-a.proy).slice(0,10);
-  if(cedibles.length){
-    pc.cuerpo.appendChild(el("h3","sub","Se pueden ceder"));
-    cedibles.forEach(j=>{
-      const row=el("div","fila");
-      row.innerHTML='<span>'+j.n+' <span class="mini">'+j.pos+" · "+j.edad+"a · niv "+j.nivel+" · proy "+j.proy+'</span></span>';
-      const b=el("button","btn-aqua chico","Ceder");
-      b.onclick=()=>{ cederPrestamo(j); render(); };
-      row.appendChild(b); pc.cuerpo.appendChild(row);
-    });
-  } else if(!cedidos.length){ pc.cuerpo.appendChild(el("p","mini","No tienes juveniles para ceder ahora mismo.")); }
+  cedibles.forEach(j=>pc.cuerpo.appendChild(tarjetaJug(j,_mjDatos(j),[["Ceder",()=>{ cederPrestamo(j); render(); }]])));
+  if(!cedibles.length&&!cedidos.length) pc.cuerpo.appendChild(el("p","mini","No tienes juveniles para ceder ahora mismo."));
   v.appendChild(pc);
-
-  
-  const po=panel("Objetivos en el mercado","📤");
-  po.cuerpo.appendChild(el("p","mini",abierto
-    ?(typeof T==="function"?T("merc_obj_abierta","Ventana abierta: cierra ahora si te convence. Son jugadores de los otros clubes, no inventados."):"Ventana abierta: cierra ahora si te convence. Son jugadores de los otros clubes, no inventados.")
-    :(typeof T==="function"?T("merc_obj_cerrada","Ventana cerrada: puedes negociar y dejar el trato hecho; firmas en "+proximaVentana()+"."):("Ventana cerrada: puedes negociar y dejar el trato hecho; firmas en "+proximaVentana()+"."))));
-  
-  po.cuerpo.appendChild(el("label","lb","Posición"));
-  const fp=el("div","fichas");
-  [["","Todas"],["ARQ","ARQ"],["DEF","DEF"],["VOL","VOL"],["DEL","DEL"]].forEach(([k,n])=>{
-    const b=el("button","ficha",n); b.setAttribute("aria-pressed",MERC_FILTRO.pos===k?"true":"false");
-    b.onclick=()=>{ MERC_FILTRO.pos=k; render(); }; fp.appendChild(b);
-  });
-  po.cuerpo.appendChild(fp);
-  const fx=el("div","fichas");
-  [["joven","Jóvenes (≤23)"],["barato","Dentro de mi caja"]].forEach(([k,n])=>{
-    const b=el("button","ficha",n); b.setAttribute("aria-pressed",MERC_FILTRO[k]?"true":"false");
-    b.onclick=()=>{ MERC_FILTRO[k]=!MERC_FILTRO[k]; render(); }; fx.appendChild(b);
-  });
-  po.cuerpo.appendChild(fx);
-  const inp=el("input","pick-buscar"); inp.type="search"; inp.placeholder="Buscar en todos los clubes: jugador o club…"; inp.value=MERC_FILTRO.q||"";
-  inp.style.margin="6px 0";
-  po.cuerpo.appendChild(inp);
-  const resBox=el("div","merc-res"); po.cuerpo.appendChild(resBox);
-  
-  let tmr=null;
-  inp.oninput=function(){ MERC_FILTRO.q=inp.value||""; clearTimeout(tmr); tmr=setTimeout(function(){ pintarResultadosMercado(resBox,firma); },180); };
-  pintarResultadosMercado(resBox,firma);
-  v.appendChild(po);
 }
 function _normBusq(t){ return String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim(); }
 
 function recomendadosMercado(){
-  const pool=(typeof poolMercadoReal==="function")?poolMercadoReal():[];
+  
+  const pool=poolMercadoReal().filter(j=>typeof cupoPermite!=="function"||cupoPermite(j).ok);
   const mios=(E.plantel||[]).filter(j=>!j.vendido&&!j.cedido);
   const f=(typeof FORMACIONES!=="undefined"&&FORMACIONES[(E.tactica&&E.tactica.form)||"4-4-2"])||{def:4,vol:4,del:2};
   const cupo={ARQ:1,DEF:f.def,VOL:f.vol,DEL:f.del}, peor={};
@@ -15701,6 +15629,12 @@ function recomendadosMercado(){
       meter(Object.assign({},j,{_porque:"Mejora tu "+j.pos+" ("+peor[j.pos]+" → "+j.nivel+"), pero te faltan "+plata(Math.max(0,j.precio-caja))+": habría que vender o endeudarse"}));
     }
   }
+  
+  if(out.length<4){
+    const ya=j=>out.some(x=>x.n===j.n);
+    ["ARQ","DEF","VOL","DEL"].forEach(pos=>{ const j=pool.filter(x=>x.pos===pos&&x.precio<=caja&&!ya(x)).sort((a,b)=>b.nivel-a.nivel)[0]; if(j) out.push(Object.assign({},j,{_porque:"El mejor "+pos+" que te alcanza sin ocupar cupo: para pelear el puesto"})); });
+    if(typeof cupoPermite==="function") poolMercadoReal().filter(j=>!cupoPermite(j).ok&&j.nivel>=peor[j.pos]+3&&j.precio<=caja).sort((a,b)=>b.nivel-a.nivel).slice(0,3).forEach(j=>out.push(Object.assign({},j,{_porque:"Mejora tu "+j.pos+" ("+peor[j.pos]+" → "+j.nivel+"), pero no te queda cupo de extranjero: libera uno antes"})));
+  }
   pool.filter(j=>j.edad<=21 && (j.proy||0)>=j.nivel+8 && j.precio<=caja && out.indexOf(j)<0).sort((a,b)=>(b.proy-b.nivel)-(a.proy-a.nivel)).slice(0,3)
     .forEach(j=>out.push(Object.assign({},j,{_porque:"Apuesta a futuro: "+j.edad+" años, techo "+j.proy})));
   return out;
@@ -15709,7 +15643,7 @@ function pintarResultadosMercado(box,firma){
   box.innerHTML="";
   const q=_normBusq(MERC_FILTRO.q);
   const pool=q?((typeof poolMercadoReal==="function")?poolMercadoReal():[]):recomendadosMercado();
-  if(!q) box.appendChild(el("h3","sub","🧭 Recomendados por el ayudante"));
+  if(!q) box.appendChild(el("h3","sub","Los que recomienda el ayudante"));
   const lista=pool.filter(j=>
     (!MERC_FILTRO.pos||j.pos===MERC_FILTRO.pos) &&
     (!MERC_FILTRO.joven||j.edad<=23) &&
@@ -15719,201 +15653,389 @@ function pintarResultadosMercado(box,firma){
   if(q) box.appendChild(el("p","mini",lista.length+" resultado(s) en todos los clubes"+(lista.length>=60?" (se muestran los 60 de más nivel)":"")+"."));
   if(!lista.length) box.appendChild(el("p","mini",q?"Nadie con esa búsqueda.":"El ayudante no encuentra nada que te mejore dentro de tu caja."));
   lista.forEach(j=>{
-    const d=el("div","resul mitad");
-    d.innerHTML="<b>"+(j.real?"● ":"")+escHtml(j.n)+(typeof esExtranjero==="function"&&esExtranjero(j)?" <span title='Extranjero: ocupa cupo'>🌎</span>":"")+" <span class='mini'>("+((typeof escudoChip==="function"&&j.clubId)?escudoChip(j.clubId,14):"")+escHtml(j.club||"—")+")</span></b><br>"+
-      j.pos+" · "+j.edad+" años · nivel "+j.nivel+(j.proy>j.nivel+4?" · proy "+j.proy:"")+
-      " · piden <b>"+plata(j.precio)+"</b> + sueldo "+plata(j.pidesueldo)+
-      (j._porque?"<div class='mini merc-porque'>🧭 "+escHtml(j._porque)+"</div>":"");
-    const oj=E.ojeados&&E.ojeados[j.n];
-    if(oj) d.appendChild(el("div","mini","🔍 <b>Informe:</b> "+oj.caracter+" · "+oj.fisico+" · "+oj.techo+" · "+oj.humor));
-    const cont=el("div"); cont.style.marginTop="6px";
-    if(!oj){
-      const bo=el("button","btn-aqua chico","Ojear ("+plata(costoOjeo(j))+")");
-      bo.onclick=()=>ojear(j); cont.appendChild(bo);
-    }
-    const b=el("button","btn-aqua chico verde",firma?"Negociar / Comprar":"Negociar / dejar trato"); if(!oj) b.style.marginLeft="6px";
-    b.onclick=()=>modalComprar(j,firma);
-    cont.appendChild(b); d.appendChild(cont);
-    box.appendChild(d);
+    const oj=E.ojeados&&E.ojeados[j.n], m=E.mesas&&E.mesas[j.n], viva=m&&_mesaViva(m);
+    box.appendChild(tarjetaJug(j,_mjDatos(j)+"<br>Piden <b>"+plata(viva&&m.rota==null?m.pide:j.precio)+"</b> · sueldo "+plata(j.pidesueldo),
+      [[viva&&m.rota!=null?"No contestan":(viva?"Seguir":"Negociar"),()=>modalComprar(j,firma),"verde"]].concat(oj?[]:[["Ojear "+plata(costoOjeo(j)),()=>ojear(j)]]),
+      [j._porque&&"🧭 "+escHtml(j._porque),oj&&"🔍 "+escHtml([oj.caracter,oj.fisico,oj.techo,oj.humor].join(" · "))].filter(Boolean).join("<br>")));
   });
 }
 var MERC_FILTRO={pos:"",joven:false,barato:false,q:""};
 
 
 
-function modalComprar(j,abierto){
-  if(typeof puedeFirmar==="function") abierto=puedeFirmar();
-  const oferta={ precio:j.precio, sueldo:j.pidesueldo, rol:"titular", comisionRebaja:false, comisionIntento:false };
-  const minP=Math.max(1,Math.round(j.precio*0.5)), maxP=Math.round(j.precio*1.7);
-  const minS=Math.max(1,Math.round(j.pidesueldo*0.7)), maxS=Math.round(j.pidesueldo*2);
-  let paso=1, contra=null, ronda=0, exigePrecio=Math.round(j.precio*0.9);
-  const comAct=()=>Math.round(comisionRep(oferta.precio,j)*(oferta.comisionRebaja?0.5:1));
-  const costoTotal=()=>oferta.precio+comAct();
-  modal(box=>{
-    const irPreacuerdo=()=>{ paso=4; pintar(); };
-    const cerrar=()=>{ oferta.comision=comAct(); const nuevo=cerrarFichaje(j,oferta); cerrarModal(); render(); aviso("Fichaste a "+nuevo.n+" ("+oferta.rol+")"); };
-    const dejar=function(firme){
-      oferta.comision=comAct();
-      dejarPreacuerdo(j, oferta, firme);
-      cerrarModal(); render();
-      aviso(firme?("Trato firme con "+j.n):("Palabra dejada con "+j.n));
-    };
-    const regatearComision=()=>{
-      if(oferta.comisionIntento){ if(typeof aviso==="function") aviso("Ya le apretaste la mano al representante."); return; }
-      oferta.comisionIntento=true;
-      if(Math.random()<0.5){ oferta.comisionRebaja=true; if(typeof aviso==="function") aviso("El representante aflojó: comisión a la mitad."); }
-      else { if(typeof aviso==="function") aviso("El representante no baja un peso. Es lo que es."); }
-      pintar();
-    };
-    
-    const evaluar=()=>{
-      ronda++;
-      const cok=oferta.precio>=exigePrecio, jok=jugadorAcepta(j,oferta);
-      if(cok&&jok){
-        if(!abierto){ irPreacuerdo(); return; }
-        if(E.plata<costoTotal()){ contra={cerrado:false,msg:"Se pusieron de acuerdo, pero no te alcanza la caja: precio "+plata(oferta.precio)+" + comisión "+plata(comAct())+"."}; paso=2; pintar(); return; }
-        cerrar(); return;
-      }
-      contra={cerrado:false};
-      if(!cok) contra.precio=exigePrecio;
-      if(!jok){ contra.sueldo=Math.max(oferta.sueldo, Math.round(j.pidesueldo*1.12)); contra.rol=(j.edad<=22?"promesa":"titular"); }
-      contra.msg = "El club "+(cok?"acepta el precio":"pide "+plata(contra.precio))+
-        (jok?"":" · el jugador quiere "+plata(contra.sueldo)+(contra.rol&&contra.rol!==oferta.rol?" y ser "+contra.rol:""))+
-        (!jok&&bajaDeDivision(j)?". «Bajar de categoría no está en mis planes»: solo lo convence la plata y ser titular.":"");
-      paso=2; pintar();
-    };
-    const insistir=()=>{
-      
-      if(Math.random()<Math.max(0.05,0.28-ronda*0.08)){ 
-        if(!abierto){ irPreacuerdo(); return; }
-        if(E.plata<costoTotal()){ evaluar(); return; }
-        cerrar(); return;
-      }
-      exigePrecio=Math.round(exigePrecio*1.06);
-      if(ronda>=3){ paso=3; pintar(); return; }   
-      evaluar();
-    };
-    const aceptarContra=()=>{
-      if(contra.precio) oferta.precio=contra.precio;
-      if(contra.sueldo) oferta.sueldo=contra.sueldo;
-      if(contra.rol) oferta.rol=contra.rol;
-      if(!abierto){ irPreacuerdo(); return; }
-      if(E.plata<costoTotal()){ contra.msg="Aceptaste, pero no te alcanza la caja: precio "+plata(oferta.precio)+" + comisión "+plata(comAct())+"."; pintar(); return; }
-      cerrar();
-    };
-    const pintar=()=>{
-      box.innerHTML="";
-      box.appendChild(el("div","cab",'<span class="ic">🧳</span><span>Fichar a '+j.n+'</span>'));
-      const c=el("div","cuerpo"); box.appendChild(c);
-      c.appendChild(el("p","mini",j.club+" · "+j.pos+" · "+j.edad+" años · nivel "+j.nivel+
-        (j.proy>j.nivel+4?" · proyección "+j.proy:"")+". Piden "+plata(j.precio)+" y sueldo "+plata(j.pidesueldo)+"."));
+;
+/* ==== js/negociacion.js ==== */
+"use strict";
 
-      if(paso===1){
-        c.appendChild(el("label","lb","Precio ofrecido — <b id='mcPrecio'>"+plata(oferta.precio)+"</b>"));
-        const sp=el("input"); sp.type="range"; sp.min=minP; sp.max=maxP; sp.step=Math.max(1,Math.round(j.precio*0.02)); sp.value=oferta.precio; sp.className="rango";
-        sp.oninput=()=>{ oferta.precio=parseInt(sp.value,10); const e=document.getElementById("mcPrecio"); if(e)e.textContent=plata(oferta.precio); };
-        c.appendChild(sp);
-        c.appendChild(el("label","lb","Sueldo ofrecido — <b id='mcSueldo'>"+plata(oferta.sueldo)+"</b>"));
-        const ss=el("input"); ss.type="range"; ss.min=minS; ss.max=maxS; ss.step=Math.max(1,Math.round(j.pidesueldo*0.03)); ss.value=oferta.sueldo; ss.className="rango";
-        ss.oninput=()=>{ oferta.sueldo=parseInt(ss.value,10); const e=document.getElementById("mcSueldo"); if(e)e.textContent=plata(oferta.sueldo); };
-        c.appendChild(ss);
-        c.appendChild(el("label","lb","Rol prometido"));
-        const fr=el("div","fichas");
-        [["titular","Titular"],["promesa","Promesa"],["suplente","Suplente"]].forEach(([k,n])=>{
-          const b=el("button","ficha",n); b.setAttribute("aria-pressed",oferta.rol===k?"true":"false");
-          b.onclick=()=>{ oferta.rol=k; pintar(); }; fr.appendChild(b);
-        });
-        c.appendChild(fr);
-        const cj=el("div","resul mitad"); cj.style.marginTop="8px";
-        cj.innerHTML="🤝 <b>Representante:</b> comisión "+plata(comAct())+(oferta.comisionRebaja?" <span class='mini'>(rebajada)</span>":"")+
-          "<br><span class='mini'>Se paga aparte del precio. Total a desembolsar: <b>"+plata(costoTotal())+"</b>.</span>";
-        c.appendChild(cj);
-        if(!oferta.comisionIntento){
-          const brc=el("button","btn-aqua chico amarillo","Regatear comisión"); brc.style.marginBottom="6px";
-          brc.onclick=regatearComision; c.appendChild(brc);
-        }
-        const b=el("button","btn-aqua ancho verde","Enviar oferta"); b.style.marginTop="4px";
-        b.onclick=evaluar; c.appendChild(b);
-      } else if(paso===2){
-        c.appendChild(el("div","resul mitad","<b>Respuesta (ronda "+ronda+"):</b><br>"+contra.msg));
-        if(typeof vocesMercado==="function") pintarVoces(c, vocesMercado(j,oferta,"compra"));
-        if(contra.precio||contra.sueldo){
-          const ba=el("button","btn-aqua ancho verde","Aceptar la contraoferta"); ba.onclick=aceptarContra; c.appendChild(ba);
-          const bi=el("button","btn-aqua ancho"); bi.textContent="Insistir con mi oferta"; bi.style.marginTop="6px"; bi.onclick=insistir; c.appendChild(bi);
-        } else {
-          const bv=el("button","btn-aqua ancho"); bv.textContent="Volver a la mesa"; bv.onclick=()=>{ paso=1; pintar(); }; c.appendChild(bv);
-        }
-      } else if(paso===4){
-        c.appendChild(el("div","resul bien","<b>El trato está.</b> La ventana abre en "+proximaVentana()+". Puedes dejarlo firme (entra solo a este precio, suba o baje el mercado) o dejar la palabra y confirmar cuando abra."));
-        c.appendChild(el("p","mini","Precio acordado: <b>"+plata(oferta.precio)+"</b> + comisión "+plata(comAct())+" · "+j.n+" de "+(j.club||"—")+"."));
-        const bf=el("button","btn-aqua ancho verde","Trato firme · este precio");
-        bf.onclick=function(){ dejar(true); };
-        c.appendChild(bf);
-        const bp=el("button","btn-aqua ancho"); bp.textContent="Dejar la palabra · confirmo cuando abra"; bp.style.marginTop="6px";
-        bp.onclick=function(){ dejar(false); };
-        c.appendChild(bp);
-      } else { 
-        c.appendChild(el("div","resul mal","El club se levantó de la mesa: insististe demasiado y se enfriaron. Prueba con otro objetivo."));
-      }
-      const x=el("button","btn-aqua ancho gris",paso===3?"Cerrar":"Dejarlo pasar"); x.style.marginTop="6px"; x.onclick=cerrarModal;
-      c.appendChild(x);
-    };
-    pintar();
+
+
+
+
+
+
+
+
+
+
+
+
+var MESA_PAGO={
+  contado:{n:"Al contado",     d:"Todo hoy."},
+  cuotas: {n:"2 cuotas",       d:"La mitad hoy, la otra mitad en 20 semanas."},
+  futura: {n:"+20 % futuro",   d:"Todo hoy, y el club de origen se lleva el 20 % cuando se venda de nuevo."}
+};
+var MESA_ROL={titular:"Titular", promesa:"Promesa", suplente:"Rotación"};
+var MESA_CUOTA_SEM=20, MESA_FUTURA=0.2, MESA_FRIO=8, MESA_VIVE=5;
+var MESA_VOZ={
+  abre_figura:["Es de los que nos sostienen. Por menos de {P} no levanto el teléfono.","Si lo vendo barato, a mí me echan. {P}."],
+  abre_titular:["Juega todos los domingos. {P} y conversamos.","No está en venta, pero todo tiene precio: {P}."],
+  abre_suplente:["Acá está jugando poco. {P} y se lo llevan.","Le haría bien cambiar de aire. {P}."],
+  abre_rival:["A ustedes les cuesta más, y saben por qué. {P}.","Mi gente no me perdona vendérselo a ustedes. {P}."],
+  baja:["Bajo a {P}. No me hagas sudar.","{P}. Mañana puede subir.","Ya, {P}. Más abajo tengo que explicarlo arriba.","{P} y me estoy portando bien."],
+  poco:["Te acercaste. {P}.","Ahí sí nos vamos entendiendo. {P}."],
+  igual:["Esa ya me la dijiste.","Repetir el número no es negociar.","Si vienes con lo mismo, cuelgo."],
+  insulto:["¿Con eso? Me estás haciendo perder el día.","Con esa plata no compras ni los botines.","Me ofendes a mí y al jugador."],
+  acepta:["Hecho. Manden los papeles.","Trato. Cuídenlo.","Cerrado. Y no lo comenten hasta mañana."],
+  rota:["Se acabó. No llames más por él.","Hasta aquí llegamos. Suerte."],
+  otro:["Me llamó {O} por él. Ahora son {P}.","{O} también lo quiere. {P}, y apúrate."],
+  contado:["Si es al contado, conversamos otra cosa.","Las cuotas no me sirven. Plata hoy."],
+  jug_si:["Por mí, firmo.","Me gusta la idea. Vamos.","Listo. ¿Cuándo entreno?"],
+  jug_sueldo:["Por {S} al año me cambio. Por menos, me quedo.","Tengo familia. {S}.","Ese sueldo ya lo gano. {S}."],
+  jug_rol:["No me voy a ir a mirar partidos.","Quiero jugar. Si es para la banca, no."],
+  jug_baja:["Bajar de categoría pesa. {S} y titular, o no.","No está en mis planes bajar. Convénceme: {S}."],
+  jug_rival:["Cruzarme de vereda es serio. Me van a gritar en la calle. {S}."],
+  jug_corto:["A mi edad un año no es nada. Quiero dos firmados."],
+  jug_largo:["Tantos años no. Quiero poder irme si me va bien."],
+  jug_no:["No es la plata. Hoy no me muevo de acá.","Gracias, pero no."],
+  rep:["Lo mío son {C}. Eso no se conversa.","{C} y el cabro firma hoy."],
+  rep_rebaja:["Ya, {C}. Pero me debes una."],
+  rep_no:["No. {C}, como siempre."],
+  comp_abre:["Ponemos {P}. Es una buena oferta.","{P}. Lo venimos mirando hace meses."],
+  comp_sube:["Subo a {P}. No me pidas la luna.","{P}. Un poco más y me retan a mí.","Te mejoro: {P}."],
+  comp_tope:["{P} es todo lo que hay.","Hasta {P} llego. Tú sabrás."],
+  comp_insulto:["¿Cuánto? Con eso compro a dos.","No, amigo. Así no."],
+  comp_igual:["Sigues en lo mismo. Yo también: {P}."],
+  comp_acepta:["Hecho. Lo inscribimos esta semana.","Trato. Que venga con los botines."],
+  comp_rota:["Quédatelo. Buscamos a otro."]
+};
+function _mv(clave,m,datos){
+  const L=MESA_VOZ[clave]||[""]; m._v=(m._v||0)+1;
+  let t=L[(semilla(clave+(m.n||""))+m._v)%L.length]; const d=datos||{};
+  Object.keys(d).forEach(k=>{ t=t.split("{"+k+"}").join(d[k]); });
+  return t;
+}
+
+function _mRed(x){ x=Math.max(0,x); const p=x>=1000?10:(x>=200?5:(x>=40?1:(x>=5?0.5:0.1))); return Math.round(Math.round(x/p)*p*10)/10; }
+
+
+
+function mesaApuro(clubId){
+  let c=null; try{ c=(datosEra(E.eraBase).caja||{})[clubId]; }catch(e){}
+  if(!c) return 0.45;
+  return clamp(0.5+(c.deuda-c.plata)/Math.max(60,c.deuda+c.plata)*0.5,0,1);
+}
+
+function mesaPeso(j){
+  const sq=((E.cpu&&E.cpu.sq&&E.cpu.sq[j.clubId])||[]).filter(x=>x&&!x.vendido).slice().sort((a,b)=>b.nivel-a.nivel);
+  const i=sq.findIndex(x=>x.n===j.n); if(i<0) return "titular";
+  return i<3?"figura":(i<13?"titular":"suplente");
+}
+function _mesaViva(m){ return !!m && m.anio===E.anio && (m.rota!=null?(E.idx-m.rota)<MESA_FRIO:(E.idx-m.idx)<MESA_VIVE); }
+function mesaCompra(j){
+  if(!E.mesas||typeof E.mesas!=="object"||Array.isArray(E.mesas)) E.mesas={};
+  Object.keys(E.mesas).forEach(k=>{ if(!_mesaViva(E.mesas[k])) delete E.mesas[k]; });
+  if(E.mesas[j.n]) return E.mesas[j.n];
+  const rr=azarFijo(semilla("mesa|"+j.n+"|"+E.club+"|"+E.anio+"|"+E.idx));
+  const peso=mesaPeso(j), apuro=mesaApuro(j.clubId), rival=!!(j.clubId&&esClasico({rivalId:j.clubId}));
+  const f=clamp(0.86+({figura:0.12,titular:0.02,suplente:-0.1}[peso])-(apuro-0.5)*0.16+(rival?0.16:0)+(rr()-0.5)*0.08,0.68,1.25);
+  const piso=j.precio*f, pide=_mRed(Math.max(j.precio,piso*1.06));
+  const m={n:j.n, club:j.club, anio:E.anio, idx:E.idx, base:j.precio, piso:piso, pide:pide, abre:pide, ronda:0, paciencia:rival?3:4, tope:rival?3:4, peso:peso, apuro:apuro, rival:rival, valor:0, hist:[], sem:Math.floor(rr()*1e6)};
+  m.vozClub=_mv(rival?"abre_rival":"abre_"+peso,m,{P:plata(pide)});
+  E.mesas[j.n]=m; return m;
+}
+
+function mesaFactorPago(m,j,pago){
+  if(pago==="cuotas") return 0.96-0.18*m.apuro;
+  if(pago==="futura") return 1+clamp((j.edad<=23?0.05:0.01)+Math.max(0,(j.proy||j.nivel)-j.nivel)*0.007,0.01,0.18);
+  return 1;
+}
+function mesaAnios(j,n){
+  if((j.edad||25)>=31) return n>=2?6:-12;
+  if((j.edad||25)<=23&&(j.proy||0)>=(j.nivel||0)+6) return n>=4?-10:(n<=2?4:0);
+  return n>=3?3:0;
+}
+
+function mesaJugador(j,of){
+  const extra=mesaAnios(j,of.anios||2), v=interesJugador(j,of)+extra;
+  if(v>=0) return {ok:true,v:v,por:"si",sueldo:of.sueldo};
+  const sin=interesJugador(j,Object.assign({},of,{sueldo:j.pidesueldo}))+extra;   
+  
+  let sueldo=null;
+  if(sin>=-30) for(let k=0,s=j.pidesueldo*(1+Math.max(0,-sin)/45);k<8&&sueldo==null;k++,s=s*1.03+0.05){ const q=_mRed(s); if(interesJugador(j,Object.assign({},of,{sueldo:q}))+extra>=0) sueldo=q; }
+  let por="sueldo";
+  if(extra<0) por=(j.edad||25)>=31?"corto":"largo";
+  else if(of.rol==="suplente"&&sin+22>=0) por="rol";
+  else if(bajaDeDivision(j)) por=sueldo==null?"no":"baja";
+  else if(j.clubId&&esClasico({rivalId:j.clubId})) por=sueldo==null?"no":"rival";
+  else if(sueldo==null) por="no";
+  return {ok:false,v:v,por:por,sueldo:sueldo};
+}
+
+function mesaOfertar(m,j,of){
+  if(m.rota!=null) return {rota:true};
+  m.ronda++; m.idx=E.idx;
+  const rr=azarFijo(semilla("ronda|"+m.sem+"|"+m.ronda)), valor=of.precio*mesaFactorPago(m,j,of.pago), antes=m.valor, r={club:false,jug:false,cierra:false,rota:false,otro:null};
+  const P=()=>({P:plata(m.pide)});
+  if(m.okClub&&valor>=m.okClub*0.995){ r.club=true; }
+  else if(valor>=m.pide*0.995||(valor>=m.piso&&m.pide-valor<=m.pide*0.03)){ r.club=true; m.okClub=valor; m.vozClub=_mv("acepta",m); }
+  else if(valor<m.piso*0.6){ m.paciencia-=2; m.pide=_mRed(m.pide*1.03); m.vozClub=_mv("insulto",m); }
+  else {
+    m.okClub=0; const mejora=antes?(valor-antes)/m.base:clamp(valor/m.pide-0.6,0,0.4)*0.4;
+    if(antes&&mejora<0.01){ m.paciencia--; m.vozClub=_mv("igual",m); }
+    else {
+      const meta=Math.max(m.piso,valor); m.pide=_mRed(Math.max(m.piso,m.pide-(m.pide-meta)*clamp(0.24+mejora*4,0.24,0.62)));
+      if(m.ronda>=5) m.paciencia--;
+      m.vozClub=_mv(m.pide-valor<m.pide*0.12?"poco":"baja",m,P());
+    }
+    if(of.pago==="cuotas"&&m.apuro>0.6&&!m._dijo){ m._dijo=1; m.vozClub=_mv("contado",m); }
+    
+    if(!m.otro&&m.ronda>=2&&m.paciencia>0&&rr()<0.1+Math.max(0,(j.nivel||60)-70)*0.008){
+      const c=clubCompradorDe(rr); if(c&&c.n!==j.club&&c.n!==E.clubNombre){ m.otro=c.n; m.piso=Math.max(m.piso*1.06,valor*1.02); m.pide=_mRed(Math.max(m.pide*1.05,m.piso*1.03)); m.vozClub=_mv("otro",m,{O:c.n,P:plata(m.pide)}); r.otro=c.n; }
+    }
+  }
+  m.valor=Math.max(antes,valor);
+  const jg=mesaJugador(j,of); r.jug=jg.ok; m.pideSueldo=jg.sueldo; m.vozJug=_mv("jug_"+jg.por,m,{S:plata(jg.sueldo||j.pidesueldo)}); m.porJug=jg.por;
+  if(!jg.ok&&r.club&&m.ronda>=4) m.paciencia--;
+  m.hist.push({p:of.precio,pago:of.pago,s:of.sueldo,pide:r.club?null:m.pide}); if(m.hist.length>6) m.hist.shift();
+  if(!r.club&&m.paciencia<=0){ m.rota=E.idx; m.vozClub=_mv("rota",m); r.rota=true; }
+  r.cierra=r.club&&r.jug;
+  return r;
+}
+
+function mesaHoy(of,comision){ return Math.round(((of.pago==="cuotas"?of.precio/2:of.precio)+(comision||0))*10)/10; }
+
+
+function mesaVenta(of,j){
+  if(of.mesa) return of.mesa;
+  const rr=azarFijo(semilla("vende|"+of.id+"|"+of.jid+"|"+E.anio));
+  const fig=esReferente(j)?0.08:0, joven=(j.edad||25)<=23?0.08:0;
+  const m={n:j.n, ofrece:of.monto, abre:of.monto, tope:of.pagaClausula?of.monto:of.monto*(1.06+rr()*0.34+fig+joven), ronda:0, paciencia:3, max:3, sem:Math.floor(rr()*1e6), antes:0};
+  m.voz=_mv("comp_abre",m,{P:plata(of.monto)}); of.mesa=m; return m;
+}
+function mesaFactorCobro(pago){ return pago==="cuotas"?1.1:(pago==="futura"?0.94:1); }   
+function mesaPedir(m,j,of,ped){
+  if(m.rota) return {rota:true};
+  m.ronda++; const f=mesaFactorCobro(ped.pago), tope=m.tope*f, r={cierra:false,rota:false};
+  if(ped.precio<=m.ofrece*f*1.02||(ped.precio<=tope&&ped.precio-m.ofrece*f<=m.ofrece*0.05)){ r.cierra=true; m.voz=_mv("comp_acepta",m); m.final=ped.precio; m.pago=ped.pago; return r; }
+  if(ped.precio>tope*1.5){ m.paciencia-=2; m.voz=_mv("comp_insulto",m); }
+  else {
+    const baja=m.antes?m.antes-ped.precio:m.ofrece*0.05, k=clamp(0.3+Math.max(0,baja)/Math.max(1,m.ofrece)*3,0.2,0.65), nuevo=_mRed(Math.min(m.tope,m.ofrece+(Math.min(m.tope,ped.precio/f)-m.ofrece)*k));
+    if(m.antes&&baja<=0){ m.paciencia--; m.voz=_mv("comp_igual",m,{P:plata(_mRed(m.ofrece*f))}); }
+    else { m.ofrece=Math.max(m.ofrece,nuevo); if(m.ronda>=4) m.paciencia--; m.voz=_mv(m.tope-m.ofrece<m.tope*0.03?"comp_tope":"comp_sube",m,{P:plata(_mRed(m.ofrece*f))}); }
+  }
+  m.antes=ped.precio;
+  if(m.paciencia<=0){ m.rota=1; m.voz=_mv("comp_rota",m); r.rota=true; }
+  return r;
+}
+
+
+function _enSemanas(n){ const L=Math.max(20,(E.calendario||[]).length), i=(E.idx||0)+n; return i<L?{anio:E.anio,idx:i}:{anio:E.anio+1,idx:Math.min(L-1,i-L)}; }
+function _yaToca(x){ return E.anio>x.anio||(E.anio===x.anio&&(E.idx||0)>=x.idx); }
+
+function cobrarVenta(j,monto,pago,comprador){
+  let entra=monto;
+  if(j.futura&&j.futura.pct){ const c=Math.round(monto*j.futura.pct*10)/10; entra-=c;
+    notificar({t:j.futura.club+" cobra su parte",tipo:"neutro",bandeja:false,d:"Cuando compraste a "+j.n+" firmaste el "+Math.round(j.futura.pct*100)+" % de la próxima venta: "+plata(c)+" se van a "+j.futura.club+"."}); }
+  if(pago==="cuotas"){ const mitad=Math.round(entra/2*10)/10; E.cuotasPend=(E.cuotasPend||[]).concat([Object.assign({mio:true,club:comprador||"el comprador",n:j.n,monto:mitad},_enSemanas(MESA_CUOTA_SEM))]); entra-=mitad; }
+  if(pago==="futura") E.futurasMias=(E.futurasMias||[]).concat([{n:j.n,club:comprador||"el comprador",pct:MESA_FUTURA,valor:j.valor,edad:j.edad,proy:j.proy||j.nivel,nivel:j.nivel,anio:E.anio}]);
+  entra=Math.round(entra*10)/10; E.plata+=entra; return entra;
+}
+function anotarCuota(club,n,monto){ E.cuotasPend=(E.cuotasPend||[]).concat([Object.assign({mio:false,club:club||"el club vendedor",n:n,monto:Math.round(monto*10)/10},_enSemanas(MESA_CUOTA_SEM))]); }
+function pagarCuotas(){
+  if(!E||!Array.isArray(E.cuotasPend)||!E.cuotasPend.length) return 0;
+  const toca=E.cuotasPend.filter(_yaToca); if(!toca.length) return 0;
+  E.cuotasPend=E.cuotasPend.filter(x=>toca.indexOf(x)<0);
+  toca.forEach(x=>{
+    if(x.mio){ E.plata+=x.monto; notificar({t:"Entró la cuota de "+x.n,tipo:"bueno",bandeja:false,d:x.club+" pagó la segunda mitad: "+plata(x.monto)+"."}); return; }
+    if((E.plata||0)>=x.monto){ E.plata-=x.monto; notificar({t:"Pagaste la cuota de "+x.n,tipo:"neutro",bandeja:false,d:"La segunda mitad a "+x.club+": "+plata(x.monto)+"."}); return; }
+    
+    const hay=Math.max(0,E.plata||0), resto=x.monto-hay; E.plata=(E.plata||0)-hay; E.deuda=(E.deuda||0)+Math.round(resto*1.1*10)/10;
+    if(typeof aplicarRep==="function") aplicarRep({credibilidad:-5}); aplicarGrupos({directorio:-5});
+    notificar({t:"No alcanzó para la cuota de "+x.n,tipo:"malo",d:"Debías "+plata(x.monto)+" a "+x.club+" y en la caja había "+plata(hay)+". El resto pasó a deuda con un 10 % de recargo, y en el medio se corrió la voz."});
   });
+  return toca.length;
+}
+
+function cobrarFuturasMias(){
+  if(!E||!Array.isArray(E.futurasMias)) return 0;
+  let n=0; E.futurasMias=E.futurasMias.filter(x=>{
+    if(E.anio-x.anio<1) return true;
+    if(E.anio-x.anio>=4||(x.edad||25)+(E.anio-x.anio)>32) return false;
+    const rr=azarFijo(semilla("reventa|"+x.n+"|"+E.anio)); if(rr()>0.2+Math.max(0,(x.proy||60)-(x.nivel||60))*0.012) return true;
+    const venta=(x.valor||50)*(0.8+rr()*0.9+Math.max(0,(x.proy||0)-(x.nivel||0))*0.02), mio=Math.round(venta*x.pct*10)/10; E.plata+=mio; n++;
+    notificar({t:"Se vendió "+x.n+" y te toca",tipo:"bueno",d:x.club+" lo vendió en "+plata(venta)+". Te guardaste el "+Math.round(x.pct*100)+" %: entran "+plata(mio)+"."}); return false; });
+  return n;
+}
+
+
+function contratosPorVencer(){ return (E.plantel||[]).filter(j=>j&&!j.vendido&&!j.cedido&&!j.prestamo&&j.contrato&&(j.contrato.hasta||0)<=E.anio).sort((a,b)=>b.nivel-a.nivel); }
+function avisarContratos(){
+  if(!E||!E.flags||E._bulkSim||E.flags.avisoContratos===E.anio||(E.idx||0)<Math.floor((E.calendario||[]).length*0.55)) return 0;
+  E.flags.avisoContratos=E.anio; const L=contratosPorVencer(); if(!L.length) return 0;
+  notificar({t:L.length===1?"Se vence el contrato de "+L[0].n:"Se vencen "+L.length+" contratos",tipo:"neutro",
+    d:L.slice(0,6).map(j=>j.n+" ("+j.nivel+")").join(", ")+(L.length>6?" y "+(L.length-6)+" más":"")+". Renueva en Plantel a los que te importan: en enero, el que no esté contento se va gratis."});
+  return L.length;
+}
+function vencerContratos(){
+  if(!E||!Array.isArray(E.plantel)) return [];
+  const venc=E.plantel.filter(j=>j&&!j.vendido&&!j.cedido&&!j.prestamo&&j.contrato&&(j.contrato.hasta||0)<E.anio), media=mediaPlantel(), se=[], quedan=[];
+  venc.sort((a,b)=>(a.moral||70)-(b.moral||70)).forEach(j=>{
+    const rr=azarFijo(semilla("vence|"+j.n+"|"+E.anio)), ref=esReferente(j), arq=E.plantel.filter(x=>x.pos==="ARQ"&&!x.vendido&&!x.cedido&&se.indexOf(x)<0).length;
+    const p=ref?((j.moral||70)<40?0.5:0):((j.moral||70)<50?0.75:(tieneManager(j)&&j.nivel>media+5?0.45:(j.edad>=34?0.4:0.06)));
+    if(se.length<4&&plantelDisponible()-se.length>PLANTEL_MIN_VENTA&&!(j.pos==="ARQ"&&arq<=2)&&rr()<p) se.push(j);
+    else { j.contrato.hasta=E.anio+(j.edad<=30?1:0); j.sueldo=Math.round((j.sueldo||1)*1.08*10)/10; quedan.push(j); }
+  });
+  if(se.length){
+    E.plantel=E.plantel.filter(j=>se.indexOf(j)<0);
+    const txt=se.map(j=>{ j.contrato={hasta:E.anio+2}; delete j.promesaRol; delete j.futura; const c=clubCompradorDe(azarFijo(semilla("libre|"+j.n+E.anio))); if(c&&c.id&&typeof cpuSumar==="function") cpuSumar(c.id,j); return j.n+(c&&c.n?" (a "+c.n+")":""); }).join(", ");
+    notificar({t:se.length===1?se[0].n+" se fue libre":"Se fueron "+se.length+" jugadores libres",tipo:"malo",d:"Se les venció el contrato y nadie se sentó a renovar: "+txt+". No entra un peso por ellos."});
+  }
+  return se;
+}
+
+function revisarPromesasRol(){
+  if(!E||E._bulkSim||!Array.isArray(E.plantel)) return 0;
+  let n=0; E.plantel.forEach(j=>{
+    const p=j&&j.promesaRol; if(!p||j.vendido||j.cedido) return;
+    if(p.anio!==E.anio){ p.anio=E.anio; p.idx=E.idx; p.min=j.minutosTemporada||0; return; }
+    if(E.idx-p.idx<8) return;
+    const jugo=(j.minutosTemporada||0)-(p.min||0), pj=(E.calendario||[]).slice(p.idx,E.idx).filter(x=>x.jugado&&!x.amistoso).length;
+    p.idx=E.idx; p.min=j.minutosTemporada||0;
+    if(pj<4||(j.lesion||0)>0||jugo>=pj*90*0.4) return;
+    j.moral=clamp((j.moral||70)-12,0,100); n++; aplicarGrupos({camarin:-2});
+    notificar({t:j.n+": «Me trajeron para jugar»",tipo:"malo",d:"Le prometiste ser titular y en las últimas "+pj+" fechas jugó "+Math.round(jugo)+" minutos. Moral −12, y en el camarín toman nota de lo que vale tu palabra."});
+  });
+  return n;
 }
 
 
 
-function modalVender(of,j,abierto){
+
+function _mPuntos(m,max){ let s=""; for(let i=0;i<max;i++) s+="<i class='"+(i<m.paciencia?"on":"")+"'></i>"; return "<span class='mesa-pac' title='Paciencia' aria-label='Paciencia: "+Math.max(0,m.paciencia)+" de "+max+"'>"+s+"</span>"; }
+function _mSilla(ic,quien,txt,estado,der){ return "<div class='mesa-silla "+(estado||"")+"'><span class='mesa-ic'>"+ic+"</span><div><b>"+escHtml(quien.charAt(0).toUpperCase()+quien.slice(1))+"</b>"+(der||"")+"<p>«"+escHtml(txt)+"»</p></div></div>"; }
+
+function _mPalanca(c,o){
+  const f=el("div","mesa-pal"), cab=el("div","mesa-pal-cab","<span>"+o.n+"</span><b></b><small></small>"), val=cab.querySelector("b"), pis=cab.querySelector("small");
+  const r=el("input","rango"); r.type="range"; r.min=0; r.max=100; r.step=1; r.setAttribute("aria-label",o.n);
+  const a=t=>o.min+(o.max-o.min)*t/100, de=v=>Math.round((v-o.min)/Math.max(0.0001,o.max-o.min)*100);
+  const pinta=()=>{ val.textContent=plata(o.lee()); r.value=de(o.lee()); pis.textContent=o.pista?o.pista():""; };
+  const pon=v=>{ o.pone(_mRed(clamp(v,o.min,o.max))); pinta(); if(o.cambia) o.cambia(); };
+  const bt=(t,s)=>{ const b=el("button","btn-aqua chico",t); b.type="button"; b.setAttribute("aria-label",(s<0?"Bajar ":"Subir ")+o.n.toLowerCase()); b.onclick=()=>pon(o.lee()+s*Math.max(0.1,o.ref*0.02)); return b; };
+  r.oninput=()=>pon(a(+r.value));
+  const l=el("div","mesa-pal-ctl"); l.appendChild(bt("−",-1)); l.appendChild(r); l.appendChild(bt("+",1));
+  f.appendChild(cab); f.appendChild(l); c.appendChild(f); pinta(); return pinta;
+}
+function _mFichas(c,nombre,ops,lee,pone){
+  const w=el("div","mesa-op"); w.appendChild(el("span","mesa-op-n",nombre)); const f=el("div","fichas");
+  ops.forEach(([k,n,d])=>{ const b=el("button","ficha",n); b.type="button"; if(d) b.title=d; b.setAttribute("aria-pressed",lee()===k?"true":"false"); b.onclick=()=>{ pone(k); }; f.appendChild(b); });
+  w.appendChild(f); c.appendChild(w); return w;
+}
+function _mBarra(box,tit,ic){ return (typeof montarBarraSO==="function")?montarBarraSO(box,tit,ic,function(){ cerrarModal(); }):(function(){ const c=el("div","cuerpo"); box.appendChild(c); return c; })(); }
+function _mFicha(j,club){
+  return "<div class='mesa-quien'>"+((typeof escudoHTML==="function"&&j.clubId)?escudoHTML(j.clubId,40,""):"")+"<div><b>"+escHtml(j.n)+"</b><small>"+escHtml([j.pos,j.edad+" años","nivel "+j.nivel].concat((j.edad||30)<=26&&j.proy>j.nivel+4?["techo "+j.proy]:[]).concat([club]).join(" · "))+"</small></div></div>";
+}
+
+function modalComprar(j,abierto){
+  abierto=puedeFirmar(); const m=mesaCompra(j);
+  const of=m.of||(m.of={precio:_mRed(m.pide*0.88),pago:"contado",sueldo:_mRed(j.pidesueldo),anios:(j.edad||25)>=31?2:3,rol:(j.edad||25)<=20?"promesa":"titular",rebaja:false});
+  const com=()=>Math.round(comisionRep(of.precio,j)*(of.rebaja?0.5:1)*10)/10, hoy=()=>mesaHoy(of,com());
   modal(box=>{
+    let cierre=false;
+    const firmar=()=>{
+      const o={precio:of.precio,sueldo:of.sueldo,rol:of.rol,anios:of.anios,pago:of.pago,comision:com()};
+      delete E.mesas[j.n];
+      if(!abierto){ E.mesas[j.n]=m; cierre=true; pintar(); return; }
+      const nuevo=cerrarFichaje(j,o); cerrarModal(); render(); if(!nuevo._sinCupo) aviso("Fichaste a "+nuevo.n+". "+MESA_ROL[o.rol]+" hasta "+nuevo.contrato.hasta+".");
+    };
+    const ofrecer=()=>{ const r=mesaOfertar(m,j,of); guardar(); if(r.cierra){ firmar(); return; } pintar(); const s=box.querySelector(".mesa-sillas"); if(s) try{ s.scrollIntoView({block:"nearest"}); }catch(e){} };
     const pintar=()=>{
-      box.innerHTML="";
-      const cuerpo=(typeof montarBarraSO==="function")
-        ? montarBarraSO(box,"Oferta por "+j.n,"📥",function(){ cerrarModal(); })
-        : (function(){ box.appendChild(el("div","cab",'<span class="ic">📥</span><span>Oferta por '+j.n+'</span>')); const c=el("div","cuerpo"); box.appendChild(c); return c; })();
-      const q=jugadorQuiereSalir(j,of);
-      cuerpo.appendChild(el("p",null,of.comprador+" ofrece <b>"+plata(of.monto)+"</b> por "+j.n+" (valor "+plata(j.valor)+", moral "+Math.round(j.moral||70)+")."));
-      cuerpo.appendChild(el("p","mini",q.razon+(q.obligatorio?" · cláusula: se va sí o sí.":"")));
-      pintarVoces(cuerpo, vocesMercado(j,of,"venta"));
-      const nOf=()=>(E.notifs||[]).find(x=>x.acc&&x.acc.ofertaId===of.id&&!x.acc.resuelta);
-      if(q.obligatorio || q.quiere){
-        const b=el("button","btn-aqua ancho verde",(q.obligatorio?"Pagar / aceptar cláusula":"Aceptar: el jugador quiere irse")+" · "+plata(of.monto));
-        b.onclick=()=>{ const n=nOf(); if(n) responderOferta(n,"aceptar"); cerrarModal(); render(); };
-        cuerpo.appendChild(b);
-      } else if(of._jugadorDijoNo){
-        cuerpo.appendChild(el("div","resul mitad","Ya dijo que no. Puedes convencerlo (a veces afloja) o dejarlo."));
-        const cv=el("button","btn-aqua ancho verde","Convencerlo");
-        cv.onclick=()=>{
-          const ok=convencerSalida(j,of);
-          if(ok){
-            of._forzado=true;
-            const n=nOf(); if(n) responderOferta(n,"aceptar");
-            aviso(j.n+" aceptó irse, a regañadientes");
-          } else {
-            j.moral=clamp((j.moral||70)-6,0,100);
-            if(typeof aplicarGrupos==="function") aplicarGrupos({camarin:-4,hinchada:esReferente(j)?-6:-2});
-            notificar({t:j.n+" se plantó",tipo:"malo",
-              d:"Lo apretaste y se plantó. Moral −6. El camarín lo leyó. "+of.comprador+" sigue esperando, pero el tipo no se mueve."});
-            aviso(j.n+" se plantó");
-          }
-          cerrarModal(); render();
-        };
-        cuerpo.appendChild(cv);
-      } else {
-        const b=el("button","btn-aqua ancho","Proponerle la salida");
-        b.onclick=()=>{ const n=nOf(); if(n) responderOferta(n,"aceptar"); cerrarModal(); render(); };
-        cuerpo.appendChild(b);
-        cuerpo.appendChild(el("p","mini","Si no quiere, la oferta no se cierra. Habla. El ídolo pesa, la moral pesa, la cláusula pesa."));
-      }
-      const bc=el("button","btn-aqua ancho","Pedir más plata"); bc.style.marginTop="6px";
-      bc.onclick=()=>{ const n=nOf(); if(n) responderOferta(n,"contra"); cerrarModal(); render(); };
-      cuerpo.appendChild(bc);
-      const x=el("button","btn-aqua ancho gris","Rechazar la oferta"); x.style.marginTop="6px";
-      x.onclick=()=>{ const n=nOf(); if(n) responderOferta(n,"rechazar"); cerrarModal(); render(); };
-      cuerpo.appendChild(x);
+      box.innerHTML=""; const c=_mBarra(box,"Negociar · "+j.n,"🤝"); c.classList.add("mesa");
+      c.appendChild(el("div",null,_mFicha(j,j.club)));
+      if(cierre){ c.appendChild(el("div","resul bien","<b>Hay trato.</b> La ventana abre en "+proximaVentana()+": "+plata(of.precio)+", "+MESA_PAGO[of.pago].n.toLowerCase()+", "+plata(of.sueldo)+" al año."));
+        const dj=firme=>{ dejarPreacuerdo(j,{precio:of.precio,sueldo:of.sueldo,rol:of.rol,anios:of.anios,pago:of.pago,comision:com()},firme); delete E.mesas[j.n]; cerrarModal(); render(); aviso(firme?"Trato firme con "+j.n:"Dejaste la palabra con "+j.n); };
+        const b1=el("button","btn-aqua ancho verde","Trato firme: entra solo a este precio"), b2=el("button","btn-aqua ancho","Dejar la palabra: confirmo cuando abra"); b1.onclick=()=>dj(true); b2.onclick=()=>dj(false); c.appendChild(b1); c.appendChild(b2); return; }
+      const jg=mesaJugador(j,of), rota=m.rota!=null, okc=!!m.okClub&&!rota;
+      const s=el("div","mesa-sillas"); s.innerHTML=
+        _mSilla("🏟️",j.club||"El club",m.vozClub,rota?"mal":(okc?"bien":""),_mPuntos(m,m.tope))+
+        _mSilla("👟",j.n,m.vozJug||(jg.ok?_mvFijo("jug_si",m):_mvFijo("jug_"+jg.por,m).split("{S}").join(plata(jg.sueldo||j.pidesueldo))),jg.ok?"bien":(jg.por==="no"?"mal":""))+
+        _mSilla("💼","Su representante",m.vozRep||_mvFijo("rep",m).split("{C}").join(plata(com())),""); c.appendChild(s);
+      if(rota){ c.appendChild(el("p","mini","Se levantaron de la mesa. En unas "+Math.max(1,MESA_FRIO-(E.idx-m.rota))+" semanas quizás contestan.")); const x=el("button","btn-aqua ancho gris","Cerrar"); x.onclick=cerrarModal; c.appendChild(x); return; }
+      const pie=el("div","mesa-pie"), tot=el("div","mesa-tot"), bo=el("button","btn-aqua ancho verde");
+      const suma=()=>{ const h=hoy(), da=h<=(E.plata||0); tot.innerHTML="<span>Hoy salen de la caja</span><b class='"+(da?"":"rojo")+"'>"+plata(h)+"</b><small>"+(da?"te quedan "+plata((E.plata||0)-h):"tienes "+plata(E.plata||0)+(of.pago==="cuotas"?"":": prueba en 2 cuotas"))+(of.pago==="cuotas"?" · en "+MESA_CUOTA_SEM+" semanas, otros "+plata(of.precio/2):"")+"</small>";
+        bo.textContent=m.ronda?"Ofrecer de nuevo":"Ofrecer"; bo.disabled=abierto&&!da; };
+      const vuelve=()=>{ m.vozJug=null; guardar(); pintar(); };
+      _mPalanca(c,{n:"Precio",min:Math.max(0.1,m.base*0.4),max:Math.max(m.base*1.6,m.pide*1.1),ref:m.base,lee:()=>of.precio,pone:v=>{ of.precio=v; },pista:()=>okc?"aceptado":"piden "+plata(m.pide),cambia:suma});
+      _mFichas(c,"Pago",Object.keys(MESA_PAGO).map(k=>[k,MESA_PAGO[k].n,MESA_PAGO[k].d]),()=>of.pago,k=>{ of.pago=k; vuelve(); });
+      if(of.pago!=="contado") c.appendChild(el("p","mini mesa-nota",MESA_PAGO[of.pago].d));
+      _mPalanca(c,{n:"Sueldo al año",min:Math.max(0.1,j.pidesueldo*0.6),max:j.pidesueldo*1.9,ref:j.pidesueldo,lee:()=>of.sueldo,pone:v=>{ of.sueldo=v; },pista:()=>{ const q=mesaJugador(j,of); return q.ok?"le sirve":(q.sueldo?"quiere "+plata(q.sueldo):"no es la plata"); },cambia:()=>{ m.vozJug=null; suma(); }});
+      const dos=el("div","mesa-dos"); c.appendChild(dos);
+      _mFichas(dos,"Contrato",[1,2,3,4].map(n=>[n,n+(n===1?" año":" años")]),()=>of.anios,k=>{ of.anios=k; vuelve(); });
+      _mFichas(dos,"Rol",Object.keys(MESA_ROL).map(k=>[k,MESA_ROL[k]]),()=>of.rol,k=>{ of.rol=k; vuelve(); });
+      if(!of.rebajaVista){ const br=el("button","btn-aqua chico","Regatear los "+plata(com())+" del representante"); br.onclick=()=>{ of.rebajaVista=true; of.rebaja=azarFijo(semilla("rep|"+m.sem))()<0.5; m.vozRep=_mv(of.rebaja?"rep_rebaja":"rep_no",m,{C:plata(com())}); guardar(); pintar(); }; c.appendChild(br); }
+      pie.appendChild(tot); bo.onclick=ofrecer; pie.appendChild(bo);
+      const lado=el("div","mesa-dos");
+      if(!okc||!jg.ok){ const ba=el("button","btn-aqua",(okc?"Darle ":"Pagar ")+(okc?plata(jg.sueldo||of.sueldo)+" al jugador":"lo que piden")); ba.disabled=!jg.ok&&jg.sueldo==null;
+        ba.onclick=()=>{ if(!okc) of.precio=_mRed(m.pide/Math.min(1,mesaFactorPago(m,j,of.pago))*1.002); const q=mesaJugador(j,of); if(!q.ok&&q.sueldo) of.sueldo=q.sueldo; if(abierto&&hoy()>(E.plata||0)){ m.vozJug=null; pintar(); aviso("No te alcanza: hoy saldrían "+plata(hoy())); return; } ofrecer(); }; lado.appendChild(ba); }
+      const x=el("button","btn-aqua gris","Pensarlo"); x.title="La mesa sigue donde quedó"; x.onclick=cerrarModal; lado.appendChild(x);
+      pie.appendChild(lado); c.appendChild(pie); suma();
     };
     pintar();
-  },{clase:"ventana-so"});
+  },{clase:"ventana-so mesa-ventana"});
+}
+
+function _mvFijo(clave,m){ const L=MESA_VOZ[clave]||[""]; return L[(semilla(clave+(m.n||""))+m.ronda)%L.length]; }
+
+function responderOf(of,modo){ const n=(E.notifs||[]).find(x=>x.acc&&x.acc.ofertaId===of.id&&!x.acc.resuelta)||{acc:{ofertaId:of.id}}; return responderOferta(n,modo); }
+function retirarOferta(of){
+  E.ofertasPend=(E.ofertasPend||[]).filter(o=>o.id!==of.id); (E.notifs||[]).forEach(n=>{ if(n.acc&&n.acc.ofertaId===of.id) n.acc.resuelta=true; });
+  if(E.mercadoLog) E.mercadoLog.rechazadas[of.jid]=E.idx;
+  notificar({t:of.comprador+" se retiró",tipo:"malo",bandeja:false,d:"Pediste demasiado por "+of.jid+" y se cansaron. No van a volver a llamar en un tiempo."});
+}
+function modalVender(of,j){
+  const m=mesaVenta(of,j), ped=m.ped||(m.ped={precio:_mRed(of.monto*1.2),pago:"contado"});
+  modal(box=>{
+    const cierra=()=>{ of.monto=m.final; of.pago=m.pago; const antes=j.vendido; responderOf(of,"aceptar"); if(j.vendido&&!antes){ cerrarModal(); render(); } else pintar(); };
+    const pintar=()=>{
+      box.innerHTML=""; const c=_mBarra(box,"Oferta por "+j.n,"📥"); c.classList.add("mesa");
+      const q=jugadorQuiereSalir(j,of), f=mesaFactorCobro(ped.pago), pone=_mRed(m.ofrece*f);
+      c.appendChild(el("div",null,_mFicha(Object.assign({},j,{clubId:E.club}),"vale "+plata(j.valor))));
+      const s=el("div","mesa-sillas"); s.innerHTML=_mSilla("🏟️",of.comprador,m.voz,m.rota?"mal":(m.final?"bien":""),of.pagaClausula?"":_mPuntos(m,m.max))+
+        vocesMercado(j,of,"venta").filter(v=>v.rol!=="prensa").map(v=>_mSilla({jugador:"👟",manager:"💼",hincha:"📣"}[v.rol]||"💬",v.quien,v.txt,v.rol==="jugador"?(q.quiere?"bien":"mal"):"")).join(""); c.appendChild(s);
+      const no=el("button","btn-aqua gris",m.rota?"Cerrar":"Rechazar"); no.onclick=()=>{ if(m.rota) retirarOferta(of); else responderOf(of,"rechazar"); cerrarModal(); render(); };
+      if(m.rota){ c.appendChild(no); no.classList.add("ancho"); return; }
+      if(j.futura) c.appendChild(el("p","mini",escHtml(j.futura.club)+" se lleva el "+Math.round(j.futura.pct*100)+" % de esta venta: lo firmaste al comprarlo."));
+      const pie=el("div","mesa-pie"), lado=el("div","mesa-dos");
+      if(m.final||of.pagaClausula){
+        
+        if(!q.quiere&&!q.obligatorio&&!of._forzado){
+          c.appendChild(el("div","resul mitad","<b>Con "+escHtml(of.comprador)+" está cerrado en "+plata(of.monto)+".</b> Falta "+escHtml(j.n)+": "+escHtml(q.razon)));
+          const cv=el("button","btn-aqua ancho verde","Convencerlo"); cv.onclick=()=>{ if(convencerSalida(j,of)){ of._forzado=true; aviso(j.n+" aceptó irse, a regañadientes"); cierra(); return; }
+            j.moral=clamp((j.moral||70)-6,0,100); aplicarGrupos({camarin:-4,hinchada:esReferente(j)?-6:-2}); notificar({t:j.n+" se plantó",tipo:"malo",bandeja:false,d:"Lo apretaste y dijo que no. Moral −6, y el camarín lo leyó. "+of.comprador+" sigue esperando."}); aviso(j.n+" se plantó"); cerrarModal(); render(); }; pie.appendChild(cv);
+        } else { const b=el("button","btn-aqua ancho verde",(q.obligatorio?"Aceptar la cláusula · ":"Vender · ")+plata(of.monto)); b.onclick=()=>{ m.final=m.final||of.monto; cierra(); }; pie.appendChild(b); }
+      } else {
+        const vuelve=()=>{ guardar(); pintar(); };
+        _mPalanca(c,{n:"Pides",min:of.monto,max:Math.max(of.monto*2,j.valor*1.8),ref:of.monto,lee:()=>ped.precio,pone:v=>{ ped.precio=v; },pista:()=>"ponen "+plata(pone)});
+        _mFichas(c,"Cobras",[["contado","Al contado"],["cuotas","2 cuotas"],["futura","Me guardo 20 %"]],()=>ped.pago,k=>{ ped.pago=k; vuelve(); });
+        if(ped.pago!=="contado") c.appendChild(el("p","mini mesa-nota",{cuotas:"La mitad hoy y la otra en "+MESA_CUOTA_SEM+" semanas. A plazo se estiran más.",futura:"Hoy pagan un poco menos. Si lo vuelven a vender, el 20 % es tuyo."}[ped.pago]));
+        const bp=el("button","btn-aqua ancho verde","Pedir "+plata(ped.precio)); const r=c.querySelectorAll(".mesa-pal input,.mesa-pal button"); const al=()=>{ bp.textContent="Pedir "+plata(ped.precio); };
+        [].forEach.call(r,x=>x.addEventListener(x.tagName==="INPUT"?"input":"click",al));
+        bp.onclick=()=>{ const x=mesaPedir(m,j,of,ped); guardar(); if(x.cierra){ of.monto=m.final; of.pago=m.pago; if(q.quiere||of._forzado){ cierra(); return; } } pintar(); }; pie.appendChild(bp);
+        const ac=el("button","btn-aqua","Aceptar "+plata(pone)); ac.onclick=()=>{ m.final=pone; m.pago=ped.pago; of.monto=pone; of.pago=ped.pago; if(jugadorQuiereSalir(j,of).quiere||of._forzado) cierra(); else { guardar(); pintar(); } }; lado.appendChild(ac);
+      }
+      lado.appendChild(no); pie.appendChild(lado); c.appendChild(pie);
+    };
+    pintar();
+  },{clase:"ventana-so mesa-ventana"});
 }
 
 ;
@@ -28756,7 +28878,7 @@ function tarjetaAviso(n,conAcciones){
     const ba=el("button","btn-aqua chico verde","Aceptar venta");
     ba.onclick=()=>{ if(typeof responderOferta==="function"){ responderOferta(n,"aceptar"); render(); } };
     const bc=el("button","btn-aqua chico","Pedir más plata"); bc.style.marginLeft="6px";
-    bc.onclick=()=>{ if(typeof responderOferta==="function"){ responderOferta(n,"contra"); render(); } };
+    bc.onclick=()=>responderOferta(n,"contra");
     const br=el("button","btn-aqua chico gris","Rechazar"); br.style.marginLeft="6px";
     br.onclick=()=>{ if(typeof responderOferta==="function"){ responderOferta(n,"rechazar"); render(); } };
     cont.appendChild(ba); cont.appendChild(bc); cont.appendChild(br);
@@ -39384,39 +39506,6 @@ function pulirInstitucion74(){
     }
   });
 }
-function pulirMercado74(){
-  const need=huecoPlantel74();
-  $$("#vista .panel").forEach(p=>{
-    const tit=panelTitulo74(p);
-    if(tit==="Objetivos en el mercado"){
-      const c=p.cuerpo||p.querySelector(".cuerpo");
-      if(c && !c.querySelector(".merc-need-cab")){
-        const d=el("p","mini merc-need-cab");
-        d.innerHTML=need.length
-          ?"Objetivo = un jugador que el ojeador te marca esta semana. <b>Tu plantel está corto de "+need.join(", ")+"</b>: prioriza esos. Ojear cuesta poco y te dice si el techo vale la plata. Negociar no es apretar «comprar»: precio, sueldo y rol. A las 3 rondas se levantan."
-          :"Objetivo = un jugador que el ojeador te marca esta semana. El plantel está cubierto; ficha solo si es un salto de nivel. Ojear antes. Negociar: precio + sueldo + rol.";
-        c.insertBefore(d, c.firstChild&&c.firstChild.nextSibling);
-      }
-      p.querySelectorAll(".resul").forEach(n=>{
-        n.classList.add("merc-card");
-        if(need.length){
-          const pos=need.find(x=>n.textContent.indexOf(x)>=0);
-          if(pos && !n.querySelector(".merc-need")) n.appendChild(el("div","merc-need","Te falta profundidad acá ("+pos+")."));
-        }
-      });
-    }
-    if(tit==="Cesiones a préstamo"){
-      const c=p.cuerpo||p.querySelector(".cuerpo");
-      if(c && !c.querySelector(".merc-ces")){
-        const d=el("p","mini merc-ces","Cesión = el pibe se va un año, el otro club le paga el sueldo, vuelve con más nivel y minutos. Sirve si no te entra en el once y tiene proyección. No cedas al titular ni al que es tu único ARQ.");
-        if(c.firstChild) c.insertBefore(d, c.firstChild.nextSibling);
-      }
-    }
-    if(tit==="Vender jugadores"){
-      p.querySelectorAll(".resul").forEach(n=>n.classList.add("merc-card"));
-    }
-  });
-}
 function pulirAjustes74(host){
   const v=host||$("#vista"); if(!v) return;
   if(v.querySelector(".aj-anim-74")) return;
@@ -39487,11 +39576,6 @@ function pulirCalendario75(){
     const orig=vistaInstitucion;
     vistaInstitucion=function(){ orig.apply(this,arguments); try{ pulirInstitucion74(); }catch(e){} };
     vistaInstitucion._p74=true;
-  }
-  if(typeof vistaMercado==="function" && !vistaMercado._p74){
-    const orig=vistaMercado;
-    vistaMercado=function(){ orig.apply(this,arguments); try{ pulirMercado74(); }catch(e){} };
-    vistaMercado._p74=true;
   }
   if(typeof vistaAjustes==="function" && !vistaAjustes._p74){
     const orig=vistaAjustes;
@@ -49087,7 +49171,7 @@ devDoctorRegistrar({id:"mercado_busqueda", area:"motor", n:"Mercado: se busca en
   if(typeof poolMercadoReal!=="function"||typeof _normBusq!=="function") return _dmal("sin búsqueda de mercado");
   var pool=poolMercadoReal(), clubes={}; pool.forEach(function(j){ clubes[j.clubId]=1; });
   var nClub=Object.keys(clubes).length;
-  if(nClub<20) falta.push("la búsqueda solo cubre "+nClub+" clubes");
+  if(nClub<(eraVieja()?10:20)) falta.push("la búsqueda solo cubre "+nClub+" clubes");
   if(E.club!=="CC"){ var q=_normBusq("colo colo"), cc=pool.filter(function(j){ return _normBusq(j.club).indexOf(q)>=0; }).length;
     if(!cc) falta.push("buscar «colo colo» no encuentra a nadie de Colo-Colo"); }
   if(typeof recomendadosMercado==="function"){
@@ -54553,6 +54637,104 @@ if(typeof devDoctorRegistrar==="function"){
       try{ ["en-partido","en-previa"].forEach(c=>{ b.classList.remove("en-partido","en-previa"); b.classList.add(c); if(getComputedStyle(w).display!=="none") f.push("con «"+c+"» una ventana del escritorio sigue encima (en el celular tapa el partido entero)"); }); }
       finally{ w.remove(); b.classList.toggle("en-partido",tenia.p); b.classList.toggle("en-previa",tenia.v); }
       return f.length?_dmal(f[0],f):_dok("previa y partido quedan libres");
+    }});
+}
+
+;
+/* ==== js/dev-mesa.js ==== */
+"use strict";
+
+
+
+
+
+
+function _enCopia(fn){
+  const sE=E, g0=guardar, av=aviso, nt=notificar, pn=window.pushNotif; let r;
+  guardar=function(){ return Promise.resolve(true); }; aviso=function(){}; notificar=function(){}; if(pn) window.pushNotif=function(){};
+  try{ E=JSON.parse(JSON.stringify(sE)); activarLiga(E.eraBase); r=fn(); } finally{ guardar=g0; aviso=av; notificar=nt; if(pn) window.pushNotif=pn; E=sE; if(E) activarLiga(E.eraBase); }
+  return r;
+}
+function probarMesas(o){
+  o=o||{};
+  return _enCopia(()=>{
+    const pool=poolMercadoReal(), paso=Math.max(1,Math.floor(pool.length/(o.n||60))), r={n:0,paga:0,regatea:0,rebaja:[],insulta:0,repite:0,miente:[],bajo:[],terco:0,rondas:[]};
+    for(let i=0;i<pool.length;i+=paso){
+      const j=pool[i], of=(p,x)=>Object.assign({precio:p,pago:"contado",sueldo:j.pidesueldo,anios:2,rol:"titular"},x); r.n++;
+      const nueva=()=>{ delete E.mesas[j.n]; return mesaCompra(j); };
+      if(!E.mesas) E.mesas={};
+      
+      ["titular","suplente"].forEach(rol=>{ const u=mesaJugador(j,of(1,{rol:rol,anios:1})); if(!u.ok&&u.sueldo&&!mesaJugador(j,of(1,{rol:rol,anios:1,sueldo:u.sueldo})).ok) r.miente.push(j.n); });
+      const q=mesaJugador(j,of(1));
+      if(!q.ok&&q.sueldo==null) r.terco++;
+      const s=q.ok?j.pidesueldo:(q.sueldo||j.pidesueldo*1.9);
+      
+      let m=nueva(), x=mesaOfertar(m,j,of(m.pide,{sueldo:s})); if(x.club) r.paga++;
+      
+      m=nueva(); let p=m.pide*0.8, k=0; const ini=m.pide; x={}; while(k++<12){ x=mesaOfertar(m,j,of(p,{sueldo:s})); if(x.club||x.rota) break; p=Math.min(m.pide,p+(m.pide-p)*0.45); }
+      if(x.club){ r.regatea++; r.rebaja.push(1-p/ini); r.rondas.push(k); if(p<m.piso*0.965) r.bajo.push(j.n); }
+      
+      m=nueva(); for(k=0;k<8;k++){ x=mesaOfertar(m,j,of(m.base*0.35,{sueldo:s})); if(x.club||x.rota) break; } if(x.rota&&k<=3) r.insulta++;
+      m=nueva(); for(k=0;k<8;k++){ x=mesaOfertar(m,j,of(m.pide*0.72,{sueldo:s})); if(x.club||x.rota) break; m._f=m._f||m.pide*0.72; } if(x.rota||x.club) r.repite++;
+      delete E.mesas[j.n];
+    }
+    return r;
+  });
+}
+if(typeof devDoctorRegistrar==="function"){
+  devDoctorRegistrar({id:"mesa_compra", area:"motor", n:"La mesa de fichajes: pagar cierra, regatear rebaja, insultar rompe y nadie miente con lo que pide",
+    arreglo:"js/negociacion.js ▸ mesaCompra (piso y precio), mesaOfertar (rondas y paciencia), mesaJugador (sueldo que dice = sueldo con que firma).",
+    fn:function(){
+      if(!E||!E.club||!E.plantel) return _dok("sin partida");
+      const r=probarMesas({n:60}), f=[], prom=L=>L.reduce((a,b)=>a+b,0)/Math.max(1,L.length), reb=prom(r.rebaja); if(!r.n) return _dmal("el mercado no tiene a nadie",["poolMercadoReal() vacío"]);
+      if(r.paga<r.n) f.push("pagar lo que piden no cierra con el club en "+(r.n-r.paga)+" de "+r.n);
+      if(r.miente.length) f.push("dicen un sueldo y después no firman con ese: "+r.miente.slice(0,4).join(", "));
+      if(r.regatea<r.n*0.8) f.push("regatear con criterio solo cierra "+r.regatea+" de "+r.n); if(reb<0.02||reb>0.22) f.push("regatear rebaja "+Math.round(reb*100)+" % en promedio (se espera entre 2 y 22)");
+      if(r.bajo.length) f.push("se vende por debajo del piso del club: "+r.bajo.slice(0,3).join(", ")); if(r.insulta<r.n) f.push("ofrecer una miseria no los hace pararse en "+(r.n-r.insulta)+" de "+r.n); if(r.repite<r.n) f.push("repetir la misma oferta no cansa a nadie en "+(r.n-r.repite));
+      _enCopia(()=>{ const j=poolMercadoReal()[0], m=mesaCompra(j), of={precio:m.pide*0.8,pago:"contado",sueldo:j.pidesueldo,anios:2,rol:"titular"}; mesaOfertar(m,j,of); const pide=m.pide; if(mesaCompra(j).pide!==pide||mesaCompra(j).ronda!==1) f.push("cerrar y abrir la mesa la reinicia: se puede probar gratis hasta que salga");
+        for(let k=0;k<9;k++) mesaOfertar(m,j,Object.assign({},of,{precio:1e-3})); if(mesaCompra(j).rota==null) f.push("la mesa rota se abre como nueva"); E.idx+=MESA_FRIO+1; if(mesaCompra(j).rota!=null) f.push("el club no vuelve a contestar nunca"); });
+      return f.length?_dmal(f[0],f):_dok(r.n+" fichajes negociados: regatear rebaja "+Math.round(reb*100)+" % en "+prom(r.rondas).toFixed(1)+" rondas · "+r.terco+" no vienen ni con plata");
+    }});
+  devDoctorRegistrar({id:"mesa_paga", area:"motor", n:"Lo que firmas en la mesa se paga: cuotas, 20 % futuro y tope al vender",
+    arreglo:"js/negociacion.js ▸ cobrarVenta, anotarCuota, pagarCuotas; js/mercado.js ▸ cerrarFichaje y responderOferta.",
+    fn:function(){
+      if(!E||!E.club||!E.plantel) return _dok("sin partida");
+      const f=[], cerca=(a,b)=>Math.abs(a-b)<0.3;
+      _enCopia(()=>{
+        const j=poolMercadoReal().find(x=>typeof cupoPermite!=="function"||cupoPermite(x).ok); if(!j) return; E.plata=1e6; E.cuotasPend=[]; const c0=E.plata;
+        const nu=cerrarFichaje(j,{precio:100,sueldo:j.pidesueldo,rol:"titular",anios:2,pago:"cuotas",comision:5}); if(!cerca(c0-E.plata,55)) f.push("en 2 cuotas hoy salen "+(c0-E.plata)+" y debían ser 55");
+        if(nu.contrato.hasta!==E.anio+1) f.push("firmó 2 años y el contrato dice "+nu.contrato.hasta); if(!E.cuotasPend.length) f.push("la segunda cuota no quedó anotada");
+        const c1=E.plata; pagarCuotas(); if(E.plata!==c1) f.push("la cuota se cobra antes de tiempo"); const q=E.cuotasPend[0]; if(q){ E.anio=q.anio; E.idx=q.idx; pagarCuotas(); pagarCuotas(); if(!cerca(c1-E.plata,50)) f.push("la segunda cuota cobra "+(c1-E.plata)+" y debían ser 50"); }
+        E.cuotasPend=[{mio:false,club:"X",n:"Y",monto:80,anio:E.anio,idx:0}]; E.plata=30; const d0=E.deuda||0; pagarCuotas(); if(!cerca(E.plata,0)||!cerca(E.deuda-d0,55)) f.push("sin plata para la cuota no queda como deuda");
+        nu.futura={pct:0.2,club:"X"}; E.plata=0; cobrarVenta(nu,100,"contado","Z"); if(!cerca(E.plata,80)) f.push("con 20 % futuro entran "+E.plata+" de 100 y debían ser 80");
+        E.cuotasPend=[]; E.plata=0; delete nu.futura; cobrarVenta(nu,100,"cuotas","Z"); if(!cerca(E.plata,50)||!E.cuotasPend.some(x=>x.mio&&cerca(x.monto,50))) f.push("al vender en cuotas no quedan mitad y mitad");
+        
+        let suma=0, n=0; E.plantel.filter(x=>!x.vendido).slice(0,20).forEach((x,i)=>{ const of={id:"dm"+i,jid:x.n,comprador:"Z",monto:100}, m=mesaVenta(of,x); let p=150, r={}; for(let k=0;k<9&&!r.cierra&&!r.rota;k++){ r=mesaPedir(m,x,of,{precio:p,pago:"contado"}); p=Math.max(m.ofrece,p-(p-m.ofrece)*0.4); } const v=r.cierra?m.final:m.ofrece; if(v>m.tope*1.06) f.push("pagan "+v+" con un tope de "+m.tope); suma+=v; n++; });
+        if(n&&suma/n<104) f.push("pedir más casi no sirve: suben "+(suma/n-100).toFixed(1)+" %");
+      });
+      return f.length?_dmal(f[0],f):_dok("cuotas, deuda si no alcanza, porcentaje futuro, contrato y ventas calzan");
+    }});
+  devDoctorRegistrar({id:"contratos_vencen", area:"motor", n:"Los contratos vencen de verdad: unos renuevan, otros se van libres, y nunca te dejan sin equipo",
+    arreglo:"js/negociacion.js ▸ vencerContratos() (lo llama nuevoAnio) y avisarContratos() a mitad de año.",
+    fn:function(){
+      if(!E||!E.club||!E.plantel) return _dok("sin partida");
+      const f=[]; let det="";
+      _enCopia(()=>{ const vivos=E.plantel.filter(j=>!j.vendido&&!j.cedido&&!j.prestamo); vivos.forEach(j=>{ j.contrato=j.contrato||{}; j.contrato.hasta=E.anio; j.moral=30; }); const n0=plantelDisponible(); E.anio++; const se=vencerContratos();
+        if(n0>PLANTEL_MIN_VENTA+1&&!se.length) f.push("con todos los contratos vencidos y el camarín por el suelo no se va nadie"); if(se.length>4||plantelDisponible()<Math.min(n0,PLANTEL_MIN_VENTA)) f.push("se van "+se.length+" y quedas con "+plantelDisponible());
+        if(E.plantel.some(j=>!j.vendido&&!j.cedido&&!j.prestamo&&j.contrato&&j.contrato.hasta<E.anio)) f.push("quedan jugadores con el contrato vencido"); if(E.plantel.filter(j=>j.pos==="ARQ"&&!j.vendido).length<Math.min(2,vivos.filter(j=>j.pos==="ARQ").length)) f.push("te deja sin arqueros"); det=se.length+" se van con el peor camarín posible"; });
+      const v=contratosPorVencer(); return f.length?_dmal(f[0],f):_dok(det+" · este año se vencen "+v.length);
+    }});
+  devDoctorRegistrar({id:"mercado_epoca", area:"contenido", n:"Cada época con su gente: ni Otamendi en 1991 ni clubes amateurs de 1925 en 2026",
+    arreglo:"js/data-plantel.js ▸ idsClubesCpu(), anioPlantelReal() y limpiarCpuEpoca() (partidas viejas).",
+    fn:function(){
+      if(!E||!E.club) return _dok("sin partida");
+      const f=[], pool=poolMercadoReal(), vieja=eraVieja(), hoy={}, viejo={};
+      Object.keys(PLANTELES_REALES).forEach(id=>Object.keys(PLANTELES_REALES[id]).forEach(y=>PLANTELES_REALES[id][y].forEach(a=>{ (+y>=2026?hoy:viejo)[a[0]]=1; })));
+      if(vieja){ const x=pool.filter(j=>j.real&&hoy[j.n]&&!viejo[j.n]); if(x.length) f.push("en "+E.anio+" se vende gente de 2026: "+x.slice(0,4).map(j=>j.n+" ("+j.club+")").join(", ")); }
+      else { const am=((typeof LIGAS==="object"&&LIGAS[1925])||[]).map(c=>c.id).filter(id=>!((LIGA_2026||[]).concat(LIGA_B_2026||[],LIGA_C_2026||[]).some(c=>c.id===id))), x=pool.filter(j=>am.indexOf(j.clubId)>=0); if(x.length) f.push(x.length+" jugadores de clubes que ya no existen: "+x.slice(0,3).map(j=>j.n+" ("+j.club+")").join(", ")); }
+      const nom={}; idsClubesCpu().forEach(id=>{ const n=_nomClubCpu(id); if(nom[n]) f.push(n+" está dos veces ("+nom[n]+" y "+id+")"); nom[n]=id; });
+      const rec=recomendadosMercado(); if(rec.some(j=>typeof cupoPermite==="function"&&!cupoPermite(j).ok&&!/cupo/.test(j._porque||""))) f.push("el ayudante recomienda extranjeros sin cupo y sin decirlo"); if(!rec.length) f.push("el ayudante no recomienda a nadie");
+      return f.length?_dmal(f[0],f):_dok(Object.keys(nom).length+" clubes y "+pool.length+" jugadores, todos de "+E.anio+" · "+rec.length+" recomendados");
     }});
 }
 
@@ -60588,13 +60770,15 @@ function presupuestoCompra(id){
   return _r(p*_infl()/INFL_2026);
 }
 var COMPRADORES_AFUERA=["un club de la MLS","un club brasileño","un club mexicano","un club de Arabia Saudita","un club argentino","un club de Portugal"];
+
+function compradoresAfuera(){ const a=(E&&E.anio)||2026; return a<1940?["un club argentino","un club uruguayo","un club de provincia"]:(a<2005?["un club argentino","un club mexicano","un club español","un club brasileño","un club colombiano"]:COMPRADORES_AFUERA); }
 function compradorPara(j,rr,monto){
   rr=rr||Math.random;
   let ids=(typeof idsClubesCpu==="function")?idsClubesCpu().filter(id=>id!==(E&&E.club)):[];
   const miDiv=(typeof miDivision==="function")?miDivision():1;
   const pueden=ids.filter(id=>presupuestoCompra(id)>=monto*0.9 && divisionDe(id)<=Math.max(miDiv,1));
   if(pueden.length){ const id=pueden[Math.floor(rr()*pueden.length)]; return {id:id, n:(typeof _nomClubCpu==="function"?_nomClubCpu(id):id)}; }
-  return {id:null, n:COMPRADORES_AFUERA[Math.floor(rr()*COMPRADORES_AFUERA.length)]};
+  return {id:null, n:(L=>L[Math.floor(rr()*L.length)])(compradoresAfuera())};
 }
 
 function jugadoresLibres(){
@@ -60698,14 +60882,9 @@ function panelLibresPrestamos(){
     const lista=(MERC_EXTRA==="libres"?jugadoresLibres():prestables().sort((a,b)=>b.nivel-a.nivel))
       .filter(j=>!MERC_FILTRO.pos||j.pos===MERC_FILTRO.pos).slice(0,MERC_EXTRA==="libres"?24:20);
     if(!lista.length) box.appendChild(el("p","mini","No hay nadie disponible con ese filtro."));
-    lista.forEach(j=>{
-      const d=el("div","resul mitad");
-      const costo=MERC_EXTRA==="libres"?("prima "+plata(j.prima)+" + sueldo "+plata(j.pidesueldo)):("préstamo "+plata(costoPrestamo(j))+" + medio sueldo "+plata(Math.max(1,Math.round((j.sueldo||10)*0.5))));
-      d.innerHTML="<b>"+(j.real?"● ":"")+escHtml(j.n)+" <span class='mini'>("+escHtml(MERC_EXTRA==="libres"?"libre":(j.club||"—"))+")</span></b><br>"+
-        j.pos+" · "+j.edad+" años · nivel "+j.nivel+(j.proy>j.nivel+4?" · proy "+j.proy:"")+" · "+costo;
-      const b=el("button","btn-aqua chico verde",MERC_EXTRA==="libres"?"Fichar libre":"Pedir a préstamo"); b.style.marginTop="6px"; b.disabled=!abierta;
-      b.onclick=()=>{ const r=MERC_EXTRA==="libres"?ficharLibre(j):pedirPrestamo(j); aviso(r.msg); if(r.ok) render(); };
-      d.appendChild(b); box.appendChild(d);
+    lista.forEach(j=>{ const li=MERC_EXTRA==="libres";
+      box.appendChild(tarjetaJug(j,(li?j.pos+" · "+j.edad+" años"+((j.proy||0)>j.nivel+4?" · techo "+j.proy:"")+"<br>Prima <b>"+plata(j.prima)+"</b> · sueldo "+plata(j.pidesueldo):_mjDatos(j)+"<br>Préstamo <b>"+plata(costoPrestamo(j))+"</b> · medio sueldo "+plata(Math.max(1,Math.round((j.sueldo||10)*0.5)))),
+        [[li?"Fichar":"Pedir",()=>{ const r=li?ficharLibre(j):pedirPrestamo(j); aviso(r.msg); if(r.ok) render(); },"verde",!abierta]]));
     });
   };
   pintar();
@@ -74033,4 +74212,4 @@ function plegarVista(){
 
 ;
 ;self.__papaOK=1;
-self.JUEGO_ARCHIVOS=["js/util.js","js/iconos8.js","js/fondo8.js","js/explica.js","js/donar.js","js/idiomas.js","js/data-liga.js","js/data-escudos.js","js/data-plantel.js","js/data-grok.js","js/data-historia.js","js/data-periodistas.js","js/data-grupos.js","js/data-storylines.js","js/data-decisiones.js","js/data-decisiones-plus.js","js/data-eventos.js","js/data-proc.js","js/motor.js","js/partidas.js","js/data-estadios.js","js/data-clubes2026.js","js/data-grok-plus.js","js/data-b2026.js","js/data-segunda2026.js","js/temporadas.js","js/temporada-2027.js","js/data-clubes-meta.js","js/liga-registrar.js","js/data-argentina2026.js","js/data-2006.js","js/data-1925.js","js/data-1991-plus.js","js/partido.js","js/carrera.js","js/mercado.js","js/ia.js","js/data-copas2026.js","js/redes.js","js/reputacion.js","js/retrato.js","js/casino.js","js/bolsa.js","js/memoria.js","js/barra.js","js/logros.js","js/storylines.js","js/nube.js","js/servidor.js","js/ui-partido.js","js/data-kits.js","js/cancha.js","js/gritos.js","js/momentos.js","js/data-proximamente.js","js/ui.js","js/ventanas.js","js/multi.js","js/data-voz.js","js/data-tuits.js","js/data-tuits-76.js","js/plop-motor.js","js/data-grok-beta.js","js/data-32.js","js/data-35.js","js/data-36.js","js/data-historico.js","js/data-superprompt-83.js","js/data-formato2026.js","js/mundo.js","js/pulido.js","js/data-voz-76.js","js/data-epocas-78.js","js/federacion.js","js/federacion-poder.js","js/epoca-intro.js","js/data-tarea-e.js","js/data-huecos-87.js","js/data-planteles.js","js/data-caza-97.js","js/data-caza-98.js","js/data-plop-equipo.js","js/data-planteles-epoca.js","js/data-rigor-801.js","js/data-996.js","js/data-998.js","js/data-999.js","js/dev-esquema.js","js/dev-auditor.js","js/dev-editor.js","js/dev-clonar.js","js/dev-cobertura.js","js/dev-doctor.js","js/data-fixture2026.js","js/dev-decisiones.js","js/dev-banco.js","js/dev-3d.js","js/dev-orden.js","js/dev-temporada.js","js/dev-firme.js","js/dev-partido.js","js/dev-diseno.js","js/data-afa-rigor.js","js/data-alma-9012.js","js/data-alma-9013.js","js/data-alma-9014.js","js/ui-jornada.js","js/data-preguntas-92.js","js/mundo-vivo.js","js/data-alma-arg.js","js/data-epocas-alma.js","js/copas-vivas.js","js/copas-epocas.js","js/mundo-epoca.js","js/offline.js","js/papa-armar.js","js/papa.js","js/vida-ui.js","js/calendario-real.js","js/noticias-relevantes.js","js/estadio-dibujo.js","js/plop-mejoras.js","js/economia-real.js","js/vida-real.js","js/amistosos.js","js/conmebol-ko.js","js/calendario-sofa.js","js/data-respuestas.js","js/prensa-real.js","js/historia-carrera.js","js/ajustes-real.js","js/arco3d.js","js/interfaz-aero.js","js/data-alma-9077.js","js/data-nuevos-2027.js","js/data-historia-clubes.js","js/poder-sombra.js","js/vida-hoy.js","js/metas-real.js","js/temporadas-archivo.js","js/data-ranuras.js","js/aero7.js","js/plop-perfil.js","js/data-plop-banco.js","js/plop-vivo.js","js/pizarra-auto.js","js/arco-realismo.js","js/arco-gl.js","js/red3d.js","js/cancha3d.js","js/entrada3d.js","js/data-estadios3d.js","js/estadio3d.js","js/modelo3d.js","js/bp3d.js","js/arranque-justo.js","js/extranjeros.js","js/rendimiento.js","js/ayudante.js","js/estrellas.js","js/sonido.js","js/correo.js","js/escritorio-vista.js","js/plegar.js"];
+self.JUEGO_ARCHIVOS=["js/util.js","js/iconos8.js","js/fondo8.js","js/explica.js","js/donar.js","js/idiomas.js","js/data-liga.js","js/data-escudos.js","js/data-plantel.js","js/data-grok.js","js/data-historia.js","js/data-periodistas.js","js/data-grupos.js","js/data-storylines.js","js/data-decisiones.js","js/data-decisiones-plus.js","js/data-eventos.js","js/data-proc.js","js/motor.js","js/partidas.js","js/data-estadios.js","js/data-clubes2026.js","js/data-grok-plus.js","js/data-b2026.js","js/data-segunda2026.js","js/temporadas.js","js/temporada-2027.js","js/data-clubes-meta.js","js/liga-registrar.js","js/data-argentina2026.js","js/data-2006.js","js/data-1925.js","js/data-1991-plus.js","js/partido.js","js/carrera.js","js/mercado.js","js/negociacion.js","js/ia.js","js/data-copas2026.js","js/redes.js","js/reputacion.js","js/retrato.js","js/casino.js","js/bolsa.js","js/memoria.js","js/barra.js","js/logros.js","js/storylines.js","js/nube.js","js/servidor.js","js/ui-partido.js","js/data-kits.js","js/cancha.js","js/gritos.js","js/momentos.js","js/data-proximamente.js","js/ui.js","js/ventanas.js","js/multi.js","js/data-voz.js","js/data-tuits.js","js/data-tuits-76.js","js/plop-motor.js","js/data-grok-beta.js","js/data-32.js","js/data-35.js","js/data-36.js","js/data-historico.js","js/data-superprompt-83.js","js/data-formato2026.js","js/mundo.js","js/pulido.js","js/data-voz-76.js","js/data-epocas-78.js","js/federacion.js","js/federacion-poder.js","js/epoca-intro.js","js/data-tarea-e.js","js/data-huecos-87.js","js/data-planteles.js","js/data-caza-97.js","js/data-caza-98.js","js/data-plop-equipo.js","js/data-planteles-epoca.js","js/data-rigor-801.js","js/data-996.js","js/data-998.js","js/data-999.js","js/dev-esquema.js","js/dev-auditor.js","js/dev-editor.js","js/dev-clonar.js","js/dev-cobertura.js","js/dev-doctor.js","js/data-fixture2026.js","js/dev-decisiones.js","js/dev-banco.js","js/dev-3d.js","js/dev-orden.js","js/dev-temporada.js","js/dev-firme.js","js/dev-mesa.js","js/dev-partido.js","js/dev-diseno.js","js/data-afa-rigor.js","js/data-alma-9012.js","js/data-alma-9013.js","js/data-alma-9014.js","js/ui-jornada.js","js/data-preguntas-92.js","js/mundo-vivo.js","js/data-alma-arg.js","js/data-epocas-alma.js","js/copas-vivas.js","js/copas-epocas.js","js/mundo-epoca.js","js/offline.js","js/papa-armar.js","js/papa.js","js/vida-ui.js","js/calendario-real.js","js/noticias-relevantes.js","js/estadio-dibujo.js","js/plop-mejoras.js","js/economia-real.js","js/vida-real.js","js/amistosos.js","js/conmebol-ko.js","js/calendario-sofa.js","js/data-respuestas.js","js/prensa-real.js","js/historia-carrera.js","js/ajustes-real.js","js/arco3d.js","js/interfaz-aero.js","js/data-alma-9077.js","js/data-nuevos-2027.js","js/data-historia-clubes.js","js/poder-sombra.js","js/vida-hoy.js","js/metas-real.js","js/temporadas-archivo.js","js/data-ranuras.js","js/aero7.js","js/plop-perfil.js","js/data-plop-banco.js","js/plop-vivo.js","js/pizarra-auto.js","js/arco-realismo.js","js/arco-gl.js","js/red3d.js","js/cancha3d.js","js/entrada3d.js","js/data-estadios3d.js","js/estadio3d.js","js/modelo3d.js","js/bp3d.js","js/arranque-justo.js","js/extranjeros.js","js/rendimiento.js","js/ayudante.js","js/estrellas.js","js/sonido.js","js/correo.js","js/escritorio-vista.js","js/plegar.js"];

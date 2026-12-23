@@ -392,7 +392,7 @@ function plantelGenerado(clave, fuerza, pais){
 /* XI rival: plantel vivo de la CPU si existe. Si no, documentado. Nunca se queda pegado en 2026. */
 function plantelRival(idOrNombre,fuerza){
   const id=idClubDe(idOrNombre);
-  if(id && typeof cpuPlantel==="function"){
+  if(id && typeof E!=="undefined" && E && (anioPlantelReal(id)!=null || !paisDeRival(idOrNombre,id))){
     try{
       const pl=cpuPlantel(id);
       if(pl&&pl.length>=11){
@@ -411,7 +411,7 @@ function plantelRival(idOrNombre,fuerza){
   let reales=pack&&(pack[anio]||null);
   if(!reales && pack){
     const ys=Object.keys(pack).map(Number).filter(function(n){ return !isNaN(n); }).sort(function(a,b){ return b-a; });
-    const y=ys.find(function(x){ return x<=anio; })||ys[0];
+    const y=ys.find(function(x){ return x<=anio && !(E&&eraVieja()&&x>=2026); });
     if(y!=null) reales=pack[y];
   }
   if(reales&&reales.length>=11){
@@ -425,18 +425,42 @@ function plantelRival(idOrNombre,fuerza){
 /* ---------- CPUs: el resto de los clubes envejece, se retira y se ficha ----------
    7.9010 · el mundo no se queda congelado en 2026. Cada club tiene plantel vivo
    en E.cpu.sq[id]. Al pasar el año crecen, cuelgan los botines y se mueven. */
+/* 7.9159 · CADA ÉPOCA CON SU GENTE. La lista juntaba los clubes de todas las épocas: en 2026 te ofrecían jugadores de Primero de Mayo y Eleuterio
+   Ramírez (amateurs de 1925) con nivel de River, y en 1925 o 1991 podías comprar a Otamendi. Ahora: en 2026 los clubes de hoy; en una época
+   antigua, los de su liga y los de afuera que tengan plantel documentado de esos años. */
+function eraVieja(){ const b=E&&E.eraBase; return typeof b==="number"&&b<2026; }
+/* el año del plantel real que corresponde usar (nunca uno del futuro); null si no hay */
+function anioPlantelReal(id){
+  const pack=typeof PLANTELES_REALES==="object"&&PLANTELES_REALES[id]; if(!pack) return null;
+  const anio=(E&&E.anio)||2026, vieja=eraVieja();
+  const L=Object.keys(pack).map(Number).filter(n=>!isNaN(n)&&n<=anio&&!(vieja&&n>=2026)).sort((x,y)=>y-x);
+  if(L.length&&!(vieja&&anio-L[0]>12)) return L[0];   /* pasados 12 años ya no es el mismo equipo */
+  /* 1989 y 1990 usan el plantel de 1991: es lo más cercano documentado */
+  const c=vieja?Object.keys(pack).map(Number).filter(n=>n>anio&&n-anio<=2&&n<2026).sort((x,y)=>x-y):[];
+  return c.length?c[0]:null;
+}
 function idsClubesCpu(){
   const ids={};
-  if(typeof PLANTELES_REALES==="object") Object.keys(PLANTELES_REALES).forEach(function(id){ ids[id]=1; });
-  [typeof LIGA_2026!=="undefined"&&LIGA_2026, typeof LIGA_B_2026!=="undefined"&&LIGA_B_2026,
-   typeof LIGA_C_2026!=="undefined"&&LIGA_C_2026, typeof CLUBES_NUEVOS!=="undefined"&&CLUBES_NUEVOS, typeof LIGA_ARG_2026!=="undefined"&&LIGA_ARG_2026,
-   typeof LIGA91!=="undefined"&&LIGA91].forEach(function(L){
-    if(Array.isArray(L)) L.forEach(function(c){ if(c&&c.id) ids[c.id]=1; });
-  });
-  if(typeof LIGAS==="object") Object.keys(LIGAS).forEach(function(era){
-    (LIGAS[era]||[]).forEach(function(c){ if(c&&c.id) ids[c.id]=1; });
-  });
+  if(!eraVieja()){
+    [typeof LIGA_2026!=="undefined"&&LIGA_2026, typeof LIGA_B_2026!=="undefined"&&LIGA_B_2026, typeof LIGA_C_2026!=="undefined"&&LIGA_C_2026,
+     typeof CLUBES_NUEVOS!=="undefined"&&CLUBES_NUEVOS, typeof LIGA_ARG_2026!=="undefined"&&LIGA_ARG_2026].forEach(L=>{ if(Array.isArray(L)) L.forEach(c=>{ if(c&&c.id) ids[c.id]=1; }); });
+    return Object.keys(ids);
+  }
+  const nombres={}, nom=x=>String(x||"").toLowerCase();
+  ((typeof LIGAS==="object"&&LIGAS[E.eraBase])||clubesLigaActual()).forEach(c=>{ ids[c.id]=1; nombres[nom(c.n)]=1; });
+  Object.keys(PLANTELES_REALES).forEach(id=>{ const y=anioPlantelReal(id); if(!ids[id]&&y!=null&&!nombres[nom(_nomClubCpu(id))]) ids[id]=1; });
   return Object.keys(ids);
+}
+/* partidas guardadas antes de 7.9159: salen los clubes que no son de la época y los planteles traídos del futuro */
+function limpiarCpuEpoca(){
+  if(!E||!E.cpu||!E.cpu.sq||E.cpu.v===2) return 0;
+  const vale={}; idsClubesCpu().forEach(id=>{ vale[id]=1; }); let n=0;
+  Object.keys(E.cpu.sq).forEach(id=>{
+    const pack=PLANTELES_REALES[id]||{}, y=anioPlantelReal(id), tengo={}; (E.cpu.sq[id]||[]).forEach(j=>{ if(j) tengo[j.n]=1; });
+    const futuro=eraVieja()&&Object.keys(pack).some(k=>+k>(y||0)&&+k>=2006&&pack[k].filter(a=>tengo[a[0]]).length>=3&&(+k>E.anio||+k>=2026));
+    if(!vale[id]||futuro){ delete E.cpu.sq[id]; n++; }
+  });
+  E.cpu.v=2; if(n) E.mercado=null; return n;
 }
 function _nomClubCpu(id){
   try{
@@ -447,31 +471,13 @@ function _nomClubCpu(id){
   return id;
 }
 function cpuSeedFromData(id, ySrc){
-  const pack=typeof PLANTELES_REALES==="object"&&PLANTELES_REALES[id];
-  if(pack){
-    let y=ySrc;
-    if(y==null || !pack[y]){
-      const years=Object.keys(pack).map(Number).filter(function(n){ return !isNaN(n); }).sort(function(a,b){ return b-a; });
-      const anio=(typeof E!=="undefined"&&E&&E.anio)||2026;
-      y=years.find(function(x){ return x<=anio; });
-      if(y==null) y=years[0];
-    }
-    if(y!=null && pack[y] && pack[y].length){
-      return pack[y].map(function(a){ return jugadorDesde(a); });
-    }
-  }
+  const pack=typeof PLANTELES_REALES==="object"&&PLANTELES_REALES[id], y=pack&&pack[ySrc]&&anioPlantelReal(id)===ySrc?ySrc:anioPlantelReal(id);
+  if(y!=null&&pack[y].length) return pack[y].map(function(a){ return jugadorDesde(a); });
   const c=(typeof clubMundo==="function"&&clubMundo(id))||(typeof CLUB_POR_ID==="object"&&CLUB_POR_ID[id])||{};
   if(typeof armarPlantel==="function") return armarPlantel(id, (typeof E!=="undefined"&&E&&E.anio)||2026, c.fuerza||60);
   return [];
 }
-function cpuAnioFuente(id){
-  const pack=typeof PLANTELES_REALES==="object"&&PLANTELES_REALES[id];
-  if(!pack) return (typeof E!=="undefined"&&E&&E.anio)||2026;
-  const years=Object.keys(pack).map(Number).filter(function(n){ return !isNaN(n); }).sort(function(a,b){ return b-a; });
-  const anio=(typeof E!=="undefined"&&E&&E.anio)||2026;
-  const y=years.find(function(x){ return x<=anio; });
-  return y!=null?y:(years[0]||anio);
-}
+function cpuAnioFuente(id){ const y=anioPlantelReal(id); return y!=null?y:((E&&E.anio)||2026); }
 function cpuEnvejecerUno(pl, id, anio, rr){
   pl=(pl||[]).slice();
   rr=rr||function(){ return Math.random(); };
@@ -505,7 +511,7 @@ function cpuEnvejecerUno(pl, id, anio, rr){
 }
 function cpuAsegurar(id){
   if(!id || typeof E==="undefined" || !E) return [];
-  if(!E.cpu) E.cpu={anio:null, sq:{}};
+  if(!E.cpu) E.cpu={anio:null, sq:{}, v:2};
   if(E.cpu.sq[id] && E.cpu.sq[id].length) return E.cpu.sq[id];
   const ySrc=cpuAnioFuente(id);
   let pl=cpuSeedFromData(id, ySrc);
@@ -520,7 +526,7 @@ function cpuAsegurar(id){
 }
 function cpuAsegurarTodos(){
   if(typeof E==="undefined" || !E) return;
-  if(!E.cpu) E.cpu={anio:null, sq:{}};
+  if(!E.cpu) E.cpu={anio:null, sq:{}, v:2};
   idsClubesCpu().forEach(function(id){ if(id!==E.club) cpuAsegurar(id); });
   if(E.cpu.anio==null) E.cpu.anio=E.anio;
 }
@@ -589,7 +595,7 @@ function poolMercadoReal(){
   const out=[];
   const yo=E.club;
   const pre=(E.preacuerdos||[]).reduce(function(s,pa){ if(pa&&pa.j&&pa.j.n) s[pa.j.n]=1; return s; },{});
-  Object.keys((E.cpu&&E.cpu.sq)||{}).forEach(function(id){
+  idsClubesCpu().forEach(function(id){
     if(id===yo) return;
     (E.cpu.sq[id]||[]).forEach(function(j){
       if(!j || j.vendido || j.cedido || pre[j.n]) return;

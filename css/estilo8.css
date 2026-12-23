@@ -288,3 +288,41 @@ html body:not(#e8) .modal.ajustes-ventana{ display:flex !important; flex-directi
   /* íconos de la barra al centro de su botón y el globito entero */
   #barra .barra-acc > .btn-aqua{ justify-content:center !important; overflow:visible !important }
 }
+
+/* ============================================================
+   7.9159 · LA MESA (js/negociacion.js): el jugador arriba, quién dice qué, las palancas y el pie que siempre se ve
+   ============================================================ */
+html body:not(#e8) .modal.mesa-ventana{ width:min(560px,calc(100vw - 20px)); max-width:min(560px,calc(100vw - 20px)) }
+.mesa-quien{ display:flex; align-items:center; gap:10px; margin-bottom:8px }
+.mesa-quien > div{ min-width:0 } .mesa-quien b{ display:block; font-size:17px; line-height:1.2 } .mesa-quien small{ color:var(--tinta-suave); font-size:12px }
+.mesa-sillas{ display:grid; gap:1px; margin:0 0 10px; border:1px solid rgba(127,140,155,.38); border-radius:4px; overflow:hidden; background:rgba(127,140,155,.3) }
+.mesa-silla{ display:flex; gap:9px; padding:7px 10px; background:var(--mesa-fondo,rgba(250,252,253,.94)); box-shadow:inset 3px 0 0 rgba(127,140,155,.55) }
+.mesa-silla.bien{ box-shadow:inset 3px 0 0 #3fa53a } .mesa-silla.mal{ box-shadow:inset 3px 0 0 #c8362b }
+.mesa-silla .mesa-ic{ flex:none; font-size:19px; line-height:1.25 } .mesa-silla > div{ flex:1; min-width:0 }
+.mesa-silla b{ font-size:12px } .mesa-silla p{ margin:1px 0 0; font-size:13.5px; line-height:1.35 }
+body[data-tema="negro"]{ --mesa-fondo:rgba(20,26,29,.9) }
+.mesa-pac{ float:right; display:inline-flex; gap:3px; padding-top:4px } .mesa-pac i{ width:9px; height:9px; border-radius:50%; border:1px solid rgba(90,100,110,.7) } .mesa-pac i.on{ background:#e2a21a; border-color:#a87308 }
+.mesa-pal{ margin:0 0 6px } .mesa-pal-cab{ display:flex; align-items:baseline; gap:8px } .mesa-pal-cab span{ font-size:12.5px } .mesa-pal-cab b{ font-size:17px; font-variant-numeric:tabular-nums } .mesa-pal-cab small{ margin-left:auto; color:var(--tinta-suave); font-size:12px }
+.mesa-pal-ctl{ display:grid; grid-template-columns:40px 1fr 40px; gap:8px; align-items:center } .mesa-pal-ctl .btn-aqua{ min-width:0 !important; width:40px; padding:0 !important; min-height:34px; font-size:18px !important; line-height:1 }
+.mesa-op{ margin:4px 0 6px } .mesa-op-n{ display:block; font-size:12.5px; margin-bottom:3px } .mesa-op .fichas{ gap:4px; flex-wrap:nowrap } .mesa-op .ficha{ flex:1 1 0; min-width:0; min-height:34px; padding:4px 5px !important; text-align:center }
+.mesa-nota{ margin:-2px 0 8px }
+.mesa-dos{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:6px 12px }
+html body:not(#e8) .mesa-ventana .mesa{ padding-bottom:0 !important }
+.mesa-pie{ position:sticky; bottom:0; z-index:2; margin:8px 0 0; padding:8px 0 10px; border-top:1px solid rgba(127,140,155,.38); background:var(--mesa-pie,#f6f9fb); display:grid; gap:6px }
+body[data-tema="negro"]{ --mesa-pie:#161c1f }
+.mesa-pie .mesa-dos{ gap:6px } .mesa-pie .btn-aqua{ margin:0 !important; min-height:38px; width:100% }
+.mesa-tot{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px } .mesa-tot span{ font-size:12.5px } .mesa-tot b{ font-size:18px; font-variant-numeric:tabular-nums } .mesa-tot b.rojo{ color:#c8362b } .mesa-tot small{ flex-basis:100%; color:var(--tinta-suave); font-size:12px }
+body[data-tema="negro"] .mesa-tot b.rojo{ color:#ff8d80 }
+@media (max-width:720px){
+  html body:not(#e8) .modal.mesa-ventana{ max-height:calc(100dvh - 16px) !important }
+  html body:not(#e8) .modal.mesa-ventana > .so-cuerpo{ max-height:calc(100dvh - 62px) !important }
+  .mesa-silla{ padding:6px 8px } .mesa-silla p{ font-size:13px } .mesa-dos{ grid-template-columns:1fr } .mesa-pie .mesa-dos{ grid-template-columns:1fr 1fr }
+}
+/* el mercado: una tarjeta por jugador, el botón a la derecha y no pegado al número */
+.mj{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 10px; align-items:center; padding:9px 2px; border-top:1px solid rgba(127,140,155,.28) } .mj:first-child{ border-top:0 }
+.mj-n{ font-size:14px; font-weight:700; min-width:0; overflow-wrap:anywhere } .mj-d{ grid-column:1; font-size:12.5px; line-height:1.4; color:var(--tinta-suave) } .mj-d b{ color:var(--tinta) }
+.mj-b{ grid-column:2; grid-row:1/span 2; display:flex; flex-direction:column; gap:5px; align-self:center } .mj-b .btn-aqua{ margin:0 !important; min-height:32px; width:100% }
+.mj-x{ grid-column:1/-1; font-size:12px; color:var(--tinta-suave) }
+.mj-niv{ display:inline-block; min-width:26px; margin-right:6px; padding:1px 4px; border-radius:3px; background:#41525e; color:#fff; font-size:12px; text-align:center; font-variant-numeric:tabular-nums } .mj-niv.a{ background:#2c7a27 } .mj-niv.b{ background:#8a6410 }
+.merc-tira{ display:flex; flex-wrap:wrap; gap:6px 18px; align-items:baseline } .merc-tira b{ font-size:17px; font-variant-numeric:tabular-nums } .merc-tira span{ font-size:12.5px } .merc-luz{ display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; background:#c8362b } .merc-luz.on{ background:#3fa53a }
+.panel .pick-buscar{ width:100%; max-width:none; box-sizing:border-box }

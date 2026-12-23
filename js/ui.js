@@ -3265,7 +3265,7 @@ function tarjetaAviso(n,conAcciones){
     const ba=el("button","btn-aqua chico verde","Aceptar venta");
     ba.onclick=()=>{ if(typeof responderOferta==="function"){ responderOferta(n,"aceptar"); render(); } };
     const bc=el("button","btn-aqua chico","Pedir más plata"); bc.style.marginLeft="6px";
-    bc.onclick=()=>{ if(typeof responderOferta==="function"){ responderOferta(n,"contra"); render(); } };
+    bc.onclick=()=>responderOferta(n,"contra");
     const br=el("button","btn-aqua chico gris","Rechazar"); br.style.marginLeft="6px";
     br.onclick=()=>{ if(typeof responderOferta==="function"){ responderOferta(n,"rechazar"); render(); } };
     cont.appendChild(ba); cont.appendChild(bc); cont.appendChild(br);
