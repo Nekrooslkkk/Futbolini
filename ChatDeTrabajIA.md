@@ -3118,3 +3118,9 @@ propia (REN, LSC = Lota Schwager, LIN). El doctor `paridad_clubes` cuenta lo que
 - Un penal, tiro libre o córner nuevo se decide antes (`ev.pre`) y la cancha lo juega con `cvParadoArmar`.
 - `scripts/juntar.js` arma DOS archivos: `js/juego.js` y `js/juego-dev.js`. Todo `js/dev-*.js` va al final de `js/orden.txt`, después de `js/taller.js`. El juego no puede llamar a una función del taller sin
   preguntar `typeof` antes: `juntar.js --revisar` lo revisa.
+
+**7.9164 (Claude) · Desde el palco. LEER si escriben textos de partido:**
+- `P.modo==="seguir"` ahora es el palco: no hay preguntas de dirección técnica. Lo que pasa ahí son casos de `js/data-palco.js` (formato arriba del archivo). Un caso nuevo es un bloque de texto, no código.
+- Cada caso necesita 2 o 3 opciones, lo que pasa con cada una (`si`) y lo que pasa si nadie contesta (`nada`). La plata va como parte de la taquilla (`plata:0.03` es 3 %), nunca más de 0.10. El doctor `palco` lo revisa.
+- `desde` y `hasta` son años. Nada de redes antes de 2008: para eso está la mesa `chat` con `hasta:2007`, que ahí es la radio.
+- Los controles del partido se arman en `controlesPartido(P)`. No los pinten en otro lado.

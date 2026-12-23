@@ -1,5 +1,5 @@
 "use strict";
-/* Futbolini · 7.9163 · 17 archivos en uno, armado por scripts/juntar.js (mismo código que js/papa-armar.js). NO SE EDITA A MANO: se editan los archivos de js/orden.txt y se corre node scripts/juntar.js */
+/* Futbolini · 7.9164 · 17 archivos en uno, armado por scripts/juntar.js (mismo código que js/papa-armar.js). NO SE EDITA A MANO: se editan los archivos de js/orden.txt y se corre node scripts/juntar.js */
 
 /* ==== js/dev-esquema.js ==== */
 "use strict";
@@ -7998,7 +7998,7 @@ devDoctorRegistrar({id:"var_y_corner", area:"motor", pesado:true, n:"El gol se v
     if(res==="gol"){ if(!(st.seq&&st.seq.red)) f.push("córner de gol sin la pelota en la red"); if(st.seq&&st.seq.fisico) cum.gol=(cum.gol||0)+1; else arrN++; centroCorner(P,pre,mio); const s=st.seq; _cvStep(P,0.05); if(st.orden||(st.seq&&st.seq!==s)) f.push("córner de gol que se juega dos veces"); }
     else if(st.ultimoRemate) cum[res]=(cum[res]||0)+1; });
   const med=l=>l.slice().sort((a,b)=>a-b)[l.length>>1]||0; const hechos=Object.keys(cum).reduce((s,k)=>s+cum[k],0), todos=Object.keys(tot).reduce((s,k)=>s+tot[k],0);
-  if(hechos<todos*0.55) f.push("solo "+hechos+" de "+todos+" córners terminan jugados en la cancha"); if(med(tCor)>20) f.push("un córner tarda "+med(tCor).toFixed(0)+" s: el partido se hace eterno");
+  if(hechos<todos*0.55) f.push("solo "+hechos+" de "+todos+" córners terminan jugados en la cancha"); if(med(tCor)>14) f.push("un córner tarda "+med(tCor).toFixed(0)+" s: el partido se hace eterno"); if(Math.max.apply(null,tCor)>24) f.push("hubo un córner de "+Math.max.apply(null,tCor).toFixed(0)+" s");
   det.push("VAR: el gol se ve a los "+med(tVar).toFixed(1)+" s y recién ahí se revisa"); det.push("córners: "+hechos+" de "+todos+" jugados hasta el final (mediana "+med(tCor).toFixed(1)+" s; "+JSON.stringify(cum)+")");
   const u=f.filter((x,i)=>f.indexOf(x)===i); return u.length?_dmal(u.length+" problema(s)",u.concat(det)):_dok(det.join(" · ")); }); }});
 
@@ -8041,6 +8041,31 @@ devDoctorRegistrar({id:"pelota_sola", area:"motor", pesado:true, n:"La pelota so
   fn:function(){ return _dazar(function(){ const r=devPelotaSola(), M=r.M, f=Object.keys(M.mal).map(k=>k+" · "+M.mal[k]+" vez/veces"+(/: /.test(k)?"":" la pelota se movió sin nadie a 2,7 m"));
     if(M.lejos) f.push("en "+M.lejos+" de "+M.dueno+" cuadros la pelota está a más de 1,8 m de su dueño"); if(M.corte) f.push(M.corte+" cambio(s) de escena sin que el corte tape la pantalla");
     const det=M.n+" cuadros · "+r.usado.salidas+" pelotas afuera y "+r.usado.laterales+" laterales en 150 s"; return f.length?_dmal(f.length+" problema(s)",f.concat(det)):_dok(det); }); }});
+
+
+
+function devPalco(){
+  const f=[], det=[], MESAS=["chat","estadio","seguridad","caja"], TIPOS=["spam","troll","insulto","racismo","amenaza","critica","tesoro"], EF=["plata","animo","tension","clima","censura","informe","hinchada","moral","riesgo","socios","gr","rep"], ids={};
+  const ef=(q,e)=>{ if(!e) return; Object.keys(e).forEach(k=>{ if(EF.indexOf(k)<0) f.push(q+": efecto «"+k+"» no existe"); }); if(e.gr) Object.keys(e.gr).forEach(k=>{ if(!E.grupos[k]) f.push(q+": grupo «"+k+"» no existe"); }); if(e.rep) Object.keys(e.rep).forEach(k=>{ if(E.rep[k]===undefined) f.push(q+": reputación «"+k+"» no existe"); }); if(Math.abs(e.plata||0)>0.1) f.push(q+": mueve "+Math.round(e.plata*100)+" % de la taquilla de una vez"); };
+  PALCO_CASOS.concat([PALCO_CAMISETA]).forEach(c=>{ if(ids[c.id]) f.push(c.id+": está dos veces"); ids[c.id]=true; if(MESAS.indexOf(c.panel)<0) f.push(c.id+": mesa «"+c.panel+"»"); if(!c.t||!c.d||!c.nada||!c.nada.t) f.push(c.id+": le falta texto"); if(!c.op||c.op.length<2||c.op.length>3) f.push(c.id+": necesita 2 o 3 opciones");
+    (c.op||[]).forEach(o=>{ if(!o.t||!o.si||(o.p!=null&&(!o.no||!o.bien||!o.mal))) f.push(c.id+" · "+o.t+": falta lo que pasa"); if((o.t||"").length>44) f.push(c.id+": botón largo «"+o.t+"»"); ef(c.id,o.ef); ef(c.id,o.bien); ef(c.id,o.mal); }); ef(c.id,c.nada&&c.nada.ef); if(c.desde&&c.hasta&&c.desde>c.hasta) f.push(c.id+": años al revés"); });
+  PALCO_MSJ.forEach(m=>{ if(TIPOS.indexOf(m.tipo)<0||!m.t) f.push("mensaje roto: "+(m.t||m.tipo)); });
+  [[2026,true],[2026,false],[2000,true],[2000,false]].forEach(x=>{ const l=PALCO_CASOS.filter(c=>!(c.desde>x[0])&&!(c.hasta<x[0])&&(c.local===undefined||c.local===x[1])); if(l.length<(x[1]?12:5)) f.push("solo "+l.length+" casos en "+x[0]+(x[1]?" de local":" de visita")); });
+  _docPartidoVivo(function(P0){ const base=clonarPartida(E), part0=P0.part; const sale={};
+    ["nada","todo"].forEach(est=>{ let plata=0, hin=0, n=0; for(let k=0;k<6;k++){ restaurarPartida(base); const l=E.calendario.filter(p=>p&&!p.jugado&&p.tipo==="liga"), pt=l[k%Math.max(1,l.length)]||part0, P=iniciarPartido(pt,"seguir"); P_ACTUAL=P; const L=palcoDe(P), plan=JSON.stringify(E.tactica); let g=0;
+        while(!P.terminado&&P.min<90&&g++<300){ const ev=tickPartido(P); if(/^(penal|penalRival|lesion|tiroLibre)$/.test(ev.tipo)) resolverEventoAuto(P,ev); actualizarApoyo(P); tickerPost(P,ev); palcoMinuto(P,ev); if(L.abiertos.length>PALCO_ABIERTOS) f.push("hay "+L.abiertos.length+" casos abiertos a la vez");
+          if(est==="todo"){ if(L.abiertos[0]) palcoElegir(P,L.abiertos[0].c.id,0); palcoPorRevisar(P).forEach(t=>palcoMensaje(P,t,"ban")); } }
+        if(JSON.stringify(E.tactica)!==plan) f.push("tu ayudante te cambió el plan guardado"); if(!P.cambios) f.push("el ayudante no hizo ningún cambio"); if((P.cambios||0)>(P.cambiosMax||3)) f.push("más cambios de los permitidos"); if(Object.keys(L.vistos).length<4) f.push("solo "+Object.keys(L.vistos).length+" casos en todo el partido");
+        const c1=E.plata, r=palcoCierre(P,{}), c2=E.plata; if(!r) f.push("no hay resumen al final"); else { if(r.total<0?c2>c1:c2<c1) f.push("la plata del palco no llegó a la caja"); plata+=r.total/L.T; hin+=r.ef.hinchada; } if(palcoCierre(P,{})||E.plata!==c2) f.push("el palco se cobra dos veces"); n++; }
+      sale[est]=[plata/n,hin/n]; det.push((est==="nada"?"sin tocar nada":"atendiendo todo")+": "+(sale[est][0]*100).toFixed(1)+" % de la taquilla, hinchada "+(hin/n).toFixed(1)); });
+    if(sale.nada[0]<-0.06||sale.nada[1]<-1.2) f.push("mirar sin tocar castiga mucho"); if(sale.todo[0]>0.2) f.push("atender todo deja demasiada plata"); if(sale.todo[0]<sale.nada[0]) f.push("atender bien rinde menos que no hacer nada");
+    
+    const P=iniciarPartido(part0,"seguir"); P_ACTUAL=P; P.min=40; const L=palcoDe(P), h=L.chat.censura, t={m:40,autor:"@prueba_doctor",texto:"x",tipo:"critica"}; P.ticker=[t]; palcoMensaje(P,t,"ban"); if(!(L.chat.censura>h)) f.push("banear un reclamo justo no se nota"); if(P.ticker.length) f.push("el mensaje baneado sigue ahí");
+    const caja=palcoPanel(P); if(caja.querySelectorAll(".pal-tab").length!==palcoMesas(P).length) f.push("faltan mesas en el panel"); if(!palcoABanca(P)||P.modo!=="dirigir") f.push("no se puede bajar a la banca"); if(P.momentos[P.momentoIdx]<=40) f.push("al bajar a la banca te preguntan por minutos que ya pasaron"); });
+  return {f:f.filter((x,i)=>f.indexOf(x)===i),det:det};
+}
+devDoctorRegistrar({id:"palco", area:"partido", pesado:true, n:"Desde el palco: casos completos, el partido se juega solo, se cobra una vez y no rompe la economía", arreglo:"js/data-palco.js (textos) · js/palco.js (palcoMinuto, palcoAyudante, palcoCierre) · js/palco-vista.js",
+  fn:function(){ if(!E||!E.club) return _dok("sin partida"); return _dazar(function(){ const r=devPalco(); return r.f.length?_dmal(r.f.length+" problema(s)",r.f.concat(r.det)):_dok(PALCO_CASOS.length+" casos y "+PALCO_MSJ.length+" mensajes · "+r.det.join(" · ")); }); }});
 
 ;
 /* ==== js/dev-diseno.js ==== */

@@ -5,9 +5,9 @@
    Acá se piden las hojas de estilo sin trabar ese primer cuadro, y si el
    service worker guardó una versión vieja, se recarga una sola vez. */
 (function(){
-  var V="7.9163";
+  var V="7.9164";
   try{ document.title="Futbolini "+V+" — Conducción de clubes chilenos"; }catch(e){}
-  var hojas=["base","aero","so","temas","lateral","inicio","gol","pulido","aero7","dev","movil","temas7","interfaz-club","estilo8"];
+  var hojas=["base","aero","so","temas","lateral","inicio","gol","pulido","aero7","dev","movil","temas7","interfaz-club","palco","estilo8"];
   var head=document.head||document.documentElement;
   hojas.forEach(function(n){
     var href="css/"+n+".css?v="+V;

@@ -6437,3 +6437,31 @@ guardadas del Editor de contenido. Las pruebas lo cargan solas.
 cuatro las pilló. `gol_del_motor` se reescribió con los siete tipos de gol. `test/escritorio.sh` prueba el juego sin el taller.
 
 **Ojo:** el conteo de contactos se midió en este computador, con el motor corriendo sin tarjeta de video. Falta que alguien lo mire en un celular de verdad.
+
+**Estado:** `test/todo.sh` ✅ 17 de 17 · doctor sano en 30 de 32 clubes (a dos los acusó `var_y_corner` por córners largos: arreglado en 7.9164) · banco de 3 temporadas 301 de 302 (Colo-Colo 2006 junta demasiada
+caja; ya pasaba antes).
+
+### 7.9164 — Desde el palco: el partido se juega solo y tú manejas el club
+
+Pedido del autor: un modo para elegir y otro donde el juego simula, con paneles y botones rápidos. En la previa quedan dos botones: **🎯 Dirigir** (como siempre) y **🏟️ Desde el palco**.
+
+**Desde el palco** (`js/palco.js`, `js/palco-vista.js`, textos en `js/data-palco.js`):
+- El partido corre solo a 1x, 2x o 4x. Tu ayudante hace los cambios y no te toca el plan guardado. En cualquier momento puedes **bajar a la banca** y desde ahí diriges tú.
+- Cuatro mesas. **Chat:** fijar, borrar o banear, modo lento o solo socios, y un filtro con los reportados. **Estadio:** cajas de los kioscos, precio del completo, qué se ve en la pantalla y la canción del club.
+  **Seguridad:** cuántos guardias y el informe del árbitro. **Caja:** la cuenta del día, línea por línea.
+- 32 casos con reloj (un niño perdido, un lienzo contra ti, una casa de apuestas que paga por un mensaje fijado). Si no contestas, se resuelven solos y no siempre bien. Hay máximo dos a la vez.
+- Banear a un hincha que reclama con razón se nota: sube la censura y la gente lo cobra al final.
+- Se cobra una sola vez, al terminar, y se mide contra la taquilla de ese partido. Mirar sin tocar nada deja cerca de 2 %; atender todo, entre 3 y 11 %. Un informe malo del árbitro trae multa y, si es grave, la
+  galería cerrada el partido siguiente.
+- Antes de 2008 no hay chat: es la radio, con llamados de auditores. En el modo Dirigir de 1991 también salían `@usuarios` y «tendencia»: ahora hablan la radio y la galería.
+
+**Botones que no respondían** (salieron al probarlo con el dedo):
+- Con un gol a medio mostrar, tocar 2x, Plan o Pausa no mostraba nada hasta que terminaba la jugada. Los controles ahora se ponen al día al tiro (`controlesPartido`).
+- Un gol repintaba la pantalla justo entre apoyar y soltar el dedo, y el toque se perdía. Con el dedo abajo la pantalla espera (`dedoAbajo`).
+- Si saltabas al resultado con una jugada pendiente, esa jugada repintaba después y **borraba el resumen final**. Arreglado con `cvSoltar`.
+- Al terminar se van los controles que ya no sirven (Pausa, 2x, Cambio).
+
+**Los córners duraban demasiado:** mediana de 18 segundos y hasta 45. Ahora cerca de 10, y si la pelota se va o cambia de dueño, se acabó.
+
+**Doctor:** `palco` revisa los textos, que cada caso tenga consecuencias, que no se cobre dos veces y que la plata no se dispare. `var_y_corner` acusa los córners largos. **Prueba nueva:** `test/palco.sh`, el modo
+usado con el mouse y con el dedo; va dentro de `test/todo.sh`.

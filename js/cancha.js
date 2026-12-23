@@ -289,10 +289,14 @@ function _cvOrdenPaso(st,P,dt){
   const od=st.orden; if(!od) return;
   od.t+=dt;
   if(od.aCorner){   /* 7.9156 · primer tiempo del córner: cuando la pelota sale por el fondo (o se acaba el plazo) viene el centro */
-    if((st.saque&&st.saque.tipo==="corner"&&st.saque.equipo===od.mio)||od.t>CV_ORDEN.tope+2) _cvOrdenCorner2(st,od);
+    /* 7.9164 · se ve salir la pelota y ahí corta la cámara, siempre: esperar a que caminaran al banderín y llegaran al área eran 6 s más */
+    if(st.saque&&st.saque.tipo==="corner"&&st.saque.equipo===od.mio) od.salio=(od.salio||0)+dt;
+    if(od.salio>0.7||od.t>(od.remato?CV_ORDEN.tope-1:5)) _cvOrdenCorner2(st,od);
     return;
   }
-  if(od.corner&&st.saque) od.t=0;   /* el plazo corre desde que lo tiran */
+  /* 7.9164 · si la pelota se fue, el córner terminó: antes cada lateral le daba otros 9 s y uno podía durar 45 */
+  if(od.corner&&st.saque&&!od.remato){ od.remato=true; od.tRem=od.tipo==="gol"?od.t-2:od.t; if(od.tipo!=="gol") st.ultimoRemate=st.ultimoRemate||"afuera"; }
+  if(od.corner&&od.tipo==="gol"&&!od.remato){ const w=st.own>=0?st.jug[st.own]:null; od.perdida=w&&w.mio===!od.mio?(od.perdida||0)+dt:0; if(od.perdida>0.6){ od.remato=true; od.tRem=od.t-2; } }   /* la agarró el otro: se tira de nuevo */
   if(od.fase2&&od.tiro1!=null&&!od.extra2){ od.extra2=true; od.t=Math.min(od.t,CV_ORDEN.tope-4); }   /* con el rebote servido, hay tiempo de empujarla */
   if(od.corner&&od.tipo!=="gol"&&!od.remato&&st.own>=0&&st.jug[st.own].mio===!od.mio){ od.remato=true; od.tRem=od.t; st.ultimoRemate="despeje"; }
   if(od.tipo==="gol"){
@@ -306,6 +310,7 @@ function _cvOrdenPaso(st,P,dt){
   const listo=od.remato&&(st.ultimoRemate||st.saque||od.t-od.tRem>2.2);
   if(listo&&od.tanda&&od.t-od.tRem<1.3&&!od.visto){ if(st.own>=0||st.saque||st.ultimoRemate==="palo") od.visto=true; else return; }
   if(listo&&od.tanda) st.quieto=true;
+  if(listo&&od.corner&&st.saque&&!st.ultimoRemate) st.ultimoRemate="afuera";
   if(listo||od.t>CV_ORDEN.tope+(od.remato?2.2:0)){ od.hecho=true; od.cumplida=!!listo; st.orden=null; st.ordenVista=st.ultimoRemate||null; st.ordenes=(st.ordenes||0)+1; cvRevelar(P||null,st); }
 }
 /* la pelota entró: festejo, saque del medio y repetición con la maquinaria del gol de siempre (st.seq ya "en la red") */
@@ -341,6 +346,8 @@ function cvEsperar(P,cb,topeS){
   setTimeout(chk,350);
   return true;
 }
+/* el partido se cerró: lo que la cancha aún debía mostrar ya no se muestra */
+function cvSoltar(P){ const st=_cvSt; if(st&&st.espera&&st.espera.P===P) st.espera=null; if(P) P._celHasta=0; }
 function cvOculto(P){ const st=_cvSt, e=st&&st.espera; return !!(e&&e.P===P&&P&&!P.terminado&&P.modo!=="simular"&&Date.now()<e.tope); }
 /* la red de seguridad de los que pintan: hay un gol en el marcador del motor que la cancha todavía no jugó (un penal o un
    tiro libre resueltos solos, un córner: no pasan por el aviso del tramo). true = no pintes todavía; repintar corre después */
@@ -417,16 +424,8 @@ function cvOrdenarCorner(st,P,mio,pre,min){
     gol:mio?_cvIdxGoleador(st.jug,q,noms):-1,ctx:{tipo:"cabeza",noms:noms},cartel:pre.res==="gol"?_cvCartel(mio,{tipo:"cabeza"},min)+(q||"")+" "+min+"'":""}});
 }
 function _cvOrdenCorner2(st,od){
-  const L=od.luego;
-  if(!st.saque||st.saque.tipo!=="corner"||st.saque.equipo!==od.mio){   /* no salió sola: corte y ya están todos en el área (7.9163) */
-    if(L.tipo==="gol"){ st._espGol=true; st.golVisto={mio:od.mio}; }
-    cvParadoArmar(st,{tipo:"corner",mio:od.mio,res:L.tipo,gol:L.gol,quien:L.quien,min:L.min,ctx:L.ctx,cartel:L.cartel}); return;
-  } let gol=L.gol>=0&&st.jug[L.gol]&&st.jug[L.gol].mio===od.mio?L.gol:-1;
-  if(gol<0||gol===st.saque.quien){ const c=st.jug.map((p,i)=>({p:p,i:i})).filter(c=>c.p.mio===od.mio&&c.p.rol!=="gk"&&c.i!==st.saque.quien); if(gol<0) gol=c.length?c[(Math.random()*c.length)|0].i:-1;
-    else { const o=c.sort((a,b)=>Math.hypot(a.p.x-st.saque.x,a.p.y-st.saque.y)-Math.hypot(b.p.x-st.saque.x,b.p.y-st.saque.y))[0]; if(o) st.saque.quien=o.i; } }   /* el que cabecea no lo tira */
-  st.saque.t=Math.max(st.saque.t,2.2); st.ultimoRemate=null; st.golDentro=false;
-  st.orden=Object.assign({},L,{mio:od.mio,t:0,gol:gol,hecho:false,remato:false});
-  if(L.tipo==="gol"){ st._espGol=true; st.golVisto={mio:od.mio}; }
+  const L=od.luego; if(L.tipo==="gol"){ st._espGol=true; st.golVisto={mio:od.mio}; }
+  cvParadoArmar(st,{tipo:"corner",mio:od.mio,res:L.tipo,gol:L.gol,quien:L.quien,min:L.min,ctx:L.ctx,cartel:L.cartel});   /* corte y ya están todos en el área */
 }
 /* dónde se para cada uno mientras se tira el córner (metros desde el arco que se ataca) */
 const CV_AREA=[[7,-3.5],[9.5,0],[6,3],[11,-6],[10.5,5],[4.8,0.8],[13.5,-1.5],[17,6],[20,-7],[26,2]];

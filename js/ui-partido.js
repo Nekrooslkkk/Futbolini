@@ -187,8 +187,8 @@ function pantallaPrevia(part){
   const bar=el("div","barra-jugar");
   bar.setAttribute("role","group");
   bar.setAttribute("aria-label","Cómo vives el partido");
-  [["📺 Ver en vivo","seguir","Lo ves minuto a minuto. Adentro puedes saltar al resultado."],
-   ["🎯 Dirigir","dirigir","Tú mandas: plan en vivo, entretiempo, penales, cambios."]].forEach(([n,m,d])=>{
+  [["🎯 Dirigir","dirigir","Tú decides: cambios, charlas, penales."],
+   ["🏟️ Desde el palco","seguir","El equipo juega solo. Tú manejas el club: chat, estadio, seguridad y caja."]].forEach(([n,m,d])=>{
     const b=el("button","btn-aqua ancho cta-jugar"+(m==="dirigir"?" verde":""),
       n+"<span class='cta-d'>"+d+"</span>");
     b.onclick=()=>arrancarPartido(part,m);
@@ -765,6 +765,7 @@ function modalConferencia(part){
 function arrancarPartido(part,modo){
   if(modo!=="simular"&&typeof sonar==="function"&&!(typeof c3dEntradaQuiere==="function"&&c3dEntradaQuiere())) sonar("pitazo");   /* con la entrada de la tele, el pitazo suena al final de la toma */
   P_ACTUAL=iniciarPartido(part,modo);
+  if(modo==="seguir"&&!PALCO_VEL.some(x=>x[1]===VEL_PARTIDO)) VEL_PARTIDO=PALCO_VEL[0][1]; else if(modo==="dirigir"&&VEL_PARTIDO>420) VEL_PARTIDO=420;   /* 7.9164 · en el palco el reloj va más lento: hay que alcanzar a decidir */
   PAUSADO=false; MOMENTO_OPS=[];
   if(P_ACTUAL){ P_ACTUAL._holdUI=null; P_ACTUAL._holdKind=null; P_ACTUAL._holdEv=null; }
   if(typeof quitarHoldBar==="function") quitarHoldBar();
@@ -1159,12 +1160,68 @@ function aplicarVarValidado(P, ev){
 /* 7.9038 · "Autobús, velocidad, pausa, cancha… y se pierde el relato": cada botón repinta la
    pantalla desde cero; al vaciarla la página se achicaba y el scroll (y el del relato) volvía a 0.
    Se sostiene el alto mientras se repinta y se vuelve exactamente a donde estabas. */
+/* los controles del partido. Aparte (7.9164) para ponerse al día al tiro aunque la cancha esté mostrando un gol y el resto espere:
+   antes tocabas 2x, Plan o «Bajar a la banca» en ese momento y no se veía nada hasta que terminaba la jugada */
+function controlesPartido(P){
+  const palco=P.modo==="seguir", verCancha=!(E.config&&E.config.verCancha===false);
+  const ctrl=el("div","ctrlPartido"+(palco?" en-palco":""));
+  const main=el("div","ctrl-main");
+  const bp=el("button","btn-aqua chico",PAUSADO?"▶ Seguir":"⏸ Pausa");
+  bp.onclick=()=>{ PAUSADO=!PAUSADO; if(!MOMENTO_OPS.length) pintarPartido(); };
+  main.appendChild(bp);
+  const bfin=el("button","btn-aqua chico verde",'⏩ <span class="ctrl-full">Al </span>resultado');
+  bfin.setAttribute("aria-label","Saltar al resultado");
+  bfin.onclick=()=>{ clearInterval(TIMER); MOMENTO_OPS=[]; correrHasta(P,90); pintarPartido(); cerrarPartido(); };
+  main.appendChild(bfin);
+  ctrl.appendChild(main);
+  const sec=el("div","ctrl-sec");
+  (palco?PALCO_VEL:[["1x",420],["2x",240],["4x",110]]).forEach(([n,vv])=>{
+    const b=el("button","btn-aqua chico"+(VEL_PARTIDO===vv?"":" gris"),n);
+    b.onclick=()=>{ VEL_PARTIDO=vv; if(!MOMENTO_OPS.length&&!PAUSADO) correrEnVivo(); pintarPartido(); };
+    sec.appendChild(b);
+  });
+  const maxC=P.cambiosMax||3;
+  const maxV=P.ventanasMax||99;
+  const quedanC=Math.max(0,maxC-(P.cambios||0));
+  const quedanV=maxV>=99?null:Math.max(0,maxV-(P.ventanas||0));
+  const camLabel=quedanV!=null
+    ?('🔄 <span class="ctrl-full">Cambio </span>'+(P.cambios||0)+"/"+maxC+' <span class="mini">· '+(typeof bancaPartido==="function"?bancaPartido(P).length:0)+' banca</span>')
+    :('🔄 <span class="ctrl-full">Cambio (</span>'+(P.cambios||0)+"/"+maxC+'<span class="ctrl-full">)</span>');
+  const bcam=el("button","btn-aqua chico",camLabel);
+  bcam.setAttribute("aria-label","Cambio de jugadores. Quedan "+quedanC);
+  bcam.title=quedanV!=null
+    ?("IFAB: "+maxC+" cambios en "+maxV+" paradas (el entretiempo no cuenta). Banca de la lista: "+((typeof bancaPartido==="function")?bancaPartido(P).length:0)+". Quedan "+quedanC+" cambios y "+quedanV+" paradas.")
+    :"Cambio de jugadores ("+(P.cambios||0)+" de "+maxC+"). Banca: "+((typeof bancaPartido==="function")?bancaPartido(P).length:0)+".";
+  bcam.disabled=quedanC<=0 || (quedanV===0 && !P._ventanaAbierta) || (MOMENTO_OPS&&MOMENTO_OPS.length>0);
+  bcam.onclick=modalCambio;
+  if(!palco) sec.appendChild(bcam);
+  const bplan=el("button","btn-aqua chico",'📋<span class="ctrl-full"> Plan</span>');
+  bplan.setAttribute("aria-label","Cambiar el plan táctico");
+  bplan.title="Mentalidad, presión, bloque y ritmo. Se siente en el ruedo.";
+  bplan.disabled=!!(MOMENTO_OPS&&MOMENTO_OPS.length);
+  bplan.onclick=modalPlanVivo;
+  if(!palco) sec.appendChild(bplan);
+  else { const bb=el("button","btn-aqua chico",'🎯 <span class="ctrl-full">Bajar a la </span>banca'); bb.title="Desde ahí diriges tú: cambios, plan y decisiones."; bb.onclick=()=>{ if(palcoABanca(P)){ pintarPartido(); if(!PAUSADO) correrEnVivo(); } }; sec.appendChild(bb); }
+  const bcv=el("button","btn-aqua chico"+(verCancha?"":" gris"),verCancha?'🎥<span class="ctrl-full"> Cancha ON</span>':'🎥<span class="ctrl-full"> Cancha OFF</span>');
+  bcv.setAttribute("aria-label",verCancha?"Ocultar cancha":"Mostrar cancha");
+  bcv.title=verCancha?"Cancha ON":"Cancha OFF";
+  bcv.onclick=()=>{ if(!E.config)E.config={}; E.config.verCancha=!verCancha; guardar(); pintarPartido(); };
+  sec.appendChild(bcv);
+  if(typeof devOn==="function" && devOn()){
+    const bdv=el("button","btn-aqua chico morado",'🧪<span class="ctrl-full"> Probar</span>');
+    bdv.setAttribute("aria-label","Probar eventos");
+    bdv.onclick=()=>{ if(typeof modalDevPartido==="function") modalDevPartido(); };
+    sec.appendChild(bdv);
+  }
+  ctrl.appendChild(sec);
+  return ctrl;
+}
 function pintarPartido(){
   const P=P_ACTUAL; if(!P||partidoEnEspera(P)) return;
   /* 7.9150 · la cancha todavía está jugando lo que el motor ya decidió (gol o remate): la pantalla no se repinta hasta que
-     se vea (si no, el marcador y el relato lo cuentan antes). Solo se pone al día el botón de pausa */
+     se vea (si no, el marcador y el relato lo cuentan antes). Solo se ponen al día los controles */
   if(typeof cvGolSinVer==="function"&&document.querySelector("#vista[data-sec=partido] .marcador-vivo")&&cvGolSinVer(P,function(){ if(P_ACTUAL===P) pintarPartido(); })){
-    const bp=document.querySelector("#vista[data-sec=partido] .ctrl-main button"); if(bp&&/Pausa|Seguir/.test(bp.textContent)) bp.textContent=PAUSADO?"▶ Seguir":"⏸ Pausa";
+    const c=document.querySelector("#vista[data-sec=partido] .ctrlPartido"), pl=document.querySelector("#vista[data-sec=partido] .palco"); if(c) c.replaceWith(controlesPartido(P)); if(pl&&P.modo!=="seguir") pl.remove();
     return; }
   /* 7.9101 · un botón (velocidad, cancha, plan) vaciaba la hoja y dejaba el reloj
      parado: las preguntas no volvían. Si había una abierta, se rearma al final. */
@@ -1272,6 +1329,7 @@ function _pintarPartidoCuerpo(P){
   if(P.arbitro){ const ca=chipArbitro(P.part,P.arbitro); if(ca) filaA.appendChild(ca); }
   if(typeof canalDelPartido==="function"){ const ch=canalDelPartido(P.part), sp=el("span","mini canal-live","📺 "+ch.n); sp.title=ch.d; filaA.appendChild(sp); }
   if(filaA.firstChild) p.cuerpo.appendChild(filaA);
+  const palco=P.modo==="seguir";   /* 7.9164 · js/palco.js */
   if(!P.terminado&&P.modo!=="simular"){
     const hsRow=el("div","hot-swap");
     hsRow.setAttribute("role","group");
@@ -1287,8 +1345,8 @@ function _pintarPartidoCuerpo(P){
       b.onclick=function(){ aplicarHotSwap(id); };
       hsRow.appendChild(b);
     });
-    p.cuerpo.appendChild(hsRow);
-    if(P.iner && (P.iner.cor>=2 || P.iner.ataj>=2 || P.iner.falta>=2)){
+    if(!palco) p.cuerpo.appendChild(hsRow);
+    if(!palco&&P.iner && (P.iner.cor>=2 || P.iner.ataj>=2 || P.iner.falta>=2)){
       const bits=[];
       if(P.iner.cor>=2) bits.push(P.iner.cor+" córners seguidos");
       if(P.iner.ataj>=2) bits.push(P.iner.ataj+" atajadas seguidas");
@@ -1306,60 +1364,11 @@ function _pintarPartidoCuerpo(P){
       tb.appendChild(el("div","tanda-row","<b>"+((typeof escHtml==="function")?escHtml(elN):elN)+"</b> <span>"+dots("el")+"</span> <b>"+P.tanda.el+"</b>"));
       p.cuerpo.appendChild(tb);
     }
-    const ctrl=el("div","ctrlPartido");
-    const main=el("div","ctrl-main");
-    const bp=el("button","btn-aqua chico",PAUSADO?"▶ Seguir":"⏸ Pausa");
-    bp.onclick=()=>{ PAUSADO=!PAUSADO; if(!MOMENTO_OPS.length) pintarPartido(); };
-    main.appendChild(bp);
-    const bfin=el("button","btn-aqua chico verde",'⏩ <span class="ctrl-full">Al </span>resultado');
-    bfin.setAttribute("aria-label","Saltar al resultado");
-    bfin.onclick=()=>{ clearInterval(TIMER); MOMENTO_OPS=[]; correrHasta(P,90); pintarPartido(); cerrarPartido(); };
-    main.appendChild(bfin);
-    ctrl.appendChild(main);
-    const sec=el("div","ctrl-sec");
-    [["1x",420],["2x",240],["4x",110]].forEach(([n,vv])=>{
-      const b=el("button","btn-aqua chico"+(VEL_PARTIDO===vv?"":" gris"),n);
-      b.onclick=()=>{ VEL_PARTIDO=vv; if(!MOMENTO_OPS.length&&!PAUSADO) correrEnVivo(); pintarPartido(); };
-      sec.appendChild(b);
-    });
-    const maxC=P.cambiosMax||3;
-    const maxV=P.ventanasMax||99;
-    const quedanC=Math.max(0,maxC-(P.cambios||0));
-    const quedanV=maxV>=99?null:Math.max(0,maxV-(P.ventanas||0));
-    const camLabel=quedanV!=null
-      ?('🔄 <span class="ctrl-full">Cambio </span>'+(P.cambios||0)+"/"+maxC+' <span class="mini">· '+(typeof bancaPartido==="function"?bancaPartido(P).length:0)+' banca</span>')
-      :('🔄 <span class="ctrl-full">Cambio (</span>'+(P.cambios||0)+"/"+maxC+'<span class="ctrl-full">)</span>');
-    const bcam=el("button","btn-aqua chico",camLabel);
-    bcam.setAttribute("aria-label","Cambio de jugadores. Quedan "+quedanC);
-    bcam.title=quedanV!=null
-      ?("IFAB: "+maxC+" cambios en "+maxV+" paradas (el entretiempo no cuenta). Banca de la lista: "+((typeof bancaPartido==="function")?bancaPartido(P).length:0)+". Quedan "+quedanC+" cambios y "+quedanV+" paradas.")
-      :"Cambio de jugadores ("+(P.cambios||0)+" de "+maxC+"). Banca: "+((typeof bancaPartido==="function")?bancaPartido(P).length:0)+".";
-    bcam.disabled=quedanC<=0 || (quedanV===0 && !P._ventanaAbierta) || (MOMENTO_OPS&&MOMENTO_OPS.length>0);
-    bcam.onclick=modalCambio;
-    sec.appendChild(bcam);
-    const bplan=el("button","btn-aqua chico",'📋<span class="ctrl-full"> Plan</span>');
-    bplan.setAttribute("aria-label","Cambiar el plan táctico");
-    bplan.title="Mentalidad, presión, bloque y ritmo. Se siente en el ruedo.";
-    bplan.disabled=!!(MOMENTO_OPS&&MOMENTO_OPS.length);
-    bplan.onclick=modalPlanVivo;
-    sec.appendChild(bplan);
-    const bcv=el("button","btn-aqua chico"+(verCancha?"":" gris"),verCancha?'🎥<span class="ctrl-full"> Cancha ON</span>':'🎥<span class="ctrl-full"> Cancha OFF</span>');
-    bcv.setAttribute("aria-label",verCancha?"Ocultar cancha":"Mostrar cancha");
-    bcv.title=verCancha?"Cancha ON":"Cancha OFF";
-    bcv.onclick=()=>{ if(!E.config)E.config={}; E.config.verCancha=!verCancha; guardar(); pintarPartido(); };
-    sec.appendChild(bcv);
-    if(typeof devOn==="function" && devOn()){
-      const bdv=el("button","btn-aqua chico morado",'🧪<span class="ctrl-full"> Probar</span>');
-      bdv.setAttribute("aria-label","Probar eventos");
-      bdv.onclick=()=>{ if(typeof modalDevPartido==="function") modalDevPartido(); };
-      sec.appendChild(bdv);
-    }
-    ctrl.appendChild(sec);
-    p.cuerpo.appendChild(ctrl);
+    p.cuerpo.appendChild(controlesPartido(P));
     if(P.modo==="dirigir"&&typeof barraGritos==="function") p.cuerpo.appendChild(barraGritos(P));   /* 7.9156 · órdenes desde la banda */
     if(P.modo==="dirigir"){
       if(!E.config) E.config={autoPausa:true};
-      const bap=el("button","btn-aqua chico"+(E.config.autoPausa?"":" gris"),
+      const bap=el("button","btn-aqua chico solo-vivo"+(E.config.autoPausa?"":" gris"),
         E.config.autoPausa?"⏸ Auto-pausa: ON":"▶ Auto-pausa: OFF");
       bap.title="Si está OFF, las jugadas (penal/tiro libre/lesión) se resuelven solas sin frenar el partido";
       bap.onclick=()=>{ E.config.autoPausa=!E.config.autoPausa; guardar(); pintarPartido(); };
@@ -1368,12 +1377,13 @@ function _pintarPartidoCuerpo(P){
     const stam=clamp(100-P.cansancio*6,0,100);
     P._fisico=stam;   /* 7.9154 · el físico va con las otras barras del partido (era un bloque aparte) */
     const cansados=(P.once||[]).filter(j=>(j.cansancio||0)>=16).sort((a,b)=>(b.cansancio||0)-(a.cansancio||0));
-    if(cansados.length){
+    if(palco) p.cuerpo.appendChild(palcoPanel(P));
+    if(cansados.length&&!palco){
       p.cuerpo.appendChild(el("div","strip-cans","🥵 Piernas pesadas: "+cansados.slice(0,4).map(j=>j.n+" "+Math.round(j.cansancio)).join(" · ")+(cansados.length>4?"…":"")));
     }
   }
   /* 5.0 · barras de apoyo en vivo */
-  if(P.modo!=="simular"){
+  if(P.modo!=="simular"&&!palco){
     if(typeof actualizarApoyo==="function" && !P.apoyo) actualizarApoyo(P);
     if(P.apoyo){
       const ap=el("div","apoyo-live");
@@ -1397,7 +1407,7 @@ function _pintarPartidoCuerpo(P){
       if(typeof explica==="function") ay.appendChild(explica(ayTxt)); else ay.innerHTML="<p class='mini'>"+ayTxt+"</p>";
       ap.appendChild(ay);
       if(!P.terminado){
-        const bb=el("button","btn-aqua chico"+(P._arengo?" gris":" verde"),P._arengo?"📣 La barra ya está a full":"📣 Arengar a la barra (1 vez)");
+        const bb=el("button","btn-aqua chico solo-vivo"+(P._arengo?" gris":" verde"),P._arengo?"📣 La barra ya está a full":"📣 Arengar a la barra (1 vez)");
         bb.disabled=!!P._arengo;
         bb.title="Una vez por partido: la barra canta más fuerte. +ánimo en vivo, un empujón al equipo y +1 de hinchada para el club.";
         bb.onclick=()=>{ if(typeof arengarBarra==="function"&&arengarBarra(P)){ aviso("📣 ¡La barra canta más fuerte! +1 hinchada"); if(typeof guardar==="function") guardar(); pintarPartido(); } };
@@ -1417,9 +1427,9 @@ function _pintarPartidoCuerpo(P){
   p.cuerpo.appendChild(rel);
   /* 7.9071 · chat en vivo completo (pedido del autor): todos los mensajes del partido, con su propio
      scroll que no salta al llegar uno nuevo. Las 3 pistas de cada decisión se marcan ACÁ, sutil. */
-  if(P.modo!=="simular" && P.ticker && P.ticker.length){
+  if(P.modo!=="simular" && !palco && P.ticker && P.ticker.length){
     const box=el("div","chat-vivo");
-    box.appendChild(el("div","chat-cab",'<span class="chat-punto"></span><b>Plop!</b> · chat en vivo <span class="mini">'+P.ticker.length+' mensajes</span>'));
+    box.appendChild(el("div","chat-cab",'<span class="chat-punto"></span>'+(redesDisponibles()?"<b>Plop!</b> · chat en vivo":"<b>La radio</b> · lo que se dice del partido")+' <span class="mini">'+P.ticker.length+' mensajes</span>'));
     const tk=el("div","ticker chat-lista");
     P.ticker.forEach(t=>tk.appendChild(burbujaChat(t)));
     box.appendChild(tk);
@@ -1438,7 +1448,12 @@ function _pintarPartidoCuerpo(P){
   }
 }
 /* 7.9071 · una burbuja del chat: avatar con iniciales, handle, minuto, texto y me gusta */
+/* 7.9164 · antes de 2008 no hay redes: los mismos comentarios llegan por la radio y desde la galería (en 1991 salían @usuarios) */
+const VOZ_SIN_REDES={prensa:["La radio","El relator","Al borde de la cancha"],hincha:["Un auditor","Un socio","Galería","Tribuna","Una señora de tribuna","El del bombo","Un taxista"],rival:["Hincha de ellos","La barra visitante"]};
+function vozSinRedes(t){ const h=_arcoHash(String(t.autor)+t.m), l=VOZ_SIN_REDES[t.rival?"rival":((typeof HANDLES_PRENSA!=="undefined"&&HANDLES_PRENSA.indexOf(t.autor)>=0)||/^📊/.test(t.texto||"")?"prensa":"hincha")];
+  return {autor:l[h%l.length], texto:String(t.texto||"").replace("🗳 Encuesta:","Llamados al programa:").replace("las redes explotan","la galería se viene abajo").replace("el árbitro ya es tendencia","nadie habla de otra cosa").replace(/El VAR lo mira con lupa…?/,"El línea levanta la bandera…")}; }
 function burbujaChat(t){
+  if(typeof redesDisponibles==="function"&&!redesDisponibles()) t=Object.assign({},t,vozSinRedes(t),{sinRedes:true});
   const h=_arcoHash?_arcoHash(t.autor||"x"):7, cols=["#2f7fd6","#d6452f","#2f9d57","#8a4fd6","#d68a2f","#2fa6b8","#b8412f","#4a5a70"];
   const ini=String(t.autor||"@?").replace("@","").slice(0,2).toUpperCase();
   const prensa=typeof HANDLES_PRENSA!=="undefined"&&HANDLES_PRENSA.indexOf(t.autor)>=0;
@@ -1446,7 +1461,7 @@ function burbujaChat(t){
   d.innerHTML='<span class="chat-av" style="background:'+cols[h%cols.length]+'">'+escHtml(ini)+'</span>'+
     '<div class="chat-c"><div class="chat-h"><b>'+escHtml(t.autor||"")+'</b>'+(prensa?' <span class="chat-v" title="verificado">✔</span>':'')+' <span class="mini">'+(t.m!=null?t.m:"?")+'\'</span></div>'+
     '<div class="chat-t">'+escHtml(t.texto||"")+'</div>'+
-    '<div class="chat-l mini">♡ '+(3+(h%97))+'</div></div>';
+    (t.sinRedes?'':'<div class="chat-l mini">♡ '+(3+(h%97))+'</div>')+'</div>';
   return d;
 }
 /* repinta solo el chat (para marcar las pistas sin reconstruir el partido) */
@@ -1506,6 +1521,7 @@ function actualizarPartidoVivo(P){
       rel._n=total;
     }
   }
+  if(P.modo==="seguir"){ palcoActualizar(P); return; }
   if(P.ticker&&P.ticker.length){
     const box=v.querySelector(".chat-vivo");
     const tk=box&&box.querySelector(".chat-lista");
@@ -1543,8 +1559,15 @@ function correrEnVivo(){
   if(P_ACTUAL&&!MOMENTO_OPS.length){ P_ACTUAL._holdKind=null; P_ACTUAL._holdEv=null; }   /* ya se jugó: si sales y vuelves en el 70', no se abre otra vez la charla del entretiempo */
   TIMER=setInterval(pasoEnVivo, VEL_PARTIDO);
 }
+/* 7.9164 · CON EL DEDO ABAJO LA PANTALLA ESPERA. Un gol repinta todo; si caía justo entre apoyar y soltar, el botón que tocabas ya no existía
+   y el toque se perdía. Menos de un segundo, y solo mientras aprietas */
+let _dedoT=0;
+if(typeof document!=="undefined"&&document.addEventListener){ document.addEventListener("pointerdown",function(){ _dedoT=Date.now(); },{capture:true,passive:true});
+  ["pointerup","pointercancel"].forEach(k=>document.addEventListener(k,function(){ setTimeout(function(){ _dedoT=0; },40); },{capture:true,passive:true})); }
+function dedoAbajo(){ return _dedoT>0&&Date.now()-_dedoT<900; }
+function alSoltar(fn){ if(!dedoAbajo()) fn(); else setTimeout(function(){ alSoltar(fn); },50); }
 function pasoEnVivo(){
-  if(PAUSADO) return;
+  if(PAUSADO||dedoAbajo()) return;
   const P=P_ACTUAL; if(!P||!partidoEsDeAca(P)||partidoEnEspera(P)){ clearInterval(TIMER); return; }
   if(P._varHold || (P._celHasta && Date.now()<P._celHasta)) return;
   if(typeof BP3D!=="undefined" && BP3D.activo) return;   /* 7.9127 · balón parado en la cancha 3D: el reloj espera */
@@ -1562,7 +1585,7 @@ function pasoEnVivo(){
   /* 7.9150 · EL TRAMO SE VE ANTES DE CONTARSE. Si lo que pasó es un gol o un remate y la cancha se está viendo, la pantalla
      (marcador, relato, redes, ¡GOOOL!) espera a que la cancha lo juegue: cvEventoMotor guarda lo que falta y lo suelta
      cuando la pelota entra, la atajan o se va. El reloj espera (P._celHasta). Sin cancha a la vista, todo sigue al tiro */
-  if(typeof cvEventoMotor==="function"&&cvEventoMotor(P,ev,function(){ if(P_ACTUAL===P&&!P.terminado) _pasoTrasTramo(P,ev); })) return;
+  if(typeof cvEventoMotor==="function"&&cvEventoMotor(P,ev,function(){ alSoltar(function(){ if(P_ACTUAL===P&&!P.terminado&&!P.cerrado) _pasoTrasTramo(P,ev); }); })) return;
   _pasoTrasTramo(P,ev);
 }
 /* el córner lo tiras tú solo si diriges, con las pausas prendidas y el minijuego de córner prendido */
@@ -1580,6 +1603,7 @@ function _pasoTrasTramo(P,ev){
   if(typeof tickerAnalisis==="function") tickerAnalisis(P);   /* 7.9055 · análisis y encuesta a los 30', 60', 80' (antes casi nunca salían) */
   if(typeof tickerAmbiente==="function" && (!ev||ev.tipo==="nada") && Math.random()<0.14) tickerAmbiente(P);   /* 6.36 · tuits del momento */
   else if(typeof tickerCharla==="function" && P.modo!=="simular" && (!ev||ev.tipo==="nada") && ((P.min||0)-(P._ultChat||0)>=4||Math.random()<0.06)) tickerCharla(P);   /* 7.9071 · el chat no se muere */
+  if(P.modo==="seguir") palcoMinuto(P,ev);   /* 7.9164 · lo que pasa en el club mientras se juega */
   if(ev.tipo==="fin" || ev.tipo==="tandaFin"){ clearInterval(TIMER); pintarPartido(); cerrarPartido(); return; }
   if(ev.tipo==="tanda"){
     clearInterval(TIMER); pintarPartido();
@@ -2720,13 +2744,16 @@ function cerrarPartido(){
   const P=P_ACTUAL; if(!P||P.cerrado) return;
   if(!partidoEsDeAca(P)){ soltarLoAbierto(); return; }
   P.cerrado=true; clearInterval(TIMER); MOMENTO_OPS=[];
+  if(typeof cvSoltar==="function") cvSoltar(P);   /* 7.9164 · si saltaste al resultado con una jugada a medio mostrar, esa jugada repintaba después y borraba el resumen final */
   P._holdUI=null; P._holdKind=null; P._holdEv=null;
   if(typeof quitarHoldBar==="function") quitarHoldBar();
   document.body.classList.remove("hay-momento");
   if(typeof detenerCancha3D==="function") detenerCancha3D();
   if(typeof detenerCancha==="function") detenerCancha();
   const _foto=(typeof fotoCopa==="function")?fotoCopa(P.part):null;   /* 7.9121 · para decir si pasaste o saliste campeón */
-  const res=terminarPartido(P);
+  const res=terminarPartido(P), _pal=palcoCierre(P,res);
+  /* 7.9164 · se acabó: lo que solo sirve con la pelota rodando se va (quedaban Pausa, 2x, Cambio y las órdenes encima del resultado, sin hacer nada) */
+  document.querySelectorAll("#vista .ctrlPartido,#vista .hot-swap,#vista .gritos,#vista .palco,#vista .strip-cans,#vista .solo-vivo").forEach(x=>x.remove());
   const _desen=(typeof desenlaceCopa==="function")?desenlaceCopa(P.part,_foto,res.penales?!!res.penales.gano:res.yo>res.otro):null;
   if(typeof persistirTicker==="function") persistirTicker(P,res);  /* 7.12 · el partido queda en el feed de Plop! */
   const ganoPens=res.penales && res.penales.gano;
@@ -2762,6 +2789,7 @@ function cerrarPartido(){
   if(hitos.length) p.cuerpo.appendChild(el("div","resul "+(gano?"bien":"mitad"),hitos.join("<br>")));
 
   if(P.part.local) p.cuerpo.appendChild(fila("Público / taquilla",res.gente.toLocaleString("es-CL")+" personas · "+plata(res.caja)));
+  { const pr=palcoResumen(_pal); if(pr) p.cuerpo.appendChild(pr); }
 
   /* salto de posición + otros resultados de la fecha (solo liga) */
   if(res.esLiga){

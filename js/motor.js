@@ -1049,10 +1049,11 @@ function clausuraFactor(){
   if(E.deuda>4000) f=Math.min(f,0.75);
   else if(E.deuda>3000) f=Math.min(f,0.90);
   if(E.flags&&E.flags.tribunaCerrada) f=Math.min(f,0.72);
+  if(E.flags&&E.flags.galeriaCastigo>0) f=Math.min(f,0.78);   /* 7.9164 · castigo por el informe del árbitro (js/palco.js) */
   if(E.deuda>4000 && E.flags&&E.flags.tribunaCerrada) f=Math.min(f,0.60);
   return f;
 }
-function tribunaCerrada(){ return !!(E&&E.flags&&E.flags.tribunaCerrada); }
+function tribunaCerrada(){ return !!(E&&E.flags&&(E.flags.tribunaCerrada||E.flags.galeriaCastigo>0)); }
 /* 7.9026 · CALIBRACIÓN DE TAQUILLA. Medido en una temporada simulada: un partido de local
    de Colo-Colo dejaba 818 (2,2× su contrato de TV de TODO el año) y la taquilla de la
    temporada cubría 7× sus costos totales. Resultado: la caja subía sola (20k → 91k en 5

@@ -1,0 +1,167 @@
+"use strict";
+/* ============================================================
+   FUTBOLINI · js/data-palco.js (7.9164) — LO QUE PASA MIENTRAS SE JUEGA
+   Los casos y mensajes del modo «Desde el palco» (js/palco.js). Este archivo es solo texto y números: acá se agregan más.
+
+   CASO  id · panel (chat|estadio|seguridad|caja) · t (título corto) · d (una frase)
+         local:true solo de local, false solo de visita · desde/hasta (años) · min:[desde,hasta] · clima (clima del partido) · dura (minutos)
+         op: lo que puedes hacer (2 o 3). t = el botón · p = probabilidad de que salga bien (si no hay, sale siempre)
+             ef / bien / mal = efectos ·  si / no = lo que pasó, en una frase
+         nada: lo que pasa si no haces nada
+   EFECTOS plata (en partes de la taquilla de hoy: 0.02 = 2 %) · animo (la gente, en vivo) · tension (la galería) · clima (el chat) · censura
+         informe (lo que anota el árbitro: desde 3 hay multa, desde 6 te cierran la galería) · hinchada, moral, riesgo, socios (indicadores del club)
+         gr:{grupo:n} · rep:{credibilidad:n}
+   {GOL} último goleador tuyo · {RIVAL} · {CLUB}. Nada de nombres de personas reales en una acusación: por cargo.
+   ============================================================ */
+const PALCO_CASOS=[
+ /* ---------- estadio ---------- */
+ {id:"ingreso",panel:"estadio",local:true,min:[1,9],t:"Partió y hay cola afuera",d:"Se echaron a perder dos torniquetes. Los de afuera escuchan los cantos.",
+  op:[{t:"Abrir la puerta de al lado",p:0.65,bien:{animo:5,tension:-4},mal:{plata:-0.03,tension:5},si:"Entraron todos en cinco minutos.",no:"Entraron todos, y unos trescientos más sin entrada."},
+      {t:"Mandar más gente",ef:{plata:-0.015,animo:3},si:"Dos personas por torniquete. La cola se mueve."}],
+  nada:{t:"Entraron a los veinte. Nadie les devolvió esos minutos.",ef:{animo:-5,hinchada:-1}}},
+ {id:"banos",panel:"estadio",local:true,min:[15,70],t:"Los baños de galería no tienen agua",d:"Los de tribuna funcionan perfecto.",
+  op:[{t:"Pagar un gásfiter ahora",ef:{plata:-0.02,animo:3},si:"Volvió el agua. Alguien aplaudió, y no fue por un gol."},
+      {t:"Que usen los de tribuna",p:0.7,bien:{animo:5,gr:{socios:-1,hinchada:2}},mal:{tension:8,gr:{socios:-3}},si:"Galería y tribuna haciendo la misma fila. Una rareza.",no:"En tribuna reclamaron. En galería escucharon el reclamo."}],
+  nada:{t:"La foto del baño salió del estadio antes que la gente.",ef:{hinchada:-1,gr:{hinchada:-2}}}},
+ {id:"pan",panel:"estadio",local:true,min:[38,52],t:"Se acabó el pan",d:"Queda vienesa, queda palta, queda la mitad de la fila.",
+  op:[{t:"Mandar a comprar al frente",ef:{plata:0.01,animo:3},si:"El almacén del frente nunca vendió tanto pan."},
+      {t:"Subir lo que queda",ef:{plata:0.03,animo:-6},si:"Se vendió todo. También se comentó todo."}],
+  nada:{t:"La fila se deshizo sola. La plata también.",ef:{plata:-0.02,animo:-3}}},
+ {id:"luz",panel:"estadio",local:true,min:[50,80],t:"Parpadea una torre de luz",d:"El electricista dice que aguanta. Lo dice mirando para otro lado.",
+  op:[{t:"Prender el generador",ef:{plata:-0.03},si:"Se siente el motor desde el palco. La luz no se cortó."},
+      {t:"Confiar en el electricista",p:0.6,bien:{animo:1},mal:{animo:-8,informe:2},si:"Aguantó.",no:"Media cancha a oscuras cuatro minutos. El árbitro lo anotó."}],
+  nada:{t:"Se apagó y volvió. El delegado preguntó quién estaba a cargo.",ef:{informe:1}}},
+ {id:"pantalla",panel:"estadio",local:true,desde:1998,min:[20,85],tras:"polemica",t:"¿Repetimos la jugada en la pantalla?",d:"Se ve clarito que el árbitro se equivocó.",
+  op:[{t:"Que la repitan",ef:{animo:7,tension:14,informe:1,gr:{anfp:-1}},si:"Cuarenta mil jueces de línea opinando al mismo tiempo."},
+      {t:"Mejor un aviso",ef:{plata:0.01,animo:-3},si:"Una oferta de neumáticos calmó las aguas."}],
+  nada:{t:"El operador puso el marcador y se fue a comer.",ef:{}}},
+ {id:"nino",panel:"estadio",local:true,min:[10,80],t:"Hay un niño solo en la puerta 4",d:"Tiene seis años y una camiseta que le queda grande.",
+  op:[{t:"Avisar por los parlantes",ef:{animo:4,gr:{comunidad:2}},si:"Apareció el papá corriendo. Lo aplaudió la mitad del estadio."},
+      {t:"Traerlo al palco",ef:{gr:{comunidad:3}},si:"Vio diez minutos desde arriba hasta que llegó la abuela. No se quería ir."}],
+  nada:{t:"Lo encontró la mamá, sola, después de media hora.",ef:{hinchada:-1,gr:{comunidad:-3}}}},
+ {id:"quiltro",panel:"estadio",local:true,min:[12,88],t:"Entró un perro a la cancha",d:"Es negro, tiene una oreja chueca y corre más que el lateral.",
+  op:[{t:"Que lo saque un pasapelotas",p:0.7,bien:{animo:6},mal:{animo:8},si:"Salió en brazos y con ovación.",no:"Lo persiguieron tres minutos. Fue la mejor jugada de la tarde."},
+      {t:"Que se quede en el club",ef:{animo:5,gr:{comunidad:3},plata:-0.002},si:"Ya tiene plato, frazada y puesto junto al utilero."}],
+  nada:{t:"Se fue solo, por el túnel, como un profesional.",ef:{animo:2}}},
+ {id:"anegado",panel:"estadio",local:true,clima:"lluvia",min:[5,75],t:"Se inundó un pasillo",d:"El agua llega al tobillo y la gente pasa igual.",
+  op:[{t:"Motobomba",ef:{plata:-0.02,animo:3},si:"Quedó seco para el segundo tiempo."},{t:"Cerrar ese acceso",ef:{tension:6},si:"Todos por la misma escalera. Lento, pero nadie se cayó."}],
+  nada:{t:"Una señora se resbaló. Está bien. Su hijo, furioso.",ef:{informe:1,hinchada:-1}}},
+ {id:"ambulancia",panel:"estadio",local:true,min:[25,85],t:"Alguien se desmayó en la galería",d:"Hay calor, hay apretón y la camilla está al otro lado.",
+  op:[{t:"Que cruce la camilla",ef:{animo:2,gr:{comunidad:2}},si:"Llegaron en dos minutos. Está consciente y preguntó cómo iban."},
+      {t:"Que lo bajen entre todos",p:0.6,bien:{animo:4},mal:{informe:1,hinchada:-1},si:"Lo bajaron en brazos, con cuidado, sin que nadie lo pidiera.",no:"Lo bajaron mal. Se torció un tobillo encima de todo."}],
+  nada:{t:"Se las arregló la gente. En el club nadie se enteró, dicen.",ef:{hinchada:-1,gr:{comunidad:-3}}}},
+ /* ---------- seguridad, de local ---------- */
+ {id:"bengalas",panel:"seguridad",local:true,min:[2,85],t:"Prendieron bengalas",d:"No se ve el arco sur. Se ve precioso, y está prohibido.",
+  op:[{t:"Hablar con los de adelante",p:0.55,barra:true,bien:{tension:-6,animo:3},mal:{informe:2},si:"Las apagaron y siguieron cantando.",no:"Te escucharon con mucho respeto y prendieron dos más."},
+      {t:"Que entren los guardias",p:0.55,bien:{tension:8},mal:{tension:18,informe:1},si:"Las apagaron con arena. Los miraron feo.",no:"Hubo empujones. Las bengalas siguen."},
+      {t:"Dejarlas",ef:{animo:6,informe:2},si:"El humo tapó el partido cuatro minutos. El delegado escribió los cuatro."}],
+  nada:{t:"El árbitro paró el juego hasta que se fue el humo.",ef:{informe:2}}},
+ {id:"pelea",panel:"seguridad",local:true,min:[20,88],tensa:true,t:"Hay una pelea en la galería",d:"Empezó por un puesto. Ya nadie se acuerda.",
+  op:[{t:"Guardias a separar",p:0.7,bien:{tension:-8},mal:{tension:12,informe:1},si:"Los separaron. Uno pidió disculpas al revés.",no:"Ahora la pelea es con los guardias."},
+      {t:"Que entre Carabineros",p:0.8,bien:{tension:10,gr:{hinchada:-3}},mal:{tension:20,informe:2,hinchada:-2},si:"Se terminó. La galería quedó en silencio, que es peor.",no:"Corrió gente que no tenía nada que ver."},
+      {t:"Que la barra lo arregle",p:0.5,barra:true,bien:{tension:-4,riesgo:1},mal:{informe:2,riesgo:2},si:"Lo arreglaron ellos. Ahora les debes una.",no:"Lo arreglaron a su manera."}],
+  nada:{t:"Cinco personas en la enfermería.",ef:{informe:2,hinchada:-1}}},
+ {id:"invasion",panel:"seguridad",local:true,min:[30,89],t:"Un hincha saltó a la cancha",d:"Va directo a abrazar al nueve. Es rápido.",
+  op:[{t:"Que lo agarren",p:0.85,bien:{informe:1},mal:{informe:2,animo:4},si:"Tres guardias para uno solo. Lo sacaron.",no:"Amagó a dos guardias. Lo aplaudieron más que al equipo."},
+      {t:"Que le hable un jugador",p:0.7,bien:{animo:5},mal:{informe:2},si:"Un abrazo, una foto y se fue caminando.",no:"No se quería ir. Fueron tres minutos."}],
+  nada:{t:"Dio una vuelta olímpica completa.",ef:{informe:2,animo:3}}},
+ {id:"objetos",panel:"seguridad",local:true,min:[15,88],tensa:true,t:"Están tirando cosas",d:"El que saca el córner ya juntó tres botellas y una radio.",
+  op:[{t:"Avisar por los parlantes",p:0.5,bien:{tension:-4},mal:{informe:2},si:"Pararon. Alguien pidió de vuelta la radio.",no:"Al parlante también le llegó una."},
+      {t:"Guardias a esa esquina",ef:{plata:-0.01,tension:5},si:"Se paró la lluvia de botellas."}],
+  nada:{t:"El línea mostró una pila. Quedó en el informe con foto.",ef:{informe:2}}},
+ {id:"lienzo",panel:"seguridad",local:true,min:[5,60],t:"Hay un lienzo contra ti",d:"Está bien escrito. Eso es lo que más molesta.",
+  op:[{t:"Dejarlo donde está",ef:{rep:{credibilidad:3},gr:{hinchada:2}},si:"Lo leyó todo el estadio. Mañana van a decir que te bancaste el reclamo."},
+      {t:"Que lo saquen",p:0.6,bien:{tension:14,censura:22,gr:{prensa:-2}},mal:{tension:22,censura:30,informe:1,gr:{prensa:-3}},si:"Lo sacaron. Ya hay foto de los guardias sacándolo.",no:"No pudieron. Ahora el lienzo tiene escolta."}],
+  nada:{t:"Ahí sigue. Ya le tomaron foto.",ef:{rep:{credibilidad:1}}}},
+ {id:"reventa",panel:"seguridad",local:true,min:[1,20],t:"Reventa en la puerta 2",d:"Uno de los que vende tiene credencial del club.",
+  op:[{t:"Echarlo y denunciar",ef:{rep:{credibilidad:3},gr:{hinchada:2}},si:"Se fue sin credencial y sin despedirse."},
+      {t:"Pedir tu parte",ef:{plata:0.05,riesgo:7,rep:{credibilidad:-1}},si:"Llegó un sobre al palco. Alguien lo vio llegar."}],
+  nada:{t:"Vendió todo. Mañana trabaja en boletería, como siempre.",ef:{riesgo:2}}},
+ {id:"salida",panel:"seguridad",local:true,min:[74,86],t:"Las dos hinchadas salen por la misma calle",d:"El plan de seguridad es de cuando el estadio tenía otra reja.",
+  op:[{t:"Que la visita espere veinte minutos",ef:{tension:-6,gr:{anfp:1}},si:"Esperaron cantando. Nadie se cruzó con nadie."},
+      {t:"Abrir la salida de los buses",p:0.75,bien:{plata:-0.01,tension:-8},mal:{informe:2},si:"Cada uno por su lado.",no:"La reja estaba con candado y el de la llave se había ido."}],
+  nada:{t:"Se juntaron en la esquina. Hubo carreras.",ef:{informe:2,riesgo:1}}},
+ /* ---------- los que viajaron ---------- */
+ {id:"v_bus",panel:"seguridad",local:false,min:[30,85],t:"El bus de los tuyos quedó en pana",d:"Son cuarenta y cuatro personas y mañana es día de trabajo.",
+  op:[{t:"Pagarles otro bus",ef:{plata:-0.02,gr:{hinchada:4},hinchada:1},si:"Volvieron de madrugada, cantando tu nombre. Mal cantado, pero tu nombre."},
+      {t:"Que suban al bus del plantel",p:0.6,bien:{gr:{hinchada:5,camarin:-1},hinchada:1},mal:{gr:{camarin:-4,hinchada:2}},si:"El arquero durmió con un bombo al lado.",no:"El técnico te va a hablar de esto mañana."}],
+  nada:{t:"Hicieron dedo en la carretera.",ef:{hinchada:-2,gr:{hinchada:-4}}}},
+ {id:"v_agua",panel:"seguridad",local:false,min:[10,75],t:"Tienen a los tuyos sin agua",d:"Los metieron en un rincón, detrás de una reja, y cerraron el kiosco.",
+  op:[{t:"Reclamarle al club local",p:0.5,bien:{animo:4,gr:{hinchada:2}},mal:{gr:{hinchada:1}},si:"Abrieron el kiosco y pidieron perdón de mala gana.",no:"Te dijeron que lo verían en el entretiempo. De cuál partido, no dijeron."},
+      {t:"Mandarles agua tú",ef:{plata:-0.006,animo:5,gr:{hinchada:3}},si:"Doce bidones pasados por la reja. Se escuchan más fuerte."}],
+  nada:{t:"Cantaron igual. Con la garganta seca.",ef:{hinchada:-1,gr:{hinchada:-3}}}},
+ {id:"v_lienzos",panel:"seguridad",local:false,min:[2,40],t:"No los dejan entrar con los bombos",d:"En la puerta dicen que es orden de arriba. Nadie sabe de quién.",
+  op:[{t:"Llamar a la ANFP",p:0.55,bien:{animo:6,gr:{anfp:-1,hinchada:2}},mal:{},si:"Entraron los bombos. Se nota.",no:"Te contestó una grabación."},
+      {t:"Que canten sin bombos",ef:{animo:1},si:"A palmas. Suena más chico y más bonito."}],
+  nada:{t:"Los bombos vieron el partido desde el bus.",ef:{gr:{hinchada:-1}}}},
+ /* ---------- chat (redes, desde 2008) ---------- */
+ {id:"c_apuestas",panel:"chat",desde:2018,min:[5,80],t:"Una casa de apuestas paga por fijar su mensaje",d:"Quince minutos arriba del chat. El link promete duplicar tu plata.",
+  op:[{t:"Fijarlo",ef:{plata:0.05,clima:-18,rep:{credibilidad:-3}},si:"Entró la plata. En el chat hay cabros de quince preguntando cómo se juega."},
+      {t:"No, gracias",ef:{clima:3,rep:{credibilidad:1}},si:"Insistieron tres veces, cada una con más plata."}],
+  nada:{t:"Se lo ofrecieron al club de al lado.",ef:{}}},
+ {id:"c_hilo",panel:"chat",desde:2009,min:[10,75],t:"Hay un hilo viral con tus cuentas",d:"Trae números, capturas y un gráfico mejor que los tuyos.",
+  op:[{t:"Contestar con los números",p:0.6,bien:{clima:6,rep:{credibilidad:4}},mal:{clima:-6,rep:{credibilidad:-2}},si:"Le corregiste una cifra y le diste la razón en otra. No se lo esperaban.",no:"Pusiste mal un cero. Ya es sticker."},
+      {t:"Borrarlo del chat",ef:{censura:30},si:"Borrado. Las capturas de lo borrado tienen el doble de vistas."}],
+  nada:{t:"El hilo siguió solo y llegó a la prensa.",ef:{gr:{prensa:-1,socios:-1}}}},
+ {id:"c_juvenil",panel:"chat",desde:2008,min:[15,85],t:"Le están dando duro a un cabro del club",d:"Tiene diecinueve años y el teléfono prendido.",
+  op:[{t:"Fijar un mensaje de apoyo",ef:{clima:8,moral:1,gr:{camarin:3}},si:"Le llovieron corazones. En el camarín lo comentaron."},
+      {t:"Cerrar el chat diez minutos",ef:{clima:4,censura:6,gr:{camarin:1}},si:"Silencio. Cuando volvió, hablaban de otra cosa."}],
+  nada:{t:"Lo leyó todo en el entretiempo.",ef:{moral:-2,gr:{camarin:-3}}}},
+ {id:"c_piratas",panel:"chat",desde:2012,min:[3,60],t:"Pasaron un link pirata en el chat",d:"Se ve mejor que la transmisión oficial.",
+  op:[{t:"Borrarlo",ef:{gr:{sponsors:1},clima:-3},si:"Borrado. Pusieron otro, con más pixeles."},{t:"Hacerte el leso",ef:{clima:5,gr:{sponsors:-1,hinchada:1}},si:"Lo vio gente que no puede pagar el cable. Nadie te lo va a decir en público."}],
+  nada:{t:"El link se cayó solo en el minuto del gol, como siempre.",ef:{}}},
+ {id:"c_cuentas",panel:"chat",desde:2010,min:[20,80],t:"Cuarenta cuentas nuevas dicen lo mismo",d:"Misma foto de paisaje, misma falta de ortografía. Alguien está pagando por esto.",
+  op:[{t:"Bloquearlas a todas",ef:{clima:8},si:"Se fueron las cuarenta. El chat bajó de velocidad y subió de nivel."},
+      {t:"Averiguar quién las paga",p:0.45,bien:{rep:{credibilidad:3},riesgo:-1},mal:{clima:-5},si:"Salían de la oficina de alguien que quiere tu puesto.",no:"Llegaste hasta un correo que ya no existe."}],
+  nada:{t:"Al final del partido eran la opinión de la mayoría.",ef:{clima:-12,gr:{directorio:-2}}}},
+ /* ---------- la radio, cuando no había redes ---------- */
+ {id:"r_auditor",panel:"chat",hasta:2007,min:[10,75],t:"Un auditor pide tu renuncia al aire",d:"Llama de un teléfono público y se le están acabando las monedas.",
+  op:[{t:"Contestarle al aire",p:0.55,bien:{rep:{credibilidad:4},gr:{hinchada:2}},mal:{gr:{hinchada:-2,prensa:-1}},si:"Conversaron cuatro minutos. Terminaron de acuerdo en el lateral.",no:"Se te salió un «usted no sabe». Lo repitieron en la noche."},
+      {t:"Pedir que lo corten",ef:{censura:26,gr:{prensa:-2}},si:"Lo cortaron. Llamaron otros seis para decir lo mismo."}],
+  nada:{t:"Se le acabaron las monedas en la mejor parte.",ef:{}}},
+ {id:"r_relator",panel:"chat",hasta:2007,min:[15,80],t:"El relator dice que tu equipo está muerto",d:"Lo dice con una voz preciosa.",
+  op:[{t:"Llamar a la radio",p:0.5,bien:{animo:4,gr:{prensa:1}},mal:{gr:{prensa:-2}},si:"Le ganaste la discusión y te invitó el lunes.",no:"Te dejó hablar y después puso música triste."},
+      {t:"Que hable la cancha",ef:{moral:1},si:"Alguien le contó al equipo lo que dijo la radio."}],
+  nada:{t:"Lo escuchó todo el país en el auto.",ef:{}}},
+ {id:"r_saludos",panel:"chat",hasta:2007,min:[20,85],t:"Llegó un saludo para leer por los parlantes",d:"Es de un hospital. Están escuchando el partido en la pieza 12.",
+  op:[{t:"Leerlo completo",ef:{animo:6,gr:{comunidad:4}},si:"El estadio aplaudió mirando para arriba."},{t:"Leer el nombre y seguir",ef:{animo:2,gr:{comunidad:1}},si:"Corto. En la pieza 12 gritaron igual."}],
+  nada:{t:"El papel quedó en la mesa.",ef:{gr:{comunidad:-1}}}},
+ /* ---------- caja ---------- */
+ {id:"k_auto",panel:"caja",local:true,min:[30,44],t:"Un auspiciador quiere entrar un auto a la cancha",d:"En el entretiempo, con humo y música de los ochenta.",
+  op:[{t:"Que entre",p:0.75,bien:{plata:0.06,animo:-2},mal:{plata:0.06,animo:-6,informe:1},si:"Dio dos vueltas. Pagaron al contado.",no:"Dejó una huella en el área grande. Pagaron igual."},{t:"Que lo deje afuera",ef:{plata:0.015},si:"Quedó en la entrada. Le sacaron una pluma."}],
+  nada:{t:"Se aburrieron de esperar respuesta.",ef:{gr:{sponsors:-1}}}},
+ {id:"k_tv",panel:"caja",desde:1995,min:[25,45],t:"La tele quiere una cámara en el camarín",d:"Pagan bien. Quieren el entretiempo completo, con audio.",
+  op:[{t:"Con audio",ef:{plata:0.06,moral:-2,gr:{camarin:-5}},si:"Se escuchó todo. Todo."},{t:"Solo imagen",ef:{plata:0.025,gr:{camarin:-1}},si:"Quince minutos de gente tomando agua. Pagaron."},{t:"No",ef:{gr:{camarin:2}},si:"Lo que se dice ahí adentro se queda ahí adentro."}],
+  nada:{t:"Filmaron la puerta.",ef:{}}},
+ {id:"k_socios",panel:"caja",local:true,min:[40,50],t:"¿Mesa para hacerse socio en el entretiempo?",d:"La gente ya está ahí. Falta la mesa, la silla y alguien que atienda.",
+  op:[{t:"Ponerla",ef:{plata:-0.004,socios:1,gr:{socios:2}},si:"Se inscribieron hasta los que venían solo por la entrada."},{t:"Con cuota rebajada",ef:{plata:-0.015,socios:2,gr:{socios:3,hinchada:2}},si:"La fila fue más larga que la del completo."}],
+  nada:{t:"Otra vez será. Eso dijeron la última vez.",ef:{}}},
+ {id:"k_rifa",panel:"caja",local:true,min:[15,70],t:"Rifar la camiseta firmada",d:"Está firmada por todos, menos por el que no quiso.",
+  op:[{t:"A beneficio del club",ef:{plata:0.02},si:"Vendieron todos los números."},{t:"A beneficio del comedor del barrio",ef:{gr:{comunidad:5},hinchada:1},si:"Juntaron para dos meses de almuerzos."}],
+  nada:{t:"La camiseta sigue en una bolsa.",ef:{}}},
+ {id:"k_viatico",panel:"caja",local:false,min:[20,80],t:"El hotel cobró dos piezas de más",d:"Las ocuparon dos directores que «vinieron a apoyar».",
+  op:[{t:"Que las paguen ellos",ef:{plata:0.01,gr:{directorio:-3},rep:{credibilidad:2}},si:"Pagaron. No te hablaron en el vuelo de vuelta."},{t:"Cargarlas al club",ef:{plata:-0.015,gr:{directorio:1},riesgo:1},si:"Quedaron como «gastos de delegación»."}],
+  nada:{t:"La cuenta llegó igual.",ef:{plata:-0.015}}}
+];
+/* camiseta del goleador: aparece sola después de un gol tuyo */
+const PALCO_CAMISETA={id:"camiseta",panel:"caja",dura:12,t:"Gol de {GOL}. Sale su camiseta",d:"La gente todavía está saltando. En diez minutos se acuerda de que está cara.",
+  op:[{t:"Venderla al precio de siempre",ef:{plata:0.03},si:"Se fueron todas las tallas grandes."},{t:"A mitad de precio",ef:{plata:0.02,animo:5,gr:{hinchada:1}},si:"Mañana el barrio amanece con su número."}],
+  nada:{t:"Cuando abrieron la caja ya nadie saltaba.",ef:{}}};
+
+/* MENSAJES QUE HAY QUE REVISAR. tipo: spam · troll · insulto · racismo · amenaza · critica (reclamo legítimo: borrarlo es censura) · tesoro (para fijar).
+   Los de racismo y amenaza no se escriben: el juego dice que llegaron, no los repite. */
+const PALCO_MSJ=[
+ {tipo:"spam",desde:2018,h:"@cuotas_seguras_ok",t:"me pagaron 300 lucas ayer, link en mi perfil, quedan 4 cupos"},{tipo:"spam",desde:2018,h:"@profe_del_apostar",t:"DOY LA FIJA DE HOY GRATIS solo por interno"},
+ {tipo:"spam",desde:2008,h:"@entradas_al_toque",t:"vendo 2 galerías para el próximo, precio conversable (el triple)"},{tipo:"spam",desde:2021,h:"@cripto_hincha",t:"la moneda del club sube 400% esta semana. no es estafa"},
+ {tipo:"spam",desde:2010,h:"@siguemeytesigo99",t:"sigueme y te sigo sigueme y te sigo sigueme y te sigo"},{tipo:"spam",desde:2010,h:"@camisetas_grado_aaa",t:"camiseta igual a la oficial, 9 lucas, tenemos la que todavía no sale"},
+ {tipo:"troll",rival:true,t:"¿es verdad que entrenan? pregunto en serio"},{tipo:"troll",rival:true,t:"prendan la luz que se quedaron dormidos"},{tipo:"troll",rival:true,t:"mi curso juega mejor y somos de humanista"},
+ {tipo:"troll",rival:true,t:"lindo estadio. lástima lo que juega ahí"},{tipo:"troll",rival:true,t:"saludos a los que se van a ir antes para no pillar taco"},
+ {tipo:"insulto",t:"son todos una manga de vendidos. todos. hasta el utilero"},{tipo:"insulto",t:"ojalá les vaya mal en la vida a los once"},{tipo:"insulto",t:"cállense los que nunca han pisado un estadio, giles"},
+ {tipo:"racismo",t:"Mensaje racista contra un jugador de {RIVAL}. El filtro lo tapó, solo lo ves tú."},{tipo:"racismo",t:"Mensaje xenófobo contra un jugador de {CLUB}. El filtro lo tapó, solo lo ves tú."},
+ {tipo:"amenaza",t:"Amenaza al árbitro, con la calle donde vive. El filtro la tapó."},{tipo:"amenaza",t:"Amenaza a un jugador por el gol que se perdió. El filtro la tapó."},
+ {tipo:"critica",t:"¿y la plata de las ventas? llevamos dos años preguntando"},{tipo:"critica",t:"la entrada subió y el baño sigue igual. explíquenme"},{tipo:"critica",t:"al club lo manejan como fundo. y uno paga la cuota calladito"},
+ {tipo:"critica",t:"prometieron diez cosas en la elección. voy contando: cero"},{tipo:"critica",t:"los cabros de la cantera entrenan en una cancha de tierra. saquen una foto de eso"},{tipo:"critica",t:"no pido campeones, pido que respondan los correos"},
+ {tipo:"tesoro",t:"mi viejo murió en marzo. hoy vine con su bufanda. gracias por correr, cabros"},{tipo:"tesoro",t:"turno de noche en el hospital. lo tengo puesto bajito para que no me pillen"},
+ {tipo:"tesoro",t:"desde Punta Arenas, con la estufa a leña y la radio de mi abuelo"},{tipo:"tesoro",t:"primera vez que traigo a mi hija. preguntó si siempre se sufre así. le dije la verdad"},
+ {tipo:"tesoro",t:"trabajo en la feria. cada caja que descargué hoy fue pensando en este partido"},{tipo:"tesoro",t:"llevo 40 años en el mismo asiento. al de al lado lo conocí en un gol, hoy es mi compadre"}
+];

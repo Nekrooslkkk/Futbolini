@@ -964,7 +964,7 @@ function actualizarApoyo(P){
   const a=P.apoyo, [yo,otro]=miMarcador(P), diff=yo-otro;
   const fatiga=clamp((P.cansancio||0)*6,0,60);
   const tarde=(P.min>75);
-  const tHin=clamp((E.ind.hinchada||60) + diff*13 + (tarde&&diff<0?-8:0) + (tarde&&diff>0?5:0), 3,99);
+  const tHin=clamp((E.ind.hinchada||60) + (P._palAnimo||0) + diff*13 + (tarde&&diff<0?-8:0) + (tarde&&diff>0?5:0), 3,99);
   const tPla=clamp((E.ind.moral||60) + diff*11 - fatiga*0.4, 3,99);
   const tCri=clamp(48 + diff*7 + a.momentos*5 + (((E.staff&&E.staff.deportivo)||60)-60)/3, 3,99);
   a.hinchada+=(tHin-a.hinchada)*0.25;
@@ -1898,7 +1898,8 @@ function terminarPartido(P){
     d:susp.map(x=>x.n+": "+x.fechas+(x.fechas===1?" partido":" partidos")+" por "+x.por).join(". ")+". "+(part.tipo==="liga"?"Vale para el campeonato.":"Vale para "+(part.torneo||"esta copa")+".")});
 
   let caja=0,gente=0;
-  if(part.local){ const t=ingresoPartidoLocal(part); caja=t.ingreso; gente=t.gente; aplicarEfectos({plata:caja}); }
+  if(part.local){ const t=ingresoPartidoLocal(part); caja=t.ingreso; gente=t.gente; aplicarEfectos({plata:caja});
+    if(E.flags&&E.flags.galeriaCastigo>0) E.flags.galeriaCastigo--; }   /* 7.9164 · ya se cumplió la fecha sin galería */
   part.publico=gente; part.caja=caja;
 
   if(part.tipo==="liga"){

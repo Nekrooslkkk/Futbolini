@@ -57,6 +57,9 @@ js/logros.js
 js/storylines.js
 js/nube.js
 js/servidor.js
+js/data-palco.js
+js/palco.js
+js/palco-vista.js
 js/ui-partido.js
 js/data-kits.js
 js/cancha.js
