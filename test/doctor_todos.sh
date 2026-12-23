@@ -9,7 +9,7 @@ D="${DIR_SALIDA:-/tmp/futbolini_doctor}"; mkdir -p "$D"; rm -f "$D"/*.txt
 if [ $# -gt 0 ]; then C=("$@"); else C=($(node -e '
   const fs=require("fs"), ids=t=>[...t.matchAll(/\bid:\s*"([A-Z]{2,4})"/g)].map(m=>m[1]);
   const a=fs.readFileSync("js/data-b2026.js","utf8"), ib=a.indexOf("const LIGA_B_2026=["), B=ids(a.slice(ib,a.indexOf("];",ib)));
-  let A=[]; for(const f of fs.readdirSync("js")){ if(f==="juego.js"||!f.endsWith(".js")) continue; const t=fs.readFileSync("js/"+f,"utf8"), i=t.search(/^const LIGA_2026\s*=\s*\[/m); if(i>=0){ A=ids(t.slice(i,t.indexOf("];",i))); break; } }
+  let A=[]; for(const f of fs.readdirSync("js")){ if(/^juego/.test(f)||!f.endsWith(".js")) continue; const t=fs.readFileSync("js/"+f,"utf8"), i=t.search(/^const LIGA_2026\s*=\s*\[/m); if(i>=0){ A=ids(t.slice(i,t.indexOf("];",i))); break; } }
   console.log([...new Set(A.concat(B))].join(" "));')); fi
 echo "doctor en ${#C[@]} clubes"
 printf '%s\n' "${C[@]}" | xargs -P "${HILOS:-4}" -n 4 bash -c 'bash test/doctor.sh $(for c in "$@"; do echo "$c,2026,historico"; done) > "'"$D"'/$1.txt" 2>&1' _

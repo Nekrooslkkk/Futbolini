@@ -195,7 +195,8 @@ function panelEditorPartida(){
     const r=o.apply(this,arguments);
     try{
       const v=host||$("#vista"); if(!v) return r;
-      if(E&&typeof devOn==="function"&&devOn()&&!v.querySelector(".dev-estado")) v.appendChild(panelEditorPartida());
+      if(E&&typeof devOn==="function"&&devOn()&&tallerListo()&&!v.querySelector(".dev-estado")) v.appendChild(panelEditorPartida());
+      if(typeof window.pintarAccesoEditor==="function") window.pintarAccesoEditor(v);
       _ajMisPartidas(v); _ajPantalla(v); _ajPantalla(v,"El partido"); _ajDios(v);
       const paneles=[...v.querySelectorAll(":scope > .panel")];
       const porTab={}; paneles.forEach(p=>{ const t=pestanaDePanel(_tituloPanel(p)); p.dataset.ajtab=t; (porTab[t]=porTab[t]||[]).push(p); });

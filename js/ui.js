@@ -3988,7 +3988,7 @@ function vistaAjustes(host){
       else if(cl!=null) aviso("Clave incorrecta");
     };
     pdev.cuerpo.appendChild(bu);
-  }else{
+  }else if(tallerEnAjustes(pdev.cuerpo)){
     pdev.cuerpo.appendChild(explica("Activo. En un partido en curso aparece el botón <b>🧪 Probar</b> para forzar penal, tiro libre, roja, gol, autogol, VAR, etc."));
     const bp=el("button","btn-aqua chico verde","▶ Partido de prueba ya");
     bp.onclick=()=>{
@@ -4003,8 +4003,7 @@ function vistaAjustes(host){
     pdev.cuerpo.appendChild(explica("Corre los invariantes del motor, la tabla, el contenido y la interfaz sobre esta partida. Los pesados simulan sobre una copia y la restauran."));
     const bdoc=el("button","btn-aqua ancho verde","🩺 Revisar todo (doctor)");
     bdoc.onclick=function(){
-      if(typeof devDoctor!=="function"){ aviso("El doctor no cargó."); return; }
-      const res=devDoctor();
+      const res=typeof devDoctor==="function"?devDoctor():null; if(!res){ aviso("El doctor no cargó."); return; }
       modal(function(box){
         const cu=(typeof montarBarraSO==="function")
           ? montarBarraSO(box,"🩺 Doctor · "+res.veredicto,"🩺",cerrarModal)

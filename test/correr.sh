@@ -44,7 +44,7 @@ TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 PAGE="$TMP/pruebas.html"
 python3 - "$PAGE" <<'PY'
 import sys
-src=open("index.html",encoding="utf-8").read()
+src=open("index.html",encoding="utf-8").read().replace("<html",'<html data-taller="1"',1)   # 7.9163 · con el taller (js/juego-dev.js)
 inject='<pre id="out">corriendo...</pre>\n<script src="test/pruebas_core.js"></script>\n</body>'
 open(sys.argv[1],"w",encoding="utf-8").write(src.replace("</body>",inject))
 PY

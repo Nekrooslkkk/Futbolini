@@ -38,6 +38,8 @@ cuelga del objeto global `E` (localStorage vía `Store`). Épocas: 1991, 2026, e
 - No romper el orden de carga ni globals. **Desde 7.9145 index.html carga UN archivo, `js/juego.js`, que se ARMA (no se
   edita a mano):** se editan los `js/` de siempre y se corre `node scripts/juntar.js`. El orden de carga vive en
   `js/orden.txt` (archivo nuevo → agrégalo ahí en su lugar). `test/correr.sh` falla si `juego.js` quedó viejo.
+  Desde 7.9163 arma también **`js/juego-dev.js`** (el taller: todos los `js/dev-*.js`, al final de `orden.txt`), que baja solo al prender el
+  modo dev. El código del juego no llama a una función del taller sin preguntar `typeof` antes.
 - Integridad: nombres reales con stats estimadas y aviso "aproximado". Nada de frases inventadas como reales.
 - Diversidad sí, burla no (pool de citas escrito con respeto para todes).
 
@@ -71,6 +73,7 @@ No es opcional ni hay que preguntarlo. Concretamente:
 2. Lógica: harness de Node (no está en el repo; concatena los `js/` sin DOM y simula temporadas).
 3. UI: `python -m http.server` + navegador. OJO: el navegador CACHEA los .js por origen →
    para verificar cambios, usá un puerto nuevo.
+0. **Todo de una antes de subir:** `bash test/todo.sh /una/carpeta` (todas las suites en paralelo, ~2 min). No lances otra hasta que termine: comparten archivos.
 4. **Doctor antes de subir:** `bash test/doctor.sh` (doctor completo en 3 partidas aisladas; cada falla
    dice archivo:línea). Acepta partidas: `bash test/doctor.sh RIV,2026 UC,1991`.
 5. **Banco por equipo y partidas viejas** (7.9110): `bash test/banco.sh` (todos los clubes × épocas × modos, una

@@ -7,7 +7,7 @@
     try{
       ok(self.__papaOK===1,"el paquete llegó entero (self.__papaOK)");
       ok(document.documentElement.classList.contains("papa")===modoPapa(),"la marca <html class=papa> sigue la elección del jugador (el Modo papa de la pantalla va aparte de la carga)");
-      var js=[].slice.call(document.querySelectorAll("script[src]")).map(function(s){ return s.getAttribute("src"); }).filter(function(s){ return /^js\//.test(s); });
+      var js=[].slice.call(document.querySelectorAll("script[src]")).map(function(s){ return s.getAttribute("src"); }).filter(function(s){ return /^js\//.test(s)&&!/juego-dev/.test(s); });
       ok(js.length===2,"el juego se pide en 2 archivos (paquete + guardia), no en 130: "+js.join(", "));
       var n=window.__papaNombres||[], fuera=n.filter(function(x){ return !Object.prototype.hasOwnProperty.call(window,x); });
       ok(n.length>100&&!fuera.length,"los "+n.length+" nombres de primer nivel son globales"+(fuera.length?" · estos estaban DENTRO de una función: "+fuera.slice(0,8).join(", "):""));

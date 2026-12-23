@@ -4,7 +4,7 @@
    abría la partida. Se prueba lo que vería él: navegador lleno con el formato viejo → abrir 7.9125 → todo de vuelta. */
 import { spawn } from "child_process";
 let pw; try{ pw=await import("playwright"); }catch(e){ pw=await import("/opt/node22/lib/node_modules/playwright/index.mjs"); }
-const port=20000+Math.floor(Math.random()*20000);
+const port=20000+Math.floor(Math.random()*12000);
 const srv=spawn("python3",["-m","http.server",String(port),"--bind","127.0.0.1"],{stdio:"ignore"});
 let malos=0; const ok=(c,t)=>{ console.log((c?"  ✅ ":"  ❌ ")+t); if(!c) malos++; };
 const esperar=ms=>new Promise(r=>setTimeout(r,ms));

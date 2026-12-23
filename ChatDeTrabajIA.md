@@ -3112,3 +3112,9 @@ propia (REN, LSC = Lota Schwager, LIN). El doctor `paridad_clubes` cuenta lo que
 - Si un monto ya es el exacto (sale de la caja o de la planilla), marquen la opción con `real:true`. Un número suelto en código pasa por `montoEra(x)`.
 - `ayu:3` en una opción le dice al ayudante cuánto le conviene, cuando los efectos no lo cuentan bien.
 - Cambiar de club ya no llama a `nuevaPartida`: pasa por `js/cambio-club.js` y el mundo sigue. Si guardan algo nuevo que es del mundo (no del club ni tuyo), agréguenlo a `DEL_MUNDO`.
+
+**7.9163 (Claude) · La pelota y el taller. LEER si tocan la cancha o agregan un `js/dev-*.js`:**
+- La pelota no se empuja a mano (`st.ball.vx=…`) sin un jugador encima. Si una escena tiene que cambiar de lugar, va dentro de `cvCorte(st,t,fn)`: el corte tapa la pantalla y ahí se acomoda todo. `pelota_sola` lo acusa.
+- Un penal, tiro libre o córner nuevo se decide antes (`ev.pre`) y la cancha lo juega con `cvParadoArmar`.
+- `scripts/juntar.js` arma DOS archivos: `js/juego.js` y `js/juego-dev.js`. Todo `js/dev-*.js` va al final de `js/orden.txt`, después de `js/taller.js`. El juego no puede llamar a una función del taller sin
+  preguntar `typeof` antes: `juntar.js --revisar` lo revisa.

@@ -52,8 +52,7 @@ function _cvNuevoEstado(P){
   let nueve=-1; jug.forEach((p,i)=>{ if(p.mio&&p.rol==="fwd"&&(nueve<0||Math.abs(p.y-0.5)<Math.abs(jug[nueve].y-0.5))) nueve=i; });
   if(nueve>=0){ jug[nueve].x=0.49; jug[nueve].y=0.5; }
   return { jug:jug, ball:{x:0.5,y:0.5,z:0,vx:0,vy:0,vz:0}, own:(nueve>=0?nueve:9), pase:null, prox:0.8, t:0,
-    lastYo:mk.yo, lastOtro:mk.otro, seq:null, redVibra:0, redLado:0,
-    penalSeq:0, penalDive:0, penalSeen:0, cartel:null };
+    lastYo:mk.yo, lastOtro:mk.otro, seq:null, redVibra:0, redLado:0, parado:null, corte:null, cartel:null };
 }
 function _cvSeed(P){ _cvSt=_cvNuevoEstado(P); _cvExpulsados(_cvSt,P,true); _cvNumeros(_cvSt,P); }
 /* 7.9160 · en la espalda va el número de tu jugador (js/camisetas.js ▸ dorsalDe), también del que entra; antes eran del 1 al 11 por puesto */
@@ -182,7 +181,7 @@ function _cvRematar(st,o,res){
   const gk=_cvMasCercano(st,!o.mio,_cvX(o.mio,1),0.5,false);
   const gol=res==="gol", afuera=res==="afuera", porArriba=afuera&&Math.random()<0.45;
   const gkY=gk>=0?st.jug[gk].y:0.5;
-  const dy=gol?(_cvBpApuntaGol(st,gk)-0.5):(afuera?(porArriba?_cvRnd(-0.05,0.05):_cvRnd(0.065,0.13)*(Math.random()<0.5?-1:1)):_cvCl(gkY-0.5+_cvRnd(-0.038,0.038),-0.048,0.048));
+  const dy=gol?(_cvBpApuntaGol(st,gk)-0.5):(afuera?(porArriba?_cvRnd(-0.05,0.05):_cvRnd(0.065,0.13)*(Math.random()<0.5?-1:1)):_cvCl(gkY-0.5+_cvRnd(-0.032,0.032),-0.048,0.048));   /* 7.9163 · ±2,2 m: hasta donde llega estirado (antes la tocaba a 3,3 m) */
   const de=st.own, b0=st.ball;
   /* 7.9150 · el gol se apunta a un punto 3 m DETRÁS de la línea: desde un costado, la pelota cruzaba la línea por fuera
      del palo (13 de 61 remates "de gol" se iban afuera). Ahora el punto de la línea queda entre los palos y el de atrás
@@ -215,7 +214,7 @@ function _cvRematar(st,o,res){
    ============================================================ */
 const CV_ORDEN={tope:9, zona:0.74};
 function cvOrdenar(st,tipo,mio,opc){
-  if(!st||st.seq||st.bpVivo) return false;
+  if(!st||st.seq||st.bpVivo||st.parado) return false;
   const J=st.jug; let gol=(opc&&opc.gol>=0&&J[opc.gol]&&J[opc.gol].mio===!!mio&&J[opc.gol].rol!=="gk")?opc.gol:-1;
   if(gol<0){ const del=J.map((p,i)=>({p:p,i:i})).filter(c=>c.p.mio===!!mio&&c.p.rol==="fwd"); if(del.length) gol=del[Math.floor(Math.random()*del.length)].i; }
   st.orden=Object.assign({},opc||{},{tipo:tipo,mio:!!mio,t:0,gol:gol,hecho:false,remato:false});
@@ -233,17 +232,21 @@ function _cvOrdenDecide(st,o,od){
     _cvPasar(st,r,J[r].x,J[r].y,null,{elevado:false}); st.noToca=yo; return true;
   }
   if(o.rol==="gk"){ /* sale jugando al más adelantado que tenga cerca */ }
-  const fin=od.gol, enZona=a>=(od.t>4?CV_ORDEN.zona-0.04:CV_ORDEN.zona)&&Math.abs(o.y-0.5)<0.26;   /* con el reloj corriendo, le pega de más lejos */
+  const fin=od.gol, reb=od.variante==="rebote", enZona=a>=(od.t>4?CV_ORDEN.zona-0.04:CV_ORDEN.zona)&&Math.abs(o.y-0.5)<0.26;   /* con el reloj corriendo, le pega de más lejos */
   /* remata el que tiene que rematar apenas está en zona. Si la orden trae nombre (gol de fulano) los demás se la dan;
      si no trae (un remate cualquiera), remata el que esté en zona. Con el tiempo encima, remata el que la tenga */
-  const cualquiera=!od.quien||od.t>CV_ORDEN.tope-3;
-  if(o.rol!=="gk"&&((enZona&&(fin<0||fin===yo||cualquiera))||(od.t>CV_ORDEN.tope-1.5&&a>0.6))){
+  /* 7.9163 · en un gol con nombre NUNCA la mete otro (el relato decía "gol de Vidal" y en la cancha le pegaba el 10): si no le llega, corte y jugada armada para él */
+  const ajeno=od.tipo==="gol"&&fin>=0&&fin!==yo, cualquiera=!od.quien||(od.t>CV_ORDEN.tope-3&&!ajeno);
+  if(o.rol!=="gk"&&((enZona&&(fin<0||(reb&&!od.fase2?fin!==yo:fin===yo)||cualquiera))||(od.fase2&&fin===yo&&a>0.6)||(od.t>CV_ORDEN.tope-1.5&&a>0.6&&!ajeno))){
+    /* 7.9163 · rebote: primero le pega OTRO y el arquero la da corta; autogol: el centro fuerte lo desvía un defensor */
+    if(od.variante==="rebote"&&!od.fase2&&fin!==yo&&fin>=0){ _cvRematar(st,o,"atajada"); _cvAlCuerpo(st,fin); od.tiro1=od.t; return true; }
+    if(od.variante==="autogol"&&_cvCentroAlDefensor(st,o,od)) return true;
     od.rematador=_cvRematar(st,o,od.tipo); od.remato=true; od.tRem=od.t; return true; }
   /* el que remata la tiene pero todavía está lejos: encara */
-  if(fin===yo&&!(st.conduce>0)){ st.conduce=_cvCl((CV_ORDEN.zona+0.02-a)*CV_FIS.L/7,0.3,1.4); st.prox=st.conduce+0.05; st._zig=Math.random()*6; return true; }
+  if(fin===yo&&!(reb&&!od.fase2)&&!(st.conduce>0)){ st.conduce=_cvCl((CV_ORDEN.zona+0.02-a)*CV_FIS.L/7,0.3,1.4); st.prox=st.conduce+0.05; st._zig=Math.random()*6; return true; }
   /* pase hacia adelante: al que va a rematar si ya pasó la mitad; si no, al mejor ubicado adelante */
   let dest=-1;
-  if(fin>=0&&fin!==yo&&J[fin]&&(_cvA(J[fin],J[fin].x)>=a-0.04||a>0.5)) dest=fin;
+  if(fin>=0&&fin!==yo&&!(reb&&!od.fase2)&&J[fin]&&(_cvA(J[fin],J[fin].x)>=a-0.04||a>0.5)) dest=fin;
   else { let mejor=-9; J.forEach((p,i)=>{ if(i===yo||p.mio!==o.mio||p.rol==="gk") return;
     const da=_cvA(p,p.x)-a, dist=Math.hypot((p.x-o.x)*CV_FIS.L,(p.y-o.y)*CV_FIS.A); if(da<0.03||dist<5||dist>38) return;
     const v=da-Math.abs(dist-18)*0.004; if(v>mejor){ mejor=v; dest=i; } }); }
@@ -256,6 +259,31 @@ function _cvOrdenDecide(st,o,od){
   _cvPasar(st,dest,tx,ty,null,Dp>12?{elevado:true,h:0,T:_cvCl(Dp/20,0.6,2.2)}:{elevado:false}); st.noToca=yo; od.pases=(od.pases||0)+1;   /* largo: por arriba y al pie (raso tardaría 5 s) */
   return true;
 }
+/* el remate del gol de rebote va cerca del arquero (lo toca de verdad) y él la da corta para el que la empuja */
+function _cvAlCuerpo(st,fin){
+  const q=st.pase, b=st.ball, F=CV_FIS, g=q&&q.to>=0?st.jug[q.to]:null; if(!g) return; const T=q.dur, h=_cvRnd(0.3,1.2);
+  q.alRebote=fin; q.x1=g.x; q.y1=g.y+_cvRnd(-0.9,0.9)/F.A; q.zFin=h/F.alto; _cvPatear(st,(q.x1-b.x)*F.L/T,(q.y1-b.y)*F.A/T,(h-(b.z||0)*F.alto+0.5*F.g*T*T)/T);
+}
+/* 7.9163 · el autogol con la física: el que ataca la tira fuerte al área y el defensor más cercano a su arco la desvía adentro */
+function _cvCentroAlDefensor(st,o,od){
+  const F=CV_FIS, a=_cvA(o,o.x); let m=-1, md=1e9;
+  st.jug.forEach((p,i)=>{ if(p.mio===o.mio||p.rol==="gk"||p.fuera) return; const pa=_cvA({mio:o.mio},p.x), d=_cvDistM(p,o); if(pa<Math.max(a+0.02,0.8)||d<3||d>30) return; const v=d+Math.abs(p.y-0.5)*F.A*0.8; if(v<md){ md=v; m=i; } });
+  if(m<0) return false;
+  const q=st.jug[m], D=_cvDistM(q,o), yo=st.own, T=_cvCl(D/19,0.3,1.4);
+  _cvPasar(st,m,q.x,q.y,null,{elevado:true,h:_cvRnd(0.1,0.5),T:T}); if(st.pase) st.pase.desvio={mio:od.mio,def:m};
+  st.noToca=yo; od.remato=true; od.tRem=od.t; od.rematador=yo; return true;
+}
+function _cvDesvio(st){
+  const s=st.pase, b=st.ball, F=CV_FIS; if(!s||!s.desvio) return false; const w=s.desvio, p=st.jug[w.def];
+  if(!p||_cvDistM(p,b)>0.95||(b.z||0)*F.alto>1.9){ if(s.t>s.dur+0.6){ s.desvio=null; if(st.orden) st.orden.remato=false; } return false; }
+  /* le pega mal: la pelota se le va a su propio arco */
+  const x1=_cvX(w.mio,1.03), y1=_cvBpApuntaGol(st,_cvMasCercano(st,!w.mio,_cvX(w.mio,1),0.5,false)), dx=(x1-b.x)*F.L, dy=(y1-b.y)*F.A, T=_cvCl(Math.hypot(dx,dy)/_cvRnd(14,19),0.3,1.3), h=_cvRnd(0.1,1.4), z=(b.z||0)*F.alto;
+  _cvAccion(p,z>1.2?"cabeza":"despeje",0.5); p._acc.t=0.2; st.ultToque=p.mio;
+  _cvPatear(st,dx/T,dy/T,(h-z+0.5*F.g*T*T)/T);
+  const kL=(_cvX(w.mio,1)-b.x)/((x1-b.x)||1e-6); if(Math.abs((b.y+(y1-b.y)*kL-0.5)*F.A)>3.4) b.vy=((0.5+(y1>0.5?1:-1)*0.04)-b.y)*F.A/(T*kL);
+  st.pase={x0:b.x,y0:b.y,x1:x1,y1:y1,t:0,dur:T,to:_cvMasCercano(st,!w.mio,_cvX(w.mio,1),0.5,false),tiro:true,gol:true,sinAire:true,zFin:h/F.alto,de:w.def,autogol:true};
+  return true;
+}
 /* cada paso: la orden envejece, se cumple (y avisa) o cae al guion */
 function _cvOrdenPaso(st,P,dt){
   const od=st.orden; if(!od) return;
@@ -265,23 +293,29 @@ function _cvOrdenPaso(st,P,dt){
     return;
   }
   if(od.corner&&st.saque) od.t=0;   /* el plazo corre desde que lo tiran */
+  if(od.fase2&&od.tiro1!=null&&!od.extra2){ od.extra2=true; od.t=Math.min(od.t,CV_ORDEN.tope-4); }   /* con el rebote servido, hay tiempo de empujarla */
   if(od.corner&&od.tipo!=="gol"&&!od.remato&&st.own>=0&&st.jug[st.own].mio===!od.mio){ od.remato=true; od.tRem=od.t; st.ultimoRemate="despeje"; }
   if(od.tipo==="gol"){
     if(st.golDentro){ _cvOrdenGolListo(st,od); return; }
-    if(od.t>CV_ORDEN.tope+(od.remato?2.5:0)){   /* no salió: el guion de antes (siempre termina en gol) */
-      st.orden=null; _cvArmarGol(st,od.mio?1:-1,od.quien,od.min,od.ctx||{}); if(st.seq) st.seq.deOrden=true; }
+    if(od.t>CV_ORDEN.tope+(od.variante?3:0)+(od.remato?2.5:0)||(od.remato&&od.t-od.tRem>1.2&&(st.own>=0||st.saque))){   /* no salió: otro córner si era de cabeza; si no, la jugada de emergencia */
+      st.orden=null; const c=od.ctx||{};
+      if(od.parado&&!(od.intento>0)){ cvParadoArmar(st,{tipo:od.parado,mio:od.mio,res:"gol",gol:od.gol,quien:od.quien,min:od.min,ctx:c,cartel:od.cartel,tanda:od.tanda,intento:1}); return; }
+      _cvArmarGol(st,od.mio?1:-1,od.quien,od.min,Object.assign({},c,{guion:true})); if(st.seq){ st.seq.deOrden=true; if(od.cartel) st.seq.cartel=od.cartel; } }
     return;
   }
   const listo=od.remato&&(st.ultimoRemate||st.saque||od.t-od.tRem>2.2);
-  if(listo||od.t>CV_ORDEN.tope+(od.remato?2.2:0)){ od.hecho=true; od.cumplida=!!listo; st.orden=null; st.ordenes=(st.ordenes||0)+1; cvRevelar(P||null,st); }
+  if(listo&&od.tanda&&od.t-od.tRem<1.3&&!od.visto){ if(st.own>=0||st.saque||st.ultimoRemate==="palo") od.visto=true; else return; }
+  if(listo&&od.tanda) st.quieto=true;
+  if(listo||od.t>CV_ORDEN.tope+(od.remato?2.2:0)){ od.hecho=true; od.cumplida=!!listo; st.orden=null; st.ordenVista=st.ultimoRemate||null; st.ordenes=(st.ordenes||0)+1; cvRevelar(P||null,st); }
 }
 /* la pelota entró: festejo, saque del medio y repetición con la maquinaria del gol de siempre (st.seq ya "en la red") */
 function _cvOrdenGolListo(st,od){
   const b=st.ball, a=_cvA({mio:od.mio},b.x), r=od.rematador>=0?od.rematador:od.gol;
-  st.golDentro=false; st.orden=null; st.ordenes=(st.ordenes||0)+1; st.pase=null; st.own=-1; st.persigue=null; st.saque=null;
+  st.golDentro=false; st.orden=null; st.rechazo=null; st.soloDe=null; st.ordenes=(st.ordenes||0)+1; st.pase=null; st.own=-1; st.persigue=null; st.saque=null;
   const K=[{a:a,y:b.y,z:0,d:0,t:0},{a:a,y:b.y,z:0,d:0,t:0}];
   st.seq={tipo:"gol",lado:od.mio?1:-1,t:0,dur:st.golVisto?2.6:(od.mio?1.5:0.9),tGol:0,mio:od.mio,red:true,fisico:true,
-    guion:{tipo:"jugada",K:K,R:[],dueno:-1,fin:r,mio:od.mio}, goleador:r, golTipo:"jugada", A:-1, B:-1, C:r, cartel:od.cartel||""};
+    guion:{tipo:"jugada",K:K,R:[],dueno:-1,fin:r,mio:od.mio}, goleador:r, golTipo:od.parado||od.variante||"jugada", A:-1, B:-1, C:r, cartel:od.cartel||""};
+  if(od.tanda){ st.seq.sinSaque=true; st.seq.quieto=true; st.seq.dur=1.3; }
 }
 /* ---------- la pantalla espera a la cancha ----------
    El motor ya sabe lo que pasó en este tramo; la pantalla del partido (marcador, relato, ¡GOOOL!, redes) NO se entera
@@ -328,7 +362,7 @@ function cvRevelar(P,st){
 }
 /* el motor avisa lo que pasó en el tramo. Devuelve true si la pantalla tiene que ESPERAR a la cancha (cb pinta después) */
 function cvEventoMotor(P,ev,cb){
-  const st=_cvSt; if(!st||!ev||!cvCanchaViva(P)||st.seq||st.orden||st.bpVivo||st.espera) return false;
+  const st=_cvSt; if(!st||!ev||!cvCanchaViva(P)||st.seq||st.orden||st.bpVivo||st.espera||st.parado) return false;
   let tipo=null, mio=true;
   if(ev.tipo==="gol"||ev.tipo==="golRival"){ if(!cvEsperar(P,cb,20)) return false; st._espGol=true; return true; }   /* la arma _cvStep al ver el marcador */
   /* 7.9156 · EL GOL SE VE ANTES DEL VAR: primero entra la pelota, la gente lo grita y recién ahí el juez va al monitor (antes el
@@ -343,8 +377,15 @@ function cvEventoMotor(P,ev,cb){
   else if(ev.tipo==="atajada"){ tipo="atajada"; mio=!!ev.aFavor; }
   /* 7.9156 · el córner del motor se tira en la cancha: el arquero la saca al córner, van al área, centro y lo que salga */
   if(ev.tipo==="corner"&&ev.pre){
-    if(!cvEsperar(P,cb,34)) return false;
+    /* 7.9163 · el relato cuenta lo que se VIO: si la sacó con los puños o la despejó otro, eso dice */
+    const cuenta=function(){ if(ev.pre.res!=="gol"&&st.ordenVista!==undefined) ev.pre.res={atajada:"atajada",rechazo:"rechazo",despeje:"despeje"}[st.ordenVista]||"afuera"; cb(); };
+    st.ordenVista=undefined; if(!cvEsperar(P,cuenta,34)) return false;
     ev._visto=true; if(!cvOrdenarCorner(st,P,ev.aFavor!==false,ev.pre,ev.min)) cvRevelar(P,st); return true;
+  }
+  /* 7.9163 · el penal (los dos) y el tiro libre que se resuelven solos se patean en la cancha antes de contarse */
+  if((ev.tipo==="penal"||ev.tipo==="penalRival"||ev.tipo==="tiroLibre")&&ev.pre){
+    if(!cvEsperar(P,cb,22)) return false;
+    ev._visto=true; if(!cvParadoDelMotor(st,P,ev)) cvRevelar(P,st); return true;
   }
   if(!tipo) return false;
   if(!cvEsperar(P,cb,CV_ORDEN.tope+3)) return false;
@@ -355,8 +396,7 @@ function cvEventoMotor(P,ev,cb){
 function cvGolAntes(st,P,mio,pre,min,cartel){
   const noms=_cvNombres(P), q=pre.j&&pre.j.n, ctx={tipo:pre.tipo,noms:noms};
   st._espGol=true; st.golVisto={mio:!!mio};
-  const ok=_cvGolTipo(pre.tipo)==="jugada"&&cvOrdenar(st,"gol",mio,{gol:mio?_cvIdxGoleador(st.jug,q,noms):-1,quien:q,min:min,ctx:ctx,cartel:cartel||""});
-  if(!ok) _cvArmarGol(st,mio?1:-1,q,min,ctx);
+  if(!cvGolEnCancha(st,mio,q,min,ctx,cartel||"")) _cvArmarGol(st,mio?1:-1,q,min,Object.assign({},ctx,{guion:true}));
   if(st.seq) st.seq.cartel=cartel||"";
 }
 /* el VAR lo anuló: se apaga el festejo y saca el arquero (nada de saque del medio) */
@@ -377,11 +417,11 @@ function cvOrdenarCorner(st,P,mio,pre,min){
     gol:mio?_cvIdxGoleador(st.jug,q,noms):-1,ctx:{tipo:"cabeza",noms:noms},cartel:pre.res==="gol"?_cvCartel(mio,{tipo:"cabeza"},min)+(q||"")+" "+min+"'":""}});
 }
 function _cvOrdenCorner2(st,od){
-  if(!st.saque||st.saque.tipo!=="corner"||st.saque.equipo!==od.mio){   /* no salió sola: el córner se arma igual */
-    st.pase=null; st.own=-1; st.persigue=null; const y=Math.random()<0.5?0:1, x=_cvX(od.mio,1); st.ball.vx=st.ball.vy=st.ball.vz=0;
-    st.saque={tipo:"corner",equipo:od.mio,x:x,y:y,t:2.2,quien:_cvMasCercano(st,od.mio,x,y,true)};
-  }
-  const L=od.luego; let gol=L.gol>=0&&st.jug[L.gol]&&st.jug[L.gol].mio===od.mio?L.gol:-1;
+  const L=od.luego;
+  if(!st.saque||st.saque.tipo!=="corner"||st.saque.equipo!==od.mio){   /* no salió sola: corte y ya están todos en el área (7.9163) */
+    if(L.tipo==="gol"){ st._espGol=true; st.golVisto={mio:od.mio}; }
+    cvParadoArmar(st,{tipo:"corner",mio:od.mio,res:L.tipo,gol:L.gol,quien:L.quien,min:L.min,ctx:L.ctx,cartel:L.cartel}); return;
+  } let gol=L.gol>=0&&st.jug[L.gol]&&st.jug[L.gol].mio===od.mio?L.gol:-1;
   if(gol<0||gol===st.saque.quien){ const c=st.jug.map((p,i)=>({p:p,i:i})).filter(c=>c.p.mio===od.mio&&c.p.rol!=="gk"&&c.i!==st.saque.quien); if(gol<0) gol=c.length?c[(Math.random()*c.length)|0].i:-1;
     else { const o=c.sort((a,b)=>Math.hypot(a.p.x-st.saque.x,a.p.y-st.saque.y)-Math.hypot(b.p.x-st.saque.x,b.p.y-st.saque.y))[0]; if(o) st.saque.quien=o.i; } }   /* el que cabecea no lo tira */
   st.saque.t=Math.max(st.saque.t,2.2); st.ultimoRemate=null; st.golDentro=false;
@@ -430,7 +470,12 @@ function _cvDecidir(st,P){
   let r=Math.random()*tot, elegido=comp[0];
   for(const c of comp){ r-=c.w; if(r<=0){ elegido=c; break; } }
   if(!elegido) return;
-  const pInt=_cvCl(0.17-dom*0.1,0.05,0.32);
+  const pInt=_cvCl(0.17-dom*0.1,0.05,0.32), banda=Math.abs(elegido.p.y-0.5)>0.27;
+  /* 7.9163 · a veces el pase a la banda se va largo y hay lateral, que se hace con las manos (en 6 minutos de juego no salía ni una pelota) */
+  if(!bpv&&!st.orden&&banda&&o.rol!=="gk"&&st.t-(st._ultLat==null?-20:st._ultLat)>28&&Math.random()<0.14){ st._ultLat=st.t;
+    const s=elegido.p.y<0.5?-1:1, y1=s<0?-4/CV_FIS.A:1+4/CV_FIS.A, x1=_cvCl(elegido.p.x+(o.mio?0.05:-0.05),0.04,0.96), D=Math.hypot((x1-o.x)*CV_FIS.L,(y1-o.y)*CV_FIS.A);
+    _cvPasar(st,elegido.i,x1,y1,null,{elevado:D>24}); return;
+  }
   if(Math.random()<pInt){
     const mx=(o.x+elegido.p.x)/2, my=(o.y+elegido.p.y)/2;
     _cvPasar(st,_cvMasCercano(st,!o.mio,mx,my,true),mx,my);
@@ -460,7 +505,9 @@ function _cvMover(p,tx,ty,vmax,dt,acel){
   let ax=vdx-vx, ay=vdy-vy; const da=Math.hypot(ax,ay), lim=(vd>v?arranca:frena)*dt;
   if(da>lim){ ax*=lim/da; ay*=lim/da; }
   vx+=ax; vy+=ay; p.vx=vx; p.vy=vy;
-  p.x+=vx*dt/F.L; p.y+=vy*dt/F.A;
+  p.x+=vx*dt/F.L; p.y+=vy*dt/F.A; const bx=PARADO.orilla/F.L, by=PARADO.orilla/F.A;   /* 7.9163 · la valla de publicidad también para a la gente */
+  if(p.fuera){ _cvAnimar(p,x0,y0,dt); return; }   /* el expulsado sí pasa: se va por el túnel */
+  if(p.x<-bx||p.x>1+bx){ p.x=_cvCl(p.x,-bx,1+bx); p.vx=0; } if(p.y<-by||p.y>1+by){ p.y=_cvCl(p.y,-by,1+by); p.vy=0; }
   _cvAnimar(p,x0,y0,dt);
 }
 /* alguien aparece en otro lado (saque del medio, jugada armada, balón parado): llega quieto, sin la inercia de antes */
@@ -479,6 +526,7 @@ function _cvFisicaPelota(st,dt){
   b.vx=b.vx||0; b.vy=b.vy||0; b.vz=b.vz||0;
   if(z>0.002||b.vz>0){
     b.vz-=F.g*dt;
+    if(st.pase&&st.pase.rosca) b.vy+=st.pase.rosca*dt;   /* 7.9163 · la comba del tiro libre y del centro: dobla en el aire */
     if(!(st.pase&&st.pase.sinAire)){ const v=Math.hypot(b.vx,b.vy,b.vz), k=Math.max(0,1-F.aire*v*dt); b.vx*=k; b.vy*=k; b.vz*=k; }
     z+=b.vz*dt;
     if(z<=0){ z=0; if(b.vz<-1.6){ b.vz=-b.vz*F.rebote; b.vx*=0.8; b.vy*=0.8; st.botes=(st.botes||0)+1; } else b.vz=0; }
@@ -530,6 +578,8 @@ function _cvCabezazo(st,P){
   /* 7.9156 · en el córner del motor gana el que tiene que ganar: el que cabecea, o el que despeja */
   const odK=st.orden&&st.orden.corner&&!st.orden.remato?st.orden:null;
   if(odK){ const lado=odK.tipo==="despeje"?!odK.mio:odK.mio, c=cerca.find(x=>odK.tipo!=="despeje"&&x.i===odK.gol)||cerca.find(x=>x.p.mio===lado); if(c) gana=c; }
+  /* 7.9163 · con el remate pedido, la pelota pasa por encima de los demás hasta el que la va a buscar (antes la peinaba el del primer palo) */
+  if(odK&&odK.tipo!=="despeje"&&st.pase&&st.pase.to===odK.gol&&!cerca.some(x=>x.i===odK.gol)) return false;
   const pierde=gana===cerca[0]?rival:cerca[0];
   const g=gana.p; st.cabezaT=0.35; st.ultToque=g.mio; st.persigue=null; st.noToca=null;
   _cvAccion(g,"cabeza",0.65,{salto:Math.min(0.55,Math.max(0.1,zM-1.75)),alto:zM});
@@ -616,31 +666,13 @@ function _cvSalida(st){
   }
   q.quien=q.tipo==="arco"?_cvMasCercano(st,q.equipo,_cvX(q.equipo,0.03),0.5,false):_cvMasCercano(st,q.equipo,q.x,q.y,true);
   if(q.tipo==="arco") q.gk=q.quien;
-  st.saque=q; st.pase=null; st.own=-1; st.persigue=null; b.vx=b.vy=b.vz=0; st.ultimaSalida=q.tipo;
+  st.saque=q; st.pase=null; st.own=-1; st.persigue=null; st.ultimaSalida=q.tipo;   /* 7.9163 · la pelota no se frena en la línea: sigue hasta la valla (pelota-parada.js) */
   return true;
-}
-function _cvReanudar(st){
-  const q=st.saque, b=st.ball, p=st.jug[q.quien]; st.saque=null;
-  b.x=_cvCl(q.x,0,1); b.y=_cvCl(q.y,0,1); b.z=0;
-  if(!p){ st.own=-1; return; }
-  st.own=q.quien; st.ultToque=p.mio; st.prox=_cvRnd(0.35,0.8);
-  if(q.tipo==="corner"){
-    /* el córner va al área por arriba, a un compañero que sube */
-    const odQ=st.orden&&st.orden.corner?st.orden:null, obj=odQ&&odQ.gol>=0&&odQ.gol!==q.quien?odQ.gol:_cvMasCercano(st,p.mio,_cvX(p.mio,0.93),0.5,true);
-    _cvPasar(st,obj,_cvX(p.mio,_cvRnd(0.9,0.95)),0.5+_cvRnd(-0.08,0.08));
-    if(st.pase){ const s=st.pase, dx=(s.x1-s.x0)*CV_FIS.L, dy=(s.y1-s.y0)*CV_FIS.A, D=Math.hypot(dx,dy), T=_cvCl(D/16,1.1,1.8);
-      s.elevado=true; const h=_cvRnd(1.7,2.4); _cvPatear(st,dx/T,dy/T,(h+0.5*CV_FIS.g*T*T)/T); s.dur=T; }   /* 7.9128 · el centro llega a la cabeza */
-  }
 }
 function _cvJuego(st,P,dt){
   const b=st.ball;
   if(st.saque){
-    /* 7.9126/7.9127 · pelota afuera: queda afuera un momento y se reanuda con lateral, córner o saque de arco
-       (antes volvía sola rodando desde fuera de la cancha hasta los pies de alguien) */
-    const q=st.saque, pq=st.jug[q.quien]; q.t-=dt; b.z=0;
-    /* se reanuda cuando el que saca llegó al punto (camina hasta ahí, no aparece) */
-    const llego=!pq||Math.hypot((pq.x-q.x)*CV_FIS.L,(pq.y-q.y)*CV_FIS.A)<1.6;
-    if(q.t<=0&&(llego||q.t<-4)) _cvReanudar(st);
+    _cvSaquePaso(st,P,dt);   /* 7.9163 · js/pelota-parada.js: el que saca trae la pelota, la pone (o la tira con las manos) y recién ahí sale */
   } else if(st.own>=0){
     /* con dueño: conduce a toques (la pelota se adelanta y la vuelve a tocar), no pegada al pie */
     const o=st.jug[st.own], ang=o._ang||0, va=Math.min(1,(o._vel||0)/0.5);
@@ -668,15 +700,24 @@ function _cvJuego(st,P,dt){
     _cvFisicaPelota(st,dt);
     const s=st.pase;
     if(s) s.t+=dt;
-    if(!_cvSalida(st)){
+    if(s&&(_cvPalo(st)||_cvPegaBarrera(st)||_cvDesvio(st))){ /* 7.9163 · dio en el palo, en la barrera o en el defensor */ }
+    else if(!_cvSalida(st)){
       const zM=(b.z||0)*CV_FIS.alto, vel=Math.hypot(b.vx||0,b.vy||0);
       /* remate al arco: el arquero llega (ataja o da rebote); nunca entra por la física: los goles los decide el motor */
-      if(s&&s.tiro&&!s.afuera&&!s.gol&&s.to>=0){
+      if(s&&s.tiro&&!s.afuera&&!s.gol&&!s.palo&&s.to>=0){
         const g=st.jug[s.to], k=(b.x-s.x0)/((s.x1-s.x0)||1e-6);
-        if(k>=0.94||(g&&_cvDistM(g,b)<1.9&&zM<2.7)){
+        /* 7.9163 · el arquero se estira a tiempo: si le falta para llegar, el vuelo lo acerca (hasta 9 m/s, lo que da un salto de costado) */
+        if(g&&k>0.4&&k<1){ const dx=(s.x1-g.x)*CV_FIS.L, dy=(s.y1-g.y)*CV_FIS.A, D=Math.hypot(dx,dy), falta=D-1.7, q=Math.max(0.04,(s.dur||0.6)*(1-k)); if(falta>0){ const m=Math.min(9,falta/q)*dt/D; g.x+=dx*m/CV_FIS.L; g.y+=dy*m/CV_FIS.A; } }
+        if((k>=0.94&&!(s.alRebote>=0&&k<1&&g&&_cvDistM(g,b)>1.9))||(g&&_cvDistM(g,b)<1.9&&zM<2.7)){
           const lejos=!g||_cvDistM(g,b)>2.6;   /* no llega a agarrarla: la toca con la punta de los dedos */
           const alCorner=st.orden&&st.orden.aCorner&&!st.orden.hecho;
-          if(alCorner){   /* 7.9156 · la saca al córner con la punta de los dedos: cruza el fondo por afuera del palo */
+          if(s.alRebote>=0&&st.jug[s.alRebote]){   /* 7.9163 · gol de rebote: el arquero la da corta y le queda al que la empuja */
+            const R=st.jug[s.alRebote], dx=(R.x-b.x)*CV_FIS.L, dy=(R.y-b.y)*CV_FIS.A, D=Math.max(1,Math.hypot(dx,dy)), v=_cvCl(D*0.9,4,9);
+            st.ultToque=g?g.mio:st.ultToque; b.x=_cvX(st.jug[s.de]?st.jug[s.de].mio:true,Math.min(_cvA({mio:st.jug[s.de]?st.jug[s.de].mio:true},b.x),0.988));
+            _cvPatear(st,dx/D*v,dy/D*v,_cvRnd(0.8,1.8)); st.pase=null; st.persigue=null; st.rechazo={t:3,gk:s.to}; st.soloDe={i:s.alRebote,t:3}; st.persigue=[s.alRebote,-1]; st.ultimoRemate="rechazo";
+            if(st.orden) st.orden.fase2=true;
+          }
+          else if(alCorner){   /* 7.9156 · la saca al córner con la punta de los dedos: cruza el fondo por afuera del palo */
             const lado=b.y<0.5?-1:1; st.ultToque=g?g.mio:!st.orden.mio; st.pase=null; st.persigue=null; b.x=_cvX(st.orden.mio,Math.min(_cvA({mio:st.orden.mio},b.x),0.984));
             _cvPatear(st,_cvX(st.orden.mio,1)>0.5?3:-3,lado*_cvRnd(12,14),_cvRnd(1.5,3.2)); st.rechazo={t:1.6,gk:s.to}; st.divT=0.9; st.ultimoRemate="rechazo";
           }
@@ -692,7 +733,8 @@ function _cvJuego(st,P,dt){
         if(!(s&&s.tiro)&&(_cvCabezazo(st,P)||_cvDividida(st))){ /* cabezazo o dividida: ya se resolvió el toque */ }
         else if((st.divT||0)>0){ /* la pelota rebota tras el choque: un instante sin dueño */ }
         else if(s&&s.elevado&&!(s.h>0)&&(b.vz||0)<-4&&zM>0.04&&zM<1.6){ /* 7.9128 · el balón largo que cae a plomo se deja picar y después se baja */ }
-        else if(zM<1.65&&!(s&&s.tiro)){   /* 7.9128 · más arriba del pecho se cabecea */ st.jug.forEach((p,i)=>{ if(p.fuera||(st.rechazo&&st.rechazo.gk===i)) return;
+        else if(zM<1.65&&!(s&&(s.tiro||s.desvio))){   /* 7.9128 · más arriba del pecho se cabecea */ st.jug.forEach((p,i)=>{ if(p.fuera||(st.rechazo&&st.rechazo.gk===i)) return;
+          if(st.soloDe&&st.soloDe.i!==i) return;   /* 7.9163 · el rebote del gol de rebote es del que la empuja */
           if(st.noToca===i) return;   /* 7.9129 · doble toque: el que pateó el penal no puede ser el primero en tocar el rebote del palo */
           const alc=(s&&i===s.to)?1.4:(vel>14?0.55:0.95), d=_cvDistM(p,b); if(d<alc&&d<md){ md=d; mejor=i; } }); }
         if(mejor>=0) _cvControlar(st,mejor);
@@ -704,6 +746,7 @@ function _cvJuego(st,P,dt){
       }
     }
     if(st.rechazo){ st.rechazo.t-=dt; if(st.rechazo.t<=0) st.rechazo=null; }
+    if(st.soloDe){ st.soloDe.t-=dt; if(st.soloDe.t<=0||st.own>=0) st.soloDe=null; }
   }
   const dueno=st.own>=0?st.jug[st.own]:null;
   const ataca=dueno?dueno.mio:(st.pase?(st.jug[st.pase.to]||{}).mio:(st.ultToque!=null?st.ultToque:true));
@@ -726,7 +769,7 @@ function _cvJuego(st,P,dt){
     if(odM&&i===odM.gol&&i!==st.own&&!(st.pase&&st.pase.to===i)&&ataca===odM.mio&&!odM.remato){
       tx=_cvX(p.mio,_cvCl(Math.max(_cvA(p,p.x),bA+0.1,CV_ORDEN.zona+0.04),0.3,0.86)); ty=_cvCl(p.y+(0.5-p.y)*0.5,0.3,0.7); v=0.19; }
     const pc=st.saque&&st.saque.tipo==="corner"&&p.rol!=="gk"&&i!==st.saque.quien?_cvPuestoCorner(st,p,i):null;
-    if(st.saque&&i===st.saque.quien){ tx=st.saque.x; ty=st.saque.y; v=0.2; }
+    if(st.saque&&i===st.saque.quien){ const d=_cvSaqueDestino(st); tx=d.x; ty=d.y; v=d.v; }
     else if(pc){ tx=pc.x; ty=pc.y; v=0.17; }   /* 7.9156 · en el córner suben al área y cada uno toma al suyo */
     else if(i===st.own && p.rol==="gk"){ tx=p.x; ty=p.y; v=0; if(st.prox>0.7&&!(st.atajada&&st.atajada.t>0)) st.prox=0.7; }
     else if(i===st.own && st.conduce>0 && odM && p.mio===odM.mio){ tx=_cvX(p.mio,_cvCl(_cvA(p,p.x)+0.16,0,0.88)); ty=_cvCl(p.y+(0.5-p.y)*0.35,0.2,0.8); v=0.2; }
@@ -737,8 +780,8 @@ function _cvJuego(st,P,dt){
          pelota: las manos la alcanzan. Si viene al cuerpo no se tira: la para de frente. Antes de tirarse, se acomoda corto */
       const q=st.pase, dl=(q.y1-p.y)*CV_FIS.A, lado=Math.sign(dl)||1;
       const laMira=q.afuera&&(Math.abs(dl)>3.2||(q.zFin||0)>0.23);   /* clarito afuera o por arriba: la mira pasar */
-      tx=p.x; ty=_cvCl(q.gol?p.y+(q.y1-p.y)*0.55:(laMira?p.y:q.y1-lado*0.9/CV_FIS.A),0.42,0.58);
-      if(p._diveT==null&&!q._gkTirado&&!laMira&&Math.abs(dl)>0.8&&q.t>=cvEstiradaInicio(q.dur,0.16)){ q._gkTirado=true; cvEstiradaIniciar(p,lado,(q.zFin||0.05)*CV_FIS.alto); }
+      tx=p.x; ty=_cvCl(q.gol?p.y+(q.y1-p.y)*(q.gkMal?-0.5:0.55):(laMira?p.y:q.y1-lado*0.9/CV_FIS.A),0.42,0.58);
+      if(p._diveT==null&&!q._gkTirado&&!laMira&&Math.abs(dl)>0.8&&q.t>=cvEstiradaInicio(q.dur,q.gkMal?0.05:0.16)){ q._gkTirado=true; cvEstiradaIniciar(p,q.gkMal?-lado:lado,(q.zFin||0.05)*CV_FIS.alto); }
       if(p._diveT==null&&Math.abs(dl)<=0.8&&!p._acc&&q.dur-q.t<0.35) _cvAccion(p,"atrapa",0.6);
       v=p._diveT!=null?0.34:0.09; }
     else if(st.persigue && st.persigue.indexOf(i)>=0){ tx=b.x; ty=b.y; v=0.2; }
@@ -811,110 +854,98 @@ function _cvIdxGoleador(J,quien,noms){
   return k<0?busca(noms,n=>q.indexOf(n)>=0||n.indexOf(q)>=0):k;
 }
 function _cvGuionGol(st,lado,quien,ctx){
-  const mio=lado>0, J=st.jug, tipo=_cvGolTipo(ctx&&ctx.tipo), b=st.ball;
-  const P=(a,y)=>({x:_cvX(mio,a),y:y}), A0={a:_cvA({mio:mio},b.x),y:b.y};
-  const suyos=J.map((p,i)=>({p:p,i:i})).filter(c=>c.p.mio===mio&&c.p.rol!=="gk");
-  const cerca=(a,y,menos)=>{ let best=-1, bd=9; suyos.forEach(c=>{ if(menos&&menos.indexOf(c.i)>=0) return; const q=P(a,y), d=Math.hypot((c.p.x-q.x)*105,(c.p.y-q.y)*68); if(d<bd){ bd=d; best=c.i; } }); return best; };
-  let fin=mio?_cvIdxGoleador(J,quien,ctx&&ctx.noms):-1;
+  const mio=lado>0, J=st.jug, tipo="jugada", b=st.ball, F=CV_FIS;
+  const P=(a,y)=>({x:_cvX(mio,a),y:y}), A0={a:_cvCl(_cvA({mio:mio},b.x),0.02,0.97),y:_cvCl(b.y,0.03,0.97)};
+  const suyos=J.map((p,i)=>({p:p,i:i})).filter(c=>c.p.mio===mio&&c.p.rol!=="gk"&&!c.p.fuera);
+  const cerca=(a,y,menos)=>{ let best=-1, bd=9e9; suyos.forEach(c=>{ if(menos.indexOf(c.i)>=0) return; const q=P(a,y), d=Math.hypot((c.p.x-q.x)*F.L,(c.p.y-q.y)*F.A); if(d<bd){ bd=d; best=c.i; } }); return best; };
+  let fin=ctx&&ctx.fin>=0?ctx.fin:(mio?_cvIdxGoleador(J,quien,ctx&&ctx.noms):-1);
   if(fin<0){ const del=suyos.filter(c=>c.p.rol==="fwd"); fin=(del[Math.floor(Math.random()*del.length)]||suyos[suyos.length-1]).i; }
   const lad=Math.random()<0.5?-1:1, palo=0.5+lad*(0.02+Math.random()*0.03);
-  const K=[{a:A0.a,y:A0.y,z:b.z||0,d:0}], R=[];
-  let dueno=st.own>=0&&J[st.own]&&J[st.own].mio===mio&&st.own!==fin?st.own:cerca(A0.a,A0.y,[fin]);
-  if(tipo==="penal"){
-    K.push({a:0.895,y:0.5,z:0,d:0.5},{a:0.895,y:0.5,z:0,d:1.1},{a:1.012,y:0.5+lad*0.05,z:0.05,d:0.4,remate:true});
-    R.push({i:fin,k:2,a:0.865,y:0.5});
-  } else if(tipo==="libre"){
-    const yb=0.5+lad*(0.06+Math.random()*0.07);
-    K.push({a:0.77,y:yb,z:0,d:0.5},{a:0.77,y:yb,z:0,d:1.1},{a:1.012,y:0.5-lad*0.045,z:0.2,arco:0.2,d:0.9,remate:true});   /* al ángulo: 3 m del centro, 2,2 m de alto */
-    R.push({i:fin,k:2,a:0.745,y:yb-lad*0.02});
-    st.barrera={a:0.86,y:yb-lad*0.03,n:4,mio:!mio};
-  } else if(tipo==="cabeza"){
-    const yc=Math.random()<0.5?0.01:0.99, pat=cerca(0.97,yc,[fin]);
-    K.push({a:0.995,y:yc,z:0,d:0.8},{a:0.995,y:yc,z:0,d:0.6},{a:0.9,y:0.5+lad*0.05,z:0.18,arco:0.45,d:1.0},{a:1.012,y:palo,z:0.12,d:0.3,remate:true});
-    R.push({i:pat,k:2,a:0.985,y:yc<0.5?0.02:0.98},{i:fin,k:3,a:0.9,y:0.5+lad*0.05});
-  } else if(tipo==="autogol"){
-    const ala=lad<0?0.13:0.87, ext=cerca(0.82,ala,[fin]);
-    const def=_cvMasCercano(st,!mio,_cvX(mio,0.93),0.5,true);
-    K.push({a:Math.max(A0.a,0.6),y:ala,z:0.05,d:0.9},{a:0.82,y:ala,z:0,d:0.5},{a:0.93,y:0.5,z:0.04,arco:0.3,d:0.9},{a:1.012,y:0.5-lad*0.04,z:0.04,d:0.25,remate:true});
-    R.push({i:ext,k:1,a:0.82,y:ala}); if(def>=0) R.push({i:def,k:3,a:0.93,y:0.5,rival:true}); fin=def>=0?def:fin;
-  } else if(tipo==="rebote"){
-    const ya=0.5+lad*0.1;
-    K.push({a:0.8,y:ya,z:0,d:0.8},{a:0.985,y:0.5+lad*0.015,z:0.1,d:0.35},{a:0.9,y:0.5-lad*0.1,z:0.03,d:0.4,parada:true},{a:1.012,y:0.5+lad*0.04,z:0.04,d:0.3,remate:true});
-    R.push({i:dueno,k:1,a:0.79,y:ya},{i:fin,k:3,a:0.9,y:0.5-lad*0.1});
-  } else {
-    const ala=lad<0?0.17:0.83, ext=cerca(0.76,ala,[fin]);
-    K.push({a:Math.max(Math.min(A0.a+0.12,0.8),0.6),y:ala,z:0.06,d:0.9},{a:0.86,y:0.5+(Math.random()-0.5)*0.12,z:0,arco:0.42,d:1.0},{a:1.012,y:palo,z:0.05,d:0.35,remate:true});
-    R.push({i:ext,k:1,a:K[1].a,y:ala},{i:fin,k:2,a:0.86,y:K[2].y});
-  }
-  /* nadie llega antes de lo que puede: la jugada se estira lo que tarda el que tiene que llegar. En el balón parado la espera
-     va con la pelota quieta (se arma la jugada, como en la cancha); en la jugada, el que la lleva conduce más */
-  let toma=0;
-  /* 7.9150 · la primera pelota también la juega alguien: si el que arranca la jugada no la tiene al pie, primero llega
-     (la pelota lo espera donde está) y recién ahí sale. Antes partía sola desde donde estuviera */
-  if(dueno>=0&&J[dueno]&&tipo!=="penal"&&tipo!=="libre"){ const dd=Math.hypot((J[dueno].x-b.x)*105,(J[dueno].y-b.y)*68);
-    if(dd>1.3){ toma=Math.min(1.8,dd/6+0.6); K.splice(1,0,{a:A0.a,y:A0.y,z:0,d:toma}); R.forEach(r=>{ r.k++; }); R.unshift({i:dueno,k:1,a:A0.a,y:A0.y,toma:true}); }
-    else R.unshift({i:dueno,k:0,a:A0.a,y:A0.y,toma:true}); }
-  const espera=((tipo==="penal"||tipo==="libre"||tipo==="cabeza")?2:1)+(toma?1:0);
-  let extra=toma;
-  R.forEach(r=>{ if(r.i<0||!J[r.i]||r.toma) return; const q=P(r.a,r.y), dist=Math.hypot((J[r.i].x-q.x)*105,(J[r.i].y-q.y)*68);
-    const tk=()=>{ let t=0; for(let j=1;j<=r.k;j++) t+=K[j].d; return t; };
-    const falta=dist/6+0.6-tk(); if(falta>0&&extra<4){ const e=Math.min(4-extra,falta); K[espera].d+=e; extra+=e; }   /* ~6 m/s; 4 s de espera como máximo */
-    /* si el goleador igual no llega (un volante que viene de atrás), remata de media distancia desde donde sí llega */
-    if(r.i===fin&&g0(tipo)){ const alc=Math.max(0,tk()-0.6)*6, pa=_cvA(J[r.i],J[r.i].x), py=J[r.i].y;
-      if(dist>alc){ const k=Math.max(0,alc/Math.max(1,dist)); r.a=Math.max(0.7,pa+(r.a-pa)*k); r.y=_cvCl(py+(r.y-py)*k,0.25,0.75); K[r.k].a=r.a; K[r.k].y=r.y; } } });
-  function g0(t){ return t==="jugada"||t==="rebote"||t==="cabeza"; }
-  let t=0; K.forEach(k=>{ t+=k.d; k.t=t; });
+  const dueno=st.own>=0&&J[st.own]&&J[st.own].mio===mio&&st.own!==fin?st.own:cerca(A0.a,A0.y,[fin]);
+  const K=[{a:A0.a,y:A0.y,z:b.z||0,t:0}], R=[{i:dueno,k:0,a:A0.a,y:A0.y,toma:true}];
+  /* 7.9163 · la jugada de emergencia (la física no llegó a tiempo): el que la toma, uno por la banda si queda lejos, y el gol.
+     Cada tramo dura lo que tarda una pelota de verdad y NO sale de un punto hasta que llegó el que la patea (_cvPasoGol) */
+  if(A0.a<0.66){ const ala=lad<0?0.2:0.8, a1=_cvCl(A0.a+0.2,0.55,0.78), ext=cerca(a1,ala,[fin,dueno]); K.push({a:a1,y:ala,z:0,arco:0.18}); R.push({i:ext,k:1,a:a1,y:ala}); }
+  const pf=J[fin], af=_cvCl(Math.max(_cvA(pf,pf.x)+0.03,0.82),0.82,0.88), yf=_cvCl(pf.y+(0.5-pf.y)*0.6,0.38,0.62);
+  K.push({a:af,y:yf,z:0,arco:0.16}); R.push({i:fin,k:K.length-1,a:af,y:yf});
+  K.push({a:1.012,y:palo,z:0.05,arco:0,remate:true});
+  let t=0; K.forEach((k,j)=>{ if(j){ const q=K[j-1], D=Math.hypot((k.a-q.a)*F.L,(k.y-q.y)*F.A); t+=k.remate?Math.max(0.3,D/26):Math.max(0.45,D/17); } k.t=t; });
   return {tipo:tipo, fin:fin, dueno:dueno, K:K, R:R, mio:mio};
 }
+/* 7.9163 · penal, tiro libre y córner se JUEGAN (cvParadoArmar); esto queda para el gol de jugada que no salió a tiempo */
 function _cvArmarGol(st,lado,quien,min,ctx){
-  const mio=lado>0, g=_cvGuionGol(st,lado,quien,ctx||{}), tGol=g.K[g.K.length-1].t;
-  st.seq={tipo:"gol",lado:lado,t:0,dur:tGol+(mio?1.4:0.8),tGol:tGol,mio:mio,guion:g,goleador:g.fin,golTipo:g.tipo,
-    A:g.dueno,B:(g.R[0]||{}).i,C:g.fin,
-    cartel:_cvCartel(mio,ctx,min)+(quien||"")+(min?" "+min+"'":"")};
-  st.pase=null; st.own=-1; st.saque=null; st.atajada=null; st.persigue=null; st.ball.vx=st.ball.vy=st.ball.vz=0;
+  const mio=lado>0, cartel=_cvCartel(mio,ctx,min)+(quien||"")+(min?" "+min+"'":""), t=_cvGolTipo(ctx&&ctx.tipo);
+  if((t==="penal"||t==="libre"||t==="cabeza")&&!(ctx&&ctx.guion)){ if(st.espera) st._espGol=true; return cvGolEnCancha(st,mio,quien,min,ctx,cartel); }
+  const g=_cvGuionGol(st,lado,quien,ctx||{}), tGol=g.K[g.K.length-1].t;
+  st.seq={tipo:"gol",lado:lado,t:0,dur:tGol+(mio?1.4:0.8),tGol:tGol,mio:mio,guion:g,goleador:g.fin,golTipo:t,
+    A:g.dueno,B:(g.R[0]||{}).i,C:g.fin,cartel:cartel};
+  /* 7.9163 · la jugada no salió jugando: corte de cámara y el ataque ya está armado (antes la pelota viajaba sola desde donde estuviera) */
+  const sq=st.seq; st.corte=null; cvCorte(st,"",function(){ if(st.seq===sq) _cvPonerAtaque(st,sq); });
+  st.pase=null; st.own=-1; st.saque=null; st.parado=null; st.atajada=null; st.persigue=null;
   /* 7.9150 · si había una orden de remate a medias, el gol manda: la orden se va y lo que la pantalla esperaba se suelta
      cuando este gol entre (si no, la orden quedaba viva debajo del gol y el reloj no se soltaba nunca) */
   if(st.orden){ st.orden=null; if(st.espera) st._espGol=true; }
+  return true;
+}
+/* el ataque armado: uno la tiene al pie en tres cuartos de cancha, el goleador picando y los 22 en su lugar */
+function _cvPonerAtaque(st,s){
+  const mio=s.mio, J=st.jug, F=CV_FIS, y=0.5+(Math.random()<0.5?-1:1)*_cvRnd(0.1,0.28), a=_cvRnd(0.6,0.7), fin=s.goleador;
+  J.forEach(p=>{ if(p.fuera||p.oculto) return; const suyo=p.mio===mio, bA=suyo?a:1-a; p._acc=null; p._dive=0; p._diveT=null; p._barrera=false; _cvQuieto(p);
+    if(p.rol==="gk"){ p.x=_cvX(p.mio,suyo?0.1:0.035); p.y=0.5; } else { p.x=_cvX(p.mio,_cvCl(p.hx*0.86+(bA-0.5)*0.55*p.mob+(suyo?0.07:-0.03),0.05,0.9)); p.y=_cvCl(p.hy+(y-0.5)*0.3,0.06,0.94); } });
+  const c=J.map((p,i)=>({p:p,i:i})).filter(q=>q.p.mio===mio&&q.i!==fin&&q.p.rol!=="gk"&&!q.p.fuera).sort((q,w)=>(q.p.rol==="mid"?0:1)-(w.p.rol==="mid"?0:1)||Math.abs(q.p.y-y)-Math.abs(w.p.y-y))[0];
+  const b=st.ball, d=c?c.p:J[fin], g=J[fin]; d.x=_cvX(mio,a); d.y=y; g.x=_cvX(mio,a+0.1); g.y=0.5+(y>0.5?-1:1)*_cvRnd(0,0.1);
+  b.x=_cvX(mio,a+0.5/F.L); b.y=y; b.z=0; b.vx=b.vy=b.vz=0; st.own=c?c.i:fin; st.rechazo=null; st.soloDe=null; st.noToca=null; st.divT=0;
+  J.forEach(p=>{ p._ang=Math.atan2((b.y-p.y)*F.A,(b.x-p.x)*F.L); }); d._ang=g._ang=mio?0:Math.PI;
+  const n=_cvGuionGol(st,s.lado,null,{fin:fin}); st.own=-1; s.guion=n; s.t=0; s.quieta=0; s.tGol=n.K[n.K.length-1].t; s.dur=s.tGol+(mio?1.4:0.8);
 }
 function _cvPasoGol(st,dt){
-  const s=st.seq, J=st.jug, b=st.ball, mio=s.mio, g=s.guion; s.t+=dt;
+  const s=st.seq, J=st.jug, b=st.ball, mio=s.mio, g=s.guion, F=CV_FIS;
+  const base=(p,i)=>{ const bA=_cvA(p,b.x); _cvMover(p,_cvX(p.mio,_cvCl(p.hx*0.85+(bA-0.5)*0.5*p.mob+(p.mio===mio?0.08:-0.06),0.03,0.93)),_cvCl(p.hy+(b.y-0.5)*0.3,0.05,0.95),0.14,dt); };
   const K=g.K, P=(a,y)=>({x:_cvX(mio,a),y:y});
-  /* la pelota: de punto en punto, con su comba */
-  let j=1; while(j<K.length-1&&s.t>K[j].t) j++;
+  /* 7.9163 · LA PELOTA ESPERA A SU JUGADOR: no sale de un punto si el que le pega no está encima, ni si el que la recibe no alcanza
+     a llegar. Antes salía a la hora justa, hubiera alguien o no ("la pelota se movió por mover") */
+  const enPie=r=>r&&J[r.i]?Math.hypot((J[r.i].x-P(r.a,r.y).x)*F.L,(J[r.i].y-P(r.a,r.y).y)*F.A):0;
+  let j=1; while(j<K.length-1&&s.t>=K[j].t) j++;
+  if(!s.fisico&&!s.red&&s.t<=K[j-1].t+1e-6&&(s.quieta||0)<9){
+    const r0=g.R.find(r=>r.k===j-1), r1=g.R.find(r=>r.k===j), tramo=K[j].t-K[j-1].t;
+    if(enPie(r0)>0.9||enPie(r1)/7.5>tramo+0.1){ s.quieta=(s.quieta||0)+dt; K.forEach((k,n)=>{ if(n>=j) k.t+=dt; }); K[j-1].t+=dt; s.tGol+=dt; s.dur+=dt; }
+  }
+  s.t+=dt; if(j<K.length-1&&s.t>K[j].t&&!s.red) s.t=K[j].t;   /* ningún tramo se salta el instante del toque: ahí se ve si están los dos */
   const k0=K[j-1], k1=K[j], u=Math.max(0,Math.min(1,(s.t-k0.t)/Math.max(0.001,k1.t-k0.t)));
   const p0=P(k0.a,k0.y), p1=P(k1.a,k1.y);
   if(s.fisico||s.red){ _cvFisicaPelota(st,dt); cvPelotaEnRed(st); }   /* 7.9154 · ya entró: la pelota sigue con su física adentro del arco */
-  else if(s.t<s.tGol){ b.x=p0.x+(p1.x-p0.x)*u; b.y=p0.y+(p1.y-p0.y)*u; b.z=(k0.z||0)+((k1.z||0)-(k0.z||0))*u+(k1.arco||0)*Math.sin(u*Math.PI); }
+  else if(s.t<s.tGol){ const z=(k0.z||0)+((k1.z||0)-(k0.z||0))*u+(k1.arco||0)*Math.sin(u*Math.PI); b.x=p0.x+(p1.x-p0.x)*u; b.y=p0.y+(p1.y-p0.y)*u; b.z=j===1&&s.t<=k0.t?Math.max(0,(b.z||0)-dt*0.3):z; }
   else { const n=K.length, q=P(K[n-1].a,K[n-1].y), a=P(K[n-2].a,K[n-2].y), T=Math.max(0.12,K[n-1].t-K[n-2].t); b.x=q.x; b.y=q.y; b.z=K[n-1].z||0; s.red=true; st.redToco=false;
-    b.vx=(q.x-a.x)*CV_FIS.L/T; b.vy=(q.y-a.y)*CV_FIS.A/T; b.vz=((K[n-1].z||0)-(K[n-2].z||0))*CV_FIS.alto/T-1; cvPelotaEnRed(st); }
-  /* los que la juegan: cada uno a su punto antes de su toque */
+    b.vx=(q.x-a.x)*F.L/T; b.vy=(q.y-a.y)*F.A/T; b.vz=((K[n-1].z||0)-(K[n-2].z||0))*F.alto/T-1; cvPelotaEnRed(st); }
   J.forEach(p=>{ if(p._acc){ p._acc.t+=dt; if(p._acc.t>=p._acc.dur) p._acc=null; } });
-  g.R.forEach(r=>{ if(r.i<0||!J[r.i]) return; const q=P(r.a,r.y), tk=K[r.k].t;
+  g.R.forEach(r=>{ if(r.i<0||!J[r.i]) return; const q=P(r.a,r.y), tk=K[r.k].t, sig=K[r.k+1];
     if(s.t<tk+0.3) _cvMover(J[r.i],q.x,q.y,0.36,dt,10);
-    /* 7.9150 · EL TOQUE SE VE: 0,2 s antes de que la pelota salga de su punto, el jugador arma el gesto (pase, centro,
-       remate o cabezazo) y la pelota sale en el golpe. Antes la pelota pasaba por su lado y nadie hacía nada */
-    if(!r._toco&&!s.fisico&&s.t>=tk-0.2&&s.t<s.tGol){ r._toco=true; const sig=K[r.k+1], alto=(K[r.k].z||0)*CV_FIS.alto;
-      if(sig){ const tipo=alto>1.2?"cabeza":(sig.remate?"remate":((sig.arco||0)>0.3?"centro":"patada")); _cvAccion(J[r.i],tipo,tipo==="remate"?0.55:0.45,{fuerza:sig.remate?1:0.6,alto:alto});
-        J[r.i]._ang=Math.atan2((P(sig.a,sig.y).y-q.y)*CV_FIS.A,(P(sig.a,sig.y).x-q.x)*CV_FIS.L); } } });
-  if(g.dueno>=0&&J[g.dueno]&&s.t<K[1].t&&!g.R.some(r=>r.toma)){ const p=J[g.dueno]; _cvMover(p,b.x,b.y,0.3,dt); }
-  /* la barrera del tiro libre */
-  if(st.barrera&&g.tipo==="libre"){ const br=st.barrera; let n=0;
-    J.forEach((p,i)=>{ if(n>=br.n||p.mio!==br.mio||p.rol==="gk") return; n++; const q=P(br.a,br.y+(n-2.5)*0.012); _cvMover(p,q.x,q.y,0.3,dt); p._barrera=true; }); }
-  /* el arquero: sigue la pelota y se tira tarde (o al otro lado en el penal) */
+    /* 7.9150 · EL TOQUE SE VE: el gesto (pase o remate) sale con el golpe */
+    if(!r._toco&&!s.fisico&&s.t>=tk&&s.t<s.tGol&&sig&&enPie(r)<1.4){ r._toco=true; const tipo=sig.remate?"remate":"patada", dur=tipo==="remate"?0.55:0.45;
+      _cvAccion(J[r.i],tipo,dur,{fuerza:sig.remate?1:0.6}); J[r.i]._acc.t=dur*0.5;
+      J[r.i]._ang=Math.atan2((P(sig.a,sig.y).y-q.y)*F.A,(P(sig.a,sig.y).x-q.x)*F.L); } });
+  /* el arquero: sigue la pelota y se tira tarde */
   const gk=_cvMasCercano(st,!mio,_cvX(!mio,0.03),0.5,false);
   if(gk>=0){ const gp=J[gk], ult=K[K.length-1], tRem=K[K.length-2].t;
-    if(gp._diveT==null&&s.t>=tRem-0.05&&s.t<s.tGol&&typeof cvEstiradaIniciar==="function"){
-      const haciaY=g.tipo==="penal"?(ult.y>0.5?-1:1):(ult.y>0.5?1:-1);   /* lado = hacia dónde en y (como en el juego abierto) */
-      cvEstiradaIniciar(gp,haciaY,g.tipo==="libre"?2.1:(g.tipo==="cabeza"?1.3:0.4)); }
-    if(typeof cvEstiradaPaso==="function") cvEstiradaPaso(gp,dt);
+    if(gp._diveT==null&&!s.fisico&&s.t>tRem&&s.t<s.tGol) cvEstiradaIniciar(gp,ult.y>0.5?1:-1,0.4);
+    cvEstiradaPaso(gp,dt);
     if(gp._diveT==null){ const ty=_cvCl(0.5+(b.y-0.5)*0.4,0.5-0.05,0.5+0.05); _cvMover(gp,_cvX(!mio,0.035),ty,0.15,dt); } }   /* entre los palos, no a la línea del córner */
   /* el festejo: el goleador corre al banderín y los suyos detrás */
   const yo=J[s.goleador];
-  J.forEach((p,i)=>{ if(_cvSale(p,dt)) return; const involucrado=g.R.some(r=>r.i===i)||i===g.dueno||i===gk||p._barrera; if(involucrado&&s.t<s.tGol) return;
+  J.forEach((p,i)=>{ if(_cvSale(p,dt)) return; const involucrado=g.R.some(r=>r.i===i)||i===gk; if(involucrado&&s.t<s.tGol) return;
+    if(i===gk&&p._diveT!=null) return;
     if(s.t>=s.tGol&&yo&&!s.anulado&&p.mio===mio&&p.rol!=="gk"){ const q=i===s.goleador?P(0.97,b.y>0.5?0.96:0.04):{x:yo.x,y:yo.y}; _cvMover(p,q.x,q.y,i===s.goleador?0.3:0.24,dt); return; }
-    const bA=_cvA(p,b.x); _cvMover(p,_cvX(p.mio,_cvCl(p.hx*0.85+(bA-0.5)*0.5*p.mob+(p.mio===mio?0.08:-0.06),0.03,0.93)),_cvCl(p.hy+(b.y-0.5)*0.3,0.05,0.95),0.14,dt); });
+    base(p,i); });
   /* 7.9156 · con el gol en revisión la jugada no se cierra (los goles del rival duraban menos y sacaban del medio antes de que el VAR hablara) */
-  if(s.t>=s.dur&&!(st.golVisto&&s.red&&s.t<s.tGol+15)){ st.seq=null; st.barrera=null; J.forEach(p=>{ delete p._barrera; }); if(s.anulado) _cvSacaArquero(st,!mio); else if(!s.sinSaque) _cvSaqueDelMedio(st,!mio); }
+  if(s.t>=s.dur&&!(st.golVisto&&s.red&&s.t<s.tGol+15)){ st.seq=null; st.barrera=null; J.forEach(p=>{ p._barrera=false; });
+    if(s.anulado) _cvSacaArquero(st,!mio); else if(s.quieto) st.quieto=true; else if(!s.sinSaque) cvSaqueDelMedio(st,!mio); }
+}
+/* 7.9163 · del festejo al saque del medio hay un corte, como en la tele (antes los 22 aparecían de golpe en su lugar). Con la repetición
+   3D por delante no hace falta: el corte es la repetición */
+function cvSaqueDelMedio(st,mioSaca){
+  const rep=st===_cvSt&&typeof bp3dRepeticionEnCurso==="function"&&bp3dRepeticionEnCurso();
+  if(rep||st.sinCorte){ _cvSaqueDelMedio(st,mioSaca); return; }
+  st.quieto=true; cvCorte(st,"",function(){ st.quieto=false; _cvSaqueDelMedio(st,mioSaca); });
 }
 function _cvSaqueDelMedio(st,mioSaca){
   st.jug.forEach(p=>{ if(p.fuera) return; p.x=_cvX(p.mio,Math.min(p.hx,0.46)); p.y=p.hy; _cvQuieto(p); });
@@ -922,18 +953,6 @@ function _cvSaqueDelMedio(st,mioSaca){
   st.ball.x=0.5; st.ball.y=0.5; st.ball.z=0; st.ball.vx=st.ball.vy=st.ball.vz=0; st.pase=null; st.saque=null; st.atajada=null; st.persigue=null;
   if(del>=0){ st.jug[del].x=_cvX(mioSaca,0.49); st.jug[del].y=0.5; st.own=del; }
   st.prox=0.9;
-}
-/* ---------- penal: la pelota al punto y el arquero se lanza ---------- */
-function _cvPasoPenal(st,dt){
-  const lado=st.penalSeen>0, b=st.ball;
-  st.penalDive=Math.max(0,st.penalDive-dt);
-  const k=1-st.penalDive/1.6;
-  const spot=_cvX(lado,0.895);
-  if(k<0.45){ b.x=spot; b.y=0.5; }
-  else { const e=Math.min(1,(k-0.45)/0.3); b.x=spot+(_cvX(lado,1.0)-spot)*e; b.y=0.5+(st._penY||0.06)*e; }
-  const gk=_cvMasCercano(st,!lado,_cvX(!lado,0.03),0.5,false);
-  if(gk>=0){ const g=st.jug[gk]; g.x=_cvX(!lado,0.03); _cvQuieto(g); if(k>0.45) g.y+=((0.5-(st._penY||0.06)*1.4)-g.y)*Math.min(1,dt*8); }
-  if(st.penalDive<=0){ st.own=gk; st.pase=null; st.saque=null; b.vx=b.vy=b.vz=0; }
 }
 /* 7.9132 · LA ESTIRADA DEL ARQUERO con tiempos de verdad. El autor: "el arquero que se tira antes y queda flotando, no
    sirve". Antes _dive llegaba a 1 a los 0,2 s del remate (la pelota tarda 0,45–1,1 s en llegar) y el cuerpo giraba con la
@@ -991,24 +1010,23 @@ function _cvStep(P,dt,stOpc){
         st.golVisto=null; if(st.seq){ st.seq.cartel=_cvCartel(mioG,cx,ult.min)+(ult.quien||"")+(ult.min?" "+ult.min+"'":""); st.seq.dur=Math.max(st.seq.dur,st.seq.t+(mioG?1.7:1)); }
       } else {
       if(st.orden){ st.orden=null; }   /* venía un remate en camino: el gol manda */
-      const fisico=_cvGolTipo(cx.tipo)==="jugada"&&!st.seq&&!st.bpVivo&&st.espera&&
-        cvOrdenar(st,"gol",mioG,{gol:mioG?_cvIdxGoleador(st.jug,ult.quien,cx.noms):-1,quien:ult.quien,min:ult.min,ctx:cx,cartel:_cvCartel(mioG,cx,ult.min)+(ult.quien||"")+(ult.min?" "+ult.min+"'":"")});
+      st.parado=null; st.quieto=false;
+      const fisico=!st.seq&&!st.bpVivo&&st.espera&&cvGolEnCancha(st,mioG,ult.quien,ult.min,cx,_cvCartel(mioG,cx,ult.min)+(ult.quien||"")+(ult.min?" "+ult.min+"'":""));
       if(!fisico) _cvArmarGol(st,lado,ult.quien,ult.min,cx);
       }
     }
     /* 7.9138 · el reloj espera mientras la cancha cuenta el gol (si no, el partido seguía mientras se armaba el córner) */
     if((mk.yo>st.lastYo||mk.otro>st.lastOtro)&&st.seq) P._celHasta=Math.max(P._celHasta||0,Date.now()+Math.min(9,st.seq.dur)*1000);
-    if(st.orden) P._celHasta=Math.max(P._celHasta||0,Date.now()+900);   /* mientras la jugada del motor se juega, el reloj espera */
+    if(st.orden||st.parado) P._celHasta=Math.max(P._celHasta||0,Date.now()+900);   /* mientras la jugada del motor se juega, el reloj espera */
     st.lastYo=mk.yo; st.lastOtro=mk.otro;
-    if(P._penalSeq && st.penalSeq!==P._penalSeq && !st.seq){
-      st.penalSeq=P._penalSeq; st.penalSeen=P._penalCancha||1; st.penalDive=1.6; st._penY=(Math.random()<0.5?-1:1)*_cvRnd(0.03,0.07);
-    }
   }
-  if(st.seq) _cvPasoGol(st,dt);
-  else if(st.penalDive>0) _cvPasoPenal(st,dt);
+  if(st.corte&&_cvCortePaso(st,dt)) _cvCalma(st,dt);   /* 7.9163 · mientras el corte tapa, nadie juega */
+  else if(st.seq) _cvPasoGol(st,dt);
+  else if(st.parado) _cvParadoPaso(st,P,dt);           /* 7.9163 · penal, tiro libre y córner: carrera y golpe (pelota-parada.js) */
+  else if(st.quieto&&!st.orden) _cvCalma(st,dt);
   else { _cvJuego(st,P,dt); if(st.orden) _cvOrdenPaso(st,P,dt); }
   /* 7.9150 · la pelota entró (o la jugada del gol se acabó): recién ahora la pantalla se entera */
-  if(st.espera&&st._espGol&&!st.orden&&(!st.seq||(st.seq.red&&(!st.golVisto||st.seq.t>st.seq.tGol+1)))){   /* 7.9156 · con revisión: primero se grita un segundo */ st._espGol=false; cvRevelar(P,st); }
+  if(st.espera&&st._espGol&&!st.orden&&!st.parado&&(!st.seq||(st.seq.red&&(!st.golVisto||st.seq.t>st.seq.tGol+1)))){   /* 7.9156 · con revisión: primero se grita un segundo */ st._espGol=false; cvRevelar(P,st); }
   /* los quietos miran la pelota (no quedan de espaldas a la jugada) */
   st.jug.forEach(p=>{ if((p._vel||0)<0.05){ const a=Math.atan2((st.ball.y-p.y)*68,(st.ball.x-p.x)*105), da=Math.atan2(Math.sin(a-(p._ang||0)),Math.cos(a-(p._ang||0))); p._ang=(p._ang||0)+da*Math.min(1,dt*4); } });
   st._rodado=((st._rodado||0)+Math.hypot((st.ball.x-bx0)*105,(st.ball.y-by0)*68)*1.6)%(Math.PI*2);
@@ -1165,12 +1183,14 @@ function _cvCamara(st,w,h){
   const cam=st.cam||(st.cam={x:b.x*105,y:b.y*68,modo:modo});
   let vista=modo==="completa"?111:CV_VISTA_SEGUIR;
   if(modo!=="completa"&&st.seq) vista=CV_VISTA_SEGUIR*0.85;              /* la repetición, más cerca */
-  if(modo!=="completa"&&st.penalDive>0) vista=CV_VISTA_SEGUIR*0.8;
+  if(modo!=="completa"&&st.parado) vista=CV_VISTA_SEGUIR*(st.parado.tipo==="penal"?0.85:1);
   let S=w/vista; if(modo==="completa") S=Math.min(w/111,h/74);
   let tx=b.x*105+(st.pase?(st.pase.x1-st.pase.x0)*105*0.25:0), ty=b.y*68;
   if(modo==="completa"){ tx=52.5; ty=34; }
-  const k=cam.modo!==modo?1:Math.min(1,(st._dtCam||0.016)*3.2);
-  cam.modo=modo; cam.x+=(tx-cam.x)*k; cam.y+=(ty-cam.y)*k;
+  /* 7.9163 · pelota parada: la vista va entre la pelota y el arco. Tras un corte la cámara YA está ahí (viajaba desde la mitad de la cancha y el penal se veía vacío) */
+  else if(st.parado&&st.parado.fase!=="corte"){ const gx=st.parado.mio?105:0; tx=b.x*105+(gx-b.x*105)*(st.parado.tipo==="corner"?0.12:0.4); ty=b.y*68+(34-b.y*68)*(st.parado.tipo==="corner"?0.45:0.2); }
+  const k=cam.modo!==modo||cam.cortes!==(st.cortes||0)?1:Math.min(1,(st._dtCam||0.016)*3.2);
+  cam.modo=modo; cam.cortes=st.cortes||0; cam.x+=(tx-cam.x)*k; cam.y+=(ty-cam.y)*k;
   const mw=w/S/2, mh=h/S/2, M=CV_MUNDO;
   if(mw*2<M.x1-M.x0) cam.x=_cvCl(cam.x,M.x0+mw,M.x1-mw); else cam.x=52.5;
   if(mh*2<M.y1-M.y0) cam.y=_cvCl(cam.y,M.y0+mh,M.y1-mh); else cam.y=34;
@@ -1342,22 +1362,23 @@ function _cvDraw(ctx,w,h,stOpc,P){
   _cvArcoTop(ctx,C,0,vibIzq,st.t); _cvArcoTop(ctx,C,1,vibDer,st.t);
   /* quién lleva la pelota */
   const due=st.own>=0?st.jug[st.own]:null, fs=Math.max(9,Math.round(h*0.045));
-  if(due&&C.modo==="seguir"&&!st.seq){
+  if(due&&C.modo==="seguir"&&!st.seq&&!st.quieto){
     const noms=due.mio?_cvNombres(P||(typeof P_ACTUAL!=="undefined"?P_ACTUAL:null)):null;
     const idx=st.jug.indexOf(due)%11, nom=(noms&&noms[idx])||("#"+due.num);
     _cvRotulo(ctx,C.sx(due.x*105),C.sy(due.y*68)-C.S*1.6,nom,fs,due.mio?"rgba(12,70,32,.82)":"rgba(90,20,20,.82)");
   }
   if(C.modo==="seguir") _cvRadar(ctx,w,h,st,col);
   /* cartel de repetición */
-  if(st.seq&&st.seq.tipo==="gol"){
-    const pad=Math.round(h*0.03), f2=Math.max(10,Math.round(h*0.055));
+  if(st.parado||(st.seq&&st.seq.tipo==="gol"&&(st.seq.red||st.repeticion))){   /* 7.9163 · en vivo, el cartel del gol sale cuando entró; «REPETICIÓN» solo cuando lo es */
+    const q=st.parado||st.seq, pad=Math.round(h*0.03), f2=Math.max(10,Math.round(h*0.055));
     ctx.font="800 "+f2+"px system-ui,sans-serif"; ctx.textAlign="left"; ctx.textBaseline="alphabetic";
-    const txt="REPETICIÓN"+(st.seq.cartel?"  ·  "+st.seq.cartel:"");
+    const txt=st.parado?PARADO_TITULO[q.tipo]+(q.mio&&q.quien?"  ·  "+q.quien:""):((st.repeticion?"REPETICIÓN"+(q.cartel?"  ·  ":""):"")+(q.cartel||(st.repeticion?"":"Gol")));
     const tw=ctx.measureText(txt).width;
-    ctx.fillStyle=st.seq.mio?"rgba(12,80,36,.88)":"rgba(110,24,24,.88)";
+    ctx.fillStyle=q.mio?"rgba(12,80,36,.88)":"rgba(110,24,24,.88)";
     ctx.fillRect(pad,pad,tw+pad*1.6,f2*1.6);
     ctx.fillStyle="#fff"; ctx.fillText(txt,pad*1.8,pad+f2*1.1);
   }
+  cvCorteDibujar(ctx,w,h,st,col);
   if(st._avisoCam>0){ _cvRotulo(ctx,w/2,h-fs*1.4,C.modo==="seguir"?"Cámara que sigue · toca para ver toda la cancha":"Cancha completa · toca para seguir la pelota",Math.max(9,Math.round(fs*0.85)),"rgba(0,0,0,.6)"); }
 }
 /* 7.9107 · el ancho del contenedor se guarda con un ResizeObserver: leer clientWidth en CADA cuadro obligaba al navegador
@@ -1468,17 +1489,17 @@ function cvRepeticionGol(canvas, gol, info){
   if(!canvas) return;
   if(_cvRepRAF) cancelAnimationFrame(_cvRepRAF);
   const st=_cvNuevoEstado(null), lado=gol&&gol.propio?1:-1;
-  _cvArmarGol(st,lado,gol&&gol.quien,gol&&gol.min,{tipo:gol&&gol.tipo});
-  st.seq.sinSaque=true;   /* la repetición termina con la pelota en la red */
+  st.repeticion=true; _cvArmarGol(st,lado,gol&&gol.quien,gol&&gol.min,{tipo:gol&&gol.tipo}); cvCorteYa(st); let fin=false;
   const Pfalso={part:{rivalId:info&&info.rivalId}};
   let last=performance.now();
   const frame=function(ts){
     if(!canvas.isConnected){ _cvRepRAF=0; return; }
     const dt=Math.min(0.05,(ts-last)/1000||0.016); last=ts;
-    if(st.seq) _cvPasoGol(st,dt);
+    if(st.seq&&st.seq.red){ st.seq.sinSaque=true; st.seq.quieto=true; fin=true; }   /* 7.9163 · termina con la pelota en la red */
+    if(!fin||st.seq||st.redVibra>0) _cvStep(null,dt,st);
     const s=_cvSize(canvas);
     _cvDraw(canvas.getContext("2d"),s.w,s.h,st,Pfalso);
-    if(st.seq || st.redVibra>0) _cvRepRAF=requestAnimationFrame(frame); else _cvRepRAF=0;
+    if(!fin || st.seq || st.redVibra>0) _cvRepRAF=requestAnimationFrame(frame); else _cvRepRAF=0;
   };
   _cvRepRAF=requestAnimationFrame(frame);
 }

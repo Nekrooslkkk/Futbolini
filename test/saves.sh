@@ -15,7 +15,7 @@ python3 - <<'PY'
 import glob,gzip,json
 packs=[json.loads(gzip.open(p).read()) for p in sorted(glob.glob("test/saves/*.json.gz"))]
 open("_saves_datos.js","w",encoding="utf-8").write("window.SAVES_VIEJOS="+json.dumps(packs,ensure_ascii=False)+";")
-s=open("index.html",encoding="utf-8").read()
+s=open("index.html",encoding="utf-8").read().replace("<html",'<html data-taller="1"',1)   # 7.9163 · con el taller (js/juego-dev.js)
 inject='<pre id="out">corriendo...</pre>\n<script src="_saves_datos.js"></script>\n<script src="test/saves.js"></script>\n</body>'
 open("_saves_tmp.html","w",encoding="utf-8").write(s.replace("</body>",inject))
 PY

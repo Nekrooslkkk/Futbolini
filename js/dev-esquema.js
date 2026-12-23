@@ -60,6 +60,7 @@ function _devNums(o,claves){
 var DEV_SIN_DATO={
   "SCI.fund":"Fundación no documentada con certeza (2020 vs 2022). No se inventa."
 };
+if(typeof CLASICOS_AFA_JUSTIFICADOS==="object") Object.assign(DEV_SIN_DATO,CLASICOS_AFA_JUSTIFICADOS);
 function devJustificado(id,campo){ return DEV_SIN_DATO[id+"."+campo]||null; }
 
 var IND_CLAVES=["plantel","moral","hinchada","socios","cantera","estadio","prestigio","riesgo"];

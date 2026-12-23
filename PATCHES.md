@@ -6417,3 +6417,23 @@ aparece antes de ese año. Las cuentas rivales son las del rival que te toca. La
 Dos pruebas de `test/pruebas_core.js` fallaban a veces por azar o por esperar el dato viejo: corregidas.
 
 **Estado:** `test/todo.sh` ✅ completo · doctor sano en los 32 clubes · `correr.sh` 1187/1187.
+
+### 7.9163 — La pelota solo se mueve si alguien la toca
+
+El autor vio salir un penal con el jugador varios metros atrás. Tenía razón y era peor: el penal del motor se lanzaba dos veces y el primero no lo pateaba nadie. Se midió con un contador de contactos (cuántas
+veces la pelota cambia de rumbo sin un pie, una mano, un palo o el pasto a su lado): **141 casos** en 10 minutos de partido. Ahora **0**.
+
+**Balón parado de verdad** (`js/pelota-parada.js`). Penal, tiro libre, córner y lateral tienen su secuencia:
+- La cámara corta como en la tele (dos bandas con los colores del club), y detrás del corte cada uno está en su lugar. Nadie aparece de la nada a la vista.
+- El pateador toma carrera y la pelota sale cuando llega el pie. Hay barrera, el arquero se estira a una velocidad humana y el que rebota la empuja de verdad.
+- El lateral se hace con las dos manos: la va a buscar, la lleva a la raya y la lanza. Hay uno cada 28 segundos como mínimo.
+- La tanda de penales se patea de a uno en la cancha y después sube al marcador. El penal en contra lo patea el mejor pateador del rival.
+- Primero se decide qué sale (`penalDecide`, `tiroLibreDecide`, `cornerDecide`, `tandaDecide`), después la cancha lo juega y al final se cuenta. El goleador que dice el relato es el que la mete.
+
+**El juego baja 13 % menos** (1404 → 1222 KB comprimidos). El modo desarrollador salió del paquete: es `js/juego-dev.js` («el taller», `js/taller.js`) y baja solo cuando lo prendes en Ajustes, o si tienes ediciones
+guardadas del Editor de contenido. Las pruebas lo cargan solas.
+
+**Doctor:** `pelota_sola` juega 150 segundos y siete goles armados, y acusa si la pelota se mueve sola, si un jugador aparece en otro lado o si cambia la escena sin corte. Se probó rompiendo el juego de cuatro formas: las
+cuatro las pilló. `gol_del_motor` se reescribió con los siete tipos de gol. `test/escritorio.sh` prueba el juego sin el taller.
+
+**Ojo:** el conteo de contactos se midió en este computador, con el motor corriendo sin tarjeta de video. Falta que alguien lo mire en un celular de verdad.

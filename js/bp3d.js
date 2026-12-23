@@ -107,7 +107,7 @@ function bp3dJugar(tipo,P,opts){
   const car=_bpCarrera(bola,haciaArco,tipo==="corner"?2.6:(tipo==="tl"?3.6:3.0),tipo==="corner"?1.2:(tipo==="tl"?1.8:1.5));
   if(pj){ _bpPoner(pj,car.ini.x,car.ini.z); _bpMirar(pj,bola.x,bola.z); }
   S.ball.x=_bpSX(bola.z); S.ball.y=_bpSY(bola.x); S.ball.z=0; S.ball.vx=S.ball.vy=S.ball.vz=0;
-  S.own=-1; S.pase=null; S.saque=null; S.atajada=null; S.persigue=null;
+  S.own=-1; S.pase=null; S.saque=null; S.atajada=null; S.persigue=null; S.parado=null; S.corte=null; S.quieto=false; S.rechazo=null; S.soloDe=null;
   /* cámara: detrás de la pelota (en el córner, detrás del banderín y alto) */
   const cam=new THREE.Vector3(), mira=new THREE.Vector3(0,1.2,Z);
   /* (adentro del estadio: detrás del banderín pero antes de la tribuna) */

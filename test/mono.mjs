@@ -24,7 +24,7 @@ await Promise.all(LISTA.map(async (arg, idx) => {
   p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR|501/.test(m.text())) anota("CONSOLA: " + m.text().slice(0, 200), ctx, hist); });
   p.on("dialog", d => { (Math.random() < 0.5 ? d.accept("7") : d.dismiss()).catch(() => {}); });
   await p.route(u => !/127\.0\.0\.1/.test(u.hostname), r => r.abort());
-  await p.goto("http://127.0.0.1:" + port + "/index.html", { waitUntil: "load" });
+  await p.goto("http://127.0.0.1:" + port + "/index.html?sin_dev=1", { waitUntil: "load" }   /* 7.9163 · como un jugador: sin el paquete del taller */);
   await p.waitForFunction(() => typeof nuevaPartida === "function");
   await p.evaluate(({ club, anio, sem }) => {
     const e = document.querySelector("#arranque"); if (e) e.remove();

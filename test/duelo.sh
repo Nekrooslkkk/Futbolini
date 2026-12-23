@@ -18,7 +18,7 @@ open("_duelo_tmp.html","w",encoding="utf-8").write('<!doctype html><meta charset
   '<iframe id="B" src="_duelo_juego.html" style="width:420px;height:900px"></iframe>'
   '<script>window.__buzon={peers:{}};</script><script src="test/duelo.js"></script></body>')
 PY
-PORT=$((20000 + RANDOM % 20000))
+PORT=$((20000 + RANDOM % 12000))
 python3 -m http.server $PORT --bind 127.0.0.1 >/dev/null 2>&1 &
 SRV=$!
 DIR=$(mktemp -d)

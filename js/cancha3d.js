@@ -34,6 +34,8 @@ const CAM3D={ lado:23, alto:9.5, mira_alto:0.6, sigue_z:0.86, sigue_x:0.4, suave
    largo: se ve medio equipo, las dos bandas y la tribuna del frente llena el fondo. En pantallas angostas (celular) va la
    intermedia, para que los jugadores no queden de 4 pixeles. Devuelve {lado, alto, fov, fov_area}. */
 const CAM3D_TV={ ancha:{lado:50, alto:17, fov:23, fov_area:21}, media:{lado:36, alto:13, fov:30, fov_area:27} };
+/* 7.9163 · encuadre de la pelota parada: arco = cuánto se corre la mira de la pelota al arco, lado = cuánto la sigue a la banda, fov = lente (× el de la tele) */
+const C3D_ENCUADRE={ penal:{arco:0.42,lado:0.3,fov:0.62}, libre:{arco:0.52,lado:0.5,fov:0.86}, corner:{arco:0.1,lado:0.42,fov:0.95} };
 function c3dCamTV(est){
   let w=0; try{ w=est&&est.canvas?(est.canvas.clientWidth||0):0; }catch(e){}
   return ((w&&w<560)||(est&&est.perfil&&est.perfil.plano))?CAM3D_TV.media:CAM3D_TV.ancha;   /* celular o Celular papa: más cerca */
@@ -388,7 +390,10 @@ const C3D_ACCIONES={
   /* 7.9134 · el arquero sale con la mano: brazo atrás por arriba, latigazo (la pelota sale en 0,46) y acompaña */
   lanza:[[0,_c3dG({pitch:0.05})],[0.3,_c3dG({pitch:-0.12,twist:0.25,L0:{t:0.2,k:0.3},L1:{t:-0.35,k:0.25},A0:{s:-2.7,a:-0.2,e:-1.5},A1:{s:-0.9,a:0.4,e:-0.4}})],
          [0.46,_c3dG({pitch:0.12,twist:-0.2,L0:{t:-0.2,k:0.25},L1:{t:0.25,k:0.35},A0:{s:-1.7,a:-0.15,e:-0.15},A1:{s:-0.2,a:0.5,e:-0.5}})],
-         [0.75,_c3dG({pitch:0.3,L0:{t:-0.35,k:0.4},A0:{s:-0.3,a:-0.2,e:-0.2}})],[1,_c3dG({pitch:0.05})]]
+         [0.75,_c3dG({pitch:0.3,L0:{t:-0.35,k:0.4},A0:{s:-0.3,a:-0.2,e:-0.2}})],[1,_c3dG({pitch:0.05})]],
+  /* 7.9163 · el lateral: las dos manos atrás de la cabeza, latigazo (la pelota sale en 0,6) y acompaña */
+  lateral:[[0,_c3dG({pitch:0,A0:{s:-1.4,a:-0.2,e:-0.9},A1:{s:-1.4,a:0.2,e:-0.9}})],[0.36,_c3dG({pitch:-0.24,L0:{t:-0.35,k:0.2},L1:{t:0.25,k:0.25},A0:{s:-2.95,a:0.12,e:-1.15},A1:{s:-2.95,a:-0.12,e:-1.15}})],
+         [0.6,_c3dG({pitch:0.12,L0:{t:-0.3,k:0.15},L1:{t:0.3,k:0.35},A0:{s:-2.5,a:0.1,e:-0.2},A1:{s:-2.5,a:-0.1,e:-0.2}})],[0.82,_c3dG({pitch:0.3,A0:{s:-1.1,a:0,e:-0.1},A1:{s:-1.1,a:0,e:-0.1}})],[1,_c3dG({pitch:0.05})]]
 };
 /* 7.9134 · con el maniquí, la barrida y el lanzamiento del arquero son animaciones de verdad (UAL2, CC0): cada tramo de la
    acción (u de 0 a 1) se corresponde con un tramo de una animación [u0, u1, animación, desde, hasta (s)] */
@@ -648,6 +653,9 @@ function montarCancha3D(host, P){
 function _c3dSincronizar(est,dt){
   const S=est.st=_cvSt||est.st; if(!S) return;
   const wx=y=>(y-0.5)*68, wz=x=>(x-0.5)*105;   /* sim → metros: 105 de largo, 68 de ancho */
+  /* 7.9163 · tras un corte de cámara nadie "llega": cuerpo, giro y grabación parten de nuevo (la repetición no cruza un corte) */
+  if((S.cortes||0)!==est.cortes){ if(est.cortes!=null){ est.grab=null; est.giro=[]; est.giroV=[]; est.bolaUlt=null; est.camSalto=true; est.zp=null; } est.cortes=S.cortes||0; }
+  c3dCortePintar(est,S);
   const K=_c3dM(), M=K.W, sombras=est.sombras;
   let manos=null;
   /* 7.9132 · reloj de la animación que avanza con dt (no con la hora): en pausa ni la respiración se mueve */
@@ -681,10 +689,13 @@ function _c3dSincronizar(est,dt){
         /* 7.9134 · preparando el lanzamiento, el maniquí la lleva en la mano derecha (el clásico la sigue abrazando) */
         if(est.m3d&&p._acc&&p._acc.tipo==="lanza") o.mano="r"; else o.brazos="abrazo"; }
     }
+    /* 7.9163 · el que saca trae la pelota en los brazos; en el lateral la tira con las dos manos */
+    const enMano=S.saque&&S.saque.enMano===i, tira=enMano&&S.saque.fase==="lanza"; if(enMano&&!tira) o.brazos="abrazo";
     if(est.m3d){ const fz=_c3dPoseModelo(est,i,o,v,dt,null); if(fr>=0) _c3dGrabarJugM(est.grab.buf,fr,i,o,v,fz); }
     else { _c3dPose(est,i,o); if(fr>=0) _c3dGrabarJug(est.grab.buf,fr,i,o); }
     const sl=Math.max(0,o.lift); M.makeTranslation(o.x,0.02,o.z); _c3dS(M,(1.1+sl)*(est.perfil.sombras?0.75:1),1,(1.1+sl)*(est.perfil.sombras?0.75:1)); sombras.setMatrixAt(i,M);
     if(o.brazos==="abrazo"){ if(est.m3d) manos=_c3dManosModelo(est.m3d[i]); else { K.v.set(0,1.15,0.32).applyMatrix4(K.B); manos=K.v.clone(); } }
+    else if(tira){ if(est.m3d) manos=_c3dManosModelo(est.m3d[i]); else { K.v.set(0,2.1,0.05).applyMatrix4(K.B); manos=K.v.clone(); } }
     else if(o.mano==="r"&&est.m3d){ est.m3d[i].raiz.updateMatrixWorld(true); manos=modelo3dMano(est.m3d[i],"r",new THREE.Vector3()); }
     p._yaw3d=giro;
   });
@@ -714,24 +725,27 @@ function _c3dSincronizar(est,dt){
     return;
   }
   /* cámara de transmisión: banda lateral, elevada, sigue la pelota y mira un poco hacia donde se ataca */
-  const k=Math.min(1,dt*CAM3D.suave), gol=!!S.seq;
+  const salto=est.camSalto, k=salto?1:Math.min(1,dt*CAM3D.suave), gol=!!S.seq; est.camSalto=false;
   const dueno=S.own>=0?S.jug[S.own]:null, dir=dueno?(dueno.mio?1:-1):0;
   const TV=c3dCamTV(est);
   const lado=gol?CAM3D.gol_lado:TV.lado, alto=gol?CAM3D.gol_alto:TV.alto;
+  /* 7.9163 · pelota parada: el encuadre va entre la pelota y el arco, más cerca, y se queda ahí hasta que se sabe qué pasó */
+  if(S.parado&&S.parado.fase!=="corte"){ const pd=S.parado, Z=(pd.mio?1:-1)*52.5, a=C3D_ENCUADRE[pd.tipo]; est.zp={z:bz+(Z-bz)*a.arco,x:bx*a.lado,f:a.fov,t:1.5}; } else if(est.zp&&((est.zp.t-=dt)<=0||S.parado)) est.zp=null;
+  const zp=gol?null:est.zp;
   est.camPos.x+=(lado+Math.max(0,bx)*CAM3D.sigue_x-est.camPos.x)*k;
   est.camPos.y+=(alto-est.camPos.y)*k;
-  est.camPos.z+=(Math.max(-38,Math.min(38,bz*CAM3D.sigue_z))-est.camPos.z)*k;
+  est.camPos.z+=((zp?Math.max(-44,Math.min(44,zp.z*0.9)):Math.max(-38,Math.min(38,bz*CAM3D.sigue_z)))-est.camPos.z)*k;
   /* la mira no sale del campo: con la pelota afuera por el fondo (saque de arco) miraba la tribuna de atrás del arco */
   const cl=(v,a)=>Math.max(-a,Math.min(a,v));
-  est.mira.x+=(cl(bx*0.6,20)-est.mira.x)*k;
-  est.mira.z+=(cl(bz+dir*CAM3D.adelanta,45)-est.mira.z)*k*0.8;
+  est.mira.x+=((zp?zp.x:cl(bx*0.6,20))-est.mira.x)*k;
+  est.mira.z+=((zp?zp.z:cl(bz+dir*CAM3D.adelanta,45))-est.mira.z)*k*(salto?1:0.8);
   est.mira.y=CAM3D.mira_alto;
-  const fovObj=gol?CAM3D.gol_fov:(Math.abs(bz)>34?TV.fov_area:TV.fov);
-  if(Math.abs(fovObj-est.fov)>0.05){ est.fov+=(fovObj-est.fov)*k*0.6; est.camGL.fov=est.fov; est.camGL.updateProjectionMatrix(); }
+  const fovObj=gol?CAM3D.gol_fov:(zp?TV.fov*zp.f:(Math.abs(bz)>34?TV.fov_area:TV.fov));
+  if(Math.abs(fovObj-est.fov)>0.05){ est.fov+=(fovObj-est.fov)*k*(salto?1:0.6); est.camGL.fov=est.fov; est.camGL.updateProjectionMatrix(); }
   est.camGL.position.copy(est.camPos); est.camGL.lookAt(est.mira);
   /* cartel del gol (el mismo texto que el cenital) */
   /* 7.9150 · el cartel del gol sale cuando la pelota ENTRÓ (antes aparecía al empezar la jugada: te contaba el final) */
-  const txt=S.seq&&S.seq.cartel&&(S.seq.red||S.seq.tipo!=="gol")?S.seq.cartel:"";
+  const txt=S.parado?PARADO_TITULO[S.parado.tipo]+(S.parado.mio&&S.parado.quien?" · "+S.parado.quien:""):(S.seq&&S.seq.cartel&&(S.seq.red||S.seq.tipo!=="gol")?S.seq.cartel:"");
   if(txt!==est.carteles){ est.carteles=txt; est.hud.textContent=txt; est.hud.classList.toggle("on",!!txt); }
 }
 /* ---------- 7.9129 · REPETICIÓN DEL GOL ----------
@@ -797,8 +811,19 @@ function _c3dRepPlan(g){
   return {gol:gol, plan:plan, fotos:F, total:plan.reduce((s2,c)=>s2+(c.b-c.a)/c.vel,0)};
 }
 /* arranca la repetición del último gol grabado; op.alTerminar se llama al final (o al saltarla) */
+/* el corte de cámara encima del canvas 3D: las mismas tres bandas que en 2D (js/pelota-parada.js) */
+function c3dCortePintar(est,S){
+  let el_=est.corteEl; const q=(S.corte&&!est.rep&&!est.bp&&!est.entrada)?cvCorteBandas(S,100,100):null;
+  if(!q){ if(el_&&el_.style.display!=="none") el_.style.display="none"; return; }
+  if(!el_){ el_=est.corteEl=document.createElement("div"); el_.className="c3d-corte"; el_.setAttribute("aria-hidden","true"); el_.innerHTML="<i></i><i></i><i></i><b></b>"; }
+  if(el_.parentNode!==est.host&&est.host) est.host.appendChild(el_);
+  el_.style.display=""; const col=_cvColores(est.P); for(let k=0;k<3;k++){ const B=q.b.find(x=>x.i===k), n=el_.children[k];
+    n.style.display=B?"":"none"; if(!B) continue; n.style.background=k===1?col.mio:"#0b1220";
+    const a=B.x, z=B.x+B.ancho, i=q.inc; n.style.clipPath="polygon("+a.toFixed(1)+"% 0,"+z.toFixed(1)+"% 0,"+(z-i).toFixed(1)+"% 100%,"+(a-i).toFixed(1)+"% 100%)"; }
+  const b=el_.children[3]; if(b.textContent!==q.txt) b.textContent=q.txt; b.style.opacity=q.txt&&q.u>0.8?Math.min(1,(q.u-0.8)*6):0;
+}
 function c3dRepetir(est,op){
-  op=op||{};
+  op=op||{}; if(est&&est.st&&est.st.corte&&!est.rep) cvCorteYa(est.st);
   if(!est||est.rep||!est.grab) return false;
   const pl=_c3dRepPlan(est.grab); if(!pl) return false;   /* sin gol en la grabación no hay repetición: solo los goles */
   const gol=pl.gol, plan=pl.plan, total=pl.total;
@@ -1041,6 +1066,7 @@ if(typeof document!=="undefined"&&!document.getElementById("css-cancha3d")){
       "color:#fff;font:800 13px/1.3 system-ui,sans-serif;letter-spacing:.3px;border:1px solid rgba(255,255,255,.45);"+
       "box-shadow:0 2px 10px rgba(0,0,0,.35);opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"+
     ".c3d-hud.on{opacity:1}"+
+    ".c3d-corte{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2;border-radius:inherit}.c3d-corte i{position:absolute;inset:0}.c3d-corte b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:900 clamp(20px,7vw,46px) system-ui,sans-serif;text-transform:uppercase;letter-spacing:.02em}"+
     "canvas.cancha3d.c3d-antigua{image-rendering:pixelated}"+
     /* 7.9129 · repetición: franjas de cine, cartel de la cámara, botón para saltar y un corte al cambiar de cámara */
     ".c3d-rep{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;z-index:3}.c3d-rep.on{opacity:1}"+

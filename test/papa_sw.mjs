@@ -2,7 +2,7 @@
    un archivo, y si el paquete viene roto la guardia vuelve sola al modo normal. Necesita Playwright y python3. */
 import { spawn } from "child_process";
 let pw; try{ pw=await import("playwright"); }catch(e){ pw=await import("/opt/node22/lib/node_modules/playwright/index.mjs"); }
-const port=20000+Math.floor(Math.random()*20000);
+const port=20000+Math.floor(Math.random()*12000);
 const srv=spawn("python3",["-m","http.server",String(port),"--bind","127.0.0.1"],{stdio:"ignore"});
 let malos=0; const ok=(c,t)=>{ console.log((c?"  ✅ ":"  ❌ ")+t); if(!c) malos++; };
 const esperar=ms=>new Promise(r=>setTimeout(r,ms));
@@ -12,7 +12,7 @@ try{
   const opts={args:["--no-sandbox"]}; if(process.env.CHROME) opts.executablePath=process.env.CHROME;
   try{ b=await pw.chromium.launch(opts); }catch(e){ opts.executablePath="/opt/pw-browsers/chromium"; b=await pw.chromium.launch(opts); }
   const ctx=await b.newContext(); const p=await ctx.newPage();
-  const base="http://127.0.0.1:"+port+"/index.html";
+  const base="http://127.0.0.1:"+port+"/index.html?sin_dev=1";   /* 7.9163 · como un jugador: sin el taller */
   const scripts=()=>p.evaluate(()=>[...document.querySelectorAll("script[src]")].filter(s=>/^js\//.test(s.getAttribute("src"))).length);
   await p.goto(base,{waitUntil:"load"});
   ok(await p.waitForFunction(()=>navigator.serviceWorker&&navigator.serviceWorker.controller,null,{timeout:30000}).then(()=>true).catch(()=>false),"el service worker toma el control");

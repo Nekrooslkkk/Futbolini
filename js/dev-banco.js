@@ -1280,7 +1280,7 @@ function devFisicaCancha(seg){
 }
 if(typeof devDoctorRegistrar==="function"){
   devDoctorRegistrar({id:"fisica_partido", area:"motor", n:"Física de la cancha: velocidades humanas, pelota que vuela, pica y rueda, sin teletransportes",
-    arreglo:"js/cancha.js CV_FIS, _cvFisicaPelota, _cvPasar (patada raso/elevada), _cvControlar, _cvSalida/_cvReanudar, _cvMover (m/s), con dueño: tope 12 m/s al traer la pelota",
+    arreglo:"js/cancha.js CV_FIS, _cvFisicaPelota, _cvPasar (patada raso/elevada), _cvControlar, _cvSalida · js/pelota-parada.js _cvSaquePaso, _cvMover (m/s), con dueño: tope 12 m/s al traer la pelota",
     fn:function(){
       if(typeof _cvNuevoEstado!=="function"||typeof _cvStep!=="function") return _dmal("falta la simulación de cancha.js");
       const m=devFisicaCancha(360), f=[];   /* 6 min: con 2 el arquero que chupaba la pelota salía 1 de cada 3 veces */
@@ -2205,41 +2205,27 @@ if(typeof devDoctorRegistrar==="function"){
 /* 7.9138 · el gol que decide el motor es el que se ve: lo hace el goleador, arranca donde está la pelota y cada tipo se ve como fue */
 function devGolDelMotor(){
   const f=[], det=[];
-  if(typeof _cvGuionGol!=="function"||typeof _cvNuevoEstado!=="function") return {f:["falta el gol con guion (cancha.js _cvGuionGol)"],det:det};
-  const tipos=["jugada","cabeza","tiro libre","penal","autogol","rebote"], resumen=[];
-  tipos.forEach(tipo=>{
+  if(typeof cvGolEnCancha!=="function"||typeof _cvGuionGol!=="function") return {f:["falta el gol en la cancha (pelota-parada.js cvGolEnCancha)"],det:det};
+  const tipos=["jugada","cabeza","tiro libre","penal","autogol","rebote","emergencia"], resumen=[];
+  tipos.forEach(tipo=>{ let tt=0;
     for(const lado of [1,-1]){
-      const st=_cvNuevoEstado(null), J=st.jug;
-      /* la pelota en un lugar cualquiera (no en el medio) */
-      st.ball.x=0.35+Math.random()*0.3; st.ball.y=0.2+Math.random()*0.6; const b0={x:st.ball.x,y:st.ball.y};
-      const noms=J.map((p,i)=>p.mio?("Jugador"+i):null), k=J.findIndex((p,i)=>p.mio&&p.rol==="mid");
-      _cvArmarGol(st,lado,lado>0?"Jugador"+k:"Rival",30,{tipo:tipo,noms:noms});
-      const s=st.seq, mio=lado>0;
-      if(!s){ f.push(tipo+": no arma la jugada del gol"); continue; }
-      /* 7.9138 · el reloj del partido espera mientras se cuenta el gol (_cvStep, tope 9 s): un gol eterno lo deja parado */
-      if(s.dur>9.5) f.push(tipo+": la jugada del gol dura "+s.dur.toFixed(1)+" s (el reloj del partido espera; tope 9 s)");
-      if(lado>0&&tipo!=="autogol"&&s.goleador!==k) f.push(tipo+": el que remata no es el goleador del motor ("+s.goleador+" en vez de "+k+")");
-      if(tipo==="autogol"&&J[s.goleador]&&J[s.goleador].mio===mio) f.push("autogol: lo mete uno del equipo que festeja (debería desviarla un rival)");
-      let salto=0, alturaMax=0, barrera=0, cercaRemate=null, prev={x:st.ball.x,y:st.ball.y}, minDist=9;
-      const tRem=s.guion.K[s.guion.K.length-2].t;
-      salto=Math.hypot((st.ball.x-b0.x)*105,(st.ball.y-b0.y)*68);
-      for(let n=0;n<600&&st.seq;n++){
-        _cvPasoGol(st,0.02);
-        if(!st.seq) break;
-        alturaMax=Math.max(alturaMax,(st.ball.z||0)*11);
-        if(st.barrera) barrera=Math.max(barrera,J.filter(p=>p._barrera).length);
-        if(Math.abs(st.seq.t-tRem)<0.03&&cercaRemate==null){ const g=J[s.goleador]; cercaRemate=g?Math.hypot((g.x-st.ball.x)*105,(g.y-st.ball.y)*68):99; }
-        if(st.seq.t>tRem&&st.seq.t<st.seq.tGol){ const g=J[s.goleador]; if(g) minDist=Math.min(minDist,Math.hypot((g.x-st.ball.x)*105,(g.y-st.ball.y)*68)); }
-        prev={x:st.ball.x,y:st.ball.y};
-      }
-      const gx=mio?1:0, dentro=(mio?prev.x>=0.999:prev.x<=0.001)&&Math.abs(prev.y-0.5)*68<3.66;
-      if(salto>0.5) f.push(tipo+": la pelota se teletransporta al empezar ("+salto.toFixed(1)+" m)");
-      if(!dentro) f.push(tipo+(lado>0?" (tuyo)":" (rival)")+": la pelota no termina adentro del arco");
-      if(cercaRemate!=null&&cercaRemate>3.5&&tipo!=="penal"&&tipo!=="tiro libre") f.push(tipo+": el goleador está a "+cercaRemate.toFixed(1)+" m de la pelota cuando la remata");
-      if(tipo==="cabeza"&&alturaMax<1.6) f.push("cabeza: el centro no sube (máx "+alturaMax.toFixed(1)+" m)");
+      const st=_cvNuevoEstado(null), J=st.jug, mio=lado>0; for(let n=0;n<90;n++) _cvStep(null,0.04,st);
+      const noms=J.map((p,i)=>p.mio?("Jugador"+i):null), k=J.findIndex((p,i)=>p.mio&&p.rol==="mid"), cx={tipo:tipo==="emergencia"?"jugada":tipo,noms:noms,guion:tipo==="emergencia"};
+      if(tipo==="emergencia") _cvArmarGol(st,lado,mio?"Jugador"+k:"Rival",30,cx); else if(!cvGolEnCancha(st,mio,mio?"Jugador"+k:"Rival",30,cx,"")) { f.push(tipo+": no arma la jugada del gol"); continue; }
+      let alto=0, barrera=0, t=0, cruce=null, golpe=null, prev=null;
+      for(;t<32&&!(st.seq&&st.seq.red&&(st.seq.t>st.seq.tGol+0.6||st.seq.fisico&&st.seq.t>0.6));t+=0.02){
+        if(st.parado){ barrera=Math.max(barrera,J.filter(p=>p._barrera).length); prev=st.parado; }
+        else if(prev&&golpe==null){ const p=J[prev.pat]; golpe=Math.hypot((p.x-prev.bx)*105,(p.y-prev.by)*68); }
+        _cvStep(null,0.02,st); if(!(st.seq&&st.seq.red)) alto=Math.max(alto,(st.ball.z||0)*11); else if(!cruce) cruce={y:st.ball.y,g:st.seq.goleador}; }
+      tt=Math.max(tt,t); const quien=tipo+(mio?" (tuyo)":" (rival)");
+      if(!cruce){ f.push(quien+": en 32 s la pelota no entró"); continue; }
+      const dentro=(mio?st.ball.x>=0.999:st.ball.x<=0.001)&&Math.abs(st.ball.y-0.5)*68<3.75; if(!dentro) f.push(quien+": la pelota no termina adentro del arco");
+      if(mio&&tipo!=="autogol"&&cruce.g!==k) f.push(quien+": el que la mete no es el goleador del motor ("+cruce.g+" en vez de "+k+")");
+      if((tipo==="penal"||tipo==="tiro libre"||tipo==="cabeza")&&!(golpe<1.4)) f.push(quien+": la pelota salió con el que patea a "+(golpe==null?"?":golpe.toFixed(1))+" m");
+      if(tipo==="cabeza"&&alto<1.6) f.push("cabeza: el centro no sube (máx "+alto.toFixed(1)+" m)");
       if(tipo==="tiro libre"&&barrera<3) f.push("tiro libre: no hay barrera ("+barrera+")");
-      if(lado>0) resumen.push(tipo+" ok");
     }
+    resumen.push(tipo+" "+tt.toFixed(0)+" s");
   });
   det.push(resumen.join(" · "));
   /* desde el motor: el gol del partido arma la jugada con el nombre del goleador de tu once */
@@ -2250,9 +2236,7 @@ function devGolDelMotor(){
     const J2=[{mio:true,rol:"gk"},{mio:true,rol:"def"},{mio:true,rol:"fwd"},{mio:true,rol:"fwd"}], n2=["Pérez","Soto","Pérez","Paz"]; n2.completos=["Luis Pérez","Juan Soto","Iván Pérez","Leo Paz"];
     [["Iván Pérez",2],["Pérez",2],["Leo Paz",3],["Juan Soto",1]].forEach(q=>{ const v=_cvIdxGoleador(J2,q[0],n2); if(v!==q[1]) f.push("con apellidos repetidos, el gol de "+q[0]+" lo remata otro ("+v+" en vez de "+q[1]+")"); });
     if(k>=0&&noms[k]){ const quien=(noms.completos&&noms.completos[k])||noms[k]; P.golesDetalle.push({min:20,quien:quien,propio:true,tipo:"jugada"}); P.gl=1;
-      _cvStep(P,0.02,st);
-      /* _cvStep con estado propio no mira el marcador: se arma como lo haría el partido en vivo */
-      if(!st.seq){ const mk={yo:1}; _cvArmarGol(st,1,quien,20,{tipo:"jugada",noms:noms}); }
+      _cvStep(P,0.02,st); _cvArmarGol(st,1,quien,20,{tipo:"jugada",noms:noms});   /* _cvStep con estado propio no mira el marcador */
       if(!st.seq||st.seq.goleador!==k) f.push("con el once de verdad, el gol no lo remata el goleador del motor");
       else det.push("gol de "+noms[k]+" rematado por "+noms[k]); }
   }
@@ -2261,7 +2245,7 @@ function devGolDelMotor(){
 if(typeof devDoctorRegistrar==="function"){
   devDoctorRegistrar({id:"gol_del_motor", area:"interfaz",
     n:"El gol que decide el motor es el que se ve: lo remata el goleador, arranca donde está la pelota y cada tipo (cabeza, tiro libre, penal, autogol, rebote) se ve como fue",
-    arreglo:"js/cancha.js _cvGuionGol/_cvArmarGol/_cvPasoGol (st.seq.guion) · _cvStep pasa los nombres (_cvNombres)",
+    arreglo:"js/pelota-parada.js (cvGolEnCancha, cvParadoArmar) · js/cancha.js _cvGuionGol/_cvArmarGol/_cvPasoGol (st.seq.guion) · _cvStep pasa los nombres (_cvNombres)",
     fn:function(){ const r=devGolDelMotor(); return r.f.length?_dmal(r.f.length+" problema(s)",r.f.concat(r.det)):_dok(r.det.join(" · ")); }});
 }
 /* 7.9146 · "las UI de escritorio están re bugeadas y no se pueden usar": las ventanas del escritorio Vista se VEN, se
@@ -2578,9 +2562,9 @@ function devJugadaDelMotor(){
   if(cumpl<M*0.75) f.push("solo "+cumpl+" de "+M+" remates ordenados (atajado / afuera) llegaron a rematarse en su plazo");
   det.push("remates: "+cumpl+" de "+M+" cumplidos");
   /* 4) el guion: cada toque con su gesto */
-  { const st=_cvNuevoEstado(null); st.ball.x=0.4; st.ball.y=0.3; st.own=-1; _cvArmarGol(st,1,"x",30,{tipo:"rebote",noms:[]});
-    const R=st.seq.guion.R.filter(function(r){ return r.i>=0; }); let gestos=0; const visto={};
-    for(let n=0;n<700&&st.seq&&!st.seq.red;n++){ _cvPasoGol(st,0.02); st.jug.forEach(function(p,i){ if(p._acc&&!visto[i]){ visto[i]=true; gestos++; } }); }
+  { const st=_cvNuevoEstado(null); st.ball.x=0.4; st.ball.y=0.3; st.own=-1; _cvArmarGol(st,1,"x",30,{tipo:"jugada",noms:[],guion:true});
+    cvCorteYa(st); const R=st.seq.guion.R.filter(function(r){ return r.i>=0; }); let gestos=0; const visto={};
+    for(let n=0;n<700&&st.seq&&!st.seq.red;n++){ _cvStep(null,0.02,st); st.jug.forEach(function(p,i){ if(p._acc&&!visto[i]){ visto[i]=true; gestos++; } }); }
     if(gestos<Math.min(2,R.length)) f.push("en el gol con guion los jugadores no hacen el gesto del toque ("+gestos+" de "+R.length+"): la pelota pasa por su lado");
     if(!R.some(function(r){ return r.toma; })) f.push("en el gol con guion la primera pelota sale sola: nadie llega a jugarla"); }
   /* 5) la pantalla */

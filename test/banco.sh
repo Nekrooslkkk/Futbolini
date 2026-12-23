@@ -18,7 +18,7 @@ if [ -z "$CHROME_BIN" ]; then echo "⚠ Sin Chromium: no se puede correr el banc
 TMP="_banco_tmp.html"
 python3 - "$TMP" <<'PY'
 import sys
-s=open("index.html",encoding="utf-8").read()
+s=open("index.html",encoding="utf-8").read().replace("<html",'<html data-taller="1"',1)   # 7.9163 · con el taller (js/juego-dev.js)
 inject='<pre id="out">corriendo...</pre>\n<script src="test/banco.js"></script>\n</body>'
 open(sys.argv[1],"w",encoding="utf-8").write(s.replace("</body>",inject))
 PY

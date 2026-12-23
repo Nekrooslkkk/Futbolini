@@ -3,7 +3,7 @@
    tira y ataja, y en Modo papa (si el jugador lo pide) usa la calidad Antigua. */
 import { spawn } from "child_process";
 let pw; try{ pw=await import("playwright"); }catch(e){ pw=await import("/opt/node22/lib/node_modules/playwright/index.mjs"); }
-const port=20000+Math.floor(Math.random()*20000);
+const port=20000+Math.floor(Math.random()*12000);
 const srv=spawn("python3",["-m","http.server",String(port),"--bind","127.0.0.1"],{stdio:"ignore"});
 let malos=0; const ok=(c,t)=>{ console.log((c?"  ✅ ":"  ❌ ")+t); if(!c) malos++; };
 const esperar=ms=>new Promise(r=>setTimeout(r,ms));
@@ -111,7 +111,7 @@ try{
            se abre encima (falla intermitente "capas 0" con la máquina cargada): se salta la repetición y se sigue */
         await p.evaluate(()=>{ const e=C3D.est; if(e&&e.rep&&typeof _c3dRepFin==="function") _c3dRepFin(e,true);
           /* 7.9150 · tampoco con una jugada del motor a medias (en el juego el reloj espera y no puede caer un penal encima) */
-          if(typeof _cvSt!=="undefined"&&_cvSt){ _cvSt.orden=null; if(_cvSt.espera&&typeof cvRevelar==="function") cvRevelar(P_ACTUAL,_cvSt); if(_cvSt.seq){ _cvSt.seq=null; _cvSt.barrera=null; } }
+          if(typeof _cvSt!=="undefined"&&_cvSt){ _cvSt.orden=null; _cvSt.parado=null; _cvSt.corte=null; _cvSt.quieto=false; if(_cvSt.espera&&typeof cvRevelar==="function") cvRevelar(P_ACTUAL,_cvSt); if(_cvSt.seq){ _cvSt.seq=null; _cvSt.barrera=null; } }
           if(e){ e.golSeq=null; e.repPendiente=null; }   /* ni con una repetición a punto de arrancar */
           if(P_ACTUAL) P_ACTUAL._celHasta=0; }); await esperar(250);
         const a=await p.evaluate((tipo)=>{ clearInterval(TIMER); document.querySelectorAll(".momento-vivo").forEach(x=>x.remove()); MOMENTO_OPS=[];

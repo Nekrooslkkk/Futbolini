@@ -18,7 +18,7 @@ PARTIDAS=("$@"); [ ${#PARTIDAS[@]} -eq 0 ] && PARTIDAS=("CC,2026,historico" "CC,
 TMP="_doctor_$$_tmp.html"   # uno por proceso: test/doctor_todos.sh corre varios a la vez
 python3 - "$TMP" <<'PY'
 import sys
-s=open("index.html",encoding="utf-8").read()
+s=open("index.html",encoding="utf-8").read().replace("<html",'<html data-taller="1"',1)   # 7.9163 · con el taller (js/juego-dev.js)
 inject='<pre id="out">corriendo...</pre>\n<script src="test/doctor.js"></script>\n</body>'
 open(sys.argv[1],"w",encoding="utf-8").write(s.replace("</body>",inject))
 PY

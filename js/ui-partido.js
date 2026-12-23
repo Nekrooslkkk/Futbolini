@@ -1144,21 +1144,17 @@ function aplicarVarValidado(P, ev){
   }
   const tipo=kind==="penal"?"penal":"penalRival";
   const acc={tipo:tipo, min:ev.min, aFavor:kind==="penal"};
-  if(tipo==="penalRival"){
-    if(typeof resolverEventoAuto==="function") resolverEventoAuto(P, acc);
-    if(typeof pintarPartido==="function") pintarPartido();
-    if(!PAUSADO && typeof correrEnVivo==="function") correrEnVivo();
-    return;
-  }
+  const solo=function(){   /* 7.9163 · se patea en la cancha y después se cuenta (sin cancha a la vista, se cuenta al tiro) */
+    acc.pre=penalDecide(P,kind==="penal"); const sigue=function(){ if(P_ACTUAL!==P||P.terminado) return; resolverEventoAuto(P,acc); pintarPartido(); if(!PAUSADO&&!(MOMENTO_OPS&&MOMENTO_OPS.length)) correrEnVivo(); };
+    if(!(typeof cvEventoMotor==="function"&&cvEventoMotor(P,acc,sigue))) sigue(); };
+  if(tipo==="penalRival"){ solo(); return; }
   const autoP=!E.config||E.config.autoPausa!==false;
   if(P.modo==="dirigir"&&autoP && typeof mostrarAccion==="function"){
     if(typeof pintarPartido==="function") pintarPartido();
     mostrarAccion(acc);
     return;
   }
-  if(typeof resolverEventoAuto==="function") resolverEventoAuto(P, acc);
-  if(typeof pintarPartido==="function") pintarPartido();
-  if(!PAUSADO && !(MOMENTO_OPS&&MOMENTO_OPS.length) && typeof correrEnVivo==="function") correrEnVivo();
+  solo();
 }
 /* 7.9038 · "Autobús, velocidad, pausa, cancha… y se pierde el relato": cada botón repinta la
    pantalla desde cero; al vaciarla la página se achicaba y el scroll (y el del relato) volvía a 0.
@@ -1562,6 +1558,7 @@ function pasoEnVivo(){
   }
   const ev=tickPartido(P);
   if(ev&&ev.tipo==="corner"&&cornerSeTiraSolo(P,ev)) ev.pre=cornerDecide(P,ev.aFavor!==false);   /* 7.9156 · primero se sabe qué sale, después se ve */
+  if(paradoSeTiraSolo(P,ev)) ev.pre=ev.tipo==="tiroLibre"?tiroLibreDecide(P):penalDecide(P,ev.tipo==="penal");   /* 7.9163 · y los penales y tiros libres que no pateas tú */
   /* 7.9150 · EL TRAMO SE VE ANTES DE CONTARSE. Si lo que pasó es un gol o un remate y la cancha se está viendo, la pantalla
      (marcador, relato, redes, ¡GOOOL!) espera a que la cancha lo juegue: cvEventoMotor guarda lo que falta y lo suelta
      cuando la pelota entra, la atajan o se va. El reloj espera (P._celHasta). Sin cancha a la vista, todo sigue al tiro */
@@ -1570,6 +1567,8 @@ function pasoEnVivo(){
 }
 /* el córner lo tiras tú solo si diriges, con las pausas prendidas y el minijuego de córner prendido */
 function cornerSeTiraSolo(P,ev){ return ev.aFavor===false||P.modo!=="dirigir"||!!(E.config&&E.config.autoPausa===false)||!cornerMinijuegoOn(); }
+function paradoSeTiraSolo(P,ev){ if(!ev) return false; if(ev.tipo==="penalRival") return true;
+  return (ev.tipo==="penal"||ev.tipo==="tiroLibre")&&!(P.modo==="dirigir"&&(!E.config||E.config.autoPausa!==false)); }
 function _pasoTrasTramo(P,ev){
   if(ev && ev.tipo==="varCheck"){
     if(typeof tickerPost==="function") tickerPost(P,ev);
@@ -1638,11 +1637,11 @@ function pasoTandaVivo(P){
     }});
     return;
   }
-  setTimeout(function(){
-    if(typeof cobrarTandaAuto==="function") cobrarTandaAuto(P, tocaYo);
-    if(typeof tandaPuedeCortar==="function" && tandaPuedeCortar(t) && typeof cerrarTanda==="function") cerrarTanda(P);
-    pasoTandaVivo(P);
-  }, 700);
+  /* 7.9163 · cada penal de la tanda se patea en la cancha y recién después sube al marcador (antes salía el número, y atrás seguían jugando) */
+  const pre=tandaDecide(P,tocaYo), cuenta=function(){ if(P_ACTUAL!==P||P.terminado||t.done) return; cobrarTandaAuto(P, tocaYo, pre); if(tandaPuedeCortar(t)) cerrarTanda(P);
+    pintarPartido(); setTimeout(function(){ pasoTandaVivo(P); }, 900); };
+  setTimeout(function(){ if(P_ACTUAL!==P||P.terminado||t.done) return;
+    const ev={tipo:tocaYo?"penal":"penalRival",aFavor:tocaYo,min:P.min,pre:pre,tanda:true}; if(!(typeof cvEventoMotor==="function"&&cvEventoMotor(P,ev,cuenta))) cuenta(); }, 500);
 }
 function reanudarPronto(){
   setTimeout(()=>{ if(!P_ACTUAL) return;
@@ -2337,7 +2336,7 @@ function minijuegoPenal(P,pateador,opts){
           const esGol=out.res==="gol"||out.res==="palo_in";
           if(typeof opts.onRes==="function"){ opts.onRes(esGol); return; }
           const forz=esGol?true:(out.res==="afuera"?"afuera":(out.res==="palo"?"palo":false));
-          penalEnPartido(P,true,null,pateador,forz);
+          penalEnPartido(P,true,null,pateador,forz); cvYaVisto(P,esGol);   /* 7.9163 */
           pintarPartido(); reanudarPronto();
         },820);
       }
@@ -2450,7 +2449,7 @@ function minijuegoTiroLibre(P){
               :("Tiro libre de "+j.n+": el arquero la saca.")));
             linea(P,P.min,txt);
           }
-          pintarPartido(); reanudarPronto();
+          cvYaVisto(P,res==="gol"||res==="palo_in"); pintarPartido(); reanudarPronto();
         },820);
       }
     }
@@ -2566,7 +2565,7 @@ function minijuegoCorner(P){
               :("Córner de "+j.n+": el arquero se queda con la pelota.")));
             linea(P,P.min,txt);
           }
-          pintarPartido(); reanudarPronto();
+          cvYaVisto(P,res==="gol"||res==="palo_in"); pintarPartido(); reanudarPronto();
         },820);
       }
       _animBola(bolaG,bolaX,222,destX,destY,900,function(){
@@ -2612,7 +2611,6 @@ function mostrarAccion(ev){
   if(P){ P._holdKind="accion"; P._holdEv=ev; }
   let titulo="", opciones=[];
   if(ev.tipo==="penal"){
-    if(P){ P._penalCancha=1; P._penalSeq=(P._penalSeq||0)+1; }
     if(P && P.modo==="dirigir"){
       const lista=candidatosPenal(P);
       return minijuegoPenal(P, (lista&&lista[0])||{n:"el pateador",nivel:70}, {cands:lista});

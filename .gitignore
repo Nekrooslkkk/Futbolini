@@ -11,3 +11,4 @@ __pycache__/
 
 # copias de trabajo de otras sesiones de IA (no van al repo)
 /.claude/worktrees/
+_todo_corriendo

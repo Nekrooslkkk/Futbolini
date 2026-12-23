@@ -320,17 +320,14 @@ function iniciarTanda(P){
   if(typeof linea==="function") linea(P,P.min,"Siguen empate. Se van a la tanda de penales.","grave");
   return {tipo:"tanda", min:P.min};
 }
-function cobrarTandaAuto(P, aFavor){
+function tandaDecide(P, aFavor){
+  const t=P.tanda, n=t.seq.filter(function(x){ return x.lado===(aFavor?"yo":"el"); }).length, l=(aFavor?t.mios:t.sus)||[];
+  const j=l[n % Math.max(1,l.length)]||{n:aFavor?"tu pateador":"el rival",nivel:70}, arq=arqueroDe(aFavor?P.rivalPlantel:P.once)||{nivel:70}, x=Math.random();
+  return {j:j,res:cobrarPenal(j,arq)?"gol":(x<0.68?"atajada":(x<0.88?"afuera":"palo"))};
+}
+function cobrarTandaAuto(P, aFavor, pre){   /* 7.9163 · pre = tandaDecide(P,aFavor): la cancha ya lo mostró */
   const t=P.tanda; if(!t) return false;
-  const nYo=t.seq.filter(function(x){ return x.lado==="yo"; }).length;
-  const nEl=t.seq.filter(function(x){ return x.lado==="el"; }).length;
-  const pat=aFavor
-    ? (t.mios[nYo % Math.max(1,t.mios.length)]||{n:"tu pateador",nivel:70})
-    : (t.sus[nEl % Math.max(1,t.sus.length)]||{n:"el rival",nivel:70});
-  const arq=aFavor
-    ? ((typeof arqueroDe==="function")?arqueroDe(P.rivalPlantel):null)
-    : ((typeof arqueroDe==="function")?arqueroDe(P.once):null);
-  const gol=(typeof cobrarPenal==="function")?cobrarPenal(pat, arq||{nivel:70}):Math.random()<0.72;
+  const g=pre||tandaDecide(P,aFavor), pat=g.j, gol=g.res==="gol";
   t.seq.push({lado:aFavor?"yo":"el", gol:!!gol, n:pat.n});
   if(gol){ if(aFavor) t.yo++; else t.el++; }
   if(typeof linea==="function"){
@@ -808,6 +805,13 @@ function cobrarPenal(pateador,arquero){
   if(arquero)  p-=((arquero.nivel||70)-70)*0.005;
   return Math.random()<clamp(p,0.55,0.94);
 }
+/* el rival también tiene a su pateador: el mejor de los de arriba (antes lo tiraba cualquiera, hasta un central) */
+function penalRivalPatea(P){ return pateadorDe(P.rivalPlantel||[])||P.rivalPlantel[0]; }
+/* 7.9163 · primero se sabe cómo termina, después se VE en la cancha y recién ahí se cuenta: {j, res:"gol"|"atajada"|"afuera"|"palo"} */
+function penalDecide(P,aFavor){
+  const j=aFavor?pateadorDe(P.once):penalRivalPatea(P), arq=arqueroDe(aFavor?P.rivalPlantel:P.once);
+  if(cobrarPenal(j,arq)) return {j:j,res:"gol"}; const x=Math.random(); return {j:j,res:x<0.68?"atajada":(x<0.88?"afuera":"palo")};
+}
 /* forzado: si viene definido, salta el RNG (lo decide el minijuego).
    true = gol · false = atajado · "afuera" = tiro desviado */
 function penalEnPartido(P,aFavor,motivo,patElegido,forzado){
@@ -829,9 +833,10 @@ function penalEnPartido(P,aFavor,motivo,patElegido,forzado){
     } else { linea(P,min,"¡Atajadón! "+(arq?arq.n:"el arquero")+" le contiene el penal a "+pat.n+".","grave"); P.empuje-=0.4;
       P.penalErrado=true; vozPenalErrado(P,min); }
   } else {
-    const pat=elige(P.rivalPlantel.filter(x=>x.pos!=="ARQ"))||P.rivalPlantel[0], arq=arqueroDe(P.once);
+    const pat=patElegido||penalRivalPatea(P), arq=arqueroDe(P.once);
     linea(P,min,(motivo||"Penal para "+P.part.rivalNombre+".")+" Va a patear "+pat.n+"…");
-    if(cobrarPenal(pat,arq)){
+    if(forzado==="afuera"||forzado==="palo"){ linea(P,min,pat.n+(forzado==="palo"?" la estrella en el palo. ¡Se salvaron!":" la manda afuera. ¡Se salvaron!"),"gol"); P.empuje+=0.4; }
+    else if(forzado===undefined?cobrarPenal(pat,arq):forzado===true){
       if(P.part.local)P.gv++; else P.gl++; regGol(P,min,pat.n,false,"penal");
       linea(P,min,"Gol de penal de "+P.part.rivalNombre+": "+pat.n+". "+marcadorTxt(P),"gol");
     } else { linea(P,min,"¡"+(arq?arq.n:"el arquero")+" le ataja el penal! El estadio explota.","gol"); P.empuje+=0.5; }
@@ -1229,8 +1234,6 @@ function tickPartido(P){
   }
   /* acción: penal */
   if(Math.random()<0.006){ const aFavor=Math.random()<clamp(0.5+(P.ataque-P.rival)*0.004,0.2,0.8);
-    P._penalCancha=aFavor?1:-1;
-    P._penalSeq=(P._penalSeq||0)+1;
     if(varRevisa(P,aFavor?"penal":"penalRival")) return {tipo:"varCheck",kind:aFavor?"penal":"penalRival",min:min,aFavor:aFavor};
     return {tipo:aFavor?"penal":"penalRival",min:min,aFavor:aFavor}; }
   /* acción: lesión */
@@ -1440,14 +1443,17 @@ function lesionEnPartido(P){
   }
   return j;
 }
-function tiroLibreAuto(P){
-  const j=pateadorDe(P.once);
+/* 7.9163 · igual que el penal: qué sale se decide antes, la cancha lo patea y después se cuenta */
+function tiroLibreDecide(P){
+  const j=pateadorDe(P.once), prob=clamp(0.11+((j.nivel||70)-70)*0.004+((j.rasgos&&j.rasgos.includes("tiro libre"))?0.10:0),0.05,0.32);
+  return {j:j,res:Math.random()<prob?"gol":elige(["barrera","palo","atajada","afuera"])};
+}
+function tiroLibreAuto(P,pre){
+  const g=pre||tiroLibreDecide(P), j=g.j;
   linea(P,P.min,"Tiro libre peligroso para "+E.clubNombre+", lo toma "+j.n+"…");
-  const prob=clamp(0.11+((j.nivel||70)-70)*0.004+((j.rasgos&&j.rasgos.includes("tiro libre"))?0.10:0),0.05,0.32);
-  if(Math.random()<prob){ j.goles++; P.goleadores.push(j.n); regGol(P,P.min,j.n,true,"tiro libre"); if(P.part.local)P.gl++; else P.gv++;
+  if(g.res==="gol"){ j.goles++; P.goleadores.push(j.n); regGol(P,P.min,j.n,true,"tiro libre"); if(P.part.local)P.gl++; else P.gv++;
     linea(P,P.min,"¡GOLAZO de tiro libre de "+j.n+"! "+marcadorTxt(P),"gol"); return true; }
-  linea(P,P.min,elige(["La barrera la desvía al córner.","¡Al travesaño! Por un pelo.",
-    "El arquero vuela y la manda al córner.","Se fue rozando el palo."])); return false;
+  linea(P,P.min,{barrera:"La barrera la desvía al córner.",palo:"¡Al palo! Por un pelo.",atajada:"El arquero vuela y la saca.",afuera:"Se fue rozando el travesaño."}[g.res]||"No pasó nada."); return false;
 }
 /* 7.9156 · el córner en dos partes: cornerDecide dice qué sale (sin tocar nada) y centroCorner lo cuenta y lo anota. Así la
    cancha puede tirarlo de verdad antes de que la pantalla lo diga. El rival también tira córners (antes no existían) */
@@ -1471,7 +1477,7 @@ function centroCorner(P,pre,mio){
   if(!mio){
     if(g.res==="gol"&&j){ if(P.part.local) P.gv++; else P.gl++; regGol(P,P.min,j.n,false,"cabeza",null); P._rivMarco=j.n;
       linea(P,P.min,"Gol de "+riv+": "+j.n+" ganó arriba en el córner. "+marcadorTxt(P),"gol"); const m=miMarcador(P); if(m[1]-m[0]>=2) P.abajo2=true; return true; }
-    linea(P,P.min,"Córner para "+riv+". "+({despeje:"La revienta tu defensa.",atajada:"Tu arquero sale y se queda con ella.",afuera:"Cabezazo desviado."}[g.res]||"No pasó nada.")); return false;
+    linea(P,P.min,"Córner para "+riv+". "+({despeje:"La revienta tu defensa.",atajada:"Tu arquero sale y se queda con ella.",rechazo:"Tu arquero la saca con los puños.",afuera:"Cabezazo desviado."}[g.res]||"No pasó nada.")); return false;
   }
   linea(P,P.min,"Córner. Centro al área, sube "+((j&&j.n)||"el área")+".");
   if(g.res==="gol"){
@@ -1480,14 +1486,15 @@ function centroCorner(P,pre,mio){
     linea(P,P.min,"¡Gol de cabeza"+(j?" de "+j.n:"")+" de córner! "+marcadorTxt(P),"gol");
     return true;
   }
-  linea(P,P.min,{despeje:"Despeja el primero.",atajada:"El arquero se queda con el centro.",afuera:"Cabezazo desviado."}[g.res]||"No pasó nada.");
+  linea(P,P.min,{despeje:"Despeja el primero.",atajada:"El arquero se queda con el centro.",rechazo:"El arquero la saca con los puños.",afuera:"Cabezazo desviado."}[g.res]||"No pasó nada.");
   return false;
 }
 function resolverEventoAuto(P,ev){
-  if(ev.tipo==="penal") penalEnPartido(P,true);
-  else if(ev.tipo==="penalRival") penalEnPartido(P,false);
+  const g=ev.pre, fz=g?{gol:true,atajada:false,afuera:"afuera",palo:"palo"}[g.res]:undefined;
+  if(ev.tipo==="penal") penalEnPartido(P,true,null,g&&g.j,fz);
+  else if(ev.tipo==="penalRival") penalEnPartido(P,false,null,g&&g.j,fz);
   else if(ev.tipo==="lesion") lesionEnPartido(P);
-  else if(ev.tipo==="tiroLibre") tiroLibreAuto(P);
+  else if(ev.tipo==="tiroLibre") tiroLibreAuto(P,g||null);
   else if(ev.tipo==="corner") centroCorner(P,ev.pre||null,ev.aFavor!==false);
 }
 /* Corrida en bloque (simular y para completar tramos). */

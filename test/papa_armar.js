@@ -13,7 +13,7 @@ fs.writeFileSync(PAPA_ARCHIVO,js); fs.writeFileSync(PAPA_GUARDIA,PAPA_GUARDIA_JS
 const fuentes=fs.existsSync("js/orden.txt")?fs.readFileSync("js/orden.txt","utf8").split("\n").map(s=>s.trim()).filter(s=>s&&s[0]!=="#").map(u=>({u:u,src:fs.readFileSync(u,"utf8")})):partes;
 const nombres=[]; fuentes.forEach(p=>{ const re=/^(?:const|let)\s+([\p{L}_$][\p{L}\p{N}_$]*)/gmu; let m; while((m=re.exec(p.src))) if(!PAPA_NO_TOCAR.has(m[1])) nombres.push(m[1]); });
 fs.writeFileSync("_papa_nombres.js","window.__papaNombres="+JSON.stringify(nombres)+";");
-const pag=papaHTML(html,ver);
+const pag=papaHTML(html,ver).replace("<html",'<html data-taller="1"');   /* 7.9163 · el doctor viene en js/juego-dev.js */
 const iny=(s)=>pag.replace("</body>",s+"\n</body>");
 fs.writeFileSync("_papa_doctor.html",iny('<pre id="out">corriendo...</pre>\n<script src="test/doctor.js"></script>'));
 fs.writeFileSync("_papa_chk.html",iny('<pre id="out">corriendo...</pre>\n<script src="_papa_nombres.js"></script>\n<script src="test/papa_chk.js"></script>'));

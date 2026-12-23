@@ -4,7 +4,7 @@
    y en el celular: ventana a pantalla completa y el correo con "← Volver". Va dentro de correr_dev.sh. */
 import { spawn } from "child_process";
 let pw; try{ pw=await import("playwright"); }catch(e){ pw=await import("/opt/node22/lib/node_modules/playwright/index.mjs"); }
-const port=20000+Math.floor(Math.random()*20000);
+const port=20000+Math.floor(Math.random()*12000);
 const srv=spawn("python3",["-m","http.server",String(port),"--bind","127.0.0.1"],{stdio:"ignore"});
 let malos=0; const ok=(c,t)=>{ console.log((c?"  ✅ ":"  ❌ ")+t); if(!c) malos++; };
 const esperar=ms=>new Promise(r=>setTimeout(r,ms));
@@ -101,6 +101,13 @@ try{
     ok(!err.length,"sin errores en la página"+(err.length?": "+err.slice(0,3).join(" | "):""));
     await ctx.close();
   }
+  /* 7.9163 · un jugador cualquiera no baja el taller (js/juego-dev.js); al abrir el modo dev llega solo */
+  { console.log("· sin el taller"); const p=await (await b.newContext({viewport:{width:1366,height:800},serviceWorkers:"block"})).newPage(), err=[], bajo=[]; p.on("pageerror",e=>err.push(e.message)); p.on("request",r=>{ if(/juego-dev/.test(r.url())) bajo.push(r.url()); });
+    await p.goto("http://127.0.0.1:"+port+"/index.html?sin_dev=1",{waitUntil:"load"}); await p.waitForFunction(()=>typeof nuevaPartida==="function"&&document.getElementById("arranque"),null,{timeout:60000});
+    const secs=await p.evaluate(async()=>{ document.getElementById("arranque").remove(); window.guardar=function(){}; nuevaPartida("CC",2026,"historico"); const l=SECCIONES.map(x=>x[0]); for(const s of l){ irA(s); await new Promise(r=>setTimeout(r,60)); } irA("ajustes"); await new Promise(r=>setTimeout(r,150)); return l.length; });
+    ok(!bajo.length&&await p.evaluate(()=>!tallerListo()),"se recorren las "+secs+" secciones sin bajar el taller");
+    await p.evaluate(()=>{ DEV_ON=true; E.flags=E.flags||{}; E.flags.dev=true; irA("ajustes"); }); const llega=await p.waitForFunction(()=>tallerListo()&&[...document.querySelectorAll("button")].some(x=>/Revisar todo/.test(x.textContent)),null,{timeout:15000}).then(()=>true,()=>false);
+    ok(llega&&bajo.length===1,"al prender el modo dev el taller baja una vez y aparece el doctor"); ok(!err.length,"sin errores"+(err.length?": "+err.slice(0,3).join(" | "):"")); }
 } catch(e){ ok(false,"la prueba explotó: "+e.message); }
 finally{ if(b) await b.close(); srv.kill(); }
 console.log(malos?"❌ ESCRITORIO: "+malos+" falla(s)":"✅ ESCRITORIO VISTA: íconos, ventanas que se ven, se arrastran, se minimizan, se maximizan, sobreviven al repintado, y Windows Mail");

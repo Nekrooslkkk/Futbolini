@@ -105,7 +105,7 @@ else:
         if x in sc: mal.append("script-src permite "+x)
 if re.search(r'<script(?![^>]*\bsrc=)[^>]*>',h): mal.append("index.html tiene un <script> inline")
 for f in sorted(glob.glob("js/*.js")):
-    if "dev-banco" in f or f.endswith("juego.js"): continue
+    if "dev-banco" in f or f.endswith(("juego.js","juego-dev.js")): continue
     for i,l in enumerate(open(f,encoding="utf-8"),1):
         if re.search(r"""\son(?:click|error|load|change|input|submit|mouse\w+|key\w+|focus|blur)=\\?["']""",l): mal.append(f"{f}:{i} manejador inline en HTML (usa addEventListener)")
 for x in mal: print("  ❌ "+x)
@@ -144,7 +144,7 @@ TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 PAGE="$TMP/pruebas_dev.html"
 python3 - "$PAGE" <<'PY'
 import sys
-s=open("index.html",encoding="utf-8").read()
+s=open("index.html",encoding="utf-8").read().replace("<html",'<html data-taller="1"',1)   # 7.9163 · con el taller (js/juego-dev.js)
 inject='<pre id="out">corriendo...</pre>\n<script src="test/pruebas_dev.js"></script>\n</body>'
 # 7.9118 · el editor genera .js y la prueba los valida con new Function: SOLO en esta copia se permite eval (y queda marcada)
 s=s.replace("script-src 'self'","script-src 'self' 'unsafe-eval'",1).replace('<meta charset="utf-8">','<meta charset="utf-8">\n<meta name="futbolini-pruebas" content="1">',1)
@@ -154,7 +154,7 @@ cp "$PAGE" ./_pruebas_dev_tmp.html
 # 7.9147 · con Playwright y tiempo real (test/pagina.mjs): el reloj virtual del Chromium 153 a veces no se adelanta y este
 # paso se quedaba colgado hasta el timeout de toda la suite (igual que saves, banco y duelos en 7.9146)
 if command -v node >/dev/null 2>&1 && { [ -f /opt/node22/lib/node_modules/playwright/index.mjs ] || node -e "require.resolve('playwright')" >/dev/null 2>&1; }; then
-PORTD=$((20000 + RANDOM % 20000)); python3 -m http.server $PORTD --bind 127.0.0.1 >/dev/null 2>&1 & SRVD=$!; sleep 1
+PORTD=$((20000 + RANDOM % 12000)); python3 -m http.server $PORTD --bind 127.0.0.1 >/dev/null 2>&1 & SRVD=$!; sleep 1
 OUT=$(timeout 300 node test/pagina.mjs $PORTD _pruebas_dev_tmp.html PRUEBAS_DEV_DONE 240 2>&1); kill $SRVD 2>/dev/null
 else
 OUT=$(timeout 120 "$CHROME_BIN" --headless --no-sandbox --disable-gpu --virtual-time-budget=15000 --dump-dom ./_pruebas_dev_tmp.html 2>/dev/null | python3 -c "

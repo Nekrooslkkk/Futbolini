@@ -102,7 +102,7 @@ devDoctorRegistrar({id:"var_y_corner", area:"motor", pesado:true, n:"El gol se v
     else { const s=st.seq; if(mio) anotaPropio(P,30,ev.pre); else anotaRival(P,30,ev.pre); _cvStep(P,0.05); if(st.orden||(st.seq&&st.seq!==s)) f.push("VAR: el gol validado se juega de nuevo"); if((P.golesDetalle||[]).length&&P.golesDetalle[0].quien!==ev.pre.j.n) f.push("VAR: lo anota otro"); if(st.golVisto) f.push("VAR: gol validado que sigue pendiente"); } });
   for(let k=0;k<24;k++) _docPartidoVivo(function(P){ cvCanchaViva=function(){ return true; }; P_ACTUAL=P; P.min=30; const mio=k%3!==2, res=["gol","atajada","afuera","despeje"][k%4]; _cvSeed(P); _cvSt._P=P; for(let t=0;t<3+k%7;t+=0.05) _cvStep(P,0.05); const st=_cvSt; st.seq=null;
     const pre=cornerDecide(P,mio); pre.res=res; let visto=0; if(!cvEventoMotor(P,{tipo:"corner",min:30,aFavor:mio,pre:pre},function(){ visto++; })){ f.push("el córner no llega a la cancha"); return; }
-    let saco=false; const t=corre(P,45,()=>{ if(st.saque&&st.saque.tipo==="corner") saco=true; return visto>0; }); tCor.push(t); tot[res]=(tot[res]||0)+1;
+    let saco=false; const t=corre(P,45,()=>{ if((st.saque&&st.saque.tipo==="corner")||(st.parado&&st.parado.tipo==="corner")) saco=true; return visto>0; }); tCor.push(t); tot[res]=(tot[res]||0)+1;
     if(!visto){ f.push("córner ("+res+"): la pantalla nunca se entera"); return; } if(!saco) f.push("córner ("+res+"): nadie fue al banderín");
     if(res==="gol"){ if(!(st.seq&&st.seq.red)) f.push("córner de gol sin la pelota en la red"); if(st.seq&&st.seq.fisico) cum.gol=(cum.gol||0)+1; else arrN++; centroCorner(P,pre,mio); const s=st.seq; _cvStep(P,0.05); if(st.orden||(st.seq&&st.seq!==s)) f.push("córner de gol que se juega dos veces"); }
     else if(st.ultimoRemate) cum[res]=(cum[res]||0)+1; });
@@ -121,3 +121,32 @@ devDoctorRegistrar({id:"tarjetas_chile", area:"motor", n:"Las tarjetas y las roj
     const f=[]; if(!r.n) return _dok("sin fechas de liga"); const t=(r.mias+r.suyas)/r.n, ro=r.rojas/r.n, txt=t.toFixed(1)+" tarjetas por partido ("+(r.mias/r.n).toFixed(1)+" tuyas, "+(r.suyas/r.n).toFixed(1)+" de ellos) y "+ro.toFixed(2)+" rojas";
     if(t<4.2||t>8) f.push(txt+": en Chile son 5,9"); if(ro<0.15||ro>0.62) f.push(txt+": en Chile son 0,35 rojas"); if(r.mias>r.suyas*1.6||r.suyas>r.mias*1.6) f.push(txt+": las tarjetas caen siempre para el mismo lado");
     return f.length?_dmal(f.length+" problema(s)",f):_dok(txt); }); }});
+
+/* 7.9163 · LA PELOTA NO SE MUEVE SOLA. El autor lo vio en un penal del motor: la pelota salió con el jugador a varios metros. Esto mira
+   cuadro por cuadro: cada vez que la pelota cambia de golpe su movimiento tiene que haber alguien encima (o el palo, la valla, la red), nadie
+   es "dueño" de una pelota lejana, y si alguien aparece en otro lado es con el corte de cámara tapando la pantalla */
+function devPelotaSola(){
+  const F=CV_FIS, dt=1/30, M={n:0,dueno:0,lejos:0,mal:{},corte:0}, usado={};
+  const mide=function(st,seg,etq,hasta){ let px=st.ball.x, py=st.ball.y, vx=0, vy=0, ini=true, cor=st.cortes||0, otra=st.otraPelota||0, palo=st.alPalo||0;
+    const pos=st.jug.map(p=>({x:p.x,y:p.y}));
+    for(let i=0;i<seg/dt;i++){ if(hasta&&hasta(st)) break; _cvStep(null,dt,st); M.n++; const b=st.ball, nx=(b.x-px)*F.L/dt, ny=(b.y-py)*F.A/dt, dv=Math.hypot(nx-vx,ny-vy);
+      const corto=cor!==(st.cortes||0), salto=st.jug.some((p,k)=>!p.fuera&&!p.oculto&&Math.hypot((p.x-pos[k].x)*F.L,(p.y-pos[k].y)*F.A)/dt>14); st.jug.forEach((p,k)=>{ pos[k].x=p.x; pos[k].y=p.y; });
+      if(corto){ cor=st.cortes||0; const t=cvCorteTapa(st); if(!t||t.u<0.97) M.corte++; px=b.x; py=b.y; ini=true; continue; }
+      if(salto) M.mal[etq+": un jugador aparece en otro lado"]=(M.mal[etq+": un jugador aparece en otro lado"]||0)+1;
+      const cambio=otra!==(st.otraPelota||0)||palo!==(st.alPalo||0); otra=st.otraPelota||0; palo=st.alPalo||0;
+      if(st.own>=0){ M.dueno++; if(_cvDistM(st.jug[st.own],b)>(st.jug[st.own].rol==="gk"?2.8:1.8)) M.lejos++; }
+      if(!ini&&!cambio&&dv>4&&(b.z||0)*F.alto<3&&b.x>0.004&&b.x<0.996&&b.y>-0.03&&b.y<1.03){ let d=99; st.jug.forEach(p=>{ if(!p.fuera&&!p.oculto) d=Math.min(d,_cvDistM(p,b),Math.hypot((p.x-px)*F.L,(p.y-py)*F.A)); }); if(d>2.7) M.mal[etq]=(M.mal[etq]||0)+1; }
+      px=b.x; py=b.y; vx=nx; vy=ny; ini=false; } };
+  const calienta=function(k){ const st=_cvNuevoEstado(null); for(let i=0;i<50+k*37;i++) _cvStep(null,dt,st); return st; };
+  { const st=calienta(1); mide(st,150,"juego abierto"); usado.laterales=st.laterales||0; usado.salidas=st.otraPelota||0;
+    if(!usado.laterales){ mide(st,60,"juego abierto"); const F0=st.ball; st.saque=null; st.own=-1; st.pase=null; F0.x=0.4; F0.y=0.99; F0.z=0; F0.vx=1; F0.vy=8; st.ultToque=true; mide(st,14,"lateral"); usado.laterales=st.laterales||0; if(!usado.laterales) M.mal["pelota afuera por el costado: nadie hizo el lateral"]=1; } }
+  ["penal","tiro libre","cabeza","autogol","rebote","jugada"].forEach(function(t){ for(let k=0;k<4;k++){ const st=calienta(k); cvGolEnCancha(st,k%2===0,"x",30,{tipo:t,noms:[]},""); let red=false; mide(st,34,"gol de "+t,s=>{ if(s.seq&&s.seq.red) red=true; return red; }); if(!red) M.mal["gol de "+t+": no entró"]=1; } });
+  { const st=calienta(2); _cvArmarGol(st,1,"x",30,{tipo:"jugada",guion:true,noms:[]}); mide(st,30,"gol de emergencia",s=>!!(s.seq&&s.seq.red)); }
+  [["penal","atajada"],["penal","afuera"],["penal","palo"],["libre","barrera"],["libre","palo"],["libre","atajada"],["corner","despeje"],["corner","afuera"]].forEach(function(q){ for(let k=0;k<2;k++){ const st=calienta(k+1); cvParadoArmar(st,{tipo:q[0],mio:!k,res:q[1],gol:-1}); mide(st,20,q[0]+" "+q[1],s=>!s.parado&&!s.orden&&!s.corte); if(st.golDentro||(st.seq&&st.seq.red)) M.mal[q[0]+" "+q[1]+": terminó en gol"]=1; } });
+  return {M:M,usado:usado};
+}
+devDoctorRegistrar({id:"pelota_sola", area:"motor", pesado:true, n:"La pelota solo cambia de rumbo si alguien la toca, el dueño la tiene al pie y nadie aparece en otro lado sin un corte de cámara",
+  arreglo:"js/pelota-parada.js (cvParadoArmar, _cvParadoPaso, _cvSaquePaso, cvCorte) · js/cancha.js (_cvPasoGol, _cvJuego, _cvControlar)",
+  fn:function(){ return _dazar(function(){ const r=devPelotaSola(), M=r.M, f=Object.keys(M.mal).map(k=>k+" · "+M.mal[k]+" vez/veces"+(/: /.test(k)?"":" la pelota se movió sin nadie a 2,7 m"));
+    if(M.lejos) f.push("en "+M.lejos+" de "+M.dueno+" cuadros la pelota está a más de 1,8 m de su dueño"); if(M.corte) f.push(M.corte+" cambio(s) de escena sin que el corte tape la pantalla");
+    const det=M.n+" cuadros · "+r.usado.salidas+" pelotas afuera y "+r.usado.laterales+" laterales en 150 s"; return f.length?_dmal(f.length+" problema(s)",f.concat(det)):_dok(det); }); }});

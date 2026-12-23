@@ -1626,7 +1626,7 @@
     safe(function(){
       ok(typeof _cvSeed==="function", "_cvSeed existe");
       _cvSeed(null);
-      ok(_cvSt && _cvSt.penalSeq===0 && _cvSt.penalDive===0 && _cvSt.penalSeen===0, "penalSeq/Dive/Seen arrancan en 0");
+      ok(_cvSt && _cvSt.parado===null && _cvSt.corte===null, "la cancha arranca sin pelota parada ni corte");
     }, "cancha inicializa el penal");
 
     /* T40 · 7.9993 chrome Vista local (sin CDN) */

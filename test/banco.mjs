@@ -6,7 +6,7 @@ import { spawn } from "child_process";
 import fs from "fs";
 let pw; try{ pw=await import("playwright"); }catch(e){ pw=await import("/opt/node22/lib/node_modules/playwright/index.mjs"); }
 const [dir,temps,...tandas]=process.argv.slice(2);
-const port=20000+Math.floor(Math.random()*20000);
+const port=20000+Math.floor(Math.random()*12000);
 const srv=spawn("python3",["-m","http.server",String(port),"--bind","127.0.0.1"],{stdio:"ignore"});
 let b;
 try{

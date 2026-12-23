@@ -477,7 +477,7 @@ var CLASICOS_AFA_JUSTIFICADOS={
   "BAR.clasico":"Barracas Central no tiene un clásico histórico con un rival de esta liga.",
   "DYJ.clasico":"Defensa y Justicia, club joven, no tiene un clásico histórico en esta liga."
 };
-if(typeof DEV_SIN_DATO==="object"){ try{ Object.assign(DEV_SIN_DATO, CLASICOS_AFA_JUSTIFICADOS); }catch(e){} }
+/* 7.9163 · las suma js/dev-esquema.js al cargar el taller */
 
 /* ---------- DTs AFA 2026 (cierre de rigor, dato verificado) ----------
    Fuente: tabla "Personnel and sponsoring" de la temporada AFA Liga Profesional

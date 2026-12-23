@@ -16,10 +16,8 @@
    Aislado: envuelve vistaAjustes (patrón de epoca-intro.js). Cargar al final.
    ============================================================ */
 (function(){
-  if(typeof vistaAjustes!=="function" || vistaAjustes._editor8) return;
-  var orig=vistaAjustes;
-  vistaAjustes=function(host){ orig.apply(this,arguments); try{ _pintarAccesoEditor(host); }catch(e){ console.error("editor:",e); } }; /* 7.9027: respeta la ventana */
-  vistaAjustes._editor8=true;
+  /* 7.9163 · el taller llega después que Ajustes: js/ajustes-real.js llama a esto al armar las pestañas (antes envolvía vistaAjustes) */
+  window.pintarAccesoEditor=function(host){ try{ _pintarAccesoEditor(host); }catch(e){ console.error("editor:",e); } };
 
   var LLAVE_PARCHE="futbolini_dev_parche";
   var TAB="rigor", CLUB_SEL=null, LIGA_SEL=null;
