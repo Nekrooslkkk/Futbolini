@@ -6230,3 +6230,38 @@ Pedido del autor (22 dic 2026): "los partidos más ordenados, más preguntas, me
 
 **Estado:** 15 pruebas en verde (`bash test/todo.sh`) y doctor sano en los 32 clubes chilenos de 2026 (`bash test/doctor_todos.sh`). Visto en navegador: celular 2D y
 3D, y PC 3D. No está probado en un teléfono de verdad ni con tarjeta gráfica real.
+
+### 7.9157 — Temporada 2027: un campeonato entero en un texto corto
+Pedido del autor (22 dic 2026): "la temporada 2027 súper fácil, editar los campeonatos rápido, no horas de prompts".
+
+- **Una temporada es un texto** (`js/temporada-2027.js`): una línea por cosa y **solo lo que cambió** respecto del año anterior (quién sube y baja, técnicos,
+  fichajes, cupos a copas, fechas, fixture, clubes nuevos, en qué anda cada club). Lo demás sale solo: divisiones, planteles con un año más, zonas de
+  Segunda, calendario. Si algo está mal escrito el juego no se cae: dice la línea ("no conozco al club «Colo Colito»").
+  *Se edita ahí; el formato está explicado arriba de `js/temporadas.js` y en GUIA_HUMANO ▸ "Una temporada nueva".*
+- **Comando:** `node scripts/temporada.js` revisa todas, `… 2027` muestra el resumen y `… nueva 2028` crea el archivo del año siguiente con el molde.
+- **Desde el celular:** clave dev ▸ Editor de contenido ▸ 📅 Temporada. Formularios de fichaje, técnico y "sube o baja" que escriben la línea por ti; "Usar en mi
+  juego" lo deja jugable al tiro, "Bajar .js" entrega el archivo para el repo.
+- **2027 de verdad, con fuentes en el mismo archivo:** suben Cobreloa y San Luis; bajan La Calera y la U. de Concepción; sube Trasandino; baja Rangers; entran
+  Quintero Unido y Lautaro de Buin (clubes nuevos, con caja e índices aproximados y sin plantel documentado). 9 técnicos escritos, 38 movidas de jugadores, cupos a
+  Libertadores y Sudamericana, y la Supercopa con sus cruces reales. Los 45 clubes parten en 2027 desde el selector.
+- **Bug viejo: la liga partía el 27 de abril.** La Primera B 2026 y **toda** segunda temporada usaban las fechas de 1991. Ahora parten cuando corresponde (`fechasLiga`).
+- **Bug viejo: dos partidos el mismo día.** En 2026, 14 cruces de Primera caían el mismo día que una copa y 14 al día siguiente; la B entera también tenía uno. Ahora la copa
+  se corre al hueco más cercano y, si no cabe, se mueve la liga hasta 4 días (`js/calendario-real.js`). Medido en 16 partidas de dos temporadas: 0.
+- **La Primera B 2026 usa sus 240 cruces reales** (antes los sorteaba el juego).
+- **El primer día ya no te retan:** salía "Meta en riesgo: vas 15°" y "Mejor campaña: 15°" sin haber jugado un partido. La posición se juzga desde la quinta fecha.
+- **Doctor (`js/dev-temporada.js`):** `temporadas_escritas`, `temporada_se_devuelve`, `calendario_sin_choques`, `fixture_b_2026`, `temporada_editor`, `dia_cero`. Diez roturas a
+  propósito, todas cazadas. `sin_voseo` ahora ve también "resolvelas", "ponelo".
+
+**Por confirmar en 2027:** La Calera y la UdeC denunciaron a Cobresal y Limache ante el tribunal de la ANFP (audiencia del 16 dic; al 23 no encontré fallo): si cambia, son dos líneas de
+`[ASCENSOS]`. Las zonas de Segunda y las fechas desde la segunda en adelante son tentativas. Las estadísticas son estimadas, como siempre.
+
+- **Bug viejo: desde el segundo año ningún club tenía decisiones propias.** Estaban amarradas a 2026, así que en 2027 todos los equipos jugaban las mismas cartas genéricas.
+  Ahora siguen saliendo las que no envejecen (sin años escritos, sin el técnico que ya se fue, sin hablar de otra división) y la que ya resolviste descansa dos temporadas
+  (`js/motor.js` `decisionVigente`, `textoVigente`; en los arcos `js/storylines.js`). Hoy: 45 clubes, 3,8 propias cada uno en 2027. Para una que solo vale un año: `unaVez:true`.
+- **Quintero Unido y Lautaro de Buin tienen lo suyo** (`js/data-nuevos-2027.js`): 6 decisiones y una historia cada uno, sobre hechos publicados (enlaces arriba del archivo).
+- **El primer día tampoco te retan por lo que heredas** (sponsors en 0, deuda, hinchada enojada): es la tarea, y se vuelve "riesgo" desde la quinta fecha.
+- **Doctor:** `propias_siguen` (al revés: 43 clubes sin nada). `gritos_banda` medía la marca también cuando la pelota la tienes tú y a veces fallaba sola; ahora mide solo
+  cuando la tiene el rival (73 a 100 % del tiempo a menos de 6 m) y la vara subió de 25 a 50 %.
+
+**Estado:** `test/todo.sh` ✅ completo · doctor sano en 32 clubes y además en QUU, LAU, CBL y SLQ partiendo en 2027 (197 chequeos) · visto en navegador a 390×844 y 1366×800.
+No probado en un teléfono real.

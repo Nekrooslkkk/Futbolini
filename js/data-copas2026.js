@@ -315,6 +315,7 @@ function insertarCopaYOrdenar(nuevos){
   if(typeof insertarCopaChileYOrdenar==="function"){ insertarCopaChileYOrdenar(nuevos); return; }
   var actual=(E.calendario||[])[E.idx];
   nuevos.forEach(function(p){ E.calendario.push(p); });
+  if(typeof acomodarCalendario==="function") acomodarCalendario(E.calendario,E.anio);
   E.calendario.sort(function(a,b){
     var oa=(typeof ordenFecha==="function")?ordenFecha(a.f):(a.f.m*100+(a.f.d||1));
     var ob=(typeof ordenFecha==="function")?ordenFecha(b.f):(b.f.m*100+(b.f.d||1));

@@ -161,7 +161,10 @@ function nuevaPartida(clubId,anio,modo,extra){
     else base=2026;
     anio=2026;
   }
-  activarLiga(base);
+  /* 7.9157 · si ese año tiene su temporada escrita (js/temporada-AAAA.js), mandan sus divisiones, técnicos y planteles */
+  const T=(!(extra&&(extra.epoca||extra.categoria))&&typeof temporadaDe==="function")?temporadaDe(anio):null, dT=T?tempDivisionDe(T,clubId):null;
+  if(dT!=null) base=dT;
+  activarLiga(base, dT!=null?T:null);
   const D=datosEra(base);
   const info=D.info[clubId];
   /* 7.12 · red de seguridad: ese club no existe en esa época (ej: Coquimbo en 1991).
@@ -188,6 +191,12 @@ function nuevaPartida(clubId,anio,modo,extra){
     carrera:{club:clubId,desde:anio,despidos:0,clubes:[],evaluacion:null,fin:false},
     divergencias:[], coincidencias:[], staff:{deportivo:62,tesorero:60,prensa:58,cm:false}
   };
+  if(dT!=null){
+    E.tempBase=T.anio; E.ligaMod={2026:T.div[2026].slice(),"2026b":T.div["2026b"].slice(),"2026c":T.div["2026c"].slice()}; E.zonaSeg=Object.assign({},T.zonas);
+    if(T.lib.indexOf(clubId)>=0) E.flags.cupoLib=true;
+    if(T.sud.indexOf(clubId)>=0) E.flags.cupoSud=true;
+    if(T.supercopa&&T.supercopa.semis.some(s=>s.indexOf(clubId)>=0)) E.flags.superCopaCupo=true;
+  }
   GRUPOS.forEach(g=>{
     const poder=(PODER_CLUB[clubId]||{})[g.id]||45;
     const ap=((APROB_INICIAL[clubId]||{})[g.id])||0;
@@ -676,8 +685,28 @@ function aprobacionMedia(){
   return p?s/p:0;
 }
 /* ---------------- decisiones ---------------- */
+/* 7.9157 · lo propio de cada club estaba amarrado a 2026: desde el segundo año (y partiendo en 2027) NINGÚN club tenía decisiones suyas.
+   Siguen saliendo las que no envejecen: sin años escritos, sin el técnico que ya se fue y sin hablar de una división donde ya no estás.
+   La que ya resolviste descansa dos temporadas. */
+function textoDecision(d){ return [d.t,d.d].concat((d.op||[]).map(o=>[o.t,o.d,(o.bien||{}).txt,(o.mitad||{}).txt,(o.mal||{}).txt].join(" "))).join(" "); }
+function decisionVigente(d,anio){
+  if(!d||d.anio===anio) return !!d;
+  if(d.unaVez||!(d.anio>=2026&&anio>d.anio)) return false;   /* unaVez: algo que solo pasa ese año (un aniversario, el estreno) */
+  return textoVigente(textoDecision(d),d.club)&&!(E&&E.decHechas&&(E.decHechas[d.id+"_"+(anio-1)]||E.decHechas[d.id+"_"+(anio-2)]));
+}
+/* la usan las decisiones y los arcos del club (js/storylines.js) */
+function textoVigente(x,club){
+  const dt0=_dtDe2026(club);
+  if(/campe[oó]n (?:vecino|vigente|actual)/i.test(x)) return false;
+  if(/(?:^|\D)(?:19[89]\d|20[0-3]\d)(?:\D|$)/.test(x)) return false;
+  if(dt0&&E&&_limpiaNom(E.dt)!==_limpiaNom(dt0)&&_limpiaNom(x).split(" ").indexOf(_limpiaNom(dt0).split(" ").pop())>=0) return false;
+  const base=E&&E.eraBase, dice={2026:/\bPrimera(?! B| Divisi| vez| fecha)\b/, "2026b":/\b(?:la B|de B|en B|Primera B|Liga de Ascenso)\b/, "2026c":/\bSegunda\b/};
+  return !["2026","2026b","2026c"].some(k=>dice[k].test(x)&&String(base)!==k);
+}
+function _limpiaNom(s){ return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z ]+/g," ").replace(/\s+/g," ").trim(); }
+function _dtDe2026(id){ const v=typeof tempDtOriginal==="function"?tempDtOriginal(id):null; return v||((typeof CLUB_INFO_2026!=="undefined"&&CLUB_INFO_2026[id])||{}).dt||""; }
 function decisionesDisponibles(){
-  const propias=DECISIONES.filter(d=>d.club===E.club&&d.anio===E.anio)
+  const propias=DECISIONES.filter(d=>d.club===E.club&&decisionVigente(d,E.anio))
     .filter(d=>typeof decisionCabeEnClub!=="function"||decisionCabeEnClub(d));
   const bolsa=BOLSA.filter(d=>{
     if(d.cuando&&!d.cuando(E)) return false;

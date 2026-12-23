@@ -27,6 +27,8 @@ js/data-clubes2026.js
 js/data-grok-plus.js
 js/data-b2026.js
 js/data-segunda2026.js
+js/temporadas.js
+js/temporada-2027.js
 js/data-clubes-meta.js
 js/liga-registrar.js
 js/data-argentina2026.js
@@ -98,6 +100,7 @@ js/dev-decisiones.js
 js/dev-banco.js
 js/dev-3d.js
 js/dev-orden.js
+js/dev-temporada.js
 js/dev-partido.js
 js/dev-diseno.js
 js/data-afa-rigor.js
@@ -132,6 +135,7 @@ js/ajustes-real.js
 js/arco3d.js
 js/interfaz-aero.js
 js/data-alma-9077.js
+js/data-nuevos-2027.js
 js/data-historia-clubes.js
 js/poder-sombra.js
 js/vida-hoy.js

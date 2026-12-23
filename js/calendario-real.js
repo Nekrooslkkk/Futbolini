@@ -76,6 +76,46 @@ function efectoCalendario(txt){
   }
   return null;
 }
+/* ---------- 7.9157 · nadie juega dos partidos el mismo día ----------
+   Medido: en 2026, 12 clubes de Primera tenían liga y Copa Chile el MISMO día y otros 14 al día siguiente; la B también.
+   La liga manda; el partido de copa por grupos se corre al hueco más cercano con dos días libres antes y después,
+   entre semana si se puede, sin cambiar el orden del grupo. Los partidos con fecha real de CONMEBOL no se tocan. */
+const _CR_ANCLA=/^(Copa Chile|Copa de la Liga|Copa Argentina)$/;
+function _crNum(f,anio){ return Math.round((Date.UTC(anio,(f.m||1)-1,f.d||1)-Date.UTC(anio,0,1))/86400000); }
+function _crDesde(n,anio){ const d=new Date(Date.UTC(anio,0,1+n)); return {m:d.getUTCMonth()+1, d:d.getUTCDate()}; }
+function choquesCalendario(cal,anio,min){
+  const L=(cal||[]).filter(p=>p&&p.f&&!p.jugado).map(p=>({p:p,n:_crNum(p.f,anio)})).sort((a,b)=>a.n-b.n), out=[];
+  for(let i=1;i<L.length;i++) if(L[i].n-L[i-1].n<(min||2)) out.push([L[i-1].p,L[i].p]);
+  return out;
+}
+function acomodarPartido(p,cal,anio){
+  if(!p||!p.f||p.jugado||p.real||p.tipo!=="copa"||!_CR_ANCLA.test(p.torneo||"")) return false;
+  const n0=_crNum(p.f,anio), otros=cal.filter(x=>x!==p&&x.f).map(x=>_crNum(x.f,anio)), libre=(n,h)=>otros.every(o=>Math.abs(o-n)>=h);
+  if(libre(n0,3)) return false;
+  const mismos=cal.filter(x=>x!==p&&x.f&&x.torneo===p.torneo).map(x=>_crNum(x.f,anio)), antes=mismos.filter(n=>n<=n0), desp=mismos.filter(n=>n>n0);
+  const lo=antes.length?Math.max.apply(null,antes)+1:14, hi=desp.length?Math.min.apply(null,desp)-1:n0+12;
+  let mejor=null;
+  [3,2].some(h=>{ for(let n=lo;n<=hi;n++){ if(n<14||n>350||!libre(n,h)) continue; const dia=new Date(Date.UTC(anio,0,1+n)).getUTCDay(), c=Math.abs(n-n0)+((dia===2||dia===3||dia===4)?0:1.5); if(!mejor||c<mejor.c) mejor={n:n,c:c}; } return !!mejor; });
+  if(!mejor||mejor.n===n0) return false;
+  p.f=_crDesde(mejor.n,anio); return true;
+}
+/* si igual queda pegado a una copa (las llaves entran al calendario durante el año), se adelanta o se atrasa TU partido de liga
+   hasta cuatro días, como hace la ANFP. Nunca cambia el orden de tus partidos. */
+function correrLiga(p,cal,anio){
+  if(!p||!p.f||p.jugado||p.tipo!=="liga") return false;
+  const n0=_crNum(p.f,anio), otros=cal.filter(x=>x!==p&&x.f).map(x=>_crNum(x.f,anio)), hueco=n=>otros.length?Math.min.apply(null,otros.map(o=>Math.abs(o-n))):9;
+  if(hueco(n0)>=2) return false;
+  const antes=otros.filter(o=>o<n0), desp=otros.filter(o=>o>n0), lo=antes.length?Math.max.apply(null,antes)+1:14, hi=desp.length?Math.min.apply(null,desp)-1:n0+4;
+  let mejor=null; for(let n=Math.max(lo,n0-4);n<=Math.min(hi,n0+4);n++){ const v=Math.min(2,hueco(n))*10-Math.abs(n-n0); if(!mejor||v>mejor.v) mejor={n:n,v:v}; }
+  if(!mejor||hueco(mejor.n)<=hueco(n0)) return false;
+  p.f=_crDesde(mejor.n,anio); return true;
+}
+function acomodarCalendario(cal,anio){
+  if(!cal||!cal.length||(anio||0)<2010) return cal;
+  let n=0; cal.forEach(p=>{ if(acomodarPartido(p,cal,anio)) n++; }); cal.forEach(p=>{ if(correrLiga(p,cal,anio)) n++; });
+  if(n) cal.sort((a,b)=>_crNum(a.f,anio)-_crNum(b.f,anio));
+  return cal;
+}
 /* ---------- la votación en la ANFP condiciona el fixture ---------- */
 function _crEsVotoANFP(dec){ return !!dec&&(dec.id==="b_anfp_voto"||/Consejo de Presidentes|Votaci[oó]n en la ANFP/i.test(dec.t||"")); }
 function _crTipoVoto(op,tier){
@@ -102,6 +142,12 @@ function aplicarFixtureANFP(tipo){
 }
 /* ---------- enganches ---------- */
 (function(){
+  if(typeof construirCalendario==="function" && !construirCalendario._sinChoques){
+    const orig=construirCalendario;
+    construirCalendario=function(clubId,anio,conCopa){ return acomodarCalendario(orig(clubId,anio,conCopa),anio); };
+    Object.keys(orig).forEach(k=>construirCalendario[k]=orig[k]);
+    construirCalendario._sinChoques=true;
+  }
   if(typeof resolverTokens==="function" && !resolverTokens._cr){
     const orig=resolverTokens;
     resolverTokens=function(txt,Eg,extra){

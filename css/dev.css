@@ -61,3 +61,15 @@
   .dev-grid{ grid-template-columns:repeat(auto-fill,minmax(72px,1fr)); }
   .pegar-grid{ grid-template-columns:1fr; }
 }
+/* 7.9157 · editor de temporadas: todo a lo ancho en el celular, la línea con error se toca y lleva al texto */
+.dt-forma{ display:grid; grid-template-columns:1fr 1fr; gap:6px 8px; margin-bottom:10px; }
+.dt-forma .fichas,.dt-forma .btn-aqua.ancho{ grid-column:1/-1; margin:0; }
+.dt-forma .dev-in,.dt-forma .dev-select{ margin:0; min-height:40px; font-size:16px; }
+html body.e8:not(#e8)[data-tema] textarea.dt-texto.dt-texto, .dt-texto{ font:13px/1.5 ui-monospace,Consolas,'DejaVu Sans Mono',monospace !important; white-space:pre; overflow:auto; min-height:220px; }
+.dt-res{ margin:8px 0; } .dt-res .mini{ margin:2px 0; }
+.dt-veredicto{ font-weight:700; margin:4px 0; } .dt-veredicto.mal{ color:#b3261e; } .dt-veredicto.bien{ color:#1c7a3a; }
+.dt-linea{ display:block; width:100%; text-align:left; background:none; border:0; border-left:3px solid #d68a1f; padding:7px 8px; margin:3px 0; font:inherit; font-size:13px; color:inherit; cursor:pointer; }
+.dt-linea.mal{ border-left-color:#b3261e; }
+.dt-botones{ display:flex; flex-wrap:wrap; gap:8px; } .dt-botones .btn-aqua{ flex:1 1 140px; min-height:42px; }
+html body[data-tema="negro"] .dt-veredicto.mal{ color:#ff9a8f; } html body[data-tema="negro"] .dt-veredicto.bien{ color:#8fe0a8; }
+@media (max-width:420px){ .dt-forma{ grid-template-columns:1fr; } }

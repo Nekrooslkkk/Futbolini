@@ -115,6 +115,9 @@ button{background:none;border:none}
 .panel > .cuerpo > *+*{margin-top:9px}
 h2.tit{font-family:var(--f-titulo);font-size:19px;letter-spacing:-.2px;margin-bottom:2px}
 h3.sub{font-family:var(--f-titulo);font-size:14px;margin-bottom:4px}
+/* 7.9157 · el selector de época en PC: las fichas, el texto y el subtítulo siguiente iban pegados */
+.fichas-epoca,.fichas-modo{margin-bottom:8px}
+.modal h3.sub:not(:first-child){margin-top:12px}
 
 .foto-est-wrap{margin:0;padding:0;border-radius:8px;overflow:hidden;
   border:1px solid rgba(255,255,255,.55);

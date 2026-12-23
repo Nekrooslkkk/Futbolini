@@ -2030,7 +2030,7 @@ devDoctorRegistrar({id:"cupo_extranjeros", area:"motor", n:"Cupo de extranjeros:
 }});
 /* 7.9096 · la voz del juego es de TÚ (CLAUDE.md, GUIA_HUMANO §4): voseo solo en personajes argentinos o en el
    idioma Chilensis. Se escanean los datos en memoria y lo que se pinta en cada sección (idioma neutro). */
-var VOSEO_RX=/(?:^|[^\wáéíóúñ])(vos|sos|podés|tenés|querés|sabés|hacés|decís|venís|quedás|perdés|seguís|ganás|jugás|dormís|pagá|vendé|cedé|bajá|subí la|cerrá|mirá|pensá|jugá|tomá|hacé|tené|andá|fijate|reunite|arreglate|resolvela|podís|tenís|querís|sabís|jugái|negociái|dejái|firmái)(?![\wáéíóúñ])/i;
+var VOSEO_RX=/(?:^|[^\wáéíóúñ])(vos|sos|podés|tenés|querés|sabés|hacés|decís|venís|quedás|perdés|seguís|ganás|jugás|dormís|pagá|vendé|cedé|bajá|subí la|cerrá|mirá|pensá|jugá|tomá|hacé|tené|andá|fijate|reunite|arreglate|(?:resolv|mov|pon|vend|ced|eleg|ped|cerr|pens|mostr|entend|defend|volv|sub|escrib)[aeí]?(?:el[ao]s?|al[ao]s?|il[ao]s?)|podís|tenís|querís|sabís|jugái|negociái|dejái|firmái)(?![\wáéíóúñ])/i;
 function devVoseo(){
   var out=[], vistos={};
   function mira(donde,txt){ if(!txt||out.length>=12) return; var m=String(txt).match(VOSEO_RX); if(m){ var k=donde+m[1]; if(vistos[k]) return; vistos[k]=1;

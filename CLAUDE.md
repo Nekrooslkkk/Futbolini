@@ -89,6 +89,10 @@ No es opcional ni hay que preguntarlo. Concretamente:
    navegador. Ventanas nuevas del escritorio: `vdAbrir(id)` en `js/escritorio-vista.js`, nunca con `role="dialog"`
    (7.css esconde `.window[role=dialog]`).
 
+## Temporadas (7.9157): 2027 en adelante se escriben, no se programan
+Un ascenso, técnico, fichaje, cupo o fixture es **una línea** en `js/temporada-AAAA.js` (formato arriba de `js/temporadas.js`). Revisar: `node scripts/temporada.js 2027`.
+Año nuevo: `node scripts/temporada.js nueva 2028`. Los `data-*.js` de 2026 no se tocan para esto. Cada dato con su enlace en `[FUENTES]`.
+
 ## Cómo trabaja el usuario
 Delega partes a Grok (co-diseño, rinde bien) y a veces trae datos investigados. Prefiere que le dejes
 todo commiteado y documentado. Para no perder el hilo: git + PATCHES.md + BRIEFING.md.

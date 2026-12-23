@@ -45,6 +45,7 @@ function clubLookup(id){
   if(typeof LIGA_B_2026!=="undefined") listas.push(LIGA_B_2026);
   if(typeof LIGA_2026!=="undefined") listas.push(LIGA_2026);
   if(typeof LIGA_C_2026!=="undefined") listas.push(LIGA_C_2026);
+  if(typeof CLUBES_NUEVOS!=="undefined") listas.push(CLUBES_NUEVOS);
   if(typeof LIGA_ARG_2026!=="undefined") listas.push(LIGA_ARG_2026);
   if(typeof LIGA91!=="undefined") listas.push(LIGA91);
   var L, j;

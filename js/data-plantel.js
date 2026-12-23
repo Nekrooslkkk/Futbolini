@@ -429,7 +429,7 @@ function idsClubesCpu(){
   const ids={};
   if(typeof PLANTELES_REALES==="object") Object.keys(PLANTELES_REALES).forEach(function(id){ ids[id]=1; });
   [typeof LIGA_2026!=="undefined"&&LIGA_2026, typeof LIGA_B_2026!=="undefined"&&LIGA_B_2026,
-   typeof LIGA_C_2026!=="undefined"&&LIGA_C_2026, typeof LIGA_ARG_2026!=="undefined"&&LIGA_ARG_2026,
+   typeof LIGA_C_2026!=="undefined"&&LIGA_C_2026, typeof CLUBES_NUEVOS!=="undefined"&&CLUBES_NUEVOS, typeof LIGA_ARG_2026!=="undefined"&&LIGA_ARG_2026,
    typeof LIGA91!=="undefined"&&LIGA91].forEach(function(L){
     if(Array.isArray(L)) L.forEach(function(c){ if(c&&c.id) ids[c.id]=1; });
   });

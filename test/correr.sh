@@ -20,6 +20,9 @@ echo "· node scripts/juntar.js --revisar"
 node scripts/juntar.js --revisar
 node --expose-internals scripts/juntar.js --arbol   # 7.9155 · el paquete va sin comentarios: el código tiene que ser el mismo
 
+echo "· node scripts/temporada.js"   # 7.9157 · las temporadas escritas se leen sin errores
+node scripts/temporada.js
+
 # 2) buscar Chromium
 CHROME_BIN="${CHROME:-}"
 if [ -z "$CHROME_BIN" ]; then

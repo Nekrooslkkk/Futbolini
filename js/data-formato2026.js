@@ -101,6 +101,7 @@ function _insertarYOrdenar(nuevos){
   if(!E||!nuevos||!nuevos.length) return;
   var actual=(E.calendario||[])[E.idx];
   nuevos.forEach(function(p){ E.calendario.push(p); });
+  if(typeof acomodarCalendario==="function") acomodarCalendario(E.calendario,E.anio);   /* 7.9157 · sin dos partidos el mismo día */
   E.calendario.sort(function(a,b){
     var oa=(typeof ordenFecha==="function")?ordenFecha(a.f):(a.f.m*100+(a.f.d||1));
     var ob=(typeof ordenFecha==="function")?ordenFecha(b.f):(b.f.m*100+(b.f.d||1));
@@ -501,6 +502,14 @@ function partidosSupercopaDe(clubId, anio){
       nota:SUPERCOPA_2026.nota, notaId:"SC26-SF"
     })];
   }
+  /* 7.9157 · la del año en que partes es la de verdad: rival, día y sede salen de la temporada escrita */
+  var Tsc=(typeof E!=="undefined"&&E&&E.tempBase===anio&&typeof temporadaDe==="function")?temporadaDe(anio):null;
+  if(Tsc&&Tsc.supercopa){
+    var miS=Tsc.supercopa.semis.find(function(x){ return x.indexOf(clubId)>=0; });
+    if(!miS) return [];
+    return [_mkCopaPart({ clubId:clubId, torneo:"Supercopa", ronda:"Semifinal", rivalId:miS[0]===clubId?miS[1]:miS[0], local:false, f:Tsc.supercopa.f, sede:Tsc.supercopa.sede||"Estadio Nacional",
+      nota:"Supercopa "+anio+": cuatro equipos, semifinal y final. Los cruces son los reales.", notaId:"SC"+anio+"-SF" })];
+  }
   if(anio>=2027 && typeof E!=="undefined" && E && E.flags && E.flags.superCopaCupo){
     var pool=(typeof LIGA_2026!=="undefined")?LIGA_2026.map(function(c){return c.id;}):[];
     pool=pool.filter(function(id){ return id!==clubId; });
@@ -538,6 +547,9 @@ function resolverSupercopa(part, yo, otro){
       } else {
         var pool=(typeof LIGA_2026!=="undefined")?LIGA_2026.map(function(c){return c.id;}):[];
         otroSemi=pool.filter(function(id){ return id!==E.club&&id!==part.rivalId; })[0]||"CC";
+        /* 7.9157 · la otra semifinal es la escrita: pasa uno de esos dos, según su fuerza */
+        var Tf=(E.tempBase===E.anio&&typeof temporadaDe==="function")?temporadaDe(E.anio):null, otra=Tf&&Tf.supercopa&&Tf.supercopa.semis.find(function(x){ return x.indexOf(E.club)<0; });
+        if(otra){ var f0=_fuerzaClubId(otra[0]), f1=_fuerzaClubId(otra[1]); otroSemi=otra[Math.random()<clamp(0.5+(f0-f1)*0.03,0.15,0.85)?0:1]; }
       }
       _insertarYOrdenar([_mkCopaPart({
         clubId:E.club, torneo:"Supercopa", ronda:"FINAL", rivalId:otroSemi,

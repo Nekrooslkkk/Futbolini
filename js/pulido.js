@@ -226,7 +226,7 @@ function ajustarObjetivos74(objs){
             const _pg=(typeof progresoObjetivo==="function")?progresoObjetivo(o):null;
             it.d=(_pg&&_pg.txt?_pg.txt:"")+'<span class="explica">'+(o.hacer||comoHacerObjetivo(o))+'</span>'; it.ir=irMeta74(o); }
         }
-        if(/decisión/i.test(it.t||"")) it.d="En el escritorio, abajo: las urgentes van primero. Resolvelas antes del partido; si no, el club decide solo y casi nunca a tu favor.";
+        if(/decisión/i.test(it.t||"")) it.d="En el escritorio, abajo: las urgentes van primero. Resuélvelas antes del partido; si no, el club decide solo y casi nunca a tu favor.";
         if(/Química floja/i.test(it.t||"")) it.d="Anda a la pizarra (previa del partido) y junta a los que se llevan: misma edad, mismos rasgos, dos ídolos de la casa. No pongas juntos a los que se pelean.";
         if(/Camarín cortado/i.test(it.t||"")) it.d="Charla con el capitán (Plantel), no armes un once de castigo, paga sueldos si están atrasados (Finanzas) y gana el próximo. Ganar cura casi todo.";
         if(/Sueldos atrasados/i.test(it.t||"")) it.d="Finanzas → regulariza la caja. Mientras debas sueldos, la moral cae sola cada semana. Vende un prescindible o corta gastos; no fiches.";

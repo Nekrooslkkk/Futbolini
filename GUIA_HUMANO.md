@@ -304,5 +304,30 @@ bash test/correr.sh          # suite general
 bash test/doctor.sh          # doctor en 3 partidas + celular
 ```
 
+## 9. Una temporada nueva (2027, 2028…) en minutos
+Cada temporada es **un texto corto**. Escribes solo lo que cambió respecto del año anterior, una línea por cosa.
+
+**Desde el celular o el PC, dentro del juego:** clave dev ▸ Ajustes ▸ Editor de contenido ▸ 📅 Temporada. Eliges "Fichaje", "Técnico" o "Sube o baja", llenas los campos y tocas
+Agregar. Con "Usar en mi juego" ya puedes empezar una carrera con eso. Si algo no se entiende, te dice en qué línea y al tocarla te lleva ahí.
+
+**En los archivos (para que quede para todos):**
+1. Abre `js/temporada-2027.js`. Se ve así:
+   ```
+   [ASCENSOS]
+   Cobreloa: B -> Primera
+   [TECNICOS]
+   Colo-Colo: Fernando Ortiz
+   [FICHAJES]
+   Arnaldo Castillo: O'Higgins -> Colo-Colo
+   Felipe Mora: afuera -> Universidad de Chile | DEL | 33 años | nivel 77
+   ```
+2. Agrega tu línea en la sección que toca. Pon el enlace de donde lo sacaste en `[FUENTES]`.
+3. `node scripts/temporada.js 2027` → dice si está bien y muestra el resumen.
+4. `node scripts/juntar.js` → arma el juego.
+
+**El año siguiente:** `node scripts/temporada.js nueva 2028` crea el archivo con todo explicado y la lista de quién terminó en cada división.
+
+**Pedírselo a una IA, sin dar vueltas:** "Agrega a `js/temporada-2027.js` estos fichajes, una línea cada uno, con su fuente" y pegas la nota.
+
 ---
 *Si algo de esta guía quedó viejo (una línea que ya no calza, una tarea que ya hice yo), avísame y la actualizo.*

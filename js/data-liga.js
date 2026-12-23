@@ -212,7 +212,7 @@ function clubMapaTodos(){
   /* los clubes modernos (2026 / Primera B) ganan el id ante colisiones con 1991
      (ej: COB = Cobresal en 2026, pero Cobreloa en 1991). El ascenso/descenso es era moderna. */
   const m={};
-  [LIGA_2026,(typeof LIGA_B_2026!=="undefined"?LIGA_B_2026:null),(typeof LIGA_C_2026!=="undefined"?LIGA_C_2026:null),(typeof LIGA_ARG_2026!=="undefined"?LIGA_ARG_2026:null),(typeof LIGA_2006!=="undefined"?LIGA_2006:null),(typeof LIGA_1925!=="undefined"?LIGA_1925:null),LIGA91].forEach(L=>{ if(L) L.forEach(c=>{ if(!m[c.id]) m[c.id]=c; }); });
+  [LIGA_2026,(typeof LIGA_B_2026!=="undefined"?LIGA_B_2026:null),(typeof LIGA_C_2026!=="undefined"?LIGA_C_2026:null),(typeof CLUBES_NUEVOS!=="undefined"?CLUBES_NUEVOS:null),(typeof LIGA_ARG_2026!=="undefined"?LIGA_ARG_2026:null),(typeof LIGA_2006!=="undefined"?LIGA_2006:null),(typeof LIGA_1925!=="undefined"?LIGA_1925:null),LIGA91].forEach(L=>{ if(L) L.forEach(c=>{ if(!m[c.id]) m[c.id]=c; }); });
   /* ligas registradas / clonadas: no pisan un id ya conocido */
   try{
     if(typeof LIGAS==="object"){
@@ -269,12 +269,15 @@ function clubJugoNacional91(club){
   const id=club;
   return LIGA91.some(c=>c.id===id);
 }
-function activarLiga(base){
+function activarLiga(base, nueva){
+  /* 7.9157 · los datos (técnicos, planteles, fuerza) son los de la temporada en que partió la partida: js/temporadas.js */
+  if(typeof temporadaPoner==="function") temporadaPoner(nueva!==undefined?nueva:((typeof E!=="undefined"&&E&&E.tempBase)?temporadaDe(E.tempBase):null));
   let liga = LIGAS[base] || (base==="2026b"&&typeof LIGA_B_2026!=="undefined"?LIGA_B_2026:null) || (base==="2026c"&&typeof LIGA_C_2026!=="undefined"?LIGA_C_2026:null) || (base===2006&&typeof LIGA_2006!=="undefined"?LIGA_2006:null) || (base===1925&&typeof LIGA_1925!=="undefined"?LIGA_1925:null) || LIGA91;
   /* override por-save para ascenso/descenso: la división trae a los clubes que corresponden esta temporada */
-  if(typeof E!=="undefined" && E && E.ligaMod && E.ligaMod[base] && (base===2026||base==="2026b"||base==="2026c")){
+  const mod=nueva?nueva.div:((typeof E!=="undefined" && E)?E.ligaMod:null);
+  if(mod && mod[base] && (base===2026||base==="2026b"||base==="2026c")){
     const mapa=clubMapaTodos();
-    const custom=E.ligaMod[base].map(id=>mapa[id]).filter(Boolean);
+    const custom=mod[base].map(id=>mapa[id]).filter(Boolean);
     if(custom.length>=8) liga=custom;
   }
   LIGA_ACT = liga;
@@ -582,12 +585,15 @@ function construirCalendario(clubId, anio, conCopa){
       if(zonal&&zonal.length) return aplicarFixtureHostil(zonal);
     }
   }
-  const fx=fixturesLiga(LIGA_ACT), fechas=fechasTemporada();
+  /* 7.9157 · fixture y fechas de la temporada escrita, si es la del año; si no, sorteo con las fechas de hoy (no las de 1991) */
+  const baseCal=(typeof E!=="undefined"&&E)?E.eraBase:null;
+  const fx=(typeof fixtureDeLiga==="function")?fixtureDeLiga(LIGA_ACT,baseCal,anio):fixturesLiga(LIGA_ACT);
+  const fechas=(typeof fechasLiga==="function")?fechasLiga(anio,fx.length,baseCal):fechasTemporada();
   fx.forEach((jornada,i)=>{
     const mio=jornada.find(p=>p[0]===clubId||p[1]===clubId);
     if(!mio) return;
     const local=mio[0]===clubId, rival=local?mio[1]:mio[0];
-    cal.push({tipo:"liga", torneo:(typeof E!=="undefined"&&E&&E.eraBase==="2026b")?"Liga de Ascenso":((typeof E!=="undefined"&&E&&E.eraBase==="2026c")?"Segunda División":"Campeonato Nacional"), fecha:i+1, rivalId:rival,
+    cal.push({tipo:"liga", torneo:(typeof E!=="undefined"&&E&&E.eraBase==="2026b")?"Liga de Ascenso":((typeof E!=="undefined"&&E&&E.eraBase==="2026c")?"Segunda División":(anio>=2010?"Liga de Primera":"Campeonato Nacional")), fecha:i+1, rivalId:rival,
       rivalNombre:CLUB_POR_ID[rival].n, fuerzaRival:CLUB_POR_ID[rival].fuerza,
       local:local, sede:local?CLUB_POR_ID[clubId].est:CLUB_POR_ID[rival].est,
       f:fechas[i], jugado:false, clima:climaDeFecha(fechas[i].m,"liga"+clubId+anio+i), jornada:jornada});

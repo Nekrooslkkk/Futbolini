@@ -31,9 +31,15 @@ function arcoElegible(){
   const era=(E.modo==="historico")?"historico":"actual";
   return arcosDe(E.club).find(a=>
     !S.hechos[a.id] &&
+    (!(E.anio>(a.anio||2026)) || _arcoVigente(a)) &&   /* 7.9157 · un arco escrito para 2026 no se abre en 2027 si ya quedó viejo */
     (!a.era || a.era===era) &&
     (!a.cond || (function(){ try{ return a.cond(E); }catch(_){ return false; } })())
   )||null;
+}
+function _arcoVigente(a){
+  const propio=typeof ARCOS_EQUIPO!=="undefined"&&(ARCOS_EQUIPO[(typeof idClubCanon==="function")?idClubCanon(E.club):E.club]||[]).indexOf(a)>=0;
+  if(!propio||typeof textoVigente!=="function") return true;
+  return textoVigente([a.t,a.desc].concat((a.capitulos||[]).map(c=>[c.t,c.ctx].concat((c.ops||[]).map(o=>o.t+" "+o.d+" "+o.mem)).join(" "))).join(" "),E.club);
 }
 /* se llama al pintar el escritorio: intenta sembrar una vez por semana */
 function sembrarStoryline(){

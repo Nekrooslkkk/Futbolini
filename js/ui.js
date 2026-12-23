@@ -301,6 +301,8 @@ function _renderCuerpo(){
 /* 7.9110 · la lista de clubes del selector, sola: la usa el picker y el banco de pruebas por equipo
    (test/banco.sh), así el banco prueba EXACTAMENTE lo que el jugador puede elegir. */
 function clubesElegibles(){
+  if(typeof temporadasDisponibles==="function") temporadasDisponibles().forEach(temporadaDe);   /* 7.9157 · sus clubes nuevos también se eligen */
+  const nuevos=(typeof CLUBES_NUEVOS!=="undefined")?CLUBES_NUEVOS.map(c=>c.id):[];
   const lista=[], visto={};
   const add=(id,info,div,clasico)=>{
     if(!info||visto[id]) return; visto[id]=1;
@@ -316,11 +318,12 @@ function clubesElegibles(){
     add(id,CLUB_INFO[id],"Primera",!!jugo);
   });
   if(typeof CLUB_INFO_2026!=="undefined") Object.keys(CLUB_INFO_2026)
-    .filter(id=>(typeof CLUB_INFO==="undefined"||!CLUB_INFO[id]) && idsB.indexOf(id)<0 && idsC.indexOf(id)<0 && idsA.indexOf(id)<0
+    .filter(id=>(typeof CLUB_INFO==="undefined"||!CLUB_INFO[id]) && idsB.indexOf(id)<0 && idsC.indexOf(id)<0 && idsA.indexOf(id)<0 && nuevos.indexOf(id)<0
       && !(typeof eraCustomDeClub==="function" && eraCustomDeClub(id)))
     .forEach(id=>add(id,CLUB_INFO_2026[id],"Primera",false));
   if(typeof LIGA_B_2026!=="undefined") LIGA_B_2026.forEach(c=>add(c.id,(typeof CLUB_INFO_2026!=="undefined"&&CLUB_INFO_2026[c.id])||c,"Primera B",false));
   if(typeof LIGA_C_2026!=="undefined") LIGA_C_2026.forEach(c=>add(c.id,(typeof CLUB_INFO_2026!=="undefined"&&CLUB_INFO_2026[c.id])||c,"Segunda",false));
+  if(typeof CLUBES_NUEVOS!=="undefined") CLUBES_NUEVOS.forEach(c=>add(c.id,CLUB_INFO_2026[c.id]||c,"Segunda",false));
   if(typeof LIGA_ARG_2026!=="undefined") LIGA_ARG_2026.forEach(c=>add(c.id,(typeof CLUB_INFO_2026!=="undefined"&&CLUB_INFO_2026[c.id])||c,"Argentina",false));
   const extraLigas=[];
   if(typeof LIGAS==="object" && typeof esEraHardcode==="function"){
@@ -376,7 +379,7 @@ function pickerClubes(cont){
   const erasDe=id=>{ if(eras[id]) return eras[id];
     let pts=[]; try{ pts=(typeof puntosDeInicio==="function")?puntosDeInicio(id):[]; }catch(e){}
     const anios=[]; let glorias=0;
-    pts.forEach(p=>{ if(p.tipo==="gloria"){ glorias++; return; } const a=p.base==="2026b"||p.base==="2026c"||p.base==="arg2026"?2026:(typeof p.base==="number"?p.base:p.anio); if(anios.indexOf(a)<0) anios.push(a); });
+    pts.forEach(p=>{ if(p.tipo==="gloria"){ glorias++; return; } const a=p.temp?p.temp:p.base==="2026b"||p.base==="2026c"||p.base==="arg2026"?2026:(typeof p.base==="number"?p.base:p.anio); if(anios.indexOf(a)<0) anios.push(a); });
     anios.sort((x,y)=>x-y);
     return (eras[id]={anios:anios, glorias:glorias}); };
   function card(c,i){
@@ -469,6 +472,8 @@ function pantallaInicio(){
 /* 7.9110 · los puntos de partida de un club (épocas base + glorias) en una función aparte: la usa la pantalla de elegir
    club y el banco de pruebas (test/banco.sh), así se prueba exactamente lo mismo que puede elegir el jugador. */
 function puntosDeInicio(id){
+  /* 7.9157 · un club que llegó con una temporada nueva (js/temporada-AAAA.js) no existía antes: solo parte desde ahí */
+  if(typeof CLUBES_NUEVOS!=="undefined" && CLUBES_NUEVOS.some(c=>c.id===id)) return puntosTemporadas(id);
   const jugo91=(typeof clubJugoNacional91==="function")&&clubJugoNacional91(id);
   const solo2026=!jugo91 || (typeof CLUB_INFO==="undefined"||!CLUB_INFO[id]);
   const esB=(typeof esClubB==="function")?esClubB(id):false;
@@ -515,10 +520,16 @@ function puntosDeInicio(id){
     }
     puntos.push({k:"g"+i,tipo:"gloria",base:b,anio:ep.anio,etq:"🏆 "+ep.etq,ep:ep});
   });
+  /* 7.9157 · las temporadas escritas (2027, 2028…) van justo después de 2026 */
+  if(typeof puntosTemporadas==="function" && !esArg){
+    const i=puntos.findIndex(p=>p.tipo==="gloria"), t=puntosTemporadas(id);
+    puntos.splice.apply(puntos,[i<0?puntos.length:i,0].concat(t));
+  }
   return puntos;
 }
 /* los argumentos con que se arranca la partida desde un punto (misma lógica que el botón Empezar) */
 function argsInicio(id, sel, modo, corte){
+  if(sel.temp) return {id:id, anio:sel.anio, modo:modo, extra:null};
   const esB=(typeof esClubB==="function")?esClubB(id):false;
   const esC=(typeof esClubC==="function")?esClubC(id):false;
   const esArg=(typeof esClubArg==="function")?esClubArg(id):false;
@@ -556,6 +567,7 @@ function elegirEpoca(id){
       ind=Object.assign({},ind||{},pt.ep.ind||{});
       caja=Object.assign({},caja||{},pt.ep.caja||{});
     }
+    if(pt.temp&&info){ const T=temporadaDe(pt.temp); info=Object.assign({},info,{dt:T.dt[id]||info.dt, desc:T.situacion[id]||info.desc}); }   /* 7.9157 */
     return {info:info,ind:ind,caja:caja};
   }
   modal(box=>{
@@ -600,7 +612,8 @@ function elegirEpoca(id){
       if(sel.tipo==="gloria"&&sel.ep){
         c.appendChild(el("div","resul mitad","<b>"+sel.ep.etq+".</b> "+(sel.ep.desc||"")+(sel.ep.dt?" · DT <b>"+sel.ep.dt+"</b>":"")));
       }else{
-        if(esArg) c.appendChild(explica("Este club juega en la Liga Profesional Argentina 2026 (AFA, 30 clubes). Apertura y Clausura en zonas de 15 (14 PJ + 1 bye). Victoria vale 3 puntos. Copa Argentina a partido único. La federación es la AFA, no la ANFP."));
+        if(sel.temp){ const TT=temporadaDe(sel.temp); c.appendChild(explica("Temporada "+sel.temp+" real: divisiones, técnicos y cupos a copas confirmados por la prensa. "+TT.fichajes.length+" movidas de jugadores cargadas; el resto del plantel es el de "+(sel.temp-1)+". Lo que falte del fixture lo sortea el juego.")); }
+        else if(esArg) c.appendChild(explica("Este club juega en la Liga Profesional Argentina 2026 (AFA, 30 clubes). Apertura y Clausura en zonas de 15 (14 PJ + 1 bye). Victoria vale 3 puntos. Copa Argentina a partido único. La federación es la AFA, no la ANFP."));
         else if(sel.base===1925) c.appendChild(el("p","mini",id==="CC"
           ?"1925: amateur. Liga Metropolitana de Deportes. No hay redes, ni Libertadores, ni mercado millonario. Victoria vale 2 puntos. Plantel de Colo-Colo documentado (Arellano y los Rebeldes)."
           :"1925: amateur. Liga Metropolitana de Deportes. No hay redes, ni Libertadores, ni mercado millonario. Victoria vale 2 puntos. El plantel documentado de esa temporada es el de Colo-Colo; el de este club se arma con cantera."));
@@ -622,7 +635,7 @@ function elegirEpoca(id){
           const hid=(typeof idClubCanon==="function")?idClubCanon(id,sel.base):id;
           const hx=HISTORIA_BETA[hid]||HISTORIA_BETA[id];
           if(hx){
-            const txt=hx[String(sel.anio)]||((sel.anio>=2018||sel.base===2026||sel.base==="2026b"||sel.base==="2026c"||sel.base==="arg2026")?hx.actual:null);
+            const txt=sel.temp?hx[String(sel.anio)]:hx[String(sel.anio)]||((sel.anio>=2018||sel.base===2026||sel.base==="2026b"||sel.base==="2026c"||sel.base==="arg2026")?hx.actual:null);
             if(txt) c.appendChild(el("div","resul mitad","<b>Contexto real.</b> "+txt+" <span class='mini'>Hechos públicos; lo que pasa adentro es ficción del juego.</span>"));
           }
         }
@@ -642,7 +655,7 @@ function elegirEpoca(id){
 
       c.appendChild(el("h3","sub","3 · Briefing"));
       const eraObj2=(typeof eraDe==="function"?eraDe(sel.base):ERA[sel.base])||ERA[2026];
-      const ligaN=sel.base==="arg2026"?(typeof LIGA_ARG_2026!=="undefined"?LIGA_ARG_2026.length:30)
+      const ligaN=sel.temp?temporadaDe(sel.temp).div[sel.base].length:sel.base==="arg2026"?(typeof LIGA_ARG_2026!=="undefined"?LIGA_ARG_2026.length:30)
         :(sel.base===2006?(typeof LIGA_2006!=="undefined"?LIGA_2006.length:19)
         :(sel.base===1925?(typeof LIGA_1925!=="undefined"?LIGA_1925.length:12)
         :(sel.base==="2026c"?(typeof LIGA_C_2026!=="undefined"?LIGA_C_2026.length:14)
@@ -653,10 +666,10 @@ function elegirEpoca(id){
       c.appendChild(fila("Económico",plata(cb.plata)+" en caja · "+plata(cb.deuda)+" de deuda"));
       c.appendChild(fila("Interno","hinchada "+ib.hinchada+" · socios "+ib.socios+" · riesgo "+ib.riesgo));
       /* E-1 · la situación del club: por qué te metes en esto (Grok TAREA E / Claude 7.86) */
-      if(typeof SITUACION_CLUB==="object" && SITUACION_CLUB[id])
+      if(typeof SITUACION_CLUB==="object" && SITUACION_CLUB[id] && !(sel.temp&&temporadaDe(sel.temp).situacion[id]))
         c.appendChild(el("p","mini","<b>La situación:</b> "+SITUACION_CLUB[id]));
       /* corte 1/10 solo en la temporada 2026 actual (no en glorias históricas) */
-      if((sel.base===2026) && sel.tipo!=="gloria" && !esB){
+      if((sel.base===2026) && sel.tipo!=="gloria" && !esB && !sel.temp){
         c.appendChild(el("div","resul mitad","<b>Aviso.</b> Los planteles 2026 son <b>aproximados</b> y pueden haber cambiado en el mercado. Stats estimadas."));
         c.appendChild(el("h3","sub","Punto de la temporada"));
         const fc=el("div","fichas");
@@ -727,7 +740,8 @@ function _pasadoRival(part){
   const forma=((typeof formaClub==="function"&&id)?formaClub(id):[]).filter(function(x){
     return x && (x.r==="V"||x.r==="E"||x.r==="D");
   });
-  const otra=(part&&part.tipo==="copa") || (id && typeof _enMiLiga==="function" && !_enMiLiga(id));
+  /* 7.9157 · un rival de Copa Chile que está en tu misma liga sí comparte tabla: manda el club, y si la copa viene sin id, el torneo */
+  const otra=id?(typeof _enMiLiga==="function"&&!_enMiLiga(id)):!!(part&&part.tipo==="copa");
   const pj=(id&&E.tabla&&E.tabla[id]&&(E.tabla[id].pj||0))||0;
   if(forma.length){
     const tira=el("div","riv-tira");
@@ -2499,10 +2513,10 @@ function vistaHistoria(){
   const esB=base==="2026b";
   const moderna=(base===2026||base==="2026b"||base==="2026c"||base==="arg2026");
   if(moderna){
-    const tit=esC?"Época 2026 · Segunda División"
-      :esB?"Época 2026 · Primera B"
-      :base==="arg2026"?"Época 2026 · Liga Profesional (AFA)"
-      :"Época 2026 · Primera División";
+    const tit=esC?"Época "+(E.anio||2026)+" · Segunda División"
+      :esB?"Época "+(E.anio||2026)+" · Primera B"
+      :base==="arg2026"?"Época "+(E.anio||2026)+" · Liga Profesional (AFA)"
+      :"Época "+(E.anio||2026)+" · Primera División";
     const p2=panel(tit,"📚","agua");
     const eraObj=(typeof eraDe==="function"?eraDe(esC?2026:base):ERA[2026])||ERA[2026];
     if(eraObj&&eraObj.desc && base!==1991) p2.cuerpo.appendChild(el("p",null,eraObj.desc));
@@ -2517,7 +2531,7 @@ function vistaHistoria(){
         p2.cuerpo.appendChild(el("div","resul mitad","<b>Contexto real.</b> "+ctx));
     }
     if(esC){
-      p2.cuerpo.appendChild(explica("Segunda División Profesional: 14 clubes, zonas Norte/Sur (12 PJ + 2 byes). Top 3 de cada zona a liguilla de ascenso de 7 (ida y vuelta, se parte de 0; volver a cruzar rivales de tu zona es el formato real). El 1° de esa liguilla sube a la B. No hay una final de 3 botones. Copa Chile no incluye Segunda (bases ANFP: 32 = Primera + B). Si subes, el año que viene juegas Copa Chile. No hay Libertadores por liga. Esta pantalla no es la de Colo-Colo 1991."));
+      p2.cuerpo.appendChild(explica("Segunda División Profesional: "+LIGA_ACT.length+" clubes en dos zonas, Norte y Sur. Top 3 de cada zona a liguilla de ascenso de 7 (ida y vuelta, se parte de 0; volver a cruzar rivales de tu zona es el formato real). El 1° de esa liguilla sube a la B. No hay una final de 3 botones. Copa Chile no incluye Segunda (bases ANFP: 32 = Primera + B). Si subes, el año que viene juegas Copa Chile. No hay Libertadores por liga. Esta pantalla no es la de Colo-Colo 1991."));
     } else if(esB){
       p2.cuerpo.appendChild(explica("Liga de Ascenso: 16 clubes, 3 puntos por victoria. Copa Chile (Primera + B). No se inventan octavos: hay que clasificar. La B no clasifica a Libertadores por liga. Si subes a Primera, el año que viene entra Copa de la Liga."));
     } else if(base==="arg2026"){

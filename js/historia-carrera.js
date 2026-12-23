@@ -125,7 +125,7 @@ function panelEraEnClub(){
   [["Temporadas",ts.filter(t=>!t.actual).length+(ts.some(t=>t.actual)?" + la actual":"")],["PJ (liga)",tot.pj],["G-E-P",tot.pg+"-"+tot.pe+"-"+tot.pp],["Goles",tot.gf+" : "+tot.gc],["Rendimiento",rend+" %"],
    ["Títulos",(E.titulos||[]).length]].forEach(([k,v])=>{ const d=el("div","hc-num"); d.innerHTML="<b>"+escHtml(String(v))+"</b><span>"+k+"</span>"; g.appendChild(d); });
   p.cuerpo.appendChild(g);
-  const conPos=ts.filter(t=>t.pos);
+  const conPos=ts.filter(t=>t.pos&&!(t.actual&&!(E.temporada&&E.temporada.pj)));   /* sin partidos jugados no hay campaña */
   if(conPos.length>=2){
     const w=el("div","hc-graf-wrap"); w.innerHTML='<div class="mini">Posición final por temporada (arriba es mejor)</div>'+
       svgLineaSimple(conPos.map(t=>({x:t.anio,y:t.pos,marca:t.campeon||t.copa,etq:t.anio+": "+t.pos+"°"+(t.actual?" (en curso)":"")})),{invertir:true,min:1,max:Math.max.apply(null,conPos.map(t=>t.equipos||t.pos)),titulo:"posiciones"});

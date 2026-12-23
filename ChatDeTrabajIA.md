@@ -3076,3 +3076,12 @@ propia (REN, LSC = Lota Schwager, LIN). El doctor `paridad_clubes` cuenta lo que
 - Los expulsados se sacan con `expulsar(P,j,min,doble)`, nunca a mano. Para armar un once usen `dispPlantel()`: ya saca a los suspendidos.
 - Un gol que la cancha muestra antes de que suba el marcador (VAR, córner) deja `st.golVisto`. Se cierra con el gol anotado o con `cvGolAnulado(P)`.
 - Tarjetas por partido: `TARJ` (partido.js), calibrado con CIES. Si lo tocan, corran el chequeo `tarjetas_chile`.
+
+**7.9157 (Claude) · Temporadas escritas. LEER si van a cargar datos de 2027 en adelante:**
+- Un fichaje, un técnico, un ascenso o el fixture de 2027 es **una línea** en `js/temporada-2027.js`. No toquen `data-liga.js`, `data-b2026.js` ni los planteles para eso: esos son 2026.
+  Después `node scripts/temporada.js 2027` (dice la línea si algo está mal) y `node scripts/juntar.js`. Cada dato nuevo, con su enlace en `[FUENTES]`.
+- **Encargo para Grok, cuando la ANFP publique los fixtures 2027:** pegarlos en `[PARTIDOS]` ("Fecha 1" y debajo "Local - Visita"). Con la primera rueda completa la segunda sale sola al revés.
+  Y los planteles de Quintero Unido y Lautaro de Buin: hoy sus jugadores los genera el juego.
+- La partida recuerda con qué temporada empezó en `E.tempBase`. Los datos del año se ponen en `activarLiga()` y se devuelven solos (`temporadaPoner`): nunca escriban encima de `CLUB_INFO_2026`.
+- Para recorrer clubes de todas las divisiones usen `clubMapaTodos()`: ya incluye los nuevos (`CLUBES_NUEVOS`).
+- Un partido nuevo en el calendario entra con `_insertarYOrdenar()`: ahí se evita que caiga encima de otro.

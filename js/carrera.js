@@ -80,8 +80,11 @@ function progresoObjetivo(o){
     const pos=posicionEnTabla(), n=(typeof LIGA_ACT!=="undefined"?LIGA_ACT.length:16);
     cumplido=pos<=o.meta;
     pct=Math.round(clamp((n-pos)/(n-1)*100,0,100));
-    txt="Vas "+ordinal(pos)+" · meta "+ordinal(o.meta);
-    estado=cumplido?"cumplido":(pos<=o.meta+2?"encamino":"riesgo");
+    /* 7.9157 · con cero partidos la tabla es un orden cualquiera: "Meta en riesgo: vas 15°" salía el primer día. Se juzga desde la quinta fecha */
+    const pj=(E.temporada&&E.temporada.pj)||0;
+    txt=pj?"Vas "+ordinal(pos)+" · meta "+ordinal(o.meta):"Meta "+ordinal(o.meta)+" · todavía no juegas";
+    if(!pj) pct=0;
+    estado=pj<5?"encamino":(cumplido?"cumplido":(pos<=o.meta+2?"encamino":"riesgo"));
   } else if(o.tipo==="deuda"){
     cumplido=E.deuda<=o.meta;
     pct=Math.round(clamp((o.base-E.deuda)/Math.max(1,o.base-o.meta)*100,0,100));
@@ -124,6 +127,8 @@ function progresoObjetivo(o){
     txt="Directorio "+signo(Math.round(d));
     estado=d>=0?"cumplido":(d>=-25?"encamino":"riesgo");
   }
+  /* 7.9157 · y lo que parte bajo por cómo recibes el club (sponsors en 0, hinchada enojada) es la TAREA, no una meta que ya se te esté yendo */
+  if(estado==="riesgo"&&/^(grupo|hinchada|deuda)$/.test(o.tipo)&&E.temporada&&(E.temporada.pj||0)<5&&!cumplido) estado="encamino";
   return {pct:pct,txt:txt,cumplido:cumplido,estado:estado};
 }
 /* loop de aprendizaje: el partido avisa cuando te mete o te saca de la zona de tu meta */

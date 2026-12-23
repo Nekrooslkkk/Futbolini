@@ -1,5 +1,5 @@
 "use strict";
-/* Futbolini · 7.9156 · 159 archivos en uno, armado por scripts/juntar.js (mismo código que js/papa-armar.js). NO SE EDITA A MANO: se editan los archivos de js/orden.txt y se corre node scripts/juntar.js */
+/* Futbolini · 7.9157 · 163 archivos en uno, armado por scripts/juntar.js (mismo código que js/papa-armar.js). NO SE EDITA A MANO: se editan los archivos de js/orden.txt y se corre node scripts/juntar.js */
 
 /* ==== js/util.js ==== */
 "use strict";
@@ -9,7 +9,7 @@
 
 
 
-var VERSION="7.9156";
+var VERSION="7.9157";
 try{ if(typeof document!=="undefined") document.title="Futbolini "+VERSION+" — Conducción de clubes chilenos"; }catch(e){}
 var $=(s,c)=>(c||document).querySelector(s);
 var $$=(s,c)=>Array.from((c||document).querySelectorAll(s));
@@ -1675,7 +1675,7 @@ function clubMapaTodos(){
   
 
   const m={};
-  [LIGA_2026,(typeof LIGA_B_2026!=="undefined"?LIGA_B_2026:null),(typeof LIGA_C_2026!=="undefined"?LIGA_C_2026:null),(typeof LIGA_ARG_2026!=="undefined"?LIGA_ARG_2026:null),(typeof LIGA_2006!=="undefined"?LIGA_2006:null),(typeof LIGA_1925!=="undefined"?LIGA_1925:null),LIGA91].forEach(L=>{ if(L) L.forEach(c=>{ if(!m[c.id]) m[c.id]=c; }); });
+  [LIGA_2026,(typeof LIGA_B_2026!=="undefined"?LIGA_B_2026:null),(typeof LIGA_C_2026!=="undefined"?LIGA_C_2026:null),(typeof CLUBES_NUEVOS!=="undefined"?CLUBES_NUEVOS:null),(typeof LIGA_ARG_2026!=="undefined"?LIGA_ARG_2026:null),(typeof LIGA_2006!=="undefined"?LIGA_2006:null),(typeof LIGA_1925!=="undefined"?LIGA_1925:null),LIGA91].forEach(L=>{ if(L) L.forEach(c=>{ if(!m[c.id]) m[c.id]=c; }); });
   
   try{
     if(typeof LIGAS==="object"){
@@ -1732,12 +1732,15 @@ function clubJugoNacional91(club){
   const id=club;
   return LIGA91.some(c=>c.id===id);
 }
-function activarLiga(base){
+function activarLiga(base, nueva){
+  
+  if(typeof temporadaPoner==="function") temporadaPoner(nueva!==undefined?nueva:((typeof E!=="undefined"&&E&&E.tempBase)?temporadaDe(E.tempBase):null));
   let liga = LIGAS[base] || (base==="2026b"&&typeof LIGA_B_2026!=="undefined"?LIGA_B_2026:null) || (base==="2026c"&&typeof LIGA_C_2026!=="undefined"?LIGA_C_2026:null) || (base===2006&&typeof LIGA_2006!=="undefined"?LIGA_2006:null) || (base===1925&&typeof LIGA_1925!=="undefined"?LIGA_1925:null) || LIGA91;
   
-  if(typeof E!=="undefined" && E && E.ligaMod && E.ligaMod[base] && (base===2026||base==="2026b"||base==="2026c")){
+  const mod=nueva?nueva.div:((typeof E!=="undefined" && E)?E.ligaMod:null);
+  if(mod && mod[base] && (base===2026||base==="2026b"||base==="2026c")){
     const mapa=clubMapaTodos();
-    const custom=E.ligaMod[base].map(id=>mapa[id]).filter(Boolean);
+    const custom=mod[base].map(id=>mapa[id]).filter(Boolean);
     if(custom.length>=8) liga=custom;
   }
   LIGA_ACT = liga;
@@ -2045,12 +2048,15 @@ function construirCalendario(clubId, anio, conCopa){
       if(zonal&&zonal.length) return aplicarFixtureHostil(zonal);
     }
   }
-  const fx=fixturesLiga(LIGA_ACT), fechas=fechasTemporada();
+  
+  const baseCal=(typeof E!=="undefined"&&E)?E.eraBase:null;
+  const fx=(typeof fixtureDeLiga==="function")?fixtureDeLiga(LIGA_ACT,baseCal,anio):fixturesLiga(LIGA_ACT);
+  const fechas=(typeof fechasLiga==="function")?fechasLiga(anio,fx.length,baseCal):fechasTemporada();
   fx.forEach((jornada,i)=>{
     const mio=jornada.find(p=>p[0]===clubId||p[1]===clubId);
     if(!mio) return;
     const local=mio[0]===clubId, rival=local?mio[1]:mio[0];
-    cal.push({tipo:"liga", torneo:(typeof E!=="undefined"&&E&&E.eraBase==="2026b")?"Liga de Ascenso":((typeof E!=="undefined"&&E&&E.eraBase==="2026c")?"Segunda División":"Campeonato Nacional"), fecha:i+1, rivalId:rival,
+    cal.push({tipo:"liga", torneo:(typeof E!=="undefined"&&E&&E.eraBase==="2026b")?"Liga de Ascenso":((typeof E!=="undefined"&&E&&E.eraBase==="2026c")?"Segunda División":(anio>=2010?"Liga de Primera":"Campeonato Nacional")), fecha:i+1, rivalId:rival,
       rivalNombre:CLUB_POR_ID[rival].n, fuerzaRival:CLUB_POR_ID[rival].fuerza,
       local:local, sede:local?CLUB_POR_ID[clubId].est:CLUB_POR_ID[rival].est,
       f:fechas[i], jugado:false, clima:climaDeFecha(fechas[i].m,"liga"+clubId+anio+i), jornada:jornada});
@@ -2741,7 +2747,7 @@ function idsClubesCpu(){
   const ids={};
   if(typeof PLANTELES_REALES==="object") Object.keys(PLANTELES_REALES).forEach(function(id){ ids[id]=1; });
   [typeof LIGA_2026!=="undefined"&&LIGA_2026, typeof LIGA_B_2026!=="undefined"&&LIGA_B_2026,
-   typeof LIGA_C_2026!=="undefined"&&LIGA_C_2026, typeof LIGA_ARG_2026!=="undefined"&&LIGA_ARG_2026,
+   typeof LIGA_C_2026!=="undefined"&&LIGA_C_2026, typeof CLUBES_NUEVOS!=="undefined"&&CLUBES_NUEVOS, typeof LIGA_ARG_2026!=="undefined"&&LIGA_ARG_2026,
    typeof LIGA91!=="undefined"&&LIGA91].forEach(function(L){
     if(Array.isArray(L)) L.forEach(function(c){ if(c&&c.id) ids[c.id]=1; });
   });
@@ -6921,7 +6927,10 @@ function nuevaPartida(clubId,anio,modo,extra){
     else base=2026;
     anio=2026;
   }
-  activarLiga(base);
+  
+  const T=(!(extra&&(extra.epoca||extra.categoria))&&typeof temporadaDe==="function")?temporadaDe(anio):null, dT=T?tempDivisionDe(T,clubId):null;
+  if(dT!=null) base=dT;
+  activarLiga(base, dT!=null?T:null);
   const D=datosEra(base);
   const info=D.info[clubId];
   
@@ -6948,6 +6957,12 @@ function nuevaPartida(clubId,anio,modo,extra){
     carrera:{club:clubId,desde:anio,despidos:0,clubes:[],evaluacion:null,fin:false},
     divergencias:[], coincidencias:[], staff:{deportivo:62,tesorero:60,prensa:58,cm:false}
   };
+  if(dT!=null){
+    E.tempBase=T.anio; E.ligaMod={2026:T.div[2026].slice(),"2026b":T.div["2026b"].slice(),"2026c":T.div["2026c"].slice()}; E.zonaSeg=Object.assign({},T.zonas);
+    if(T.lib.indexOf(clubId)>=0) E.flags.cupoLib=true;
+    if(T.sud.indexOf(clubId)>=0) E.flags.cupoSud=true;
+    if(T.supercopa&&T.supercopa.semis.some(s=>s.indexOf(clubId)>=0)) E.flags.superCopaCupo=true;
+  }
   GRUPOS.forEach(g=>{
     const poder=(PODER_CLUB[clubId]||{})[g.id]||45;
     const ap=((APROB_INICIAL[clubId]||{})[g.id])||0;
@@ -7436,8 +7451,28 @@ function aprobacionMedia(){
   return p?s/p:0;
 }
 
+
+
+
+function textoDecision(d){ return [d.t,d.d].concat((d.op||[]).map(o=>[o.t,o.d,(o.bien||{}).txt,(o.mitad||{}).txt,(o.mal||{}).txt].join(" "))).join(" "); }
+function decisionVigente(d,anio){
+  if(!d||d.anio===anio) return !!d;
+  if(d.unaVez||!(d.anio>=2026&&anio>d.anio)) return false;   
+  return textoVigente(textoDecision(d),d.club)&&!(E&&E.decHechas&&(E.decHechas[d.id+"_"+(anio-1)]||E.decHechas[d.id+"_"+(anio-2)]));
+}
+
+function textoVigente(x,club){
+  const dt0=_dtDe2026(club);
+  if(/campe[oó]n (?:vecino|vigente|actual)/i.test(x)) return false;
+  if(/(?:^|\D)(?:19[89]\d|20[0-3]\d)(?:\D|$)/.test(x)) return false;
+  if(dt0&&E&&_limpiaNom(E.dt)!==_limpiaNom(dt0)&&_limpiaNom(x).split(" ").indexOf(_limpiaNom(dt0).split(" ").pop())>=0) return false;
+  const base=E&&E.eraBase, dice={2026:/\bPrimera(?! B| Divisi| vez| fecha)\b/, "2026b":/\b(?:la B|de B|en B|Primera B|Liga de Ascenso)\b/, "2026c":/\bSegunda\b/};
+  return !["2026","2026b","2026c"].some(k=>dice[k].test(x)&&String(base)!==k);
+}
+function _limpiaNom(s){ return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z ]+/g," ").replace(/\s+/g," ").trim(); }
+function _dtDe2026(id){ const v=typeof tempDtOriginal==="function"?tempDtOriginal(id):null; return v||((typeof CLUB_INFO_2026!=="undefined"&&CLUB_INFO_2026[id])||{}).dt||""; }
 function decisionesDisponibles(){
-  const propias=DECISIONES.filter(d=>d.club===E.club&&d.anio===E.anio)
+  const propias=DECISIONES.filter(d=>d.club===E.club&&decisionVigente(d,E.anio))
     .filter(d=>typeof decisionCabeEnClub!=="function"||decisionCabeEnClub(d));
   const bolsa=BOLSA.filter(d=>{
     if(d.cuando&&!d.cuando(E)) return false;
@@ -9540,6 +9575,7 @@ function clubLookup(id){
   if(typeof LIGA_B_2026!=="undefined") listas.push(LIGA_B_2026);
   if(typeof LIGA_2026!=="undefined") listas.push(LIGA_2026);
   if(typeof LIGA_C_2026!=="undefined") listas.push(LIGA_C_2026);
+  if(typeof CLUBES_NUEVOS!=="undefined") listas.push(CLUBES_NUEVOS);
   if(typeof LIGA_ARG_2026!=="undefined") listas.push(LIGA_ARG_2026);
   if(typeof LIGA91!=="undefined") listas.push(LIGA91);
   var L, j;
@@ -10288,6 +10324,524 @@ if(typeof ERA==="object" && ERA[2026]) ERA["2026c"]=ERA[2026];
 
 
 
+
+;
+/* ==== js/temporadas.js ==== */
+"use strict";
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+var _tempTextos={}, TEMPORADAS={}, CLUBES_NUEVOS=[];
+var TEMP_DIVS=[2026,"2026b","2026c"];
+var TEMP_NOMBRE_DIV={2026:"Primera","2026b":"Primera B","2026c":"Segunda"};
+var TEMP_ACT=null, _tempAntes=null, _tempDt0={};
+function tempDtOriginal(id){ return TEMP_ACT?_tempDt0[id]:null; }   
+
+function temporada(anio,texto){ _tempTextos[anio]=String(texto||""); delete TEMPORADAS[anio]; }
+function temporadasDisponibles(){ _tempPropias(); return Object.keys(_tempTextos).map(Number).sort((a,b)=>a-b); }
+
+var _tempLeidas=false;
+function _tempPropias(){
+  if(_tempLeidas) return; _tempLeidas=true;
+  try{ for(let i=0;i<localStorage.length;i++){ const m=(localStorage.key(i)||"").match(/^futbolini_temporada_(\d{4})$/); if(m&&_tempTextos[m[1]]==null) _tempTextos[m[1]]=""; } }catch(e){}
+}
+
+function _tempClave(anio){ return "futbolini_temporada_"+anio; }
+function temporadaPropia(anio){ try{ return localStorage.getItem(_tempClave(anio))||null; }catch(e){ return null; } }
+function temporadaTexto(anio){ return temporadaPropia(anio)||_tempTextos[anio]||""; }
+function temporadaDe(anio){
+  _tempPropias();
+  if(!anio||_tempTextos[anio]==null||!temporadaTexto(anio)) return null;
+  if(!TEMPORADAS[anio]) TEMPORADAS[anio]=leerTemporada(+anio,temporadaTexto(anio));
+  return TEMPORADAS[anio];
+}
+
+
+function temporadaGuardar(anio,texto){
+  try{ if(texto==null) localStorage.removeItem(_tempClave(anio)); else localStorage.setItem(_tempClave(anio),texto); }catch(e){ return false; }
+  if(_tempTextos[anio]==null) _tempTextos[anio]=""; else if(texto==null&&!_tempTextos[anio]) delete _tempTextos[anio];
+  Object.keys(TEMPORADAS).forEach(a=>{ if(+a>=+anio) delete TEMPORADAS[a]; });
+  if(typeof E!=="undefined"&&E&&E.tempBase&&typeof activarLiga==="function") activarLiga(E.eraBase);
+  return true;
+}
+function temporadaMolde(anio){
+  const p=temporadaDe(anio-1), nom=nombreDeClubTemp, L=d=>p?p.div[d].map(nom).join(", "):"";
+  return "\n# Temporada "+anio+". Escribe SOLO lo que cambió respecto de "+(anio-1)+". Borra los ejemplos que no uses (las líneas con # no cuentan).\n\n"+
+"[ASCENSOS]\n# Primera "+(anio-1)+": "+L(2026)+"\n# Primera B "+(anio-1)+": "+L("2026b")+"\n# Segunda "+(anio-1)+": "+L("2026c")+"\n# Club: B -> Primera\n# Club: Primera -> B\n# Club: Segunda -> B\n# Club: B -> Segunda sur\n# Club: Segunda -> afuera\n\n"+
+"[CLUBES NUEVOS]\n# Nombre | sigla ABC | ciudad X | estadio Y | aforo 3000 | colores #112233 #ffffff | fuerza 44 | fundado 1950 | técnico Z\n\n"+
+"[TECNICOS]\n# Colo-Colo: Nombre Apellido\n\n[FUERZA]\n# de 30 a 95. Solo si un club cambió harto.\n# Cobreloa: 66\n\n"+
+"[FICHAJES]\n# Jugador: Club de antes -> Club nuevo\n# Jugador: Club -> afuera\n# Jugador: afuera -> Club | DEL | 26 años | nivel 70\n\n"+
+"[SITUACION]\n# una frase por club: en qué anda este año\n# Cobreloa: Campeón de la B, vuelve a Primera.\n\n[COPAS]\n# Libertadores: Club, Club, Club, Club\n# Sudamericana: Club, Club, Club, Club\n# Supercopa: Club vs Club; Club vs Club | 20/1 | Estadio\n\n"+
+"[FECHAS]\n# Primera: desde 30/1\n# Primera B: desde 20/2\n\n[PARTIDOS]\n# Fecha 1\n# Club local - Club visita\n\n[FUENTES]\n";
+}
+function temporadaArchivo(anio,texto){
+  return '"use strict";\n/* TEMPORADA '+anio+' — se edita este texto: una línea por cosa, solo lo que cambió respecto de '+(anio-1)+'.\n'+
+'   Revisar: node scripts/temporada.js '+anio+'   ·   al final: node scripts/juntar.js   ·   cómo se escribe: js/temporadas.js */\n'+
+"temporada("+anio+", `"+String(texto).replace(/\\/g,"\\\\").replace(/`/g,"\\`").replace(/\$\{/g,"\\${")+"`);\n";
+}
+
+
+function _tempNorm(s){
+  return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/['’`]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+}
+var _TEMP_ABREV={u:"universidad", d:"deportes", dep:"deportes", dptes:"deportes", s:"santiago", stgo:"santiago", a:"atletico", gral:"general", pto:"puerto", sta:"santa"};
+var _TEMP_VACIAS={de:1, del:1, la:1, el:1, cd:1, club:1, fc:1};
+function _tempFichas(s){ return _tempNorm(s).split(" ").map(x=>_TEMP_ABREV[x]||x).filter(x=>x&&!_TEMP_VACIAS[x]); }
+function _tempClubes(nuevos){
+  const out=[], ya={};
+  [typeof LIGA_2026!=="undefined"?LIGA_2026:[], typeof LIGA_B_2026!=="undefined"?LIGA_B_2026:[], typeof LIGA_C_2026!=="undefined"?LIGA_C_2026:[], CLUBES_NUEVOS, nuevos||[]]
+    .forEach(L=>L.forEach(c=>{ if(!ya[c.id]){ ya[c.id]=1; out.push(c); } }));
+  return out;
+}
+
+function tempClub(nombre,nuevos){
+  const L=_tempClubes(nuevos), t=String(nombre||"").trim(), n=_tempNorm(t);
+  const ex=L.find(c=>c.id===t)||L.find(c=>_tempNorm(c.n)===n||_tempNorm(c.c)===n);
+  if(ex) return {id:ex.id};
+  const f=_tempFichas(t); if(!f.length) return {};
+  const calza=c=>{ const g=_tempFichas(c.n); return f.every(x=>g.indexOf(x)>=0); };
+  const igual=L.filter(c=>{ const g=_tempFichas(c.n); return calza(c)&&g.length===f.length; });
+  if(igual.length===1) return {id:igual[0].id};
+  const v=L.filter(calza);
+  return v.length===1?{id:v[0].id}:(v.length?{varios:v.map(c=>c.n)}:{});
+}
+
+
+var _TEMP_AFUERA=/^(afuera|fuera|libre|retiro|se retira|exterior|extranjero|-)$/;
+function _tempDiv(s){
+  const n=_tempNorm(s);
+  if(/^(primera|primera division|liga de primera|a)$/.test(n)) return {div:2026};
+  if(/^(b|primera b|ascenso|liga de ascenso)$/.test(n)) return {div:"2026b"};
+  const m=n.match(/^(?:segunda|segunda division|c)(?: (norte|sur))?$/);
+  if(m) return {div:"2026c", zona:m[1]||null};
+  if(_TEMP_AFUERA.test(String(s||"").trim().toLowerCase())||/^(tercera|tercera a|nuevo|desafiliado)$/.test(n)) return {div:null};
+  return null;
+}
+function _tempFecha(s){ const m=String(s||"").match(/(\d{1,2})\s*[\/.-]\s*(\d{1,2})/); if(!m) return null; const d=+m[1], me=+m[2]; return (d>=1&&d<=31&&me>=1&&me<=12)?{m:me,d:d}:null; }
+
+function _tempBase(anio){
+  const p=temporadaDe(anio-1);
+  if(p) return {div:_tempCopia(p.div), zonas:Object.assign({},p.zonas), dt:Object.assign({},p.dt), fuerza:Object.assign({},p.fuerza), prev:p};
+  const z={}; LIGA_C_2026.forEach(c=>{ z[c.id]=c.z; });
+  return {div:{2026:LIGA_2026.map(c=>c.id),"2026b":LIGA_B_2026.map(c=>c.id),"2026c":LIGA_C_2026.map(c=>c.id)}, zonas:z, dt:{}, fuerza:{}, prev:null};
+}
+function _tempCopia(o){ return JSON.parse(JSON.stringify(o)); }
+
+function leerTemporada(anio,texto){
+  const T={anio:+anio, div:null, zonas:null, dt:null, fuerza:null, fichajes:[], lib:[], sud:[], supercopa:null, situacion:{}, fechas:{}, partidos:{}, nuevos:[],
+    movidas:[], fuentes:[], errores:[], avisos:[], lineas:0, _pl:null};
+  const base=_tempBase(+anio); T.div=base.div; T.zonas=base.zonas; T.dt=base.dt; T.fuerza=base.fuerza; T.prev=base.prev?base.prev.anio:null;
+  const mal=(n,t)=>{ T.errores.push({linea:n, t:t}); }, ojo=(n,t)=>{ T.avisos.push({linea:n, t:t}); };
+  const club=(n,s)=>{ const r=tempClub(s,T.nuevos); if(r.id) return r.id;
+    mal(n,r.varios?('"'+String(s).trim()+'" puede ser '+r.varios.join(" o ")+": escribe el nombre completo"):('no conozco al club "'+String(s).trim()+'"')); return null; };
+  const filas=String(texto||"").split("\n").map((l,i)=>({n:i+1, l:l}));
+  let sec="", nFecha=0;
+  const porSec={};
+  filas.forEach(f=>{
+    const h=f.l.match(/^\s*\[(.+?)\]/);
+    if(h){ sec=_tempNorm(h[1]); if(!_TEMP_SECCIONES[sec]) mal(f.n,"no conozco la sección ["+h[1]+"]. Son: "+Object.keys(_TEMP_SECCIONES).map(x=>x.toUpperCase()).join(", ")); porSec[sec]=porSec[sec]||[]; return; }
+    const l=(sec==="fuentes"?f.l:f.l.replace(/(^|\s)#(?![0-9a-fA-F]{6}\b).*$/,"")).trim(); if(!l) return;
+    if(!sec){ mal(f.n,'"'+l.slice(0,40)+'" está antes de la primera [SECCIÓN]'); return; }
+    T.lineas++; porSec[sec].push({n:f.n, l:l});
+  });
+  
+  (porSec["clubes nuevos"]||[]).forEach(f=>{ const c=_tempClubNuevo(f,mal); if(c) T.nuevos.push(c); });
+  T.nuevos.forEach(_tempRegistrar);
+  Object.keys(porSec).forEach(s=>{ if(s==="clubes nuevos"||!_TEMP_SECCIONES[s]) return; nFecha=0;
+    porSec[s].forEach(f=>_TEMP_SECCIONES[s](T,f,{mal:mal, ojo:ojo, club:club, base:base, fecha:(v)=>{ if(v!=null) nFecha=v; return nFecha; }})); });
+  _tempCerrar(T,mal,ojo);
+  return T;
+}
+function _tempClubNuevo(f,mal){
+  const p=f.l.split("|").map(x=>x.trim()), c={n:p[0]};
+  p.slice(1).forEach(x=>{ const m=x.match(/^(\S+)\s+(.+)$/); if(!m) return; const k=_tempNorm(m[1]), v=m[2].trim();
+    if(k==="sigla") c.id=v.toUpperCase(); else if(k==="ciudad") c.ciudad=v; else if(k==="estadio") c.est=/^estadio/i.test(v)?v:"Estadio "+v; else if(k==="aforo") c.aforo=parseInt(v.replace(/\D/g,""),10);
+    else if(k==="colores") c.colores=v.match(/#[0-9a-fA-F]{6}/g)||[]; else if(k==="fuerza") c.fuerza=+v; else if(k==="fundado") c.fund=+v; else if(k==="tecnico"||k==="dt") c.dt=v; else if(k==="corto") c.c=v; else if(k==="sobre") c.desc=v;
+    else mal(f.n,'en '+c.n+' no entiendo "'+x+'"'); });
+  const falta=["id","ciudad","est","aforo"].filter(k=>!c[k]);
+  if(falta.length){ mal(f.n,"a "+c.n+" le falta "+falta.map(k=>({id:"la sigla",ciudad:"la ciudad",est:"el estadio",aforo:"el aforo"})[k]).join(", ")); return null; }
+  const choca=_tempClubes().find(x=>x.id===c.id&&x.n!==c.n);
+  if(choca||(typeof LIGA_ARG_2026!=="undefined"&&LIGA_ARG_2026.some(x=>x.id===c.id))||(typeof LIGA91!=="undefined"&&LIGA91.some(x=>x.id===c.id))){ mal(f.n,"la sigla "+c.id+" ya la usa otro club"); return null; }
+  c.c=c.c||c.n; c.fuerza=c.fuerza||44; c.colores=(c.colores&&c.colores.length)?c.colores:["#5a6b7a","#ffffff"]; if(c.colores.length<2) c.colores.push("#ffffff");
+  c.esc="⚪"; c.nuevo=true; return c;
+}
+var _TEMP_SECCIONES={
+  ascensos:function(T,f,o){
+    const m=f.l.match(/^(.+?):\s*(.+?)\s*(?:->|→|=>)\s*(.+)$/); if(!m) return o.mal(f.n,'se escribe así:  Cobreloa: B -> Primera');
+    const id=o.club(f.n,m[1]); if(!id) return;
+    const de=_tempDiv(m[2]), a=_tempDiv(m[3]);
+    if(!de||!a) return o.mal(f.n,'no conozco la división "'+(!de?m[2]:m[3])+'". Son: Primera, B, Segunda norte, Segunda sur, afuera');
+    const hoy=TEMP_DIVS.find(d=>T.div[d].indexOf(id)>=0), nom=x=>x==null?"fuera del fútbol profesional":TEMP_NOMBRE_DIV[x];
+    if((hoy===undefined?null:hoy)!==de.div) return o.mal(f.n,nombreDeClubTemp(id)+" estaba en "+nom(hoy===undefined?null:hoy)+", no en "+nom(de.div));
+    if(hoy!==undefined) T.div[hoy]=T.div[hoy].filter(x=>x!==id);
+    delete T.zonas[id];
+    if(a.div!=null){ T.div[a.div].push(id); if(a.div==="2026c") T.zonas[id]=a.zona||de.zona||null; }
+    T.movidas.push({id:id, de:de.div, a:a.div});
+  },
+  tecnicos:function(T,f,o){
+    const m=f.l.match(/^(.+?):\s*(.+)$/); if(!m) return o.mal(f.n,'se escribe así:  Colo-Colo: Fernando Ortiz');
+    const id=o.club(f.n,m[1]); if(id) T.dt[id]=m[2].trim();
+  },
+  fuerza:function(T,f,o){
+    const m=f.l.match(/^(.+?):\s*(\d{2})$/); if(!m) return o.mal(f.n,'se escribe así:  Cobreloa: 66   (de 30 a 95)');
+    const id=o.club(f.n,m[1]); if(!id) return; const v=+m[2];
+    if(v<30||v>95) return o.mal(f.n,"la fuerza va de 30 a 95"); T.fuerza[id]=v;
+  },
+  fichajes:function(T,f,o){
+    const p=f.l.split("|").map(x=>x.trim()), m=p[0].match(/^(.+?):\s*(.+?)\s*(?:->|→|=>)\s*(.+)$/);
+    if(!m) return o.mal(f.n,"se escribe así:  Arnaldo Castillo: O'Higgins -> Colo-Colo");
+    const fi={n:m[1].trim(), linea:f.n, pos:null, edad:null, nivel:null};
+    p.slice(1).forEach(x=>{ const t=x.toUpperCase(); if(/^(ARQ|DEF|VOL|DEL)$/.test(t)) fi.pos=t; else if(/\d/.test(x)&&/nivel/i.test(x)) fi.nivel=+x.replace(/\D/g,""); else if(/^\d{2}( años)?$/i.test(x)) fi.edad=+x.replace(/\D/g,""); else o.mal(f.n,'no entiendo "'+x+'": puesto (ARQ, DEF, VOL, DEL), "26 años" o "nivel 70"'); });
+    const lado=s=>{ const t=s.trim(); if(_TEMP_AFUERA.test(t.toLowerCase())) return {id:null}; const r=tempClub(t,T.nuevos); if(r.id) return {id:r.id};
+      if(r.varios) return {error:'"'+t+'" puede ser '+r.varios.join(" o ")}; return {id:null, otro:t}; };
+    const de=lado(m[2]), a=lado(m[3]);
+    if(de.error||a.error) return o.mal(f.n,de.error||a.error);
+    fi.de=de.id; fi.a=a.id; fi.otro=de.otro||a.otro||null;
+    if(!fi.de&&!fi.a) return o.mal(f.n,fi.n+": ninguno de los dos clubes es del juego ("+m[2].trim()+" y "+m[3].trim()+")");
+    if(!fi.de&&!fi.pos) return o.mal(f.n,fi.n+" viene de afuera: falta el puesto, por ejemplo  | DEL | 26 años | nivel 70");
+    T.fichajes.push(fi);
+  },
+  situacion:function(T,f,o){
+    const m=f.l.match(/^(.+?):\s*(.+)$/); if(!m) return o.mal(f.n,'se escribe así:  Cobreloa: Campeón de la B, vuelve a Primera.');
+    const id=o.club(f.n,m[1]); if(id) T.situacion[id]=m[2].trim();
+  },
+  copas:function(T,f,o){
+    const m=f.l.match(/^(.+?):\s*(.+)$/); if(!m) return o.mal(f.n,"se escribe así:  Libertadores: Colo-Colo, Universidad de Chile");
+    const k=_tempNorm(m[1]);
+    if(k==="supercopa"){
+      const p=m[2].split("|").map(x=>x.trim());
+      const semis=p[0].split(";").map(s=>s.split(/\s+(?:vs|v\/s|-)\s+/i)).filter(s=>s.length===2).map(s=>s.map(x=>o.club(f.n,x)));
+      if(semis.length!==2||semis.some(s=>!s[0]||!s[1])) return o.mal(f.n,"la Supercopa se escribe:  Supercopa: A vs B; C vs D | 19/1 | sede");
+      T.supercopa={semis:semis, f:_tempFecha(p[1])||{m:1,d:20}, sede:p[2]||null}; return;
+    }
+    const key=/libertadores/.test(k)?"lib":(/sudamericana/.test(k)?"sud":null);
+    if(!key) return o.mal(f.n,'no conozco la copa "'+m[1]+'": Libertadores, Sudamericana o Supercopa');
+    T[key]=m[2].split(",").map(x=>o.club(f.n,x)).filter(Boolean);
+  },
+  fechas:function(T,f,o){
+    const m=f.l.match(/^(.+?):\s*(.+)$/), d=m&&_tempDiv(m[1]); if(!m||!d||d.div==null) return o.mal(f.n,"se escribe así:  Primera: 31/1 7/2 14/2   (o  Primera B: desde 20/2)");
+    if(/desde/i.test(m[2])){ const i=_tempFecha(m[2]); if(!i) return o.mal(f.n,'no entiendo la fecha "'+m[2]+'"'); T.fechas[d.div]={desde:i}; return; }
+    const L=m[2].split(/[\s,]+/).filter(Boolean).map(_tempFecha);
+    if(L.some(x=>!x)) return o.mal(f.n,"hay una fecha mal escrita: van como 31/1");
+    if(L.some((x,i)=>i&&(x.m*100+x.d)<=(L[i-1].m*100+L[i-1].d))) return o.mal(f.n,"las fechas tienen que ir en orden");
+    T.fechas[d.div]={lista:L};
+  },
+  partidos:function(T,f,o){
+    const h=f.l.match(/^fecha\s+(\d{1,2})\b/i);
+    if(h){ o.fecha(+h[1]); return; }
+    if(!o.fecha()) return o.mal(f.n,'falta decir de qué fecha es: escribe antes una línea "Fecha 1"');
+    const m=f.l.match(/^(.+?)\s+(?:-|–|vs\.?|v\/s)\s+(.+)$/i); if(!m) return o.mal(f.n,"se escribe así:  Cobreloa - Colo-Colo");
+    const a=o.club(f.n,m[1]), b=o.club(f.n,m[2]); if(!a||!b) return;
+    T._sueltos=T._sueltos||[]; T._sueltos.push({fecha:o.fecha(), l:a, v:b, linea:f.n});
+  },
+  fuentes:function(T,f){ T.fuentes.push(f.l); },
+  "clubes nuevos":function(){}
+};
+function nombreDeClubTemp(id){ const c=_tempClubes().find(x=>x.id===id); return c?c.n:id; }
+
+function _tempCerrar(T,mal,ojo){
+  const nP=T.div[2026].length, nB=T.div["2026b"].length, nC=T.div["2026c"].length;
+  if(nP!==16) mal(0,"la Primera queda con "+nP+" clubes y son 16: revisa quién sube y quién baja");
+  if(nB!==16) mal(0,"la Primera B queda con "+nB+" clubes y son 16: revisa quién sube y quién baja");
+  if(nC<10||nC>16) mal(0,"la Segunda queda con "+nC+" clubes: revisa los ascensos");
+  const sinZ=T.div["2026c"].filter(id=>!T.zonas[id]);
+  if(sinZ.length) mal(0,"falta decir si van en la zona norte o sur: "+sinZ.map(nombreDeClubTemp).join(", "));
+  const nn=T.div["2026c"].filter(id=>T.zonas[id]==="norte").length; if(!sinZ.length&&Math.abs(nn-(nC-nn))>1) ojo(0,"las zonas de Segunda quedan disparejas: "+nn+" al norte y "+(nC-nn)+" al sur");
+  if(T.lib.length&&T.sud.length&&T.lib.some(id=>T.sud.indexOf(id)>=0)) mal(0,"hay un club en la Libertadores y en la Sudamericana a la vez");
+  ["lib","sud"].forEach(k=>{ if(T[k].length>4) mal(0,"Chile tiene 4 cupos por copa y hay "+T[k].length+" en "+(k==="lib"?"la Libertadores":"la Sudamericana")); });
+  Object.keys(T.fechas).forEach(d=>{ const L=T.fechas[d].lista, n=(T.div[d].length-1)*2; if(L&&d!=="2026c"&&L.length!==n) mal(0,TEMP_NOMBRE_DIV[d]+" juega "+n+" fechas y hay "+L.length+" días anotados"); });
+  (T._sueltos||[]).forEach(p=>{
+    const d=TEMP_DIVS.find(x=>T.div[x].indexOf(p.l)>=0&&T.div[x].indexOf(p.v)>=0);
+    if(d===undefined) return mal(p.linea,nombreDeClubTemp(p.l)+" y "+nombreDeClubTemp(p.v)+" no están en la misma división");
+    const P=T.partidos[d]=T.partidos[d]||{}, F=P[p.fecha]=P[p.fecha]||[];
+    const rep=F.find(x=>[x[0],x[1]].some(y=>y===p.l||y===p.v));
+    if(rep) return mal(p.linea,"en la fecha "+p.fecha+" "+(rep.indexOf(p.l)>=0?nombreDeClubTemp(p.l):nombreDeClubTemp(p.v))+" ya tiene otro partido");
+    F.push([p.l,p.v]);
+  });
+  delete T._sueltos;
+  Object.keys(T.partidos).forEach(d=>{ const c=_tempRuedas(T,d); if(c.suelta) ojo(0,TEMP_NOMBRE_DIV[d]+": el fixture está incompleto ("+c.suelta+"). Se respeta la fecha 1 y el resto lo sortea el juego hasta que pegues la rueda completa"); });
+}
+
+
+function _tempRuedas(T,d){
+  const n=T.div[d].length, P=T.partidos[d]||{}, por=n/2, r=n-1;
+  const llena=(a,b)=>{ for(let i=a;i<=b;i++) if(!P[i]||P[i].length!==por) return false; return true; };
+  const ida=llena(1,r), vuelta=ida&&llena(r+1,2*r);
+  const hay=Object.keys(P).reduce((s,k)=>s+P[k].length,0);
+  return {ida:ida, vuelta:vuelta, suelta:(!ida&&Object.keys(P).some(k=>+k>1))?(hay+" de "+(n*r)+" partidos"):null};
+}
+function fixtureTemporada(T,d){
+  const ids=T.div[d], P=T.partidos[d]||{}, c=_tempRuedas(T,d), r=ids.length-1;
+  if(c.ida){ const F=[]; for(let i=1;i<=r;i++) F.push(P[i].map(x=>x.slice()));
+    return F.concat(c.vuelta?F.map((x,i)=>P[r+1+i].map(y=>y.slice())):F.map(x=>x.map(y=>[y[1],y[0]]))); }
+  
+  const rr=(typeof azarFijo==="function")?azarFijo(semilla("fixture"+T.anio+d)):Math.random, L=ids.slice();
+  for(let i=L.length-1;i>0;i--){ const j=Math.floor(rr()*(i+1)), t=L[i]; L[i]=L[j]; L[j]=t; }
+  const fijos=(P[1]||[]), usados={}; fijos.forEach(p=>{ usados[p[0]]=usados[p[1]]=1; });
+  const libres=L.filter(id=>!usados[id]), n=L.length, o=[];
+  fijos.forEach((p,i)=>{ o[i]=p[0]; o[n-1-i]=p[1]; });
+  for(let i=0;i<n;i++) if(!o[i]) o[i]=libres.shift();
+  return fixturesLiga(o.map(id=>({id:id})));
+}
+
+var FIXTURE_B_2026=`
+SMA-SCR SW-REC UES-SLQ IQQ-USF RAN-ANT PMO-COP CBL-TEM CUR-MAG
+REC-UES SCR-CBL USF-SW COP-RAN ANT-PMO TEM-IQQ MAG-SMA SLQ-CUR
+USF-ANT CBL-CUR IQQ-SMA PMO-REC RAN-SLQ SW-SCR COP-TEM UES-MAG
+REC-USF IQQ-CBL MAG-TEM SLQ-COP ANT-UES CUR-RAN PMO-SCR SMA-SW
+UES-PMO RAN-REC SCR-CUR SW-ANT COP-IQQ TEM-SLQ USF-SMA CBL-MAG
+REC-TEM SMA-UES PMO-SW CUR-COP ANT-IQQ CBL-USF SLQ-SCR MAG-RAN
+UES-CBL USF-CUR SCR-MAG IQQ-PMO COP-REC SW-SLQ TEM-ANT RAN-SMA
+RAN-UES REC-CUR MAG-SW SMA-CBL SCR-USF ANT-COP SLQ-IQQ PMO-TEM
+COP-SMA USF-MAG CUR-PMO TEM-RAN REC-ANT CBL-SLQ UES-SCR IQQ-SW
+UES-CUR SCR-IQQ RAN-PMO MAG-COP SW-TEM CBL-ANT SLQ-USF SMA-REC
+PMO-MAG IQQ-RAN REC-SCR TEM-UES SW-CBL ANT-SLQ COP-USF CUR-SMA
+MAG-REC CBL-COP USF-RAN CUR-SW SLQ-PMO SMA-ANT UES-IQQ SCR-TEM
+REC-CBL RAN-SW IQQ-CUR TEM-USF ANT-SCR PMO-SMA SLQ-MAG COP-UES
+REC-SLQ SW-UES USF-PMO SMA-TEM MAG-IQQ CBL-RAN SCR-COP CUR-ANT
+SLQ-SMA PMO-CBL COP-SW IQQ-REC RAN-SCR ANT-MAG UES-USF TEM-CUR
+MAG-CUR COP-PMO REC-SW TEM-CBL SCR-SMA ANT-RAN USF-IQQ SLQ-UES
+IQQ-TEM SW-USF CUR-SLQ CBL-SCR PMO-ANT RAN-COP SMA-MAG UES-REC
+SLQ-RAN SMA-IQQ ANT-USF CUR-CBL MAG-UES REC-PMO SCR-SW TEM-COP
+UES-ANT SCR-PMO USF-REC SW-SMA CBL-IQQ TEM-MAG COP-SLQ RAN-CUR
+PMO-UES MAG-CBL REC-RAN ANT-SW SMA-USF SLQ-TEM IQQ-COP CUR-SCR
+RAN-MAG UES-SMA SW-PMO USF-CBL IQQ-ANT SCR-SLQ COP-CUR TEM-REC
+SMA-RAN REC-COP PMO-IQQ MAG-SCR CBL-UES ANT-TEM CUR-USF SLQ-SW
+USF-SCR SW-MAG UES-RAN IQQ-SLQ COP-ANT TEM-PMO CUR-REC CBL-SMA
+SW-IQQ RAN-TEM PMO-CUR MAG-USF SCR-UES SLQ-CBL SMA-COP ANT-REC
+PMO-RAN TEM-SW CUR-UES REC-SMA COP-MAG IQQ-SCR ANT-CBL USF-SLQ
+MAG-PMO SMA-CUR SCR-REC RAN-IQQ SLQ-ANT UES-TEM USF-COP CBL-SW
+REC-MAG SW-CUR TEM-SCR ANT-SMA COP-CBL PMO-SLQ RAN-USF IQQ-UES
+SW-RAN MAG-SLQ CBL-REC CUR-IQQ USF-TEM SMA-PMO SCR-ANT UES-COP
+IQQ-MAG RAN-CBL UES-SW PMO-USF SLQ-REC COP-SCR TEM-SMA ANT-CUR
+CUR-TEM SW-COP MAG-ANT SMA-SLQ USF-UES SCR-RAN CBL-PMO REC-IQQ`.trim().split("\n").map(l=>l.split(" ").map(p=>p.split("-")));
+
+function fixtureDeLiga(clubs,base,anio){
+  const T=(TEMP_ACT&&TEMP_ACT.anio===anio&&TEMP_ACT.div[base])?TEMP_ACT:null;
+  if(T&&T.div[base].length===clubs.length&&clubs.every(c=>T.div[base].indexOf(c.id)>=0)) return fixtureTemporada(T,base);
+  if(base==="2026b"&&anio===2026&&clubs.length===16&&FIXTURE_B_2026[0].every(p=>p.every(id=>clubs.some(c=>c.id===id)))) return FIXTURE_B_2026.map(f=>f.map(p=>p.slice()));
+  return fixturesLiga(clubs);
+}
+
+
+
+var FECHAS_B_2026="20/2 27/2 6/3 13/3 20/3 27/3 10/4 17/4 25/4 30/4 8/5 16/5 21/5 30/5 5/6 17/7 24/7 31/7 7/8 11/8 15/8 21/8 29/8 4/9 8/9 13/9 10/10 16/10 23/10 30/10".split(" ").map(_tempFecha);
+function _tempCorrer(L,anio){
+  
+  return L.map(f=>{ const a=new Date(2026,f.m-1,f.d), b=new Date(anio,f.m-1,f.d); let k=(a.getDay()-b.getDay()+7)%7; if(k>3) k-=7; b.setDate(b.getDate()+k);
+    return b.getFullYear()===anio?{m:b.getMonth()+1,d:b.getDate()}:{m:f.m,d:f.d}; });
+}
+function fechasLiga(anio,n,base){
+  const real=base==="2026b"?FECHAS_B_2026:((typeof LIGA_CC_2026!=="undefined")?LIGA_CC_2026.map(p=>({m:p.f.m,d:p.f.d})).sort((a,b)=>a.m*100+a.d-b.m*100-b.d):null);
+  if(anio<2010||!real||(base!==2026&&base!=="2026b")) return fechasTemporada();
+  let L=_tempCorrer(real,anio);
+  const T=(TEMP_ACT&&TEMP_ACT.anio===anio)?TEMP_ACT:null, F=T&&T.fechas[base];
+  if(F&&F.lista&&F.lista.length>=n) L=F.lista.map(f=>({m:f.m,d:f.d}));
+  else if(F&&F.desde){ const a=new Date(anio,L[0].m-1,L[0].d), b=new Date(anio,F.desde.m-1,F.desde.d), k=Math.round((b-a)/86400000); if(Math.abs(k)<=21) L=L.map((f,i)=>{ if(i>4) return f; const x=new Date(anio,f.m-1,f.d); x.setDate(x.getDate()+k); return {m:x.getMonth()+1,d:x.getDate()}; }); }
+  return L.length>=n?L.slice(0,n):fechasTemporada();
+}
+
+
+function plantelesTemporada(T){
+  if(T._pl) return T._pl;
+  const prev=T.prev?plantelesTemporada(temporadaDe(T.prev)):null, out={}, norm=_tempNorm;
+  _tempClubes(T.nuevos).forEach(c=>{ const src=prev?prev[c.id]:((typeof PLANTELES_REALES!=="undefined"&&PLANTELES_REALES[c.id])||{})[T.anio-1]; if(src) out[c.id]=src.map(a=>{ const b=a.slice(); b[2]=(b[2]||25)+1; return b; }); });
+  const tipico=id=>{ const L=(out[id]||[]).map(a=>a[3]).sort((a,b)=>a-b); return L.length?L[Math.floor(L.length*0.6)]:(((_tempClubes(T.nuevos).find(c=>c.id===id)||{}).fuerza)||55); };
+  T.fichajes.forEach(fi=>{
+    let fila=null; const n=norm(fi.n);
+    if(fi.de&&out[fi.de]){ const i=out[fi.de].findIndex(a=>norm(a[0])===n); if(i>=0) fila=out[fi.de].splice(i,1)[0]; else T.avisos.push({linea:fi.linea, t:fi.n+" no está en el plantel "+(T.anio-1)+" de "+nombreDeClubTemp(fi.de)}); }
+    if(!fi.a) return;
+    if(!fila){ if(!fi.pos) return; const nv=fi.nivel||tipico(fi.a); fila=[fi.n,fi.pos,fi.edad||26,nv,Math.min(95,nv+(((fi.edad||26)<=23)?8:3)),Math.max(4,Math.round(nv*nv/115)),Math.max(20,Math.round(nv*nv/17)),[]]; }
+    if(fi.pos) fila[1]=fi.pos; if(fi.edad) fila[2]=fi.edad; if(fi.nivel) fila[3]=fi.nivel;
+    out[fi.a]=out[fi.a]||[]; if(!out[fi.a].some(a=>norm(a[0])===n)) out[fi.a].push(fila);
+  });
+  return (T._pl=out);
+}
+
+
+function temporadaPoner(T){
+  if(TEMP_ACT===(T||null)) return;
+  if(_tempAntes){ _tempAntes.forEach(f=>f()); _tempAntes=null; }
+  TEMP_ACT=T||null; if(typeof clubMapaTodosReset==="function") clubMapaTodosReset();
+  if(!T) return;
+  const vuelta=[], C=_tempClubes(T.nuevos), pone=(o,k,v)=>{ const tenia=Object.prototype.hasOwnProperty.call(o,k), a=o[k]; vuelta.push(()=>{ if(tenia) o[k]=a; else delete o[k]; }); o[k]=v; };
+  _tempDt0={}; Object.keys(T.dt).forEach(id=>{ if(CLUB_INFO_2026[id]){ _tempDt0[id]=CLUB_INFO_2026[id].dt; pone(CLUB_INFO_2026[id],"dt",T.dt[id]); } });
+  Object.keys(T.fuerza).forEach(id=>{ const c=C.find(x=>x.id===id); if(c) pone(c,"fuerza",T.fuerza[id]); });
+  Object.keys(T.situacion).forEach(id=>{ const t=T.situacion[id], h=(typeof idClubCanon==="function")?idClubCanon(id,2026):id; if(CLUB_INFO_2026[id]) pone(CLUB_INFO_2026[id],"desc",t);
+    if(typeof SITUACION_CLUB==="object") pone(SITUACION_CLUB,id,t); if(typeof HISTORIA_BETA==="object"){ if(!HISTORIA_BETA[h]) pone(HISTORIA_BETA,h,{}); pone(HISTORIA_BETA[h],"actual",""); } });
+  const P=plantelesTemporada(T); Object.keys(P).forEach(id=>{ if(!PLANTELES_REALES[id]) PLANTELES_REALES[id]={}; pone(PLANTELES_REALES[id],T.anio,P[id]); });
+  _tempAntes=vuelta;
+}
+
+function _tempRegistrar(c){
+  const ya=CLUBES_NUEVOS.find(x=>x.id===c.id); if(ya) Object.assign(ya,c); else CLUBES_NUEVOS.push(c);
+  const c1=c.colores[0], c2=c.colores[1], f=c.fuerza;
+  if(typeof CLUB_INFO_2026!=="undefined") CLUB_INFO_2026[c.id]={n:c.n, esc:c.esc, est:c.est, dt:c.dt||"el cuerpo técnico", desc:c.desc||("Club de "+c.ciudad+". Llega al fútbol profesional: todo por armar."), ciudad:c.ciudad, colores:c.colores, fund:c.fund};
+  if(typeof IND_BASE_2026!=="undefined") IND_BASE_2026[c.id]={plantel:f,moral:60,hinchada:38,socios:28,cantera:42,estadio:34,prestigio:34,riesgo:46};
+  if(typeof CAJA_BASE_2026!=="undefined") CAJA_BASE_2026[c.id]={plata:165,deuda:40};
+  if(typeof ESTATUTO_INICIAL!=="undefined") ESTATUTO_INICIAL[c.id]={propiedad:"club_social",modelo:"vendedor",identidad:"regional",barra:"tolerancia",finanzas:"austeridad",anfp:"bloque_chicos"};
+  if(typeof PODER_CLUB!=="undefined") PODER_CLUB[c.id]={directorio:48,socios:42,hinchada:48,camarin:52,tecnico:48,prensa:34,anfp:36,sponsors:32,comunidad:62};
+  if(typeof CLUB_META!=="undefined") CLUB_META[c.id]={esc:c.esc, ciudad:c.ciudad, colores:c.colores, fund:c.fund};
+  if(typeof ESCUDOS_CLUB!=="undefined") ESCUDOS_CLUB[c.id]={c1:c1,c2:c2,txt:c.id};
+  if(typeof KITS!=="undefined") KITS[c.id]={local:[c1,c2,c1], visita:[c2,c1,c2], franja:null};
+  if(typeof ESTADIOS_DATA!=="undefined") ESTADIOS_DATA[c.id]={nombre:c.est, aforo:c.aforo};
+  if(typeof clubMapaTodosReset==="function") clubMapaTodosReset();
+}
+
+function tempDivisionDe(T,id){ const d=T&&TEMP_DIVS.find(x=>T.div[x].indexOf(id)>=0); return d===undefined||!T?null:d; }
+
+function puntosTemporadas(id){
+  return temporadasDisponibles().map(a=>{ const T=temporadaDe(a), d=tempDivisionDe(T,id); return d==null||T.div[2026].length!==16||T.div["2026b"].length!==16?null:{k:"t"+a, tipo:"base", base:d, anio:a, temp:a, etq:a+" · "+TEMP_NOMBRE_DIV[d]}; }).filter(Boolean);
+}
+function resumenTemporada(T){
+  const nom=id=>nombreDeClubTemp(id), L=(d,a)=>T.movidas.filter(m=>m.de===d&&m.a===a).map(m=>nom(m.id));
+  const o=[]; const di=(t,x)=>{ if(x.length) o.push(t+": "+x.join(", ")); };
+  di("Suben a Primera",L("2026b",2026)); di("Bajan a la B",L(2026,"2026b")); di("Suben a la B",L("2026c","2026b")); di("Bajan a Segunda",L("2026b","2026c"));
+  di("Entran a Segunda",L(null,"2026c")); di("Salen del fútbol profesional",T.movidas.filter(m=>m.a==null).map(m=>nom(m.id)));
+  di("Libertadores",T.lib.map(nom)); di("Sudamericana",T.sud.map(nom));
+  o.push(T.fichajes.length+" movidas de jugadores · "+Object.keys(T.dt).length+" técnicos");
+  return o;
+}
+
+;
+/* ==== js/temporada-2027.js ==== */
+"use strict";
+
+
+
+
+
+
+temporada(2027, `
+# Actualizado el 22 de diciembre de 2026. El mercado sigue abierto: faltan muchos fichajes.
+
+[CLUBES NUEVOS]
+Quintero Unido   | sigla QUU | ciudad Quintero | estadio Municipal Raúl Vargas Verdejo | aforo 2500 | colores #87ceff #111111 | fuerza 44 | fundado 1962 | técnico Marcelo Palma | sobre Los Tiburones Celestes vuelven al fútbol profesional después de 40 años, como campeones de la Tercera A.
+Lautaro de Buin  | sigla LAU | ciudad Buin | estadio Lautaro de Buin | aforo 3700 | colores #ffde00 #111111 | fuerza 45 | fundado 1923 | técnico Carlos Encinas | sobre El Toqui, del sur de la Región Metropolitana. Bajó en 2024 y volvió ganándole la final del segundo ascenso a Malleco Unido.
+
+[ASCENSOS]
+Cobreloa:                    B -> Primera
+San Luis de Quillota:        B -> Primera
+Unión La Calera:             Primera -> B
+Universidad de Concepción:   Primera -> B
+Trasandino:                  Segunda -> B
+Rangers:                     B -> Segunda sur
+Quintero Unido:              nuevo -> Segunda norte
+Lautaro de Buin:             nuevo -> Segunda norte
+Santiago Morning:            Segunda -> afuera
+Real San Joaquín:            Segunda -> afuera
+Santiago City:               Segunda -> afuera      # desafiliado, según T13
+
+[TECNICOS]
+Audax Italiano:              Ezequiel Medrán
+Cobreloa:                    Mario Salas
+Cobresal:                    Ronald Fuentes
+Deportes La Serena:          Nicolás Núñez
+Ñublense:                    Vicente Núñez
+Palestino:                   Francisco Meneghini
+Universidad Católica:        Cristian Pellerano
+Santiago Wanderers:          Felipe Gutiérrez
+Unión Española:              César Bravo
+
+[FICHAJES]
+Arnaldo Castillo:       O'Higgins -> Colo-Colo
+Claudio Aquino:         Colo-Colo -> afuera
+Javier Méndez:          Colo-Colo -> afuera
+Matías Fernández:       Colo-Colo -> afuera
+Felipe Mora:            afuera -> Universidad de Chile | DEL | 33 años | nivel 77
+Marcelo Díaz:           Universidad de Chile -> retiro
+Cristopher Toselli:     Universidad de Chile -> afuera
+Thiago Servín:          afuera -> Universidad Católica | DEF | 23 años | nivel 74
+Francisco Salinas:      Coquimbo Unido -> Universidad Católica
+Gary Medel:             Universidad Católica -> afuera
+Eugenio Mena:           Universidad Católica -> afuera
+Diego Valencia:         Universidad Católica -> afuera
+Tomás Asta-Buruaga:     Universidad Católica -> afuera
+Agustín Farías:         Universidad Católica -> afuera
+Fernando Zuqui:         Universidad Católica -> afuera
+Bernardo Cerezo:        Universidad Católica -> afuera
+Martín Gómez:           Universidad Católica -> afuera
+Juan Ignacio Díaz:      Universidad Católica -> afuera
+Agustín García Basso:   Universidad Católica -> afuera
+Alfred Canales:         Universidad Católica -> afuera
+Marcos Camarda:         Santiago Wanderers -> Coquimbo Unido
+Lucas Pratto:           Coquimbo Unido -> afuera
+Nicolás Johansen:       Coquimbo Unido -> afuera
+Carlos Morales:         Deportes Limache -> Deportes Concepción
+Axel Herrera:           Santiago Wanderers -> Deportes Concepción
+Joaquín Larrivey:       Deportes Concepción -> afuera
+Erik de los Santos:     afuera -> Huachipato | VOL | nivel 70      # edad: no la encontré, va 26 por defecto
+Lionel Altamirano:      Huachipato -> Ñublense
+Osvaldo Bosso:          Ñublense -> afuera
+Bryan Rabello:          O'Higgins -> afuera
+Bryan Carrasco:         Palestino -> afuera
+José Bizama:            Palestino -> afuera
+Jonathan Benítez:       Palestino -> afuera
+Ronnie Fernández:       Palestino -> afuera
+Sebastián Gallegos:     Palestino -> afuera
+Germán Estigarribia:    Deportes Recoleta -> San Luis de Quillota
+Diego González:         San Luis de Quillota -> afuera
+Nicolás Peranic:        San Luis de Quillota -> afuera
+
+[SITUACION]
+Cobreloa:                    Campeón de la Primera B 2026. El naranja vuelve a Primera dos años después de bajar, y parte en Calama contra el campeón.
+San Luis de Quillota:        Vuelve a Primera después de ocho años: igualó en puntos con Cobreloa y subió por la liguilla, ganándole la final a Antofagasta.
+Unión La Calera:             Bajó con 33 puntos, los mismos de Cobresal. Reclamó contra Cobresal y Limache en el tribunal de la ANFP; mientras no digan otra cosa, le toca la B.
+Universidad de Concepción:   Última en la Primera 2026, con 26 puntos. Un año duró el regreso: a armar todo de nuevo en la B.
+Trasandino:                  Campeón de la Segunda 2026. Los Andes sube a la B con un plantel de Segunda y un presupuesto de Segunda.
+Rangers:                     Último en la Primera B 2026, con 22 puntos. Talca cae a la Segunda División: menos plata, menos tele y la misma exigencia.
+Colo-Colo:                   Campeón 2026. Ahora hay que defenderlo y jugar la Libertadores, con la deuda y la hinchada de siempre.
+
+[COPAS]
+Libertadores:   Colo-Colo, Universidad de Chile, Coquimbo Unido, Everton
+Sudamericana:   Deportes Limache, Deportes La Serena, Ñublense, Universidad Católica
+Supercopa:      Colo-Colo vs Universidad Católica; Universidad de Chile vs Coquimbo Unido | 20/1 | Estadio Francisco Sánchez Rumoroso
+
+[FECHAS]
+# La Primera parte el fin de semana del 31 de enero (RedGol). Las demás son tentativas (Wikipedia): se corrigen cuando salga el fixture.
+Primera:     31/1 7/2 14/2 21/2 28/2 7/3 14/3 21/3 4/4 11/4 18/4 25/4 9/5 16/5 23/5 1/8 8/8 15/8 22/8 29/8 5/9 12/9 10/10 17/10 24/10 31/10 7/11 21/11 28/11 5/12
+Primera B:   desde 20/2
+
+[PARTIDOS]
+# Cuando la ANFP publique el fixture, se pega acá completo. Mientras, el resto de los cruces los sortea el juego.
+Fecha 1
+Cobreloa - Colo-Colo
+
+[FUENTES]
+https://www.t13.cl/noticia/deportes13/san-luis-fue-ultimo-ascensos-descensos-futbol-chileno-2026
+https://www.t13.cl/noticia/deportes13/especial-movidas-todos-refuerzos-liga-primera-2027-altas-bajas-26-27
+https://www.alairelibre.cl/futbol/primera-b/primera-b-2027-equipos-la-calera-udec-trasandino/
+https://www.emol.com/noticias/Deportes/2026/11/14/1217125/lautaro-buin-ascenso-tercera-division.html
+https://www.emol.com/noticias/Deportes/2026/10/17/1214439/quintero-unido-campeon-tercera-division.html
+https://www.campeonatochileno.cl/noticias/san-luis-de-quillota-vuelve-a-primera-division-tras-ocho-anos/
+https://redgol.cl/chile/volver-a-primera-union-espanola-anuncia-su-nuevo-entrenador-para-el-2027
+https://redgol.cl/campeonato-nacional/liga-de-primera-fecha-inicio-temporada-2027-duelo-de-campeones
+https://www.emol.com/noticias/Deportes/2026/12/17/1220285/universidadcatolica-thiagoservin-contrato-video.html
+https://es.wikipedia.org/wiki/Liga_de_Primera_2027
+https://es.wikipedia.org/wiki/Supercopa_de_Chile_2027
+https://es.wikipedia.org/wiki/Copa_Libertadores_2027
+https://es.wikipedia.org/wiki/Copa_Sudamericana_2027
+`);
 
 ;
 /* ==== js/data-clubes-meta.js ==== */
@@ -14191,8 +14745,11 @@ function progresoObjetivo(o){
     const pos=posicionEnTabla(), n=(typeof LIGA_ACT!=="undefined"?LIGA_ACT.length:16);
     cumplido=pos<=o.meta;
     pct=Math.round(clamp((n-pos)/(n-1)*100,0,100));
-    txt="Vas "+ordinal(pos)+" · meta "+ordinal(o.meta);
-    estado=cumplido?"cumplido":(pos<=o.meta+2?"encamino":"riesgo");
+    
+    const pj=(E.temporada&&E.temporada.pj)||0;
+    txt=pj?"Vas "+ordinal(pos)+" · meta "+ordinal(o.meta):"Meta "+ordinal(o.meta)+" · todavía no juegas";
+    if(!pj) pct=0;
+    estado=pj<5?"encamino":(cumplido?"cumplido":(pos<=o.meta+2?"encamino":"riesgo"));
   } else if(o.tipo==="deuda"){
     cumplido=E.deuda<=o.meta;
     pct=Math.round(clamp((o.base-E.deuda)/Math.max(1,o.base-o.meta)*100,0,100));
@@ -14235,6 +14792,8 @@ function progresoObjetivo(o){
     txt="Directorio "+signo(Math.round(d));
     estado=d>=0?"cumplido":(d>=-25?"encamino":"riesgo");
   }
+  
+  if(estado==="riesgo"&&/^(grupo|hinchada|deuda)$/.test(o.tipo)&&E.temporada&&(E.temporada.pj||0)<5&&!cumplido) estado="encamino";
   return {pct:pct,txt:txt,cumplido:cumplido,estado:estado};
 }
 
@@ -15911,6 +16470,7 @@ function insertarCopaYOrdenar(nuevos){
   if(typeof insertarCopaChileYOrdenar==="function"){ insertarCopaChileYOrdenar(nuevos); return; }
   var actual=(E.calendario||[])[E.idx];
   nuevos.forEach(function(p){ E.calendario.push(p); });
+  if(typeof acomodarCalendario==="function") acomodarCalendario(E.calendario,E.anio);
   E.calendario.sort(function(a,b){
     var oa=(typeof ordenFecha==="function")?ordenFecha(a.f):(a.f.m*100+(a.f.d||1));
     var ob=(typeof ordenFecha==="function")?ordenFecha(b.f):(b.f.m*100+(b.f.d||1));
@@ -19336,9 +19896,15 @@ function arcoElegible(){
   const era=(E.modo==="historico")?"historico":"actual";
   return arcosDe(E.club).find(a=>
     !S.hechos[a.id] &&
+    (!(E.anio>(a.anio||2026)) || _arcoVigente(a)) &&   
     (!a.era || a.era===era) &&
     (!a.cond || (function(){ try{ return a.cond(E); }catch(_){ return false; } })())
   )||null;
+}
+function _arcoVigente(a){
+  const propio=typeof ARCOS_EQUIPO!=="undefined"&&(ARCOS_EQUIPO[(typeof idClubCanon==="function")?idClubCanon(E.club):E.club]||[]).indexOf(a)>=0;
+  if(!propio||typeof textoVigente!=="function") return true;
+  return textoVigente([a.t,a.desc].concat((a.capitulos||[]).map(c=>[c.t,c.ctx].concat((c.ops||[]).map(o=>o.t+" "+o.d+" "+o.mem)).join(" "))).join(" "),E.club);
 }
 
 function sembrarStoryline(){
@@ -25120,6 +25686,8 @@ function _renderCuerpo(){
 
 
 function clubesElegibles(){
+  if(typeof temporadasDisponibles==="function") temporadasDisponibles().forEach(temporadaDe);   
+  const nuevos=(typeof CLUBES_NUEVOS!=="undefined")?CLUBES_NUEVOS.map(c=>c.id):[];
   const lista=[], visto={};
   const add=(id,info,div,clasico)=>{
     if(!info||visto[id]) return; visto[id]=1;
@@ -25135,11 +25703,12 @@ function clubesElegibles(){
     add(id,CLUB_INFO[id],"Primera",!!jugo);
   });
   if(typeof CLUB_INFO_2026!=="undefined") Object.keys(CLUB_INFO_2026)
-    .filter(id=>(typeof CLUB_INFO==="undefined"||!CLUB_INFO[id]) && idsB.indexOf(id)<0 && idsC.indexOf(id)<0 && idsA.indexOf(id)<0
+    .filter(id=>(typeof CLUB_INFO==="undefined"||!CLUB_INFO[id]) && idsB.indexOf(id)<0 && idsC.indexOf(id)<0 && idsA.indexOf(id)<0 && nuevos.indexOf(id)<0
       && !(typeof eraCustomDeClub==="function" && eraCustomDeClub(id)))
     .forEach(id=>add(id,CLUB_INFO_2026[id],"Primera",false));
   if(typeof LIGA_B_2026!=="undefined") LIGA_B_2026.forEach(c=>add(c.id,(typeof CLUB_INFO_2026!=="undefined"&&CLUB_INFO_2026[c.id])||c,"Primera B",false));
   if(typeof LIGA_C_2026!=="undefined") LIGA_C_2026.forEach(c=>add(c.id,(typeof CLUB_INFO_2026!=="undefined"&&CLUB_INFO_2026[c.id])||c,"Segunda",false));
+  if(typeof CLUBES_NUEVOS!=="undefined") CLUBES_NUEVOS.forEach(c=>add(c.id,CLUB_INFO_2026[c.id]||c,"Segunda",false));
   if(typeof LIGA_ARG_2026!=="undefined") LIGA_ARG_2026.forEach(c=>add(c.id,(typeof CLUB_INFO_2026!=="undefined"&&CLUB_INFO_2026[c.id])||c,"Argentina",false));
   const extraLigas=[];
   if(typeof LIGAS==="object" && typeof esEraHardcode==="function"){
@@ -25195,7 +25764,7 @@ function pickerClubes(cont){
   const erasDe=id=>{ if(eras[id]) return eras[id];
     let pts=[]; try{ pts=(typeof puntosDeInicio==="function")?puntosDeInicio(id):[]; }catch(e){}
     const anios=[]; let glorias=0;
-    pts.forEach(p=>{ if(p.tipo==="gloria"){ glorias++; return; } const a=p.base==="2026b"||p.base==="2026c"||p.base==="arg2026"?2026:(typeof p.base==="number"?p.base:p.anio); if(anios.indexOf(a)<0) anios.push(a); });
+    pts.forEach(p=>{ if(p.tipo==="gloria"){ glorias++; return; } const a=p.temp?p.temp:p.base==="2026b"||p.base==="2026c"||p.base==="arg2026"?2026:(typeof p.base==="number"?p.base:p.anio); if(anios.indexOf(a)<0) anios.push(a); });
     anios.sort((x,y)=>x-y);
     return (eras[id]={anios:anios, glorias:glorias}); };
   function card(c,i){
@@ -25288,6 +25857,8 @@ function pantallaInicio(){
 
 
 function puntosDeInicio(id){
+  
+  if(typeof CLUBES_NUEVOS!=="undefined" && CLUBES_NUEVOS.some(c=>c.id===id)) return puntosTemporadas(id);
   const jugo91=(typeof clubJugoNacional91==="function")&&clubJugoNacional91(id);
   const solo2026=!jugo91 || (typeof CLUB_INFO==="undefined"||!CLUB_INFO[id]);
   const esB=(typeof esClubB==="function")?esClubB(id):false;
@@ -25334,10 +25905,16 @@ function puntosDeInicio(id){
     }
     puntos.push({k:"g"+i,tipo:"gloria",base:b,anio:ep.anio,etq:"🏆 "+ep.etq,ep:ep});
   });
+  
+  if(typeof puntosTemporadas==="function" && !esArg){
+    const i=puntos.findIndex(p=>p.tipo==="gloria"), t=puntosTemporadas(id);
+    puntos.splice.apply(puntos,[i<0?puntos.length:i,0].concat(t));
+  }
   return puntos;
 }
 
 function argsInicio(id, sel, modo, corte){
+  if(sel.temp) return {id:id, anio:sel.anio, modo:modo, extra:null};
   const esB=(typeof esClubB==="function")?esClubB(id):false;
   const esC=(typeof esClubC==="function")?esClubC(id):false;
   const esArg=(typeof esClubArg==="function")?esClubArg(id):false;
@@ -25375,6 +25952,7 @@ function elegirEpoca(id){
       ind=Object.assign({},ind||{},pt.ep.ind||{});
       caja=Object.assign({},caja||{},pt.ep.caja||{});
     }
+    if(pt.temp&&info){ const T=temporadaDe(pt.temp); info=Object.assign({},info,{dt:T.dt[id]||info.dt, desc:T.situacion[id]||info.desc}); }   
     return {info:info,ind:ind,caja:caja};
   }
   modal(box=>{
@@ -25419,7 +25997,8 @@ function elegirEpoca(id){
       if(sel.tipo==="gloria"&&sel.ep){
         c.appendChild(el("div","resul mitad","<b>"+sel.ep.etq+".</b> "+(sel.ep.desc||"")+(sel.ep.dt?" · DT <b>"+sel.ep.dt+"</b>":"")));
       }else{
-        if(esArg) c.appendChild(explica("Este club juega en la Liga Profesional Argentina 2026 (AFA, 30 clubes). Apertura y Clausura en zonas de 15 (14 PJ + 1 bye). Victoria vale 3 puntos. Copa Argentina a partido único. La federación es la AFA, no la ANFP."));
+        if(sel.temp){ const TT=temporadaDe(sel.temp); c.appendChild(explica("Temporada "+sel.temp+" real: divisiones, técnicos y cupos a copas confirmados por la prensa. "+TT.fichajes.length+" movidas de jugadores cargadas; el resto del plantel es el de "+(sel.temp-1)+". Lo que falte del fixture lo sortea el juego.")); }
+        else if(esArg) c.appendChild(explica("Este club juega en la Liga Profesional Argentina 2026 (AFA, 30 clubes). Apertura y Clausura en zonas de 15 (14 PJ + 1 bye). Victoria vale 3 puntos. Copa Argentina a partido único. La federación es la AFA, no la ANFP."));
         else if(sel.base===1925) c.appendChild(el("p","mini",id==="CC"
           ?"1925: amateur. Liga Metropolitana de Deportes. No hay redes, ni Libertadores, ni mercado millonario. Victoria vale 2 puntos. Plantel de Colo-Colo documentado (Arellano y los Rebeldes)."
           :"1925: amateur. Liga Metropolitana de Deportes. No hay redes, ni Libertadores, ni mercado millonario. Victoria vale 2 puntos. El plantel documentado de esa temporada es el de Colo-Colo; el de este club se arma con cantera."));
@@ -25441,7 +26020,7 @@ function elegirEpoca(id){
           const hid=(typeof idClubCanon==="function")?idClubCanon(id,sel.base):id;
           const hx=HISTORIA_BETA[hid]||HISTORIA_BETA[id];
           if(hx){
-            const txt=hx[String(sel.anio)]||((sel.anio>=2018||sel.base===2026||sel.base==="2026b"||sel.base==="2026c"||sel.base==="arg2026")?hx.actual:null);
+            const txt=sel.temp?hx[String(sel.anio)]:hx[String(sel.anio)]||((sel.anio>=2018||sel.base===2026||sel.base==="2026b"||sel.base==="2026c"||sel.base==="arg2026")?hx.actual:null);
             if(txt) c.appendChild(el("div","resul mitad","<b>Contexto real.</b> "+txt+" <span class='mini'>Hechos públicos; lo que pasa adentro es ficción del juego.</span>"));
           }
         }
@@ -25461,7 +26040,7 @@ function elegirEpoca(id){
 
       c.appendChild(el("h3","sub","3 · Briefing"));
       const eraObj2=(typeof eraDe==="function"?eraDe(sel.base):ERA[sel.base])||ERA[2026];
-      const ligaN=sel.base==="arg2026"?(typeof LIGA_ARG_2026!=="undefined"?LIGA_ARG_2026.length:30)
+      const ligaN=sel.temp?temporadaDe(sel.temp).div[sel.base].length:sel.base==="arg2026"?(typeof LIGA_ARG_2026!=="undefined"?LIGA_ARG_2026.length:30)
         :(sel.base===2006?(typeof LIGA_2006!=="undefined"?LIGA_2006.length:19)
         :(sel.base===1925?(typeof LIGA_1925!=="undefined"?LIGA_1925.length:12)
         :(sel.base==="2026c"?(typeof LIGA_C_2026!=="undefined"?LIGA_C_2026.length:14)
@@ -25472,10 +26051,10 @@ function elegirEpoca(id){
       c.appendChild(fila("Económico",plata(cb.plata)+" en caja · "+plata(cb.deuda)+" de deuda"));
       c.appendChild(fila("Interno","hinchada "+ib.hinchada+" · socios "+ib.socios+" · riesgo "+ib.riesgo));
       
-      if(typeof SITUACION_CLUB==="object" && SITUACION_CLUB[id])
+      if(typeof SITUACION_CLUB==="object" && SITUACION_CLUB[id] && !(sel.temp&&temporadaDe(sel.temp).situacion[id]))
         c.appendChild(el("p","mini","<b>La situación:</b> "+SITUACION_CLUB[id]));
       
-      if((sel.base===2026) && sel.tipo!=="gloria" && !esB){
+      if((sel.base===2026) && sel.tipo!=="gloria" && !esB && !sel.temp){
         c.appendChild(el("div","resul mitad","<b>Aviso.</b> Los planteles 2026 son <b>aproximados</b> y pueden haber cambiado en el mercado. Stats estimadas."));
         c.appendChild(el("h3","sub","Punto de la temporada"));
         const fc=el("div","fichas");
@@ -25546,7 +26125,8 @@ function _pasadoRival(part){
   const forma=((typeof formaClub==="function"&&id)?formaClub(id):[]).filter(function(x){
     return x && (x.r==="V"||x.r==="E"||x.r==="D");
   });
-  const otra=(part&&part.tipo==="copa") || (id && typeof _enMiLiga==="function" && !_enMiLiga(id));
+  
+  const otra=id?(typeof _enMiLiga==="function"&&!_enMiLiga(id)):!!(part&&part.tipo==="copa");
   const pj=(id&&E.tabla&&E.tabla[id]&&(E.tabla[id].pj||0))||0;
   if(forma.length){
     const tira=el("div","riv-tira");
@@ -27318,10 +27898,10 @@ function vistaHistoria(){
   const esB=base==="2026b";
   const moderna=(base===2026||base==="2026b"||base==="2026c"||base==="arg2026");
   if(moderna){
-    const tit=esC?"Época 2026 · Segunda División"
-      :esB?"Época 2026 · Primera B"
-      :base==="arg2026"?"Época 2026 · Liga Profesional (AFA)"
-      :"Época 2026 · Primera División";
+    const tit=esC?"Época "+(E.anio||2026)+" · Segunda División"
+      :esB?"Época "+(E.anio||2026)+" · Primera B"
+      :base==="arg2026"?"Época "+(E.anio||2026)+" · Liga Profesional (AFA)"
+      :"Época "+(E.anio||2026)+" · Primera División";
     const p2=panel(tit,"📚","agua");
     const eraObj=(typeof eraDe==="function"?eraDe(esC?2026:base):ERA[2026])||ERA[2026];
     if(eraObj&&eraObj.desc && base!==1991) p2.cuerpo.appendChild(el("p",null,eraObj.desc));
@@ -27336,7 +27916,7 @@ function vistaHistoria(){
         p2.cuerpo.appendChild(el("div","resul mitad","<b>Contexto real.</b> "+ctx));
     }
     if(esC){
-      p2.cuerpo.appendChild(explica("Segunda División Profesional: 14 clubes, zonas Norte/Sur (12 PJ + 2 byes). Top 3 de cada zona a liguilla de ascenso de 7 (ida y vuelta, se parte de 0; volver a cruzar rivales de tu zona es el formato real). El 1° de esa liguilla sube a la B. No hay una final de 3 botones. Copa Chile no incluye Segunda (bases ANFP: 32 = Primera + B). Si subes, el año que viene juegas Copa Chile. No hay Libertadores por liga. Esta pantalla no es la de Colo-Colo 1991."));
+      p2.cuerpo.appendChild(explica("Segunda División Profesional: "+LIGA_ACT.length+" clubes en dos zonas, Norte y Sur. Top 3 de cada zona a liguilla de ascenso de 7 (ida y vuelta, se parte de 0; volver a cruzar rivales de tu zona es el formato real). El 1° de esa liguilla sube a la B. No hay una final de 3 botones. Copa Chile no incluye Segunda (bases ANFP: 32 = Primera + B). Si subes, el año que viene juegas Copa Chile. No hay Libertadores por liga. Esta pantalla no es la de Colo-Colo 1991."));
     } else if(esB){
       p2.cuerpo.appendChild(explica("Liga de Ascenso: 16 clubes, 3 puntos por victoria. Copa Chile (Primera + B). No se inventan octavos: hay que clasificar. La B no clasifica a Libertadores por liga. Si subes a Primera, el año que viene entra Copa de la Liga."));
     } else if(base==="arg2026"){
@@ -34622,6 +35202,7 @@ function _insertarYOrdenar(nuevos){
   if(!E||!nuevos||!nuevos.length) return;
   var actual=(E.calendario||[])[E.idx];
   nuevos.forEach(function(p){ E.calendario.push(p); });
+  if(typeof acomodarCalendario==="function") acomodarCalendario(E.calendario,E.anio);   
   E.calendario.sort(function(a,b){
     var oa=(typeof ordenFecha==="function")?ordenFecha(a.f):(a.f.m*100+(a.f.d||1));
     var ob=(typeof ordenFecha==="function")?ordenFecha(b.f):(b.f.m*100+(b.f.d||1));
@@ -35022,6 +35603,14 @@ function partidosSupercopaDe(clubId, anio){
       nota:SUPERCOPA_2026.nota, notaId:"SC26-SF"
     })];
   }
+  
+  var Tsc=(typeof E!=="undefined"&&E&&E.tempBase===anio&&typeof temporadaDe==="function")?temporadaDe(anio):null;
+  if(Tsc&&Tsc.supercopa){
+    var miS=Tsc.supercopa.semis.find(function(x){ return x.indexOf(clubId)>=0; });
+    if(!miS) return [];
+    return [_mkCopaPart({ clubId:clubId, torneo:"Supercopa", ronda:"Semifinal", rivalId:miS[0]===clubId?miS[1]:miS[0], local:false, f:Tsc.supercopa.f, sede:Tsc.supercopa.sede||"Estadio Nacional",
+      nota:"Supercopa "+anio+": cuatro equipos, semifinal y final. Los cruces son los reales.", notaId:"SC"+anio+"-SF" })];
+  }
   if(anio>=2027 && typeof E!=="undefined" && E && E.flags && E.flags.superCopaCupo){
     var pool=(typeof LIGA_2026!=="undefined")?LIGA_2026.map(function(c){return c.id;}):[];
     pool=pool.filter(function(id){ return id!==clubId; });
@@ -35059,6 +35648,9 @@ function resolverSupercopa(part, yo, otro){
       } else {
         var pool=(typeof LIGA_2026!=="undefined")?LIGA_2026.map(function(c){return c.id;}):[];
         otroSemi=pool.filter(function(id){ return id!==E.club&&id!==part.rivalId; })[0]||"CC";
+        
+        var Tf=(E.tempBase===E.anio&&typeof temporadaDe==="function")?temporadaDe(E.anio):null, otra=Tf&&Tf.supercopa&&Tf.supercopa.semis.find(function(x){ return x.indexOf(E.club)<0; });
+        if(otra){ var f0=_fuerzaClubId(otra[0]), f1=_fuerzaClubId(otra[1]); otroSemi=otra[Math.random()<clamp(0.5+(f0-f1)*0.03,0.15,0.85)?0:1]; }
       }
       _insertarYOrdenar([_mkCopaPart({
         clubId:E.club, torneo:"Supercopa", ronda:"FINAL", rivalId:otroSemi,
@@ -36504,6 +37096,7 @@ function clubMundo(id){
   if(typeof LIGA_2026!=="undefined") listas.push(LIGA_2026);
   if(typeof LIGA_B_2026!=="undefined") listas.push(LIGA_B_2026);
   if(typeof LIGA_C_2026!=="undefined") listas.push(LIGA_C_2026);
+  if(typeof CLUBES_NUEVOS!=="undefined") listas.push(CLUBES_NUEVOS);
   if(typeof LIGA_ARG_2026!=="undefined") listas.push(LIGA_ARG_2026);
   if(typeof LIGA91!=="undefined") listas.push(LIGA91);
   for(let i=0;i<listas.length;i++){
@@ -36682,7 +37275,7 @@ function mundoInit(){
     const clubs=_clubsDeLiga(k);
     if(!clubs.length) return;
     const tab={}; clubs.forEach(c=>tab[c.id]=_fila0());
-    M.ligas[k]={ ids:clubs.map(c=>c.id), tab:tab, fx:_fxLiga(clubs), ronda:0, nom:_nomLiga(k) };
+    M.ligas[k]={ ids:clubs.map(c=>c.id), tab:tab, fx:(k==="2026"||k==="2026b")&&typeof fixtureDeLiga==="function"?fixtureDeLiga(clubs,k==="2026"?2026:k,anio):_fxLiga(clubs), ronda:0, nom:_nomLiga(k) };
   });
   
   try{
@@ -38271,7 +38864,7 @@ function ajustarObjetivos74(objs){
             const _pg=(typeof progresoObjetivo==="function")?progresoObjetivo(o):null;
             it.d=(_pg&&_pg.txt?_pg.txt:"")+'<span class="explica">'+(o.hacer||comoHacerObjetivo(o))+'</span>'; it.ir=irMeta74(o); }
         }
-        if(/decisión/i.test(it.t||"")) it.d="En el escritorio, abajo: las urgentes van primero. Resolvelas antes del partido; si no, el club decide solo y casi nunca a tu favor.";
+        if(/decisión/i.test(it.t||"")) it.d="En el escritorio, abajo: las urgentes van primero. Resuélvelas antes del partido; si no, el club decide solo y casi nunca a tu favor.";
         if(/Química floja/i.test(it.t||"")) it.d="Anda a la pizarra (previa del partido) y junta a los que se llevan: misma edad, mismos rasgos, dos ídolos de la casa. No pongas juntos a los que se pelean.";
         if(/Camarín cortado/i.test(it.t||"")) it.d="Charla con el capitán (Plantel), no armes un once de castigo, paga sueldos si están atrasados (Finanzas) y gana el próximo. Ganar cura casi todo.";
         if(/Sueldos atrasados/i.test(it.t||"")) it.d="Finanzas → regulariza la caja. Mientras debas sueldos, la moral cae sola cada semana. Vende un prescindible o corta gastos; no fiches.";
@@ -46451,7 +47044,7 @@ function devInforme(){
       var c=el("div","cuerpo"); box.appendChild(c);
 
       var tabs=el("div","fichas dev-tabs");
-      [["rigor","📏 Rigor"],["club","🏟️ Club"],["nuevo","➕ Nuevo"],["liga","🏆 Liga"],["alma","📚 Alma"],["doctor","🩺 Doctor"],["exportar","💾 Exportar"]].forEach(function(t){
+      [["rigor","📏 Rigor"],["club","🏟️ Club"],["nuevo","➕ Nuevo"],["liga","🏆 Liga"],["temporada","📅 Temporada"],["alma","📚 Alma"],["doctor","🩺 Doctor"],["exportar","💾 Exportar"]].forEach(function(t){
         var b=el("button","ficha",t[1]);
         b.setAttribute("aria-pressed",TAB===t[0]?"true":"false");
         b.onclick=function(){ TAB=t[0]; pintar(); };
@@ -46462,13 +47055,14 @@ function devInforme(){
       function pintar(){
         c.innerHTML=""; c.appendChild(tabs);
         Array.prototype.forEach.call(tabs.children,function(b,i){
-          b.setAttribute("aria-pressed",["rigor","club","nuevo","liga","alma","doctor","exportar"][i]===TAB?"true":"false");
+          b.setAttribute("aria-pressed",["rigor","club","nuevo","liga","temporada","alma","doctor","exportar"][i]===TAB?"true":"false");
         });
         cont.innerHTML=""; c.appendChild(cont);
         if(TAB==="rigor") pintarRigor(cont,pintar);
         else if(TAB==="club") pintarClub(cont,pintar);
         else if(TAB==="nuevo") pintarNuevo(cont,pintar);
         else if(TAB==="liga") pintarLiga(cont,pintar);
+        else if(TAB==="temporada"){ if(typeof devPintarTemporada==="function") devPintarTemporada(cont); else cont.appendChild(el("p","mini","El editor de temporadas no cargó.")); }
         else if(TAB==="alma"){ if(typeof devPintarCobertura==="function") devPintarCobertura(cont); else cont.appendChild(el("p","mini","Analizador de contenido no cargó.")); }
         else if(TAB==="doctor"){ if(typeof devPintarDoctor==="function") devPintarDoctor(cont); else cont.appendChild(el("p","mini","Doctor no cargó.")); }
         else pintarExportar(cont,pintar);
@@ -49311,7 +49905,7 @@ devDoctorRegistrar({id:"cupo_extranjeros", area:"motor", n:"Cupo de extranjeros:
 }});
 
 
-var VOSEO_RX=/(?:^|[^\wáéíóúñ])(vos|sos|podés|tenés|querés|sabés|hacés|decís|venís|quedás|perdés|seguís|ganás|jugás|dormís|pagá|vendé|cedé|bajá|subí la|cerrá|mirá|pensá|jugá|tomá|hacé|tené|andá|fijate|reunite|arreglate|resolvela|podís|tenís|querís|sabís|jugái|negociái|dejái|firmái)(?![\wáéíóúñ])/i;
+var VOSEO_RX=/(?:^|[^\wáéíóúñ])(vos|sos|podés|tenés|querés|sabés|hacés|decís|venís|quedás|perdés|seguís|ganás|jugás|dormís|pagá|vendé|cedé|bajá|subí la|cerrá|mirá|pensá|jugá|tomá|hacé|tené|andá|fijate|reunite|arreglate|(?:resolv|mov|pon|vend|ced|eleg|ped|cerr|pens|mostr|entend|defend|volv|sub|escrib)[aeí]?(?:el[ao]s?|al[ao]s?|il[ao]s?)|podís|tenís|querís|sabís|jugái|negociái|dejái|firmái)(?![\wáéíóúñ])/i;
 function devVoseo(){
   var out=[], vistos={};
   function mira(donde,txt){ if(!txt||out.length>=12) return; var m=String(txt).match(VOSEO_RX); if(m){ var k=donde+m[1]; if(vistos[k]) return; vistos[k]=1;
@@ -53578,6 +54172,163 @@ devDoctorRegistrar({id:"calendario_meses", area:"interfaz", n:"Calendario por me
 }});
 
 ;
+/* ==== js/dev-temporada.js ==== */
+"use strict";
+
+
+
+
+
+
+
+var _dtAnio=0, _dtTexto=null, _dtForma="fichaje";
+function _dtBorrador(anio){ return "futbolini_borrador_temporada_"+anio; }
+
+function temporadaAgregarLinea(texto,seccion,linea){
+  const L=String(texto||"").split("\n"), es=x=>{ const m=x.match(/^\s*\[(.+?)\]/); return m?_tempNorm(m[1]):null; }, k=_tempNorm(seccion);
+  let i=L.findIndex(x=>es(x)===k);
+  if(i<0) return L.join("\n").replace(/\s*$/,"")+"\n\n["+seccion+"]\n"+linea+"\n";
+  let fin=i+1, j=i+1; for(;j<L.length&&!es(L[j]);j++) if(L[j].trim()) fin=j+1;
+  L.splice(fin,0,linea); return L.join("\n");
+}
+function devPintarTemporada(cont){
+  const TT=temporadasDisponibles(); if(!_dtAnio||TT.indexOf(_dtAnio)<0) _dtAnio=TT[TT.length-1]||0;
+  const pinta=()=>{ cont.innerHTML=""; devPintarTemporada(cont); };
+  const fila=el("div","fichas dev-tabs");
+  TT.forEach(a=>{ const b=el("button","ficha",String(a)); b.setAttribute("aria-pressed",a===_dtAnio?"true":"false"); b.onclick=()=>{ _dtAnio=a; _dtTexto=null; pinta(); }; fila.appendChild(b); });
+  const sig=(TT[TT.length-1]||2026)+1, nb=el("button","ficha","➕ "+sig);
+  nb.onclick=()=>{ if(temporadaGuardar(sig,temporadaMolde(sig))){ _dtAnio=sig; _dtTexto=null; pinta(); } else aviso("Este navegador no deja guardar"); };
+  fila.appendChild(nb); cont.appendChild(fila);
+  if(!_dtAnio) return;
+  const anio=_dtAnio;
+  if(_dtTexto==null){ try{ _dtTexto=localStorage.getItem(_dtBorrador(anio)); }catch(e){} if(_dtTexto==null) _dtTexto=temporadaTexto(anio); }
+  const ta=el("textarea","dev-ta dt-texto"); ta.value=_dtTexto; ta.spellcheck=false; ta.rows=16; ta.setAttribute("aria-label","Texto de la temporada "+anio);
+  const res=el("div","dt-res"), leer=()=>leerTemporada(anio,ta.value);
+  const irA=n=>{ const L=ta.value.split("\n"); let p=0; for(let i=0;i<n-1;i++) p+=L[i].length+1; ta.focus(); ta.setSelectionRange(p,p+(L[n-1]||"").length); ta.scrollTop=Math.max(0,(n-4)*(ta.scrollHeight/Math.max(1,L.length))); };
+  let T=null, bUsar=null;
+  const revisar=()=>{
+    _dtTexto=ta.value; try{ if(_dtTexto!==temporadaTexto(anio)) localStorage.setItem(_dtBorrador(anio),_dtTexto); else localStorage.removeItem(_dtBorrador(anio)); }catch(e){}
+    T=leer(); plantelesTemporada(T); res.innerHTML="";
+    const v=el("p","mini"); v.textContent=T.errores.length?("❌ "+T.errores.length+" cosa(s) por corregir"):("✅ Se lee bien: "+T.lineas+" líneas"); v.className="dt-veredicto "+(T.errores.length?"mal":"bien"); res.appendChild(v);
+    T.errores.concat(T.avisos).slice(0,30).forEach((x,i)=>{ const b=el("button","dt-linea"+(i<T.errores.length?" mal":"")); b.type="button"; b.textContent=(x.linea?"Línea "+x.linea+": ":"")+x.t; if(x.linea) b.onclick=()=>irA(x.linea); res.appendChild(b); });
+    if(!T.errores.length) resumenTemporada(T).forEach(x=>{ const p=el("p","mini"); p.textContent=x; res.appendChild(p); });
+    if(bUsar) bUsar.disabled=!!T.errores.length||_dtTexto===temporadaTexto(anio);
+  };
+  
+  const fr=el("div","dt-forma"), tipos=[["fichaje","Fichaje"],["tecnico","Técnico"],["ascenso","Sube o baja"]], fb=el("div","fichas");
+  tipos.forEach(t=>{ const b=el("button","ficha",t[1]); b.setAttribute("aria-pressed",_dtForma===t[0]?"true":"false"); b.onclick=()=>{ _dtForma=t[0]; _dtTexto=ta.value; pinta(); }; fb.appendChild(b); });
+  fr.appendChild(fb);
+  const base=temporadaDe(anio)||leer(), clubes=[]; TEMP_DIVS.forEach(d=>base.div[d].forEach(id=>clubes.push([nombreDeClubTemp(id),nombreDeClubTemp(id)])));
+  clubes.sort((a,b)=>a[0].localeCompare(b[0],"es"));
+  const campo=(ph,num)=>{ const i=el("input","dev-in"); i.placeholder=ph; i.setAttribute("aria-label",ph); if(num){ i.type="number"; i.inputMode="numeric"; } fr.appendChild(i); return i; };
+  const lista=(ph,ops)=>{ const s=el("select","dev-select"); s.setAttribute("aria-label",ph); const o0=el("option"); o0.value=""; o0.textContent=ph; s.appendChild(o0); ops.forEach(o=>{ const x=el("option"); x.value=o[0]; x.textContent=o[1]; s.appendChild(x); }); fr.appendChild(s); return s; };
+  const mete=(sec,l)=>{ ta.value=temporadaAgregarLinea(ta.value,sec,l); revisar(); aviso("Agregado: "+l); };
+  const boton=fn=>{ const b=el("button","btn-aqua ancho","➕ Agregar"); b.type="button"; b.onclick=fn; fr.appendChild(b); };
+  if(_dtForma==="fichaje"){
+    const n=campo("Nombre del jugador"), de=lista("¿De dónde viene?",[["afuera","De otro país o libre"]].concat(clubes)), a=lista("¿A dónde va?",[["afuera","Se va del fútbol chileno"],["retiro","Se retira"]].concat(clubes));
+    const po=lista("Puesto (si viene de afuera)",[["ARQ","Arquero"],["DEF","Defensa"],["VOL","Volante"],["DEL","Delantero"]]), ed=campo("Edad (si viene de afuera)",true), nv=campo("Nivel de 40 a 95 (si lo sabes)",true);
+    boton(()=>{ if(!n.value.trim()||!de.value||!a.value) return aviso("Falta el nombre, de dónde viene o a dónde va"); if(de.value==="afuera"&&!po.value) return aviso("Si viene de afuera, elige el puesto");
+      mete("FICHAJES",n.value.trim()+": "+de.value+" -> "+a.value+(de.value==="afuera"?" | "+po.value:"")+(ed.value?" | "+ed.value+" años":"")+(nv.value?" | nivel "+nv.value:"")); n.value=""; });
+  } else if(_dtForma==="tecnico"){
+    const c=lista("Club",clubes), n=campo("Nombre del técnico"); boton(()=>{ if(!c.value||!n.value.trim()) return aviso("Falta el club o el nombre"); mete("TECNICOS",c.value+": "+n.value.trim()); n.value=""; });
+  } else {
+    const c=lista("Club",clubes), D=[["Primera","Primera"],["B","Primera B"],["Segunda norte","Segunda, zona norte"],["Segunda sur","Segunda, zona sur"],["afuera","Fuera del fútbol profesional"]], a=lista("¿Dónde juega ahora?",D);
+    boton(()=>{ if(!c.value||!a.value) return aviso("Falta el club o la división"); const T1=leer(), r=tempClub(c.value,T1.nuevos), d=r.id&&TEMP_DIVS.find(x=>T1.div[x].indexOf(r.id)>=0); if(d==null) return aviso("Ese club ya está afuera");
+      mete("ASCENSOS",c.value+": "+({2026:"Primera","2026b":"B","2026c":"Segunda"})[d]+" -> "+a.value); });
+  }
+  cont.appendChild(fr); cont.appendChild(ta); cont.appendChild(res);
+  const bar=el("div","dt-botones"), bt=(t,cls,fn)=>{ const b=el("button","btn-aqua"+(cls?" "+cls:""),t); b.type="button"; b.onclick=fn; bar.appendChild(b); return b; };
+  bUsar=bt("Usar en mi juego","verde",()=>{ revisar(); if(T.errores.length) return; if(temporadaGuardar(anio,ta.value)){ try{ localStorage.removeItem(_dtBorrador(anio)); }catch(e){} aviso("Listo: ya puedes partir una carrera en "+anio); pinta(); } else aviso("Este navegador no deja guardar"); });
+  bt("Copiar","",()=>{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(()=>aviso("Copiado"),()=>{ ta.select(); aviso("Selecciónalo y cópialo a mano"); }); else { ta.select(); aviso("Selecciónalo y cópialo a mano"); } });
+  bt("Bajar .js","",()=>{ const u=URL.createObjectURL(new Blob([temporadaArchivo(anio,ta.value)],{type:"text/javascript"})), x=el("a"); x.href=u; x.download="temporada-"+anio+".js"; x.click(); setTimeout(()=>URL.revokeObjectURL(u),2000); });
+  if(temporadaPropia(anio)||_dtTexto!==temporadaTexto(anio)) bt(_tempTextos[anio]?"Volver a la original":"Borrar esta temporada","gris",()=>{ if(!confirm("¿Borrar tus cambios de "+anio+"? No se puede deshacer.")) return; try{ localStorage.removeItem(_dtBorrador(anio)); }catch(e){} temporadaGuardar(anio,null); _dtTexto=null; pinta(); });
+  cont.appendChild(bar);
+  let t=0; ta.oninput=()=>{ clearTimeout(t); t=setTimeout(revisar,400); }; revisar();
+}
+
+
+if(typeof devDoctorRegistrar==="function"){
+  devDoctorRegistrar({id:"temporadas_escritas", area:"contenido", n:"Cada temporada escrita (js/temporada-AAAA.js) se lee sin errores y arma sus tres divisiones",
+    arreglo:"node scripts/temporada.js dice la línea. Formato: arriba de js/temporadas.js.",
+    fn:function(){
+      const f=[], L=temporadasDisponibles(); if(!L.length) return _dmal("no hay ninguna temporada escrita después de 2026");
+      L.forEach(a=>{ const T=temporadaDe(a); if(!T) return f.push(a+": vacía"); plantelesTemporada(T);
+        T.errores.forEach(x=>f.push(a+(x.linea?" línea "+x.linea:"")+": "+x.t)); T.avisos.filter(x=>/no está en el plantel/.test(x.t)).forEach(x=>f.push(a+" línea "+x.linea+": "+x.t)); if(!T.fuentes.length&&!temporadaPropia(a)) f.push(a+": sin [FUENTES]");
+        T.div[2026].concat(T.div["2026b"],T.div["2026c"]).forEach(id=>{ if(!CLUB_INFO_2026[id]||!CLUB_INFO_2026[id].n) f.push(a+": "+id+" no tiene ficha"); });
+        [2026,"2026b"].forEach(d=>{ const F=fixtureTemporada(T,d), v={}, n=T.div[d].length; F.forEach((r,i)=>{ if(new Set([].concat.apply([],r)).size!==n) f.push(a+" "+TEMP_NOMBRE_DIV[d]+": en la fecha "+(i+1)+" alguien no juega o juega dos veces"); r.forEach(p=>{ v[p.join("-")]=(v[p.join("-")]||0)+1; }); });
+          if(F.length!==2*(n-1)||Object.keys(v).length!==n*(n-1)) f.push(a+" "+TEMP_NOMBRE_DIV[d]+": el fixture tiene "+F.length+" fechas y "+Object.keys(v).length+" cruces distintos (van "+(2*(n-1))+" y "+(n*(n-1))+")");
+          const u=T.partidos[d]&&T.partidos[d][1]; (u||[]).forEach(p=>{ if(!F[0].some(x=>x[0]===p[0]&&x[1]===p[1])) f.push(a+": la fecha 1 no respeta "+p.join("-")); }); }); });
+      return f.length?_dmal(f.length+" problema(s) en las temporadas escritas",f):_dok(L.map(a=>a+": "+temporadaDe(a).lineas+" líneas").join(" · ")+", sin errores");
+    }});
+  devDoctorRegistrar({id:"temporada_se_devuelve", area:"motor", n:"Jugar una temporada escrita no deja los datos de 2026 cambiados",
+    arreglo:"js/temporadas.js temporadaPoner(): todo lo que cambia se anota en _tempAntes y se devuelve; js/data-liga.js activarLiga() la llama.",
+    fn:function(){
+      const a=temporadasDisponibles()[0], T=a&&temporadaDe(a); if(!T) return _dok("sin temporadas escritas");
+      const antes=TEMP_ACT, foto=()=>JSON.stringify([Object.keys(CLUB_INFO_2026).map(k=>k+CLUB_INFO_2026[k].dt),_tempClubes().map(c=>c.id+c.fuerza),Object.keys(PLANTELES_REALES).filter(k=>PLANTELES_REALES[k][a]).length]), f=[];
+      try{ temporadaPoner(null); const f0=foto(); temporadaPoner(T); const f1=foto(), dt=Object.keys(T.dt).filter(id=>CLUB_INFO_2026[id].dt!==T.dt[id]); temporadaPoner(null);
+        if(f1===f0) f.push("poner "+a+" no cambia nada"); if(dt.length) f.push("no quedó el técnico escrito de "+dt.join(", ")); if(foto()!==f0) f.push("al salir de "+a+" quedaron técnicos, fuerzas o planteles cambiados en 2026"); }
+      finally{ temporadaPoner(antes); }
+      return f.length?_dmal(f[0],f):_dok(a+" se pone y se saca limpio");
+    }});
+  devDoctorRegistrar({id:"calendario_sin_choques", area:"motor", n:"Nadie juega dos partidos el mismo día ni al día siguiente, y la liga no parte en abril",
+    arreglo:"js/calendario-real.js acomodarCalendario() y js/temporadas.js fechasLiga().",
+    fn:function(){
+      const f=[], sE=E, act=TEMP_ACT;
+      const CASOS=[["CC",2026,2026],["UC",2026,2026],["SW",2026,"2026b"],["CC",2028,2026],["SW",2028,"2026b"]]; temporadasDisponibles().forEach(a=>{ const T=temporadaDe(a); if(T) CASOS.push([T.div[2026][0],a,2026,T],[T.div["2026b"][0],a,"2026b",T]); });
+      try{ CASOS.forEach(k=>{ const T=k[3]||null;
+          E={club:k[0],anio:k[1],eraBase:k[2],flags:{},copas:null,tempBase:T?T.anio:null,ligaMod:T?_tempCopia(T.div):null,zonaSeg:T?Object.assign({},T.zonas):null};
+          activarLiga(k[2]); const cal=construirCalendario(k[0],k[1],true), L=cal.filter(p=>p.tipo==="liga"), nom=k[0]+" "+k[1];
+          const ch=choquesCalendario(cal,k[1],2); if(ch.length) f.push(nom+": "+ch.length+" partido(s) pegados, por ejemplo "+ch[0].map(p=>(p.torneo||"liga")+" "+p.f.d+"/"+p.f.m).join(" y "));
+          if(L.length!==30) f.push(nom+": "+L.length+" fechas de liga (son 30)"); else if(L[0].f.m>3) f.push(nom+": la liga parte el "+L[0].f.d+"/"+L[0].f.m+" (en Chile parte entre enero y marzo)"); }); }
+      catch(e){ f.push("se cayó: "+e.message); }
+      finally{ E=sE; if(E) activarLiga(E.eraBase); else temporadaPoner(act); }
+      if(sE&&sE.calendario&&(sE.anio||0)>=2010){ const ch=choquesCalendario(sE.calendario.slice(sE.idx||0),sE.anio,1); if(ch.length) f.push("tu partida: "+ch.length+" día(s) con dos partidos"); }
+      return f.length?_dmal(f.length+" problema(s) de fechas",f):_dok(CASOS.length+" calendarios armados: ningún partido pegado a otro y la liga parte cuando corresponde");
+    }});
+  devDoctorRegistrar({id:"fixture_b_2026", area:"contenido", n:"La Primera B 2026 usa sus 240 cruces reales",
+    arreglo:"js/temporadas.js FIXTURE_B_2026 (ficha del torneo).",
+    fn:function(){
+      const v={}, ids=LIGA_B_2026.map(c=>c.id), f=[]; FIXTURE_B_2026.forEach((r,i)=>{ if(new Set([].concat.apply([],r)).size!==16) f.push("fecha "+(i+1)+" incompleta"); r.forEach(p=>{ v[p.join("-")]=1; p.forEach(x=>{ if(ids.indexOf(x)<0) f.push("fecha "+(i+1)+": "+x+" no es de la B"); }); }); });
+      if(FIXTURE_B_2026.length!==30||Object.keys(v).length!==240) f.push(FIXTURE_B_2026.length+" fechas y "+Object.keys(v).length+" cruces");
+      const act=TEMP_ACT, F=(function(){ try{ TEMP_ACT=null; return fixtureDeLiga(LIGA_B_2026,"2026b",2026); } finally{ TEMP_ACT=act; } })(); if(JSON.stringify(F[0])!==JSON.stringify(FIXTURE_B_2026[0])) f.push("el juego no lo está usando");
+      return f.length?_dmal(f[0],f):_dok("30 fechas, 240 cruces, y el juego los usa");
+    }});
+  devDoctorRegistrar({id:"dia_cero", area:"interfaz", n:"El primer día no te retan por una tabla que todavía no existe",
+    arreglo:"js/carrera.js progresoObjetivo() (posición) · js/historia-carrera.js panelEraEnClub() (mejor campaña) · js/ui.js bloqueRivalPasado (rival de copa).",
+    fn:function(){
+      if(!E||!E.temporada) return _dok("sin partida");
+      const f=[], tmp=E.temporada, m={tipo:"pos",meta:1,t:"Salir campeón"};
+      try{ E.temporada=Object.assign({},tmp,{pj:0}); const p=progresoObjetivo(m); if(p.estado!=="encamino"||/Vas /.test(p.txt)) f.push("con 0 partidos la meta de posición sale «"+p.estado+"» ("+p.txt+")");
+        const g=progresoObjetivo({tipo:"grupo",grupo:"sponsors",meta:999,t:"x"}); if(g.estado==="riesgo") f.push("con 0 partidos la meta de un grupo ya sale en riesgo ("+g.txt+")");
+        if(typeof panelEraEnClub==="function"&&/Mejor campaña/.test(panelEraEnClub().textContent)&&!(E.archivo&&(E.archivo.temps||[]).some(t=>t.club===E.club))) f.push("con 0 partidos ya hay «Mejor campaña»");
+        E.temporada=Object.assign({},tmp,{pj:12}); const u=E.tabla&&progresoObjetivo({tipo:"pos",meta:-3,t:"imposible"}); if(u&&u.estado!=="riesgo") f.push("con 12 partidos una meta imposible no avisa"); }
+      finally{ E.temporada=tmp; }
+      return f.length?_dmal(f[0],f):_dok("sin partidos no hay «meta en riesgo» ni «mejor campaña»; desde la quinta fecha sí avisa");
+    }});
+  devDoctorRegistrar({id:"propias_siguen", area:"contenido", n:"Desde el segundo año cada club sigue teniendo decisiones suyas, y ninguna habla de algo que ya pasó",
+    arreglo:"js/motor.js decisionVigente() y textoVigente(). A un club sin nada propio se le escribe (molde: js/data-nuevos-2027.js).",
+    fn:function(){
+      const sE=E, act=TEMP_ACT, f=[], a=temporadasDisponibles()[0], T=a&&temporadaDe(a); if(!T) return _dok("sin temporadas escritas"); let n=0, tot=0;
+      try{ [2026,"2026b","2026c"].forEach(d=>{ T.div[d].forEach(id=>{ E={club:id,anio:a,eraBase:d,flags:{},decHechas:{},decPend:[],tempBase:a,ligaMod:_tempCopia(T.div),zonaSeg:Object.assign({},T.zonas)}; activarLiga(d); E.dt=(CLUB_INFO_2026[id]||{}).dt||"";
+          const L=DECISIONES.filter(x=>x.club===id&&decisionVigente(x,a)); n++; tot+=L.length; if(L.length<2) f.push((CLUB_INFO_2026[id]||{}).n+" ("+id+"): "+L.length+" decisión(es) suyas en "+a);
+          L.filter(x=>x.anio<a&&/\b20[0-2]\d\b/.test(textoDecision(x))).forEach(x=>f.push(x.id+" habla de un año que ya pasó")); }); }); }
+      catch(e){ f.push("se cayó: "+e.message); }
+      finally{ E=sE; if(E) activarLiga(E.eraBase); else temporadaPoner(act); }
+      return f.length?_dmal(f.length+" club(es) o texto(s) por ver",f):_dok(n+" clubes en "+a+", "+(tot/n).toFixed(1)+" decisiones propias cada uno");
+    }});
+  devDoctorRegistrar({id:"temporada_editor", area:"interfaz", n:"El editor de temporadas escribe la línea en su sección y avisa el error con su línea",
+    arreglo:"js/dev-temporada.js temporadaAgregarLinea() y devPintarTemporada().",
+    fn:function(){
+      const f=[], a=temporadasDisponibles()[0]; if(!a) return _dok("sin temporadas escritas");
+      let t=temporadaAgregarLinea(temporadaTexto(a),"TECNICOS","Coquimbo Unido: Prueba Doctor"); let T=leerTemporada(a,t); if(T.dt.COQ!=="Prueba Doctor"||T.errores.length) f.push("la línea del técnico no quedó en su sección");
+      t=temporadaAgregarLinea("[ASCENSOS]\n","FUERZA","Cobreloa: 66"); if(!/\[FUERZA\]\nCobreloa: 66/.test(t)) f.push("no creó la sección que faltaba");
+      T=leerTemporada(a,temporadaTexto(a)+"\n[TECNICOS]\nColo Colito: Nadie"); const n=(temporadaTexto(a)+"\n[TECNICOS]\nColo Colito: Nadie").split("\n").length; if(!T.errores.some(x=>x.linea===n&&/Colo Colito/.test(x.t))) f.push("un club mal escrito no se avisa con su línea");
+      const m=temporadaMolde(a+1), M=leerTemporada(a+1,m); if(M.errores.length) f.push("el molde de un año nuevo trae errores: "+M.errores[0].t);
+      return f.length?_dmal(f[0],f):_dok("formularios, errores con línea y molde del año siguiente");
+    }});
+}
+
+;
 /* ==== js/dev-partido.js ==== */
 "use strict";
 
@@ -53663,10 +54414,10 @@ devDoctorRegistrar({id:"gritos_banda", area:"motor", n:"Las órdenes desde la ba
     GRITOS.forEach(g=>{ P._nGritos=0; if(!gritoPoner(P,g.id,null,true)){ f.push(g.id+": no se puede pedir"); return; } if(foto()===f0) f.push(g.id+": no mueve nada"); gritoSacar(P,g.id); if(foto()!==f0) f.push(g.id+": al apagarlo no vuelve como estaba"); });
     P._nGritos=0; gritoPoner(P,"izq",null,true); gritoPoner(P,"der",null,true); if(gritoActivo(P,"izq")) f.push("izquierda y derecha a la vez"); ["corto","arriba","marca","calma"].forEach(i=>gritoPoner(P,i,null,true)); if(Object.keys(P._gritos).length>GRITOS_MAX) f.push("quedan "+Object.keys(P._gritos).length+" órdenes prendidas a la vez"); });
   
-  const mide=function(pone){ return _docPartidoVivo(function(P){ E.tactica.bloque="Medio"; E.tactica.mentalidad="Equilibrado"; pone(P); const st=_cvNuevoEstado(P); let y=0,x=0,n=0,cerca=0; for(let t=0;t<240;t+=0.05){ st.pl=null; _cvPlanVivo(st,P); const pl=st.pl; _cvStep(null,0.05,st); st.pl=pl; const o=st.own>=0?st.jug[st.own]:null; if(o&&o.mio===true){ y+=o.y; n++; } x+=st.jug.filter(p=>p.mio===true&&p.rol==="def").reduce((a,p)=>a+p.x,0)/4; if(pl.marca){ const a=st.jug[pl.marca.mi],b=st.jug[pl.marca.ri]; if(Math.hypot((a.x-b.x)*105,(a.y-b.y)*68)<6) cerca++; } } return {y:n?y/n:0.5,x:x/4800,cerca:cerca/4800}; }); };
+  const mide=function(pone){ return _docPartidoVivo(function(P){ E.tactica.bloque="Medio"; E.tactica.mentalidad="Equilibrado"; pone(P); const st=_cvNuevoEstado(P); let y=0,x=0,n=0,cerca=0,nm=0; for(let t=0;t<240;t+=0.05){ st.pl=null; _cvPlanVivo(st,P); const pl=st.pl; _cvStep(null,0.05,st); st.pl=pl; const o=st.own>=0?st.jug[st.own]:null; if(o&&o.mio===true){ y+=o.y; n++; } x+=st.jug.filter(p=>p.mio===true&&p.rol==="def").reduce((a,p)=>a+p.x,0)/4; if(pl.marca&&o&&o.mio!==true){ nm++; const a=st.jug[pl.marca.mi],b=st.jug[pl.marca.ri]; if(Math.hypot((a.x-b.x)*105,(a.y-b.y)*68)<6) cerca++; } } return {y:n?y/n:0.5,x:x/4800,cerca:nm?cerca/nm:1}; }); };
   const I=mide(P=>{ gritoPoner(P,"izq",null,true); }), D=mide(P=>{ gritoPoner(P,"der",null,true); }), U=mide(P=>{ gritoPoner(P,"arriba",null,true); }), A=mide(P=>{ gritoPoner(P,"atras",null,true); }), M=mide(P=>{ gritoPoner(P,"marca",null,true); });
-  if(I&&D){ if(D.y-I.y<0.1) f.push("cargar por la izquierda o por la derecha se ve igual en la cancha ("+I.y.toFixed(2)+" y "+D.y.toFixed(2)+")"); if((U.x-A.x)*105<5) f.push("la línea casi no se mueve entre «achiquen» y «todos atrás» ("+((U.x-A.x)*105).toFixed(1)+" m)"); if(M.cerca<0.25) f.push("el que marca encima casi nunca está cerca ("+Math.round(M.cerca*100)+" % del tiempo)");
-    det.push("la pelota se carga "+Math.round(Math.abs(D.y-I.y)*68)+" m de un lado a otro · la línea sube "+((U.x-A.x)*105).toFixed(0)+" m · marca encima a menos de 6 m el "+Math.round(M.cerca*100)+" % del tiempo"); }
+  if(I&&D){ if(D.y-I.y<0.1) f.push("cargar por la izquierda o por la derecha se ve igual en la cancha ("+I.y.toFixed(2)+" y "+D.y.toFixed(2)+")"); if((U.x-A.x)*105<5) f.push("la línea casi no se mueve entre «achiquen» y «todos atrás» ("+((U.x-A.x)*105).toFixed(1)+" m)"); if(M.cerca<0.5) f.push("el que marca encima casi nunca está cerca ("+Math.round(M.cerca*100)+" % del tiempo que la tiene el rival)");
+    det.push("la pelota se carga "+Math.round(Math.abs(D.y-I.y)*68)+" m de un lado a otro · la línea sube "+((U.x-A.x)*105).toFixed(0)+" m · marca encima a menos de 6 m el "+Math.round(M.cerca*100)+" % del tiempo que la tiene el rival"); }
   return f.length?_dmal(f.length+" problema(s)",f.concat(det)):_dok(det.join(" · ")); }); }});
 
 
@@ -59086,6 +59837,46 @@ function efectoCalendario(txt){
   return null;
 }
 
+
+
+
+var _CR_ANCLA=/^(Copa Chile|Copa de la Liga|Copa Argentina)$/;
+function _crNum(f,anio){ return Math.round((Date.UTC(anio,(f.m||1)-1,f.d||1)-Date.UTC(anio,0,1))/86400000); }
+function _crDesde(n,anio){ const d=new Date(Date.UTC(anio,0,1+n)); return {m:d.getUTCMonth()+1, d:d.getUTCDate()}; }
+function choquesCalendario(cal,anio,min){
+  const L=(cal||[]).filter(p=>p&&p.f&&!p.jugado).map(p=>({p:p,n:_crNum(p.f,anio)})).sort((a,b)=>a.n-b.n), out=[];
+  for(let i=1;i<L.length;i++) if(L[i].n-L[i-1].n<(min||2)) out.push([L[i-1].p,L[i].p]);
+  return out;
+}
+function acomodarPartido(p,cal,anio){
+  if(!p||!p.f||p.jugado||p.real||p.tipo!=="copa"||!_CR_ANCLA.test(p.torneo||"")) return false;
+  const n0=_crNum(p.f,anio), otros=cal.filter(x=>x!==p&&x.f).map(x=>_crNum(x.f,anio)), libre=(n,h)=>otros.every(o=>Math.abs(o-n)>=h);
+  if(libre(n0,3)) return false;
+  const mismos=cal.filter(x=>x!==p&&x.f&&x.torneo===p.torneo).map(x=>_crNum(x.f,anio)), antes=mismos.filter(n=>n<=n0), desp=mismos.filter(n=>n>n0);
+  const lo=antes.length?Math.max.apply(null,antes)+1:14, hi=desp.length?Math.min.apply(null,desp)-1:n0+12;
+  let mejor=null;
+  [3,2].some(h=>{ for(let n=lo;n<=hi;n++){ if(n<14||n>350||!libre(n,h)) continue; const dia=new Date(Date.UTC(anio,0,1+n)).getUTCDay(), c=Math.abs(n-n0)+((dia===2||dia===3||dia===4)?0:1.5); if(!mejor||c<mejor.c) mejor={n:n,c:c}; } return !!mejor; });
+  if(!mejor||mejor.n===n0) return false;
+  p.f=_crDesde(mejor.n,anio); return true;
+}
+
+
+function correrLiga(p,cal,anio){
+  if(!p||!p.f||p.jugado||p.tipo!=="liga") return false;
+  const n0=_crNum(p.f,anio), otros=cal.filter(x=>x!==p&&x.f).map(x=>_crNum(x.f,anio)), hueco=n=>otros.length?Math.min.apply(null,otros.map(o=>Math.abs(o-n))):9;
+  if(hueco(n0)>=2) return false;
+  const antes=otros.filter(o=>o<n0), desp=otros.filter(o=>o>n0), lo=antes.length?Math.max.apply(null,antes)+1:14, hi=desp.length?Math.min.apply(null,desp)-1:n0+4;
+  let mejor=null; for(let n=Math.max(lo,n0-4);n<=Math.min(hi,n0+4);n++){ const v=Math.min(2,hueco(n))*10-Math.abs(n-n0); if(!mejor||v>mejor.v) mejor={n:n,v:v}; }
+  if(!mejor||hueco(mejor.n)<=hueco(n0)) return false;
+  p.f=_crDesde(mejor.n,anio); return true;
+}
+function acomodarCalendario(cal,anio){
+  if(!cal||!cal.length||(anio||0)<2010) return cal;
+  let n=0; cal.forEach(p=>{ if(acomodarPartido(p,cal,anio)) n++; }); cal.forEach(p=>{ if(correrLiga(p,cal,anio)) n++; });
+  if(n) cal.sort((a,b)=>_crNum(a.f,anio)-_crNum(b.f,anio));
+  return cal;
+}
+
 function _crEsVotoANFP(dec){ return !!dec&&(dec.id==="b_anfp_voto"||/Consejo de Presidentes|Votaci[oó]n en la ANFP/i.test(dec.t||"")); }
 function _crTipoVoto(op,tier){
   const t=(op&&op.t)||"";
@@ -59111,6 +59902,12 @@ function aplicarFixtureANFP(tipo){
 }
 
 (function(){
+  if(typeof construirCalendario==="function" && !construirCalendario._sinChoques){
+    const orig=construirCalendario;
+    construirCalendario=function(clubId,anio,conCopa){ return acomodarCalendario(orig(clubId,anio,conCopa),anio); };
+    Object.keys(orig).forEach(k=>construirCalendario[k]=orig[k]);
+    construirCalendario._sinChoques=true;
+  }
   if(typeof resolverTokens==="function" && !resolverTokens._cr){
     const orig=resolverTokens;
     resolverTokens=function(txt,Eg,extra){
@@ -61763,7 +62560,7 @@ function panelEraEnClub(){
   [["Temporadas",ts.filter(t=>!t.actual).length+(ts.some(t=>t.actual)?" + la actual":"")],["PJ (liga)",tot.pj],["G-E-P",tot.pg+"-"+tot.pe+"-"+tot.pp],["Goles",tot.gf+" : "+tot.gc],["Rendimiento",rend+" %"],
    ["Títulos",(E.titulos||[]).length]].forEach(([k,v])=>{ const d=el("div","hc-num"); d.innerHTML="<b>"+escHtml(String(v))+"</b><span>"+k+"</span>"; g.appendChild(d); });
   p.cuerpo.appendChild(g);
-  const conPos=ts.filter(t=>t.pos);
+  const conPos=ts.filter(t=>t.pos&&!(t.actual&&!(E.temporada&&E.temporada.pj)));   
   if(conPos.length>=2){
     const w=el("div","hc-graf-wrap"); w.innerHTML='<div class="mini">Posición final por temporada (arriba es mejor)</div>'+
       svgLineaSimple(conPos.map(t=>({x:t.anio,y:t.pos,marca:t.campeon||t.copa,etq:t.anio+": "+t.pos+"°"+(t.actual?" (en curso)":"")})),{invertir:true,min:1,max:Math.max.apply(null,conPos.map(t=>t.equipos||t.pos)),titulo:"posiciones"});
@@ -63816,6 +64613,191 @@ function _almaDec9077(id,i,x){
       ALMA_9077[id].forEach((x,i)=>{ const d=_almaDec9077(id,i,x); if(!DECISIONES.some(y=>y.id===d.id)) DECISIONES.push(d); });
     });
   }catch(e){ console.error("alma 9077:",e); }
+})();
+
+;
+/* ==== js/data-nuevos-2027.js ==== */
+"use strict";
+
+
+
+
+
+
+
+(function almaNuevos2027(){
+  if(typeof DECISIONES==="undefined"||!Array.isArray(DECISIONES)||typeof _o801!=="function"||typeof _d801!=="function") return;
+  const o=_o801, d=_d801;
+  [
+
+d("quu27_sello","QUU",2027,"finanzas","alto",2,
+  "La camiseta y la bahía",
+  "Una empresa del parque industrial quiere su nombre en la camiseta celeste. Paga más que todos los otros avisos juntos. En 2018 cientos de vecinos de Quintero y Puchuncaví terminaron en urgencias por los gases, y la Corte Suprema les dio la razón contra el Estado. En la tribuna hay gente que estuvo ahí.",
+  [o("Aceptar: el club también tiene que comer","Plata al tiro. Vergüenza después.",46,{sponsors:12,comunidad:-16,socios:-8},
+    "Se pagan tres meses de sueldos. Nadie compra la camiseta nueva en Quintero.","Entra la plata y se va gente del estadio.","Un apoderado de la escuela de fútbol devolvió el buzo con una carta. La foto dio la vuelta a la región.",
+    {be:{plata:48},me:{plata:40,moral:-2},we:{plata:34,prestigio:-3},wg:{hinchada:-12}}),
+   o("Rechazar y decir por qué","Los sueldos los buscas en otra parte.",44,{comunidad:18,hinchada:10,sponsors:-10},
+    "La ciudad se pone la camiseta. Dos almacenes y una pescadería juntan un aviso chico.","Te aplauden. El tesorero te muestra la planilla.","Te aplauden una semana. El mes siguiente se paga tarde.",
+    {be:{plata:8,prestigio:3,moral:3},me:{prestigio:2},we:{plata:-14,moral:-3}}),
+   o("Que pague la escuela de fútbol, sin logo en el primer equipo","Ni limpio ni sucio.",56,{comunidad:-4,sponsors:4,socios:2},
+    "Hay balones y colación para los niños. El debate sigue en la feria.","La mitad te lo agradece y la otra mitad te lo cobra.","La empresa sacó un comunicado que decía otra cosa. Quedaste tú dando explicaciones.",
+    {be:{plata:18,cantera:2},me:{plata:14},we:{plata:10,prestigio:-2},wg:{comunidad:-8}})]),
+d("quu27_raul","QUU",2027,"institucional","alto",1,
+  "Dos mil quinientas personas",
+  "El Raúl Vargas Verdejo es municipal y recibe a unas 2.500 personas. El profesionalismo trae exigencias de camarines, luz y seguridad. La cancha alternativa es la de Concón, y Concón ahora es rival de división.",
+  [o("Arreglar el Raúl Vargas con el municipio","Caro y lento, pero en casa.",48,{comunidad:12,anfp:4,directorio:-4},
+    "Queda pintado, con luz y con camarines decentes. El primer partido parece fiesta patronal.","Se cumple lo mínimo. Las duchas de la visita salen frías.","La obra se atrasó y hubo que jugar la primera fecha con permiso especial.",
+    {be:{plata:-26,estadio:5},me:{plata:-28,estadio:3},we:{plata:-34,estadio:1}}),
+   o("Partir de local en Concón","Barato. Celebras el regreso en la casa del vecino.",40,{directorio:6,hinchada:-12,comunidad:-10},
+    "La caja respira. Quintero mira el regreso desde la micro.","Va poca gente y casi toda reclama.","Hubo más hinchas de Concón mirando desde afuera que tuyos adentro.",
+    {be:{plata:8},me:{plata:4,moral:-2},we:{plata:-2,moral:-4}}),
+   o("Jornadas de trabajo con los socios","Brocha, carretilla y porotos.",52,{socios:14,comunidad:10,anfp:-4},
+    "Un sábado llegaron ochenta personas con herramientas. Eso no lo compra nadie.","Avanza lento, pero avanza.","Quedó bonito y no pasó la revisión.",
+    {be:{plata:-8,estadio:3,moral:4},me:{plata:-10,estadio:2},we:{plata:-18}})]),
+d("quu27_pegas","QUU",2027,"camarin","medio",2,
+  "Los que te subieron tienen otra pega",
+  "El profesionalismo pide entrenar en las mañanas. Varios del plantel que salió campeón en Tercera trabajan en otra cosa, y dejarla por un contrato de diez meses es una apuesta con la plata de su casa.",
+  [o("Contrato completo a los que quieran dejar todo","Les pides que salten. Tú también saltas.",50,{camarin:14,directorio:-8},
+    "Saltan casi todos. Corren como si les fuera la vida, porque les va.","Saltan los más jóvenes. Los de treinta y tantos se quedan mirando.","Dos dejaron la pega y a mitad de año el cuerpo no les dio. Te cruzas con ellos en la feria.",
+    {be:{plata:-18,moral:6},me:{plata:-14,moral:2},we:{plata:-18,moral:-4}}),
+   o("Entrenar en la tarde y que nadie renuncie","Menos trabajo, nadie queda en la calle.",42,{camarin:10,tecnico:-10},
+    "El grupo se mantiene. El técnico acomoda lo que puede.","Llegan cansados, pero llegan.","En la segunda parte de los partidos se nota la diferencia con los que viven de esto.",
+    {be:{moral:4},me:{moral:2,plantel:-1},we:{plantel:-2,moral:-2}}),
+   o("Traer profesionales y agradecerles a los otros","Así funciona. Nadie te va a saludar.",46,{tecnico:8,camarin:-14,comunidad:-8},
+    "El equipo sube un cambio. El asado de despedida terminó temprano.","Llegan tres buenos y dos que venían a cobrar.","Los nuevos no conocían ni el estadio. Los viejos lo contaron en toda la comuna.",
+    {be:{plata:-16,plantel:3},me:{plata:-18,plantel:1,moral:-3},we:{plata:-20,moral:-6}})]),
+d("quu27_anonima","QUU",2027,"institucional","alto",5,
+  "Ya una vez fueron sociedad anónima",
+  "En los ochenta el club se hizo sociedad anónima. Poco después bajó, bajó de nuevo y entró en receso. Ahora un inversionista de Santiago ofrece comprar la mitad y pagar las deudas. Los más viejos se saben el final de esa película.",
+  [o("No vender: el club es de Quintero","Orgullo. Y las deudas siguen siendo tuyas.",40,{socios:16,comunidad:10,directorio:-8},
+    "La asamblea se para a aplaudir. El lunes llaman del banco igual.","Se queda en casa. Todos ponen un poco.","Se quedaron con el club y con las cuentas.",
+    {be:{prestigio:3},me:{plata:-6},we:{plata:-14}}),
+   o("Vender con cláusula: nombre, colores y estadio no se tocan","El papel aguanta todo. Hasta que no.",54,{directorio:10,socios:-10},
+    "Entra la plata y se respeta lo firmado.","Se respeta casi todo. El celeste de la camiseta nueva es otro celeste.","A los tres meses ya estaban hablando de jugar en Viña.",
+    {be:{plata:52},me:{plata:44,moral:-2},we:{plata:38,prestigio:-4},wg:{hinchada:-10}}),
+   o("Que lo decida la asamblea","Lento, ruidoso y de todos.",46,{socios:12,anfp:-2},
+    "Gana el no por doce votos. Al menos nadie te va a echar la culpa.","Se vota dos veces porque faltaban firmas.","Se gritaron cosas que en un pueblo no se olvidan.",
+    {be:{capital:4},me:{capital:1},we:{moral:-3},wg:{directorio:-8}})]),
+d("quu27_aviacion","QUU",2027,"hinchada","medio",6,
+  "Sesenta y cinco años el 10 de junio",
+  "El club nació el 10 de junio de 1962 en la Base Aérea de Quintero, para formar jugadores de Deportes Aviación. Quedan pocos de esa época. Se puede hacer algo con ellos, con los auspiciadores o con nadie.",
+  [o("Partido de viejos cracks y puertas abiertas","No deja un peso.",36,{comunidad:14,hinchada:10},
+    "Entró a la cancha gente que no pisaba el pasto hace cuarenta años.","Llovió, y se quedaron igual.","Llovió y se suspendió. Los viejos se sacaron la foto debajo de la marquesina.",
+    {be:{plata:-6,moral:4,socios:2},me:{plata:-6,moral:2},we:{plata:-8}}),
+   o("Cena de aniversario con auspiciadores","Corbata y transferencia.",48,{sponsors:12,comunidad:-6},
+    "Se juntó para dos meses de arriendo del bus.","Salió hecha y poco más.","Los fundadores quedaron en la mesa del fondo. Se notó.",
+    {be:{plata:24},me:{plata:12},we:{plata:4},wg:{socios:-8}}),
+   o("Este año no: hay partido el domingo","Nadie va a decir nada. Ese es el problema.",30,{tecnico:6,comunidad:-6},
+    "El plantel entrena tranquilo.","Un par de llamados molestos.","El aniversario lo celebraron sin ti en la sede de una junta de vecinos.",
+    {be:{moral:2},me:{},we:{prestigio:-1},wg:{socios:-6}})]),
+d("quu27_tarifa","QUU",2027,"hinchada","medio",3,
+  "Cuánto vale volver",
+  "Son cuarenta años fuera del fútbol profesional y el estadio se va a llenar un par de veces. El directorio quiere cobrar el regreso. En la entrada va a estar la misma gente que hacía rifas cuando jugaban en Tercera.",
+  [o("Precio de Tercera todo el año","Lleno barato.",36,{hinchada:14,comunidad:8,directorio:-8},
+    "Se llena hasta el cerro. En la caja no se nota.","Buen ambiente, poca plata.","Se llenó el primero. Después era lunes con frío.",
+    {be:{moral:4,plata:-4},me:{moral:2,plata:-8},we:{plata:-12}}),
+   o("Precio profesional desde la primera fecha","Los costos son profesionales.",50,{directorio:10,hinchada:-12},
+    "Los dos primeros partidos pagan el mes.","Pagan refunfuñando.","Las rifas las hacían ellos. Te lo gritaron en la reja.",
+    {be:{plata:22},me:{plata:12},we:{plata:4,moral:-3}}),
+   o("Abono barato para los que estaban en Tercera","Hay que hacer una lista. Todos van a estar en la lista.",44,{socios:12,hinchada:6},
+    "Aparecen trescientos con carnet viejo. Ese día el club se sintió grande.","Funciona, con dos peleas en la fila.","Todo Quintero jura que iba siempre.",
+    {be:{plata:10,socios:3},me:{plata:6},we:{plata:-2}})]),
+
+d("lau27_papeles","LAU",2027,"gris","alto",1,
+  "El papel que falta",
+  "En 2021 el club había ganado el ascenso a la B en la cancha y lo perdió en el tribunal de la ANFP: seis puntos menos por una denuncia de documentación falsa en dos contratos. Hoy un refuerzo bueno llega a inscribirse con un papel que no calza. El representante dice que es un detalle.",
+  [o("No se inscribe hasta que esté todo en regla","Pierdes al jugador. Duermes.",38,{anfp:10,socios:10,tecnico:-8},
+    "El jugador firmó en otro lado. Tres meses después ese otro lado estaba en el tribunal.","Se demora un mes y llega fuera de forma.","Se fue, y te hizo un gol.",
+    {be:{prestigio:3,riesgo:-5},me:{riesgo:-4},we:{moral:-2,riesgo:-4}}),
+   o("Inscribirlo y arreglarlo después","Así se cayó todo la otra vez.",62,{tecnico:8,socios:-10,anfp:-8},
+    "Nadie revisó. Tú sí sabes.","Te piden aclararlo y alcanzas a corregir. Por poco.","Llegó la carta del tribunal. En Buin ya saben cómo termina.",
+    {be:{plantel:2,riesgo:6},me:{plata:-8,riesgo:8},we:{plata:-26,prestigio:-6,riesgo:14,moral:-6},wg:{hinchada:-16}}),
+   o("Pagar un abogado que revise todos los contratos","Nadie va a aplaudir un archivador.",40,{directorio:8,anfp:6},
+    "Aparecieron dos papeles más que no calzaban. Mejor que los encontraras tú.","Todo en orden. Salió caro saberlo.","Todo en orden, y el refuerzo se aburrió de esperar.",
+    {be:{plata:-10,riesgo:-10},me:{plata:-12,riesgo:-8},we:{plata:-14,riesgo:-6}})]),
+d("lau27_cuatro","LAU",2027,"camarin","medio",3,
+  "Cuatro derrotas",
+  "En 2024 el equipo pasó casi todo el año fuera del descenso y se cayó con cuatro derrotas seguidas al final. Nadie las ha olvidado. El técnico pide blindar al grupo antes de que llegue la primera mala racha.",
+  [o("Psicólogo para el plantel","Algunos se van a reír. Después van a ir.",42,{camarin:12,tecnico:6,directorio:-4},
+    "El que más se reía fue el primero en pedir hora.","Van la mitad. Es más que antes.","Lo usaron de excusa en la primera derrota.",
+    {be:{plata:-8,moral:6},me:{plata:-8,moral:3},we:{plata:-8,moral:-1}}),
+   o("Dos veteranos que ya se salvaron antes","Piernas gastadas, cabeza fría.",48,{camarin:6,directorio:-6},
+    "Ordenan el camarín sin levantar la voz.","Uno sirve. El otro se retira en agosto.","Llegaron a jubilar.",
+    {be:{plata:-18,plantel:1,moral:4},me:{plata:-18,moral:1},we:{plata:-20,moral:-3}}),
+   o("Prohibido hablar de 2024","Lo que no se habla se queda.",50,{directorio:6,camarin:-6},
+    "Nadie habla y el equipo gana. Por ahora.","Se habla igual, pero más bajito.","A la segunda derrota nadie supo qué decir.",
+    {be:{moral:2},me:{},we:{moral:-5}})]),
+d("lau27_paine","LAU",2027,"hinchada","medio",2,
+  "El clásico quedó en Tercera",
+  "El rival de toda la vida es Tricolor Municipal de Paine, el clásico de la provincia de Maipo. Con el ascenso ya no comparten división. Paine propone jugarlo igual, un amistoso con las dos barras.",
+  [o("Jugarlo con entrada liberada","Puede salir hermoso. Puede salir en las noticias.",52,{hinchada:14,comunidad:6,directorio:-6},
+    "Tres mil personas y ni un detenido. Se hablará de esto en Buin varios años.","Hubo empujones, y también hubo goles.","Volaron piedras en el segundo tiempo. Carabineros te pasó la cuenta y la prensa también.",
+    {be:{plata:-4,moral:4,socios:2},me:{plata:-8},we:{plata:-18,riesgo:8,prestigio:-3}}),
+   o("Jugarlo sin público y transmitirlo","Seguro y triste.",40,{directorio:4,hinchada:-6},
+    "Lo vieron más de los que cabían.","Se vio pixelado y se escuchó a los técnicos insultarse.","Las dos barras se juntaron afuera igual.",
+    {be:{plata:8},me:{plata:2},we:{riesgo:4}}),
+   o("No jugarlo: el plantel no está para eso","Tienes razón. No te lo van a perdonar.",36,{tecnico:8,hinchada:-12},
+    "El equipo llega entero a la primera fecha.","Un lienzo te recuerda de dónde vienes.","En Paine celebraron que les tuvieron miedo.",
+    {be:{moral:2},me:{moral:-1},we:{moral:-3}})]),
+d("lau27_toqui","LAU",2027,"institucional","medio",4,
+  "El nombre es de alguien",
+  "El escudo lleva a Lautaro, el toqui que peleó la Guerra de Arauco. Un auspiciador quiere una mascota: un muñeco con plumas y hacha. En Buin y Santiago viven miles de familias mapuche.",
+  [o("Conversarlo con una organización mapuche antes","Más lento que un muñeco.",42,{comunidad:14,sponsors:-6},
+    "No hay muñeco. Hay un bombo que suena distinto y un escudo mejor dibujado.","Se acordó algo sobrio. El auspiciador puso la mitad.","La reunión llegó tarde: el dibujo ya andaba en los volantes.",
+    {be:{prestigio:4,moral:2},me:{prestigio:2,plata:6},we:{prestigio:-1}}),
+   o("Aceptar la mascota","Es un muñeco, dicen.",54,{sponsors:12,comunidad:-14},
+    "Los niños se sacan fotos. Alguien te explica con paciencia por qué duele.","Se vende. No la quiere nadie que lleve ese apellido.","Salió en todos lados, y no por los goles. Hubo que guardarla y pedir disculpas.",
+    {be:{plata:22,prestigio:-1},me:{plata:16,prestigio:-2},we:{plata:4,prestigio:-6}}),
+   o("Ni mascota ni conversación","El escudo ya dice todo.",34,{socios:4,sponsors:-8},
+    "Nadie se enoja. Nadie se entera.","El auspiciador se fue donde Paine.","El auspiciador se fue y se llevó los buzos.",
+    {be:{},me:{plata:-4},we:{plata:-10}})]),
+d("lau27_tren","LAU",2027,"cantera","medio",5,
+  "Buin queda a un tren de Santiago",
+  "Los mejores cabros de la comuna se suben al tren y se prueban en los grandes. El que queda, vuelve en la noche. Al que cortan, lo cortan por teléfono. Tu mejor sub-16 tiene una citación para el lunes.",
+  [o("Hablar con la familia y ofrecerle un plan acá","Colegio, colación y minutos.",48,{comunidad:12,camarin:4},
+    "Se queda. Debuta antes que los que se fueron.","Se queda un año más.","Se fue el mismo lunes. La mamá te agradeció igual.",
+    {be:{plata:-8,cantera:5},me:{plata:-8,cantera:2},we:{plata:-6}}),
+   o("Dejarlo ir y asegurar un porcentaje","Frío, legal y por escrito.",44,{directorio:10,comunidad:-6},
+    "Firmado como corresponde. Si resulta, el club come diez años.","Aceptan la mitad de lo que pediste.","El papel quedó malo. Buin y los papeles.",
+    {be:{plata:16},me:{plata:8},we:{plata:2,riesgo:4}}),
+   o("Convenio con un grande: ellos eligen, tú formas","Eres semillero o eres club.",50,{directorio:8,socios:-12},
+    "Llegan balones, un kinesiólogo y dos juveniles a préstamo.","Llegan los balones.","Se llevaron a cuatro y mandaron una foto firmada.",
+    {be:{plata:20,cantera:2},me:{plata:12,cantera:-1},we:{plata:6,cantera:-5}})]),
+d("lau27_viejo","LAU",2027,"prensa","medio",2,
+  "Más viejo que Colo-Colo",
+  "Lautaro de Buin se fundó el 1 de febrero de 1923, dos años antes que Colo-Colo. En la tele igual lo presentan como un equipo nuevo. Un canal ofrece un reportaje, y quiere hablar de 2021.",
+  [o("Dar la nota completa, con 2021 incluido","Lo dices tú o lo dicen otros.",50,{prensa:14,socios:4},
+    "Se habló de los cien años y del castigo. Quedaste como alguien que da la cara.","Usaron más del castigo que de los cien años.","El título fue el castigo. Los cien años salieron en los créditos.",
+    {be:{prestigio:5},me:{prestigio:1},we:{prestigio:-3}}),
+   o("Solo si hablan de la historia","Condiciones a un canal que no te necesita.",48,{prensa:-6,socios:6},
+    "Aceptan. Tres minutos bonitos un domingo.","Lo dieron a la una de la mañana.","Lo hicieron igual, sin ti y con otros testigos.",
+    {be:{prestigio:3},me:{prestigio:1},we:{prestigio:-4}}),
+   o("Hacer el reportaje el club, con los socios","Celular, trípode y paciencia.",42,{socios:12,comunidad:8,prensa:-2},
+    "Una señora de noventa cantó el himno entero. Tuvo más visitas que el canal.","Quedó largo y sincero.","Lo vieron los de siempre.",
+    {be:{prestigio:4,socios:2},me:{prestigio:1},we:{}})])
+  ].forEach(x=>{ if(/^(quu27_pegas|quu27_tarifa|quu27_aviacion|lau27_paine)$/.test(x.id)) x.unaVez=true; if(!DECISIONES.some(y=>y.id===x.id)) DECISIONES.push(x); });
+
+  if(typeof ARCOS_EQUIPO!=="object") return;
+  ARCOS_EQUIPO.QUU=[{id:"quu_cuarenta",anio:2027,t:"Cuarenta años después",desc:"Quintero Unido estuvo en el fútbol profesional entre 1983 y 1987. Vuelve como campeón de la Tercera A.",
+    capitulos:[
+     {id:"quu_c1",t:"Fiesta o presupuesto",ctx:"La comuna quiere caravana, escenario y fuegos artificiales. La planilla profesional empieza a correr este mes y no perdona.",
+      ops:[{t:"Caravana sencilla: camión, bombo y la copa",d:"Barata y de verdad.",ef:{plata:-4,moral:3},grupos:{comunidad:12,hinchada:8},mem:"paseaste la copa de Tercera por Quintero arriba de un camión"},
+           {t:"Fiesta grande en la playa",d:"Una vez en cuarenta años.",ef:{plata:-24,moral:5},grupos:{hinchada:16,directorio:-10},mem:"gastaste en una noche lo que costaba un mes de sueldos en Quintero"},
+           {t:"Ninguna fiesta: hay que pagar sueldos",d:"Ordenado y antipático.",ef:{plata:4},grupos:{directorio:10,comunidad:-10},mem:"no hubo fiesta por el regreso de Quintero"}]},
+     {id:"quu_c2",t:"Quedarse",ctx:"La vez anterior duraron cinco temporadas y después vino el receso. Alguien propone escribir, ahora que están todos contentos, qué no se va a hacer aunque falte plata.",
+      ops:[{t:"Escribirlo y firmarlo: no se gasta lo que no hay",d:"Vas a perder refuerzos por esta hoja.",ef:{riesgo:-6},grupos:{socios:14,tecnico:-6},mem:"dejaste firmado en Quintero que no se gasta lo que no hay",cierra:true,logro:"de_la_comunidad"},
+           {t:"Apostar a subir a la B mientras dura la ola",d:"El impulso no vuelve.",ef:{plata:-16,plantel:2,riesgo:6},grupos:{hinchada:12,socios:-6},mem:"apostaste la caja de Quintero a subir de inmediato",cierra:true}]}
+    ]}];
+  ARCOS_EQUIPO.LAU=[{id:"lau_segunda_vez",anio:2027,t:"Ganarlo dos veces",desc:"Lautaro de Buin volvió al fútbol profesional con un 1-0 a Malleco Unido. El ascenso anterior, el de la B, se lo quitó un tribunal.",
+    capitulos:[
+     {id:"lau_c1",t:"Qué se cuelga en la pared",ctx:"En la sede hay un espacio vacío donde iba el banderín del ascenso de 2020 que nunca se jugó. Un grupo de socios quiere colgarlo igual. Otro quiere colgar la resolución del tribunal al lado.",
+      ops:[{t:"Colgar los dos",d:"Lo que ganaron y lo que hicieron mal.",ef:{prestigio:3},grupos:{socios:8,prensa:8,hinchada:-4},mem:"colgaste en Buin el banderín y también el castigo"},
+           {t:"Colgar solo el banderín",d:"En la cancha lo ganaron.",ef:{moral:3},grupos:{hinchada:14,anfp:-8},mem:"colgaste el banderín del ascenso que el tribunal le quitó a Buin"},
+           {t:"Dejar el espacio vacío",d:"Que lo llene este plantel.",ef:{moral:2},grupos:{camarin:12,socios:-4},mem:"dejaste vacío el lugar del banderín para que lo llenara el plantel"}]},
+     {id:"lau_c2",t:"Quién firma",ctx:"Para que no se repita, propones que ningún contrato valga sin dos firmas y revisión de los socios. Al directorio no le gusta que lo miren.",
+      ops:[{t:"Imponer las dos firmas",d:"Más lento, más pesado, más limpio.",ef:{riesgo:-10,capital:-4},grupos:{socios:14,directorio:-12},mem:"en Buin ningún contrato vale sin dos firmas",cierra:true,logro:"de_la_comunidad"},
+           {t:"Confiar en el directorio",d:"La otra vez también se confió.",ef:{riesgo:6},grupos:{directorio:12,socios:-10},mem:"dejaste los contratos de Buin en manos del directorio, igual que antes",cierra:true}]}
+    ]}];
 })();
 
 ;
@@ -72822,4 +73804,4 @@ function plegarVista(){
 
 ;
 ;self.__papaOK=1;
-self.JUEGO_ARCHIVOS=["js/util.js","js/iconos8.js","js/fondo8.js","js/explica.js","js/donar.js","js/idiomas.js","js/data-liga.js","js/data-escudos.js","js/data-plantel.js","js/data-grok.js","js/data-historia.js","js/data-periodistas.js","js/data-grupos.js","js/data-storylines.js","js/data-decisiones.js","js/data-decisiones-plus.js","js/data-eventos.js","js/data-proc.js","js/motor.js","js/partidas.js","js/data-estadios.js","js/data-clubes2026.js","js/data-grok-plus.js","js/data-b2026.js","js/data-segunda2026.js","js/data-clubes-meta.js","js/liga-registrar.js","js/data-argentina2026.js","js/data-2006.js","js/data-1925.js","js/data-1991-plus.js","js/partido.js","js/carrera.js","js/mercado.js","js/ia.js","js/data-copas2026.js","js/redes.js","js/reputacion.js","js/retrato.js","js/casino.js","js/bolsa.js","js/memoria.js","js/barra.js","js/logros.js","js/storylines.js","js/nube.js","js/servidor.js","js/ui-partido.js","js/data-kits.js","js/cancha.js","js/gritos.js","js/momentos.js","js/data-proximamente.js","js/ui.js","js/ventanas.js","js/multi.js","js/data-voz.js","js/data-tuits.js","js/data-tuits-76.js","js/plop-motor.js","js/data-grok-beta.js","js/data-32.js","js/data-35.js","js/data-36.js","js/data-historico.js","js/data-superprompt-83.js","js/data-formato2026.js","js/mundo.js","js/pulido.js","js/data-voz-76.js","js/data-epocas-78.js","js/federacion.js","js/federacion-poder.js","js/epoca-intro.js","js/data-tarea-e.js","js/data-huecos-87.js","js/data-planteles.js","js/data-caza-97.js","js/data-caza-98.js","js/data-plop-equipo.js","js/data-planteles-epoca.js","js/data-rigor-801.js","js/data-996.js","js/data-998.js","js/data-999.js","js/dev-esquema.js","js/dev-auditor.js","js/dev-editor.js","js/dev-clonar.js","js/dev-cobertura.js","js/dev-doctor.js","js/data-fixture2026.js","js/dev-decisiones.js","js/dev-banco.js","js/dev-3d.js","js/dev-orden.js","js/dev-partido.js","js/dev-diseno.js","js/data-afa-rigor.js","js/data-alma-9012.js","js/data-alma-9013.js","js/data-alma-9014.js","js/ui-jornada.js","js/data-preguntas-92.js","js/mundo-vivo.js","js/data-alma-arg.js","js/data-epocas-alma.js","js/copas-vivas.js","js/copas-epocas.js","js/mundo-epoca.js","js/offline.js","js/papa-armar.js","js/papa.js","js/vida-ui.js","js/calendario-real.js","js/noticias-relevantes.js","js/estadio-dibujo.js","js/plop-mejoras.js","js/economia-real.js","js/vida-real.js","js/amistosos.js","js/conmebol-ko.js","js/calendario-sofa.js","js/data-respuestas.js","js/prensa-real.js","js/historia-carrera.js","js/ajustes-real.js","js/arco3d.js","js/interfaz-aero.js","js/data-alma-9077.js","js/data-historia-clubes.js","js/poder-sombra.js","js/vida-hoy.js","js/metas-real.js","js/temporadas-archivo.js","js/data-ranuras.js","js/aero7.js","js/plop-perfil.js","js/data-plop-banco.js","js/plop-vivo.js","js/pizarra-auto.js","js/arco-realismo.js","js/arco-gl.js","js/red3d.js","js/cancha3d.js","js/entrada3d.js","js/data-estadios3d.js","js/estadio3d.js","js/modelo3d.js","js/bp3d.js","js/arranque-justo.js","js/extranjeros.js","js/rendimiento.js","js/ayudante.js","js/estrellas.js","js/sonido.js","js/correo.js","js/escritorio-vista.js","js/plegar.js"];
+self.JUEGO_ARCHIVOS=["js/util.js","js/iconos8.js","js/fondo8.js","js/explica.js","js/donar.js","js/idiomas.js","js/data-liga.js","js/data-escudos.js","js/data-plantel.js","js/data-grok.js","js/data-historia.js","js/data-periodistas.js","js/data-grupos.js","js/data-storylines.js","js/data-decisiones.js","js/data-decisiones-plus.js","js/data-eventos.js","js/data-proc.js","js/motor.js","js/partidas.js","js/data-estadios.js","js/data-clubes2026.js","js/data-grok-plus.js","js/data-b2026.js","js/data-segunda2026.js","js/temporadas.js","js/temporada-2027.js","js/data-clubes-meta.js","js/liga-registrar.js","js/data-argentina2026.js","js/data-2006.js","js/data-1925.js","js/data-1991-plus.js","js/partido.js","js/carrera.js","js/mercado.js","js/ia.js","js/data-copas2026.js","js/redes.js","js/reputacion.js","js/retrato.js","js/casino.js","js/bolsa.js","js/memoria.js","js/barra.js","js/logros.js","js/storylines.js","js/nube.js","js/servidor.js","js/ui-partido.js","js/data-kits.js","js/cancha.js","js/gritos.js","js/momentos.js","js/data-proximamente.js","js/ui.js","js/ventanas.js","js/multi.js","js/data-voz.js","js/data-tuits.js","js/data-tuits-76.js","js/plop-motor.js","js/data-grok-beta.js","js/data-32.js","js/data-35.js","js/data-36.js","js/data-historico.js","js/data-superprompt-83.js","js/data-formato2026.js","js/mundo.js","js/pulido.js","js/data-voz-76.js","js/data-epocas-78.js","js/federacion.js","js/federacion-poder.js","js/epoca-intro.js","js/data-tarea-e.js","js/data-huecos-87.js","js/data-planteles.js","js/data-caza-97.js","js/data-caza-98.js","js/data-plop-equipo.js","js/data-planteles-epoca.js","js/data-rigor-801.js","js/data-996.js","js/data-998.js","js/data-999.js","js/dev-esquema.js","js/dev-auditor.js","js/dev-editor.js","js/dev-clonar.js","js/dev-cobertura.js","js/dev-doctor.js","js/data-fixture2026.js","js/dev-decisiones.js","js/dev-banco.js","js/dev-3d.js","js/dev-orden.js","js/dev-temporada.js","js/dev-partido.js","js/dev-diseno.js","js/data-afa-rigor.js","js/data-alma-9012.js","js/data-alma-9013.js","js/data-alma-9014.js","js/ui-jornada.js","js/data-preguntas-92.js","js/mundo-vivo.js","js/data-alma-arg.js","js/data-epocas-alma.js","js/copas-vivas.js","js/copas-epocas.js","js/mundo-epoca.js","js/offline.js","js/papa-armar.js","js/papa.js","js/vida-ui.js","js/calendario-real.js","js/noticias-relevantes.js","js/estadio-dibujo.js","js/plop-mejoras.js","js/economia-real.js","js/vida-real.js","js/amistosos.js","js/conmebol-ko.js","js/calendario-sofa.js","js/data-respuestas.js","js/prensa-real.js","js/historia-carrera.js","js/ajustes-real.js","js/arco3d.js","js/interfaz-aero.js","js/data-alma-9077.js","js/data-nuevos-2027.js","js/data-historia-clubes.js","js/poder-sombra.js","js/vida-hoy.js","js/metas-real.js","js/temporadas-archivo.js","js/data-ranuras.js","js/aero7.js","js/plop-perfil.js","js/data-plop-banco.js","js/plop-vivo.js","js/pizarra-auto.js","js/arco-realismo.js","js/arco-gl.js","js/red3d.js","js/cancha3d.js","js/entrada3d.js","js/data-estadios3d.js","js/estadio3d.js","js/modelo3d.js","js/bp3d.js","js/arranque-justo.js","js/extranjeros.js","js/rendimiento.js","js/ayudante.js","js/estrellas.js","js/sonido.js","js/correo.js","js/escritorio-vista.js","js/plegar.js"];

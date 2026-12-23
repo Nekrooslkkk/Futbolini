@@ -117,7 +117,7 @@
       DEV_ON=true; if(!E.flags)E.flags={}; E.flags.dev=true;
       abrirEditorContenido();
       var tabs=document.querySelectorAll(".dev-tabs .ficha");
-      t(tabs.length===7, "el editor tiene 7 pestañas (Rigor/Club/Nuevo/Liga/Alma/Doctor/Exportar)");
+      t(tabs.length===8, "el editor tiene 8 pestañas (Rigor/Club/Nuevo/Liga/Alma/Doctor/Exportar/Temporada)");
       tabs[3].click(); // Liga
       var m=document.querySelector(".modal.dev-editor");
       t(!!m && !!m.querySelector(".dev-liga-nueva"), "la pestaña Liga ofrece 'Liga nueva — generar .js'");
@@ -344,6 +344,8 @@
       t(terminarPartido._jor10===true,"terminarPartido queda envuelto (captura la tabla antes/después)");
       t(vistaEscritorio._jor10===true,"vistaEscritorio queda envuelto (panel al escritorio)");
       nuevaPartida("CC",2026,"historico");
+      /* 7.9157 · el primero del calendario real puede ser de Copa Chile; la jornada es de liga */
+      E.idx=E.calendario.findIndex(function(p){ return p.tipo==="liga"; });
       var part=proximoPartido();
       t(!!part,"hay próximo partido");
       var P=iniciarPartido(part,"simular"); correrHasta(P,90);
