@@ -45,6 +45,8 @@ js/camisetas.js
 js/ia.js
 js/data-copas2026.js
 js/redes.js
+js/data-gente.js
+js/gente.js
 js/reputacion.js
 js/retrato.js
 js/casino.js

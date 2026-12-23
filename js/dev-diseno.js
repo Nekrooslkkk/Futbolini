@@ -68,10 +68,30 @@ function devDiseno8(){
   }
   return {f:f,det:det};
 }
+/* 7.9162 · botones que cumplen la misma función en la pantalla abierta. Dos botones visibles con el mismo nombre son repetidos,
+   salvo que sean filas de una lista (el «Negociar» de cada jugador: mismo padre, misma clase). Y dentro del partido no puede
+   quedar ningún «Jugar»/«Avanzar»: ya lo apretaste. */
+function _btnNombre(b){ let t=b.innerText||""; b.querySelectorAll(".pip,.vd-glob").forEach(g=>{ t=t.replace(g.innerText,""); });
+  return (t||b.getAttribute("aria-label")||b.title||"").replace(/[^a-záéíóúñü0-9 ]/gi," ").replace(/\s+/g," ").trim().toLowerCase(); }
+function _btnSeVe(b){ const r=b.getBoundingClientRect(), cs=getComputedStyle(b); return r.width>3&&r.height>3&&cs.visibility!=="hidden"&&cs.display!=="none"&&!b.closest(".oculto"); }
+function devBotonesRepetidos(){
+  const f=[], por={}, capa=document.getElementById("capa-modal"), raiz=(capa&&capa.children.length)?capa:document.body;
+  const B=[].slice.call(raiz.querySelectorAll("button,a[href],[role=button]")).filter(b=>_btnSeVe(b)&&!b.closest(".barra-datos"));   /* los datos de la barra (caja, deuda…) son datos, no botones */
+  B.forEach(b=>{ const k=_btnNombre(b); if(k.length>2&&!/^[\d mk]+$/.test(k)) (por[k]=por[k]||[]).push(b); });
+  Object.keys(por).forEach(k=>{ const L=por[k]; if(L.length<2) return;
+    const firma=b=>(((b.parentElement&&b.parentElement.className)||"")+"|"+b.className).replace(/\b(on|sel|activo|gris|verde|rojo|azul|bien|mal|mitad|alerta)\b/g,"").replace(/\s+/g," ").trim();
+    const tipos=[...new Set(L.map(firma))]; if(tipos.length>1) f.push("«"+k.slice(0,30)+"» está "+L.length+" veces ("+tipos.slice(0,3).map(t=>t.replace(/\s+/g,".").slice(0,34)).join(" / ")+")"); });
+  if(document.body.matches(".en-previa,.en-partido")) ["btnAvanzar","btnRapido","avanceGrande"].map(i=>document.getElementById(i)).concat([].slice.call(document.querySelectorAll(".dock-avanza"))).filter(b=>b&&_btnSeVe(b)).forEach(b=>f.push("adentro del partido sigue el botón «"+_btnNombre(b).slice(0,24)+"»"));
+  return {f:f,n:B.length};
+}
 if(typeof devDoctorRegistrar==="function"){
   devDoctorRegistrar({id:"diseno8", area:"interfaz", asinc:true,
     n:"Diseño de la 8.0: íconos y marca propios, vidrio cuadrado, textos que se leen, explicaciones detrás de «?», Jugar sin tapar nada y la barra del celular entera",
     arreglo:"css/estilo8.css · js/iconos8.js · js/fondo8.js · js/explica.js · scripts/marca.py · js/dev-diseno.js (devAuditaDiseno)",
     fn:async function(){ await new Promise(function(ok){ setTimeout(ok,0); });   /* el «?» se cuelga apenas termina la pintada (microtarea) */
       const r=devDiseno8(); return r.f.length?_dmal(r.f.length+" problema(s)",r.f.concat(r.det)):_dok(r.det.join(" · ")); }});
+  devDoctorRegistrar({id:"botones_repetidos", area:"interfaz",
+    n:"Ningún botón repetido en la pantalla abierta, y «Jugar» se va cuando ya estás adentro del partido",
+    arreglo:"js/dev-diseno.js devBotonesRepetidos() · js/interfaz-aero.js pintarAvanceGrande() · js/ui.js pintarDock() · css/estilo8.css (.en-previa / .en-partido). Todas las pantallas: bash test/escritorio.sh",
+    fn:function(){ const r=devBotonesRepetidos(); return r.f.length?_dmal(r.f.length+" repetido(s)",r.f):_dok(r.n+" botones a la vista, ninguno repetido"); }});
 }

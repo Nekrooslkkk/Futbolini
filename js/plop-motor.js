@@ -10,7 +10,7 @@
 
 /* ---------- personalidad por cuenta (voz) ---------- */
 const PLOP_PERSONAS={
-  "@barra_del_sur":{voz:"exaltado"}, "@pibe_popular23":{voz:"exaltado"}, "@albo_insomne":{voz:"exaltado"},
+  "@barra_del_sur":{voz:"exaltado"}, "@pibe_popular23":{voz:"exaltado"}, "@socio_insomne":{voz:"exaltado"},
   "@cuenta_troll":{voz:"ironico"}, "@garrafal_cl":{voz:"ironico"}, "@el_del_tercer_tiempo":{voz:"ironico"},
   "@dona_del_canal13":{voz:"tierno"}, "@tia_del_grupo":{voz:"tierno"},
   "@datofutbol_cl":{voz:"dato"},

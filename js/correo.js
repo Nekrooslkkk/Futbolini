@@ -130,7 +130,7 @@ function correoMontar(host){
   /* barra de herramientas */
   var tb=el("div","wm-tb"); tb.setAttribute("role","toolbar");
   var bt=function(ic,txt,fn,tit){ var b=el("button","wm-tbb"); b.type="button"; b.appendChild(el("span","wm-tbi",ic)); b.appendChild(el("span","wm-tbt",escHtml(txt))); b.title=tit||txt; b.onclick=fn; tb.appendChild(b); return b; };
-  var bResp=bt("↩️","Responder",function(){ var x=sel(); if(x&&x.dec&&typeof abrirDecision==="function") abrirDecision(x.dec.d,true); },"Responder: abre la decisión");
+ /* 7.9162 · «Responder» vive en el mensaje (abajo, verde): en la barra era el mismo botón dos veces */
   var bBorr=bt("🗑️","Eliminar",function(){ var x=sel(); if(!x||!x.m) return; x.m.borrado=!x.m.borrado; S.sel=null; guardarYpintar(); });
   bt("🔄","Enviar y recibir",function(){ estado.textContent="Recibiendo mensajes…"; setTimeout(pintar,450); });
   bt("✔️","Marcar como leído",function(){ correoEnCarpeta(correoMensajes(),S.carpeta).forEach(function(x){ correoMarcar(x,true); }); guardarYpintar(); },"Marca todo lo de esta carpeta como leído");
@@ -179,7 +179,7 @@ function correoMontar(host){
   }
   function pintarVista(){
     vista.innerHTML=""; var x=sel();
-    bResp.disabled=!(x&&x.dec); bBorr.disabled=!(x&&x.m);
+    bBorr.disabled=!(x&&x.m);
     bBorr.querySelector(".wm-tbt").textContent=(x&&x.m&&x.m.borrado)?"Recuperar":"Eliminar";
     if(!x){ vista.appendChild(el("p","wm-vacio","Selecciona un mensaje para leerlo.")); return; }
     var volver=el("button","wm-volver","← Volver a "+escHtml((CORREO_CARPETAS.filter(function(c){ return c[0]===S.carpeta; })[0]||[,,"la bandeja"])[2]));

@@ -55,7 +55,7 @@ function barraDirecciones(win,sec){
   ruta.appendChild(el("span","ic","🖥️"));
   const miga=(txt,fn)=>{ const b=el("button",null,escHtml(txt)); b.type="button"; b.onclick=fn; ruta.appendChild(b); ruta.appendChild(el("span","sep","▶")); };
   miga("Futbolini",()=>irA("escritorio"));
-  miga(E.clubNombre||"Club",()=>irA("escritorio"));
+  ruta.appendChild(el("span","miga-club",escHtml(E.clubNombre||"Club"))); ruta.appendChild(el("span","sep","▶"));   /* 7.9162 · dos migas iban al mismo lado */
   ruta.appendChild(el("b",null,escHtml(s[2])));
   dir.appendChild(ruta);
   const barra=win.querySelector(":scope > .so-barra");
@@ -73,6 +73,7 @@ function barraComandosVista(win){
   paneles.slice(0,8).forEach(p=>{
     const sp=p.querySelectorAll(":scope > .cab > span"), t=sp.length?sp[sp.length-1].textContent.trim():"";
     if(!t) return;
+    if(t.replace(/[^a-záéíóúñ ]/gi,"").trim()===(_aero7Seccion(SEC)||[])[2]) return;   /* 7.9162 · «Plantel» adentro de Plantel: ya estás ahí */
     const b=el("button","so-cmd-b",escHtml(t.length>22?t.slice(0,21)+"…":t)); b.type="button"; b.title=t;
     b.onclick=()=>{ if(typeof plegarAbrir==="function") plegarAbrir(p); try{ p.scrollIntoView({block:"start",behavior:document.body.classList.contains("anim-off")?"auto":"smooth"}); window.scrollBy(0,-70); }catch(e){} };
     cmd.appendChild(b);

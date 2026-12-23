@@ -1945,7 +1945,7 @@ function terminarPartido(P){
       (yo>otro?"Suben moral e hinchada.":(yo<otro?"Bajan moral e hinchada; el vestuario queda sensible.":"Reparto de puntos.")),
     bandeja:false});
   const posDespues=(part.tipo==="liga")?posicionEnTabla():null;
-  if(typeof redesReaccion==="function") redesReaccion("partido",{yo:yo,otro:otro,rival:part.rivalNombre});
+  if(typeof redesReaccion==="function") redesReaccion("partido",{yo:yo,otro:otro,rival:part.rivalNombre,local:!!part.local,gol:P.goleadores.length?elige(P.goleadores):null});
   if(typeof golpeBolsa==="function") golpeBolsa(yo>otro?1:(yo<otro?-1:0));
   /* 6.25 · logros de partido */
   if(typeof desbloquear==="function"){

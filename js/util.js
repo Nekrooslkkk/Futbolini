@@ -5,7 +5,7 @@
    ============================================================ */
 
 /* Versión única del juego (una sola fuente de verdad). */
-const VERSION="7.9161";
+const VERSION="7.9162";
 try{ if(typeof document!=="undefined") document.title="Futbolini "+VERSION+" — Conducción de clubes chilenos"; }catch(e){}
 const $=(s,c)=>(c||document).querySelector(s);
 const $$=(s,c)=>Array.from((c||document).querySelectorAll(s));
@@ -180,6 +180,7 @@ const Store={
 function aviso(txt,ms){
   const cont=$("#avisos"); if(!cont) return;
   const s=String(txt==null?"":txt);
+  { const m=document.getElementById("capa-modal"); cont.classList.toggle("arriba",!!((m&&m.children.length)||document.querySelector(".bp3d-capa"))); }   /* 7.9162 · con una ventana abierta salen arriba: abajo están sus botones */
   const explicito=arguments.length>=2 && ms!=null && ms!=="";
   const dura=explicito?Math.max(0, Math.round(+ms)||0):(s.length>90?7000:4500);
   /* 7.9159 · el mismo aviso dos veces seguidas es uno solo. Y en el celular van de a uno, en fila: tres apilados tapaban los botones del partido */

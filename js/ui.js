@@ -137,9 +137,6 @@ function abrirMasMovil(){
     const br=el("button","btn-aqua ancho","⏩ "+((typeof T==="function")?T("mas_avance","Avance rápido"):"Avance rápido"));
     br.onclick=function(){ cerrarModal(); if(typeof modalAvanceRapido==="function") modalAvanceRapido(); };
     acc.appendChild(br);
-    const bt=el("button","btn-aqua ancho","◐ "+((typeof T==="function")?T("mas_tema","Cambiar tema"):"Cambiar tema")); bt.style.marginTop="6px";
-    bt.onclick=function(){ cerrarModal(); const b=$("#btnTemas"); if(b) b.click(); };
-    acc.appendChild(bt);
     const bc=el("button","btn-aqua ancho gris",(typeof T==="function")?T("mas_cerrar","Cerrar"):"Cerrar"); bc.style.marginTop="6px"; bc.onclick=cerrarModal;
     acc.appendChild(bc);
     c.appendChild(acc);
@@ -170,13 +167,7 @@ function pintarBarra(){
   const ic=(typeof infoClub==="function"&&infoClub(E.club))||(CLUB_INFO&&CLUB_INFO[E.club])||{esc:"⚽"};
   const _es=(typeof escudoHTML==="function")?escudoHTML(E.club,24,""):"";
   if(_es) $("#escudo").innerHTML=_es; else $("#escudo").textContent=(ic&&ic.esc)||"⚽";
-  const orb=$("#escudo");
-  if(orb && !orb._orbBind){
-    orb._orbBind=true;
-    orb.title="Escritorio";
-    orb.setAttribute("role","button");
-    orb.onclick=function(){ if(E && typeof irA==="function") irA("escritorio"); };
-  }
+  { const orb=$("#escudo"); if(orb) orb.title=E.clubNombre||""; }   /* 7.9162 · era otro botón de «Escritorio», al lado del Escritorio */
   const part=proximoPartido();
   /* 7.9160 · siete tarjetas iguales pesaban lo mismo: ahora la caja y la deuda van grandes, lo tuyo (plata, capital, imagen) en
      una sola tarjeta, y cada una lleva a su sección */
@@ -260,7 +251,7 @@ function _renderCuerpo(){
   pintarBarra(); pintarMenu();
   if(typeof pintarHoldBar==="function") pintarHoldBar();
   const v=$("#vista"); v.innerHTML=""; v.dataset.sec="full";
-  $("#btnAvanzar").classList.toggle("oculto",!E);
+  $("#btnAvanzar").classList.toggle("oculto",!E); document.body.classList.toggle("con-club",!!E);
   /* 7.9011 · el botón dice QUÉ va a pasar si lo apretás (jugar / semana / cierre).
      7.9014 · con el nombre largo del rival la barra se desbordaba entre 720 y 990 px
      (el dock de móvil tapaba el problema): va el nombre CORTO y recortado, y el
@@ -348,6 +339,8 @@ function clubesElegibles(){
    · se recuerda el último filtro. */
 function pickerClubes(cont){
   const _ce=clubesElegibles(), lista=_ce.lista, extraLigas=_ce.extraLigas;
+  /* 7.9162 · cada club va en la división donde está HOY (los que bajaron salían todavía en Primera) */
+  lista.forEach(c=>{ const d=c.div!=="Argentina"&&divisionHoy(c.id); if(d) c.div=d; });
   const _T=(typeof T==="function")?T:((k,d)=>d);
   const pronto=(typeof LIGAS_PROXIMAMENTE!=="undefined")?LIGAS_PROXIMAMENTE:[];
   const cuenta=d=>lista.filter(c=>c.div===d).length;
@@ -359,6 +352,7 @@ function pickerClubes(cont){
     {k:"Primera B", n:"🇨🇱 Primera B", c:cuenta("Primera B")},
     {k:"Segunda", n:"🇨🇱 Segunda", c:cuenta("Segunda")}
   ];
+  if(cuenta("Amateur")) filtros.push({k:"Amateur", n:"🇨🇱 Bajaron del profesionalismo", c:cuenta("Amateur")});
   extraLigas.forEach(x=>filtros.push({k:x.n, n:x.n, c:cuenta(x.n)}));
   pronto.forEach(l=>filtros.push({k:"pronto:"+l.id, n:l.bandera+" "+l.corto, c:l.clubes.length, pronto:true}));
   filtros.push({k:"clasico", n:"⭐ "+_T("ini_f_clasicos","Clásicos '91"), c:lista.filter(c=>c.clasico).length});
@@ -390,7 +384,8 @@ function pickerClubes(cont){
     const esc=(typeof escudoHTML==="function")?escudoHTML(c.id,36,c.esc||"⚪"):(c.esc||"⚪");
     const er=erasDe(c.id);
     const chips='<span class="pick-eras">'+er.anios.map(a=>'<i>'+a+'</i>').join("")+(er.glorias?'<i class="gl" title="épocas de gloria">🏆'+er.glorias+'</i>':"")+'</span>';
-    const b=el("button","icono card-in",'<span class="g">'+esc+camisetaSVG({club:c.id,px:40,titulo:""})+'</span><span class="n">'+escHtml(c.n)+'</span>'+(c.ciu?'<span class="ciu">'+escHtml(c.ciu)+'</span>':'')+chips);
+    const mo=momentoClub(c.id);
+    const b=el("button","icono card-in"+(mo?(mo.malo?" mom-malo":" mom-bueno"):""),(mo?'<span class="mom">'+(mo.malo?"Peor momento actual":"Mejor momento")+'</span>':'')+'<span class="g">'+esc+camisetaSVG({club:c.id,px:40,titulo:""})+'</span><span class="n">'+escHtml(c.n)+'</span>'+(c.ciu?'<span class="ciu">'+escHtml(c.ciu)+'</span>':'')+chips);
     const col=(typeof colorDeClub==="function")?colorDeClub(c.id):(c.colores&&c.colores[0]);
     if(col) b.style.borderLeft="4px solid "+col;
     b.style.animationDelay=Math.min(i*20,340)+"ms";
@@ -414,9 +409,9 @@ function pickerClubes(cont){
     const esPronto=fAct.indexOf("pronto:")===0;
     const vis=esPronto?[]:lista.filter(c=>(fAct==="todos"||(fAct==="clasico"?c.clasico:c.div===fAct)) && calza(c.n,c.ciu));
     const prontoVis=(typeof clubesProximamente==="function")?clubesProximamente().filter(c=>(fAct==="todos"&&qq)||fAct==="pronto:"+c.liga).filter(c=>calza(c.n)):[];
-    const ORDEN=["Primera","Argentina","Primera B","Segunda"];
+    const ORDEN=["Primera","Argentina","Primera B","Segunda","Amateur"];
     extraLigas.forEach(x=>{ if(ORDEN.indexOf(x.n)<0) ORDEN.push(x.n); });
-    const ETQ={Primera:"🇨🇱 Primera División", Argentina:"🇦🇷 Argentina · Liga Profesional", "Primera B":"🇨🇱 Primera B", Segunda:"🇨🇱 Segunda División"};
+    const ETQ={Primera:"🇨🇱 Primera División", Argentina:"🇦🇷 Argentina · Liga Profesional", "Primera B":"🇨🇱 Primera B", Segunda:"🇨🇱 Segunda División", Amateur:"🇨🇱 Bajaron del fútbol profesional (se juegan en 2026)"};
     let i=0;
     if(fAct==="todos" && !qq){
       ORDEN.forEach(div=>{ const chunk=vis.filter(c=>c.div===div); if(!chunk.length) return; liston(ETQ[div]||div); chunk.forEach(c=>grid.appendChild(card(c,i++))); });
@@ -498,18 +493,18 @@ function puntosDeInicio(id){
     puntos.push({k:"cc89",tipo:"base",base:1991,anio:1989,etq:"1989 · La Reconstrucción"});
     puntos.push({k:"cc91",tipo:"base",base:1991,anio:1991,etq:"1991 · La Gloria (Libertadores)",gloria:true});
     puntos.push({k:"cc06",tipo:"base",base:2006,anio:2006,etq:"2006 · Borghi"});
-    puntos.push({k:"b2026",tipo:"base",base:2026,anio:2026,etq:"2026 · Actual"});
+    puntos.push({k:"b2026",tipo:"base",base:2026,anio:2026,etq:"2026 · Primera"});
   } else if(solo2026){
     if(typeof esClub1925==="function" && esClub1925(id))
       puntos.push({k:"b1925",tipo:"base",base:1925,anio:1925,etq:"1925 · Amateur"});
     if(typeof esClub2006==="function" && esClub2006(id))
       puntos.push({k:"b2006",tipo:"base",base:2006,anio:2006,etq:"2006 · Apertura/Clausura"});
-    puntos.push({k:"b2026",tipo:"base",base:2026,anio:2026,etq:"2026 · Actual"});
+    puntos.push({k:"b2026",tipo:"base",base:2026,anio:2026,etq:"2026 · Primera"});
   } else {
     puntos.push({k:"b1991",tipo:"base",base:1991,anio:1991,etq:"1991 · Fase A"});
     if(typeof esClub2006==="function" && esClub2006(id))
       puntos.push({k:"b2006",tipo:"base",base:2006,anio:2006,etq:"2006 · Apertura/Clausura"});
-    puntos.push({k:"b2026",tipo:"base",base:2026,anio:2026,etq:"2026 · Actual"});
+    puntos.push({k:"b2026",tipo:"base",base:2026,anio:2026,etq:"2026 · Primera"});
   }
   glorias.forEach((ep,i)=>{
     let b=(typeof baseEra==="function"?baseEra(ep.anio):(ep.anio>=2010?2026:1991));
@@ -563,7 +558,8 @@ function elegirEpoca(id){
   /* 7.10 · UN solo selector de "cuándo empezar": épocas base + glorias unificadas,
      sin dos selectores peleando (arregla el bug de perder continuidad al elegir gloria). */
   const puntos=puntosDeInicio(id);
-  let sel=puntos[0];
+  /* 7.9162 · parte marcada la temporada más nueva que tenga ese club, no la más vieja */
+  let sel=puntos.filter(p=>p.temp).pop()||puntos.find(p=>p.anio===2026&&p.tipo!=="gloria")||puntos[0];
   function datosPunto(pt){
     const D=datosEra(pt.base);
     let info=D.info[id], ind=D.ind[id], caja=D.caja[id];
@@ -635,7 +631,9 @@ function elegirEpoca(id){
           const eraObj=(typeof eraDe==="function"?eraDe(sel.base):ERA[sel.base])||ERA[2026];
           if(eraObj&&eraObj.desc) c.appendChild(el("p","mini",eraObj.desc));
         }
-        if(info.desc) c.appendChild(el("p",null,info.desc));
+        const mo=momentoClub(id), hoy=sel.temp||sel.anio===2026;
+        if(mo&&hoy) c.appendChild(el("div","mom-caja"+(mo.malo?" malo":" bueno"),"<b>"+(mo.malo?"Peor momento actual":"Mejor momento")+" · "+escHtml(mo.t)+"</b><p>"+escHtml(mo.d)+"</p>"));
+        if(info.desc&&!(mo&&sel.temp)) c.appendChild(el("p",null,info.desc));
         if(typeof HISTORIA_BETA==="object"){
           const hid=(typeof idClubCanon==="function")?idClubCanon(id,sel.base):id;
           const hx=HISTORIA_BETA[hid]||HISTORIA_BETA[id];
@@ -1446,7 +1444,7 @@ function _finComoEstamos(){
   else if(grave||E.plata<200&&(x.neto<0||x.deuda>0)) paso("Falta caja: lo más sano es <b>vender o no renovar</b> un sueldo alto. Un crédito te salva hoy, pero sube la deuda 8 %.","Vender",()=>irA("mercado"));
   if(E.plata>=200&&x.deuda>0) paso("La deuda ("+plata(x.deuda)+") cobra intereses todas las semanas: <b>abona</b> y pagas menos.","Abonar",()=>_irAPanel("Deuda"));
   if(x.neto<0) paso("Para que entre más: <b>precio de las entradas</b>, sponsors y redes.","Entradas",()=>irA("estadio"));
-  if(!pasos.length) paso(x.nivel==="verde"?"Vas bien: lo que sobre, inviértelo en el club.":"No hay nada urgente.","Invertir",()=>_irAPanel("Inversiones"));
+  if(!pasos.length) paso(x.nivel==="verde"?"Vas bien: lo que sobre, inviértelo en el club.":"No hay nada urgente.","Ver inversiones",()=>_irAPanel("Inversiones"));
   pasos.slice(0,3).forEach(q=>{ const d=el("div","fin-paso","<p>"+q[0]+"</p>"), b=el("button","btn-aqua chico",q[1]); b.type="button"; b.onclick=q[2]; d.appendChild(b); c.appendChild(d); });
   c.appendChild(explica("Los partidos de local suman taquilla aparte. Todos los montos están en millones de pesos de la época."));
   return p;

@@ -24,7 +24,7 @@ var VD_ICONOS=[
   {id:"ayudante",   re:/Ayudante\s*$/,            ic:"🧑‍🏫", n:"Ayudante",    w:560},
   {id:"decisiones", re:/Decisiones/,           ic:"📥",  n:"Decisiones",  w:660},
   {id:"semana",     re:/pas[oó] esta semana/,  ic:"📰",  n:"Esta semana", w:600},
-  {id:"historia",   re:/Historia del club/,    ic:"📖",  n:"Historia",    w:620},
+  {id:"historia",   re:/Historia del club/,    ic:"📖",  n:"Culebrón",    w:620},   /* 7.9162 · «Historia» ya es la sección de los títulos */
   {id:"correo",                                 ic:"✉️",  n:"Correo",      w:900}
 ];
 function vdDef(id){ return VD_ICONOS.filter(function(d){ return d.id===id; })[0]||null; }
@@ -45,7 +45,7 @@ function vdArmar(){
   var vd=el("div","vd"), iconos=el("nav","vd-iconos"), centro=el("div","vd-centro"), lateral=el("aside","vd-lateral");
   iconos.setAttribute("aria-label","Íconos del escritorio");
   lateral.setAttribute("aria-label","Barra lateral");
-  VD_ICONOS.forEach(function(d){ if(d.id==="correo"||VD.nodos[d.id]) iconos.appendChild(vdIcono(d)); });
+  VD_ICONOS.forEach(function(d){ if(d.id!=="decisiones"&&(d.id==="correo"||VD.nodos[d.id])) iconos.appendChild(vdIcono(d)); });
   if(col[0]) [].slice.call(col[0].children).forEach(function(n){ centro.appendChild(n); });
   lateral.appendChild(vdCalendario());
   if(col[1]) [].slice.call(col[1].children).forEach(function(n){
@@ -54,7 +54,7 @@ function vdArmar(){
   rej.parentNode.replaceChild(vd,rej);
   /* las ventanas que estaban abiertas vuelven, con el contenido de este render */
   vdQuitarVentanas();
-  VD.abiertas=VD.abiertas.filter(function(id){ return id==="correo"||VD.nodos[id]; });
+  VD.abiertas=VD.abiertas.filter(function(id){ return id==="correo"||(id!=="decisiones"&&VD.nodos[id]); });
   VD.abiertas.forEach(function(id){ vdCrear(id); });
   vdOrden(); vdTareas();
 }
@@ -82,7 +82,7 @@ function vdIcono(d){
   b.appendChild(el("span","vd-ico-img",ico8(d.id,vdMovil()?40:54)||d.ic)).setAttribute("aria-hidden","true");
   b.appendChild(el("span","vd-ico-nom",escHtml(d.n)));
   var n=0, alto=false;
-  if(d.id==="decisiones"&&E.decPend){ n=E.decPend.length; alto=E.decPend.some(function(x){ return x.peso==="alto"; }); }
+  if(d.id==="correo"&&E.decPend) alto=E.decPend.some(function(x){ return x.peso==="alto"; });
   if(d.id==="correo"&&typeof correoMensajes==="function") n=correoMensajes().filter(function(x){ return !x.leido&&x.carpeta!=="eliminados"; }).length;
   if(n){ var g=el("span","vd-glob"+(alto?" vd-glob-alto":""),String(n)); b.appendChild(g); b.setAttribute("aria-label",d.n+" ("+n+")"); }
   else b.setAttribute("aria-label",d.n);
@@ -99,6 +99,8 @@ function vdIcono(d){
 
 /* ---------- ventanas ---------- */
 function vdAbrir(id){
+  /* 7.9162 · las decisiones viven en UN lugar: el Correo, carpeta «Sobre la mesa» (antes el ícono y el correo mostraban lo mismo) */
+  if(id==="decisiones"){ id="correo"; VD.correo.carpeta="mesa"; VD.correo.sel=null; var vieja=vdWin("correo"); if(vieja&&vieja._cuerpo) correoMontar(vieja._cuerpo); }
   if(!vdDef(id)) return;
   if(id!=="correo"&&!VD.nodos[id]) return;
   if(VD.abiertas.indexOf(id)<0){ VD.abiertas.push(id); vdCrear(id); }

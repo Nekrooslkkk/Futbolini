@@ -89,13 +89,14 @@ function montarBarraSO(host, titulo, icono, onCerrar, onMin, onMax){
   const tit=el("span","so-titulo title-bar-text",titulo||"");
   barra.appendChild(tit);
   const ctr=el("div","so-ctrl title-bar-controls");
-  /* 7.9039 · minimizar escondía solo el cuerpo y dejaba el pie suelto ("Empezar en 2026" flotando):
-     ahora minimizar cierra igual que la X. Maximizar agranda de verdad (CSS .so-maxi). */
+  /* 7.9162 · el botón de minimizar sale solo donde minimiza de verdad (las ventanas del Escritorio, que se van a la barra de
+     tareas). En las demás hacía lo mismo que la X: un botón repetido. onCerrar===false: ventana sin X (ya trae su salida con
+     nombre, como «Que se juegue solo»). Maximizar agranda de verdad (CSS .so-maxi). */
   const cerrarFn=onCerrar||function(){ if(typeof cerrarModal==="function") cerrarModal(); };
   [["min","is-minimize","Minimize","Minimizar",onMin||cerrarFn],
    ["max","is-maximize","Maximize","Maximizar",onMax||function(){ host.classList.toggle("so-maxi"); }],
    ["cerrar","is-close","Close","Cerrar",cerrarFn]
-  ].forEach(function(x){
+  ].filter(function(x){ return x[0]==="min"?!!onMin:(x[0]==="cerrar"?onCerrar!==false:true); }).forEach(function(x){
     const b=el("button","so-btn "+x[0]+" "+x[1]);
     b.type="button";
     b.setAttribute("aria-label",x[2]);

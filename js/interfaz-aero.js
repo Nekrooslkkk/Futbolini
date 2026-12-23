@@ -27,7 +27,7 @@ function textoAvanzar(){
 function pintarAvanceGrande(){
   let b=document.getElementById("avanceGrande");
   const movil=(typeof esMovil==="function")&&esMovil();
-  const ver=!!(typeof E!=="undefined"&&E)&&!movil&&!document.body.classList.contains("en-partido")&&!(E.carrera&&(E.carrera.enParo||E.carrera.fin));
+  const ver=!!(typeof E!=="undefined"&&E)&&!movil&&!document.body.classList.contains("en-partido")&&!document.body.classList.contains("en-previa")&&!(E.carrera&&(E.carrera.enParo||E.carrera.fin));
   document.body.classList.toggle("con-avance",ver);
   if(!ver){ if(b) b.classList.add("oculto"); return; }
   if(!b){

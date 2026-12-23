@@ -8,7 +8,7 @@
 
 const HANDLES_HINCHA=[
   "@hincha_de_ley","@tribuna_norte","@fanatico_del_club","@alma_y_vida",
-  "@barra_fiel","@socio_n1","@el_pueblo_manda","@cancha_llena","@sangre_alba",
+  "@barra_fiel","@socio_n1","@el_pueblo_manda","@cancha_llena",
   "@viejo_hincha","@pibe_de_la_popular","@siempre_presente"
 ];
 const HANDLES_PRENSA=[
@@ -169,15 +169,15 @@ function sembrarRedes(){
   postProc(elige(HANDLES_PRENSA),"prensa",
     "Arranca la semana en "+(E.clubNombre||"el club")+". El entorno mira el plantel y la tabla.","neutro");
   const h1=elige(TWEETS_HINCHA);
-  postProc(elige(HANDLES_HINCHA),"hincha", part?(h1.x):"Otro ciclo. A apoyar, como siempre.", h1.t);
+  publicarGente("semana",null,h1.t,part?(h1.x):"Otro ciclo. A apoyar, como siempre.");
   postProc(handleJugador(),"jugador","Enfocados. El grupo está trabajando.","neutro");
-  postProc("@hincha_rival","rival","Cuando vengan acá se van a enterar. No son el equipo de la tele.", "malo");
+  publicarRival("Cuando vengan acá se van a enterar. No son el equipo de la tele.");
   /* un hostil interno para que el jugador aprenda a NO repostearlo */
   if(Math.random()<0.6){ const ho=elige(TWEETS_HOSTIL); postProc(elige(["@bancado_de_sillon","@el_verdadero_hincha","@critico_del_club"]),"hincha",ho.x,ho.t); }
-  if(Math.random()<0.5){ const h2=elige(TWEETS_HINCHA); postProc(elige(HANDLES_HINCHA),"hincha",h2.x,h2.t); }
+  if(Math.random()<0.5){ const h2=elige(TWEETS_HINCHA); publicarGente("semana",null,h2.t,h2.x); }
   if(part&&part.tipo==="copa") postProc(elige(HANDLES_PRENSA),"prensa","Copa de por medio. Un tropiezo y el año se pone cuesta arriba.","neutro");
   /* 7.9012 · una mención de verdad al DT (el tab Menciones ya no traga toda la prensa) */
-  postProc(elige(HANDLES_HINCHA),"hincha", handleDT()+" ¿el once de "+riv+" ya está o seguimos adivinando?","neutro");
+  postProc(hinchaAlAzar(),"hincha", handleDT()+" ¿el once de "+riv+" ya está o seguimos adivinando?","neutro");
 }
 function moverSeguidores(n){
   E.seguidores=Math.max(0,Math.round((E.seguidores||0)+n));
@@ -186,7 +186,7 @@ function moverSeguidores(n){
 /* 6.3 · tu usuario de PLOP (eliges cómo firmas; ya no "el cuerpo técnico") */
 function handleDT(){
   if(E&&E.perfil&&E.perfil.plopUser) return E.perfil.plopUser;
-  const base=String((E&&E.dt)||"DT").toLowerCase().replace(/[^a-z0-9ñ]/g,"").slice(0,15);
+  const base=String((E&&E.dt)||"DT").toLowerCase().normalize("NFD").replace(/[\u0300\u0301\u0302\u0308]/g,"").normalize("NFC").replace(/[^a-z0-9ñ]/g,"").slice(0,15);
   return "@"+(base||"dt");
 }
 /* verificado: prensa y club vienen verificados; el resto se compra (E.plopVerif) */
@@ -303,7 +303,7 @@ function tweetDesdeMemoria(){
   const m=elige(hechos); m.usado=(m.usado||0)+1;
   const frase=memoriaEn3a(m.txt);
   if(m.tono==="bueno"){
-    return postProc(elige(HANDLES_HINCHA),"hincha",elige([
+    return postProc(hinchaAlAzar(),"hincha",elige([
       "Todavía me acuerdo cuando "+frase+". Grande 🙌",
       "El que dude que se acuerde: "+frase+" 💙",
       "Momentos que no se olvidan: "+frase+"."]),"bueno");
@@ -316,21 +316,8 @@ function tweetDesdeMemoria(){
   }
   return postProc(elige(HANDLES_PRENSA),"prensa","Se sigue comentando que "+frase+".","neutro");
 }
-/* 6.19 · handle de hincha que depende del club */
-function handleHinchaDeClub(){
-  const m={CC:"@colocolino_dsiempre",UCH:"@chuncho_del_nacional",UC:"@cruzado_de_ley",
-    COQ:"@pirata_coquimbo",EVE:"@ruletero_vina",PAL:"@arabe_tricolor",AUD:"@tano_dela_florida",
-    HUA:"@acerero_talcahuano",OHI:"@celeste_rancagua",NUB:"@rojo_de_chillan",COB:"@minero_cobresal",
-    CAL:"@cementero_calera",LSE:"@granate_serena",DCO:"@leon_del_collao",UDC:"@campanil_udec",LIM:"@tomatero_limache",
-    CBL:"@loino_calama",SW:"@caturro_valpo",MAG:"@carabelero",UES:"@hispano_santa",USF:"@santo_aconcagua",
-    ANT:"@puma_pampa",IQQ:"@dragon_iquique",PMO:"@salmonero",TEM:"@araucano_temuco",CUR:"@albirrojo_curico",
-    RAN:"@piducano",SMA:"@brujo_arica",COP:"@leon_atacama",REC:"@albo_recoleta",SLQ:"@sancanuto",
-    RIV:"@millonario_river",BOC:"@xeneize_de_ley",RAC:"@academia_racing",IND:"@rojo_de_avellaneda",
-    VEL:"@fortin_velez",SLO:"@cuervo_boedo",ELP:"@pincharrata",ROS:"@canalla_arroyito",
-    TAL:"@matador_cordoba",HUR:"@globo_patricios",LAN:"@granate_sur",ARG:"@bicho_paternal",
-    NEW:"@lepra_parque",BEL:"@pirata_alberdi"};
-  return (E&&m[E.club])||"@hincha_de_ley";
-}
+/* 7.9162 · la cuenta de un hincha de tu club: sale de su ficha (data-gente.js); en Argentina, de data-plop-equipo.js */
+function handleHinchaDeClub(){ return genteDelClub()||"@hincha_de_ley"; }
 /* 6.19 · SOLO hechos que existen AHORA en el save (no un banco 2010) */
 function actualidadRedes(){
   const a={ club:(E&&E.clubNombre)||"el club", anio:E&&E.anio, modo:E&&E.modo };
@@ -351,6 +338,9 @@ function actualidadRedes(){
 /* 6.19 · genera un tuit a partir de un hecho real; el fresco (venta/resultado/lesión) manda */
 function tuitDesdeActualidad(){
   const a=actualidadRedes(), c=[];
+  if(a.ultGF!=null&&Math.random()<0.4){   /* 7.9162 · con la voz de tu club */
+    const que=a.ultGF>a.ultGC?"gana":(a.ultGF<a.ultGC?"pierde":"empata"), p=publicarGente(que,{yo:a.ultGF,otro:a.ultGC,rival:a.ultRival,local:a.ultLocal,gol:a.goleador},que==="gana"?"bueno":(que==="pierde"?"malo":"neutro")); if(p) return p;
+  }
   if(a.ultGF!=null){
     const m=a.ultGF+"-"+a.ultGC, viz=a.ultLocal?" en casa":" de visita";
     if(a.ultGF>a.ultGC) c.push({f:1,tono:"bueno",tipo:"hincha",x:elige([
@@ -364,7 +354,7 @@ function tuitDesdeActualidad(){
   if(a.vendido) c.push({f:1,tono:"malo",tipo:"hincha",x:elige([
     "Se va "+a.vendido+". Plata lista, el equipo más pobre. Gracias "+a.club+".",
     a.vendido+" afuera. ¿Con quién jugamos ahora? 🤦"])});
-  if(a.lesionado) c.push({f:1,tono:"neutro",tipo:"hincha",x:a.lesionado+" no llega. ¿Y ahora quién juega de "+(a.lesionadoPos||"eso")+"?"});
+  if(a.lesionado) c.push({f:1,tono:"neutro",tipo:"hincha",x:a.lesionado+" no llega. ¿Y ahora quién juega de "+({ARQ:"arquero",DEF:"defensa",VOL:"volante",DEL:"delantero"}[a.lesionadoPos]||"eso")+"?"});
   if(a.rival) c.push({f:0,tono:"neutro",tipo:"prensa",x:elige([
     "El finde es "+a.rival+" en "+a.sede+". "+(a.goleador?"Si no aparece "+a.goleador+", esto es otro 0-0.":"Partido bravo."),
     a.club+" va con "+a.rival+" en "+a.sede+". A ver con qué cara se planta."])});
@@ -374,7 +364,7 @@ function tuitDesdeActualidad(){
   if(!c.length) return null;
   const frescos=c.filter(x=>x.f), pool=(frescos.length&&Math.random()<0.75)?frescos:c;
   const pick=elige(pool);
-  const handle=pick.tipo==="prensa"?elige(HANDLES_PRENSA):(Math.random()<0.5?handleHinchaDeClub():elige(HANDLES_HINCHA));
+  const handle=pick.tipo==="prensa"?elige(HANDLES_PRENSA):(Math.random()<0.5?handleHinchaDeClub():hinchaAlAzar());
   /* anti-repetición: no repetir el texto del último post */
   if(E&&E.timeline&&E.timeline[0]&&E.timeline[0].texto===pick.x) return null;
   return postProc(handle, pick.tipo, pick.x, pick.tono);
@@ -390,15 +380,15 @@ function botPost(){
   if(Math.random()<0.4){ const m=tweetDesdeMemoria(); if(m) return m; }
   /* relleno estático (máx ~20%): solo si no hubo fresco ni memoria */
   const dados=[
-    ()=>postProc(elige(HANDLES_HINCHA),"hincha",elige(TWEETS_HINCHA).x,"bueno"),
+    ()=>publicarGente("semana",null,"neutro",elige(TWEETS_HINCHA).x),
     ()=>postProc(elige(HANDLES_PRENSA),"prensa",elige([
         "Rumores de mercado en "+((E&&E.clubNombre)||"el club")+". Seguimos de cerca.",
         "El plantel entrena pensando en "+riv+".",
         "Se habla de cambios en la formación para el finde.",
         "La tabla aprieta y cada punto vale oro."]),"neutro"),
-    ()=>postProc("@hincha_rival","rival",elige([
-        "Los vamos a pasar por arriba 😎","Puro humo el rival de la fecha.","Acá se viene a sufrir, avisados están."]),"malo"),
-    ()=>postProc(elige(HANDLES_HINCHA),"hincha",elige(TWEETS_HINCHA).x,"bueno"),
+    ()=>publicarRival(elige([
+        "Los vamos a pasar por arriba 😎","Puro humo el rival de la fecha.","Acá se viene a sufrir, avisados están."])),
+    ()=>publicarGente("semana",null,"neutro",elige(TWEETS_HINCHA).x),
     ()=>{ const ho=elige(TWEETS_HOSTIL); return postProc(elige(["@bancado_de_sillon","@el_verdadero_hincha","@critico_del_club"]),"hincha",ho.x,"malo"); }
   ];
   return elige(dados)();
@@ -420,7 +410,8 @@ function redesReaccion(tipo,data){
         "Tres puntos de oro. Ahora a pensar en el próximo.",
         "Esto es del club. Nadie regala nada y lo sacamos igual."
       ];
-      postProc(elige(HANDLES_HINCHA),"hincha",elige(frasesH),"bueno");
+      publicarGente("gana",data,"bueno",elige(frasesH));
+      if(Math.random()<0.5) publicarGente("gana",data,"bueno");
       if(dif>=3){
         const pr=cuentaPrensa();
         postProc(pr.h,"prensa",
@@ -434,7 +425,10 @@ function redesReaccion(tipo,data){
         ]),"bueno");
       } else if(dif===1){
         postProc(elige(HANDLES_PRENSA),"prensa",
-          "Victoria ajustada ante "+rival+" ("+data.yo+"-"+data.otro+"). Sufrió, pero sumó.",
+          elige(["Victoria ajustada ante "+rival+" ("+data.yo+"-"+data.otro+"). Sufrió, pero sumó.",
+            E.clubNombre+" ganó "+data.yo+"-"+data.otro+" a "+rival+" y terminó pidiendo la hora.",
+            "Tres puntos para "+E.clubNombre+": "+data.yo+"-"+data.otro+" a "+rival+". El juego queda para otra conversación.",
+            data.yo+"-"+data.otro+" a "+rival+". No sobró nada, pero la tabla no pregunta cómo."]),
           "neutro");
       }
       moverSeguidores(ri(180,1100)+dif*280);
@@ -446,20 +440,25 @@ function redesReaccion(tipo,data){
         "Perdimos bien feo. El vestuario tiene que mirarse a la cara.",
         "La hinchada bancó y el equipo no respondió. Duele."
       ];
-      postProc(elige(HANDLES_HINCHA),"hincha",elige(frasesM),"malo");
+      publicarGente("pierde",data,"malo",elige(frasesM));
+      if(Math.random()<0.5) publicarGente("pierde",data,"malo");
       postProc(elige(HANDLES_PRENSA),"prensa",
-        "Derrota ante "+rival+" ("+data.otro+"-"+data.yo+") que enciende las alarmas en el entorno.",
+        elige(["Derrota ante "+rival+" ("+data.otro+"-"+data.yo+") que enciende las alarmas en el entorno.",
+          rival+" le ganó "+data.otro+"-"+data.yo+" a "+E.clubNombre+". La semana parte cuesta arriba.",
+          "Cayó "+E.clubNombre+": "+data.otro+"-"+data.yo+" ante "+rival+". La conferencia duró menos que el calentamiento.",
+          data.otro+"-"+data.yo+". "+rival+" hizo lo justo y le alcanzó. Mañana se habla de nombres propios.",
+          "Final. "+rival+" "+data.otro+", "+E.clubNombre+" "+data.yo+". Hubo pifias desde la galería al salir."]),
         "malo");
       if(Math.abs(dif)>=3){
-        postProc(elige(HANDLES_HINCHA),"hincha","Esto ya no es casualidad. Hay que cambiar algo ya.","malo");
+        postProc(hinchaAlAzar(),"hincha","Esto ya no es casualidad. Hay que cambiar algo ya.","malo");
       }
       moverSeguidores(-ri(120,900));
     } else {
-      postProc(elige(HANDLES_HINCHA),"hincha",elige([
+      publicarGente("empata",data,"neutro",elige([
         "Empate tibio. Faltó profundidad.",
         "Un punto que sabe a poco. Había que ganar.",
         "Empatamos con "+rival+". Ni fu ni fa."
-      ]),"neutro");
+      ]));
       moverSeguidores(ri(-80,220));
     }
     return;
@@ -470,7 +469,7 @@ function redesReaccion(tipo,data){
     const cifra=(typeof plata==="function"&&monto)?plata(monto):"plata del club";
     postProc(elige(HANDLES_PRENSA),"prensa",
       "Auditoría en "+(E.clubNombre||"el club")+": hay irregularidades en tesorería por "+cifra+". El entorno pide explicaciones.","malo");
-    postProc(elige(HANDLES_HINCHA),"hincha",elige([
+    postProc(hinchaAlAzar(),"hincha",elige([
       "¿Se llevaron la plata del club? Si es cierto, que se vayan TODOS.",
       "Esto no es un rumor de camarín. Si desviaron fondos, la hinchada no perdona.",
       "Dirigencia ladrona. Queremos nombres y queremos la plata de vuelta."
@@ -480,7 +479,7 @@ function redesReaccion(tipo,data){
   }
 
   if(tipo==="ficha"){
-    postProc(elige(HANDLES_HINCHA),"hincha",elige([
+    postProc(hinchaAlAzar(),"hincha",elige([
       "¡Bienvenido "+data.n+"! Ojalá rompa todo 🙌",
       data.n+" llega con ganas. A apoyarlo desde el primer día.",
       "Nuevo refuerzo: "+data.n+". Que se ponga la camiseta de verdad."
@@ -512,14 +511,14 @@ function redesReaccion(tipo,data){
     if(esFlash){
       // remate: casi siempre malo, pero con matices
       if(esRef){
-        postProc(elige(HANDLES_HINCHA),"hincha",elige([
+        postProc(hinchaAlAzar(),"hincha",elige([
           "¿Cómo van a rematar así a "+n+"?? Vergüenza dirigencial 🤬",
           "Vender a un referente de urgencia es no entender nada del club.",
           n+" se va por dos mangos. La historia no lo va a olvidar."
         ]),"malo");
         moverSeguidores(-ri(500,1800));
       } else {
-        postProc(elige(HANDLES_HINCHA),"hincha",elige([
+        postProc(hinchaAlAzar(),"hincha",elige([
           "Remate de "+n+". Plata rápida, pero se nota el apuro.",
           "Se fue "+n+" a precio de liquidación. Ojalá sirva para ordenar la casa."
         ]),"malo");
@@ -531,7 +530,7 @@ function redesReaccion(tipo,data){
     } else if(esRef){
       // referente vendido "bien": reacción mixta
       if(roll<0.45){
-        postProc(elige(HANDLES_HINCHA),"hincha",elige([
+        postProc(hinchaAlAzar(),"hincha",elige([
           "Se va "+n+". Duele, pero si la plata es seria y el club se fortalece, se entiende.",
           n+" dio todo. Ojalá le vaya bien... y que el club no se equivoque con el reemplazo."
         ]),"neutro");
@@ -540,7 +539,7 @@ function redesReaccion(tipo,data){
           "neutro");
         moverSeguidores(-ri(200,900));
       } else {
-        postProc(elige(HANDLES_HINCHA),"hincha",elige([
+        postProc(hinchaAlAzar(),"hincha",elige([
           "No puedo creer que dejen ir a "+n+". Esto es una traición a la historia del club.",
           "Primero los ídolos, después los dirigentes. Así siempre."
         ]),"malo");
@@ -553,19 +552,19 @@ function redesReaccion(tipo,data){
           n+" deja el club. Operación que ayuda a la caja y abre espacio en el plantel.",
           "neutro");
         if(ri(0,1)){
-          postProc(elige(HANDLES_HINCHA),"hincha",elige([
+          postProc(hinchaAlAzar(),"hincha",elige([
             "Se fue "+n+". No era intocable. A mirar para adelante.",
             "Buena venta si la plata vuelve al plantel. Hay que ser fríos a veces."
           ]),"neutro");
         }
         moverSeguidores(ri(-80,350));
       } else if(roll<0.8){
-        postProc(elige(HANDLES_HINCHA),"hincha",
+        postProc(hinchaAlAzar(),"hincha",
           "Se va "+n+". Ojalá el club sepa reinvertir, porque si no es más de lo mismo.",
           "neutro");
         moverSeguidores(ri(-150,200));
       } else {
-        postProc(elige(HANDLES_HINCHA),"hincha",
+        postProc(hinchaAlAzar(),"hincha",
           "Otra salida más. El plantel se desarma y después nos piden paciencia.",
           "malo");
         moverSeguidores(-ri(100,500));
@@ -576,13 +575,13 @@ function redesReaccion(tipo,data){
 
   if(tipo==="precio"){
     if(data.ratio>1.35){
-      postProc(elige(HANDLES_HINCHA),"hincha",elige([
+      postProc(hinchaAlAzar(),"hincha",elige([
         "Suben las entradas otra vez y el fútbol lo paga el hincha de siempre 😤",
         "Precios de marquesina para un equipo que todavía no demuestra. Así no se llena."
       ]),"malo");
       moverSeguidores(-ri(60,320));
     } else if(data.ratio<0.82){
-      postProc(elige(HANDLES_HINCHA),"hincha",elige([
+      postProc(hinchaAlAzar(),"hincha",elige([
         "Entradas populares, así se llena la cancha 👏",
         "Buen gesto de la dirigencia con los precios. El pueblo responde."
       ]),"bueno");
@@ -640,16 +639,16 @@ function tickerPost(P, ev){
   const m=ev.min||P.min||0;
   const club=(typeof E!=="undefined"&&E.clubNombre)?E.clubNombre:"el club";
   const rival=(P.part&&P.part.rivalNombre)||"el rival";
-  let autor=elige(HANDLES_HINCHA), texto=null, tono="neutro";
+  let autor=hinchaAlAzar(), texto=null, tono="neutro";
   switch(ev.tipo){
     case "gol":{
-      autor=elige(HANDLES_HINCHA); tono="bueno";
+      autor=hinchaAlAzar(); tono="bueno";
       const gd=(P.golesDetalle||[]).filter(g=>g.propio); const aut=gd.length?gd[gd.length-1].quien:null;
       const [y1,o1]=(typeof miMarcador==="function")?miMarcador(P):[0,0];
       texto=aut?elige(["¡GOOOL de "+aut+"! "+m+"' 🔥🔥","¡LA METIÓ "+aut+"! "+m+"', vamos carajo 💪","Golazo de "+aut+", "+m+"' ⚽ ("+y1+"-"+o1+")","¡ARRIBA! "+aut+" la clavó, "+m+"' ❤️"])
         :elige(["¡GOOOOL NUESTRO! "+m+"' 🔥🔥","¡LA METIÓ! "+m+"', vamos carajo 💪","Golazo. Se grita con todo, "+m+"' ⚽"]); break; }
     case "golRival":{
-      autor=elige(HANDLES_HINCHA); tono="malo";
+      autor=hinchaAlAzar(); tono="malo";
       const gd=(P.golesDetalle||[]).filter(g=>!g.propio); const aut=gd.length?gd[gd.length-1].quien:null;
       texto=elige(["Nos hicieron gol"+(aut?" ("+aut+")":"")+"... "+m+"' 😩","Uh no, gol de "+rival+". A despertar, "+m+"'.","Otra vez mal parados atrás, "+m+"' 😡","Gol de "+rival+". Duele, "+m+"'."]); break; }
     case "penal":
@@ -659,26 +658,26 @@ function tickerPost(P, ev){
       autor=elige(HANDLES_PRENSA); tono="malo";
       texto="🚨 Penal en contra, "+m+"'. Polémico: la banca protesta y las redes explotan."; break;
     case "tiroLibre":
-      autor=elige(HANDLES_HINCHA); tono="neutro";
+      autor=hinchaAlAzar(); tono="neutro";
       texto="Tiro libre peligrosísimo, "+m+"'. A meterla de una 🙏"; break;
     case "tarjeta":
       autor=elige(HANDLES_PRENSA); tono="neutro";
       texto="🟨 Amarilla en el "+m+"'. Ojo con la próxima."; break;
     case "roja":
-      autor=elige(HANDLES_HINCHA); tono="malo";
+      autor=hinchaAlAzar(); tono="malo";
       texto=elige(["🟥 Roja para "+(ev.quien||"uno de los nuestros")+", "+m+"'. Con diez hay que morder.","¡Cómo te vas a hacer echar así, "+(ev.quien||"hermano")+"! "+m+"' 🤦","Diez contra once desde el "+m+"'. A sufrir."]); break;
     case "rojaRival":
-      autor=elige(HANDLES_HINCHA); tono="bueno";
+      autor=hinchaAlAzar(); tono="bueno";
       texto=elige(["🟥 ¡Se quedaron con uno menos! "+m+"'. Ahora o nunca.","Roja para "+(ev.quien||"uno de ellos")+", "+m+"'. No la vayan a embarrar ahora.","Con uno más hay que ganarlo sí o sí. "+m+"'"]); break;
     case "tarjetaRival":
-      if(Math.random()<0.5){ autor=elige(HANDLES_HINCHA); texto="🟨 Amarilla para "+(ev.quien||"uno de ellos")+", "+m+"'. Encárenlo a ese."; } break;
+      if(Math.random()<0.5){ autor=hinchaAlAzar(); texto="🟨 Amarilla para "+(ev.quien||"uno de ellos")+", "+m+"'. Encárenlo a ese."; } break;
     case "cambioRival":
       autor=elige(HANDLES_PRENSA); texto="🔄 "+(ev.entra?"Entra "+ev.entra+" en "+rival+", "+m+"'.":rival+" cambia el plan, "+m+"'.")+(ev.plan==="ataca"?" Van a buscarlo.":(ev.plan==="cierra"?" Se meten atrás.":"")); break;
     case "lesion":
-      autor=elige(HANDLES_HINCHA); tono="malo";
+      autor=hinchaAlAzar(); tono="malo";
       texto="Uno quedó tirado en el "+m+"'… ojalá no sea grave 🤕"; break;
     case "chance":
-      if(Math.random()<0.45){ autor=elige(HANDLES_HINCHA); texto="¡UHHH la que se perdió! "+m+"' 😱"; tono="neutro"; }
+      if(Math.random()<0.45){ autor=hinchaAlAzar(); texto="¡UHHH la que se perdió! "+m+"' 😱"; tono="neutro"; }
       break;
     case "polemica":
       autor=elige(HANDLES_PRENSA); texto="📺 Repiten la jugada del "+m+"'… el árbitro ya es tendencia."; tono="neutro"; break;
@@ -687,7 +686,7 @@ function tickerPost(P, ev){
       texto="📺 VAR en el "+m+"'. El juez se va al monitor y el estadio se queda mudo."; break;
     case "corner":
       if(ev.aFavor!==false && Math.random()<0.55){
-        autor=elige(HANDLES_HINCHA); tono="neutro";
+        autor=hinchaAlAzar(); tono="neutro";
         texto="Córner nuestro, "+m+"'. A meterla de cabeza 🙏";
       }
       break;
@@ -695,7 +694,7 @@ function tickerPost(P, ev){
       autor=elige(HANDLES_PRENSA); tono="neutro";
       texto="⏱️ Empate. Hay alargue. Treinta minutos más y el corazón en la boca."; break;
     case "prorrogaHT":
-      autor=elige(HANDLES_HINCHA); tono="neutro";
+      autor=hinchaAlAzar(); tono="neutro";
       texto="Descanso de la prórroga. Todavía no se define. 😬"; break;
     case "tanda":
       autor=elige(HANDLES_PRENSA); tono="neutro";
@@ -724,7 +723,7 @@ function tickerAnalisis(P){
   const dif=yo-otro;
   const preg=dif<0?"¿Cambio ofensivo YA?":(dif>0?"¿Cerrar el partido o ir por otro?":"¿Arriesgar o esperar el error?");
   const si=Math.round(clamp(50+(dif<0?18:(dif>0?-12:0))+(dv<0?8:-4)+ri(-6,6),20,85));
-  P.ticker.unshift({m:m, autor:elige(HANDLES_HINCHA), texto:"🗳 Encuesta: "+preg+" Sí "+si+"% · No "+(100-si)+"%", tono:"neutro"});
+  P.ticker.unshift({m:m, autor:hinchaAlAzar(), texto:"🗳 Encuesta: "+preg+" Sí "+si+"% · No "+(100-si)+"%", tono:"neutro"});
   if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX;
   return true;
 }
@@ -745,7 +744,7 @@ function tickerAmbiente(P){
   } else return;
   /* 7.9056 · cada mensaje lleva hacia dónde empuja (el panel de decisiones marca los últimos del chat) */
   const dir=dif<0?"ataque":((dif>0&&m>=70)?"aguantar":"equilibrio");
-  P.ticker.unshift({m:m, autor:elige(HANDLES_HINCHA), texto:elige(ops), tono:dif>0?"bueno":(dif<0?"malo":"neutro"), dir:dir});
+  P.ticker.unshift({m:m, autor:hinchaAlAzar(), texto:elige(ops), tono:dif>0?"bueno":(dif<0?"malo":"neutro"), dir:dir});
   if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX;
 }
 /* 7.9071 · el chat en vivo guarda todo el partido (antes se cortaba a 18) */
@@ -777,7 +776,7 @@ function tickerCharla(P){
   const usados=P.ticker.slice(0,20).map(x=>x.texto);
   const libres=pool.filter(x=>x.t&&usados.indexOf(x.t)<0);
   const x=elige(libres.length?libres:pool);
-  const autor=x.a==="prensa"?elige(HANDLES_PRENSA):(x.a==="rival"?"@hincha_"+String(riv).toLowerCase().replace(/[^a-z]/g,"").slice(0,10)+"_"+(10+(m%80)):elige(HANDLES_HINCHA));
+  const autor=x.a==="prensa"?elige(HANDLES_PRENSA):(x.a==="rival"?cuentaRival(P.part)||"@hincha_"+String(riv).toLowerCase().replace(/[^a-z]/g,"").slice(0,10)+"_"+(10+(m%80)):hinchaAlAzar());
   const it={m:m, autor:autor, texto:x.t, tono:x.tono, rival:x.a==="rival"};
   P.ticker.unshift(it);
   if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX;
@@ -798,7 +797,7 @@ function tickerPista(P,dir){
   const pool=PISTAS_CHAT[dir]||PISTAS_CHAT.equilibrio;
   const usados=P.ticker.map(x=>x.texto);
   const libres=pool.filter(t=>usados.every(u=>u.indexOf(t)<0));
-  const it={m:P.min||0, autor:elige(HANDLES_HINCHA), texto:elige(libres.length?libres:pool)+", "+(P.min||0)+"'", tono:"neutro", dir:dir};
+  const it={m:P.min||0, autor:hinchaAlAzar(), texto:elige(libres.length?libres:pool)+", "+(P.min||0)+"'", tono:"neutro", dir:dir};
   P.ticker.unshift(it);
   if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX;
   return it;

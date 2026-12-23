@@ -26,6 +26,20 @@ const LOGROS=[
 const LOGRO_POR_ID={}; LOGROS.forEach(l=>LOGRO_POR_ID[l.id]=l);
 function normalizarLogros(){ if(E && (!E.logros||typeof E.logros!=="object")) E.logros={}; }
 function tieneLogro(id){ return !!(E&&E.logros&&E.logros[id]); }
+/* 7.9162 · los logros se juntan y salen UNA vez, y nunca encima del partido ni de una ventana (tapaban «¡Cobrar!» en el celular).
+   La campana los guarda igual, con su explicación. */
+const _LOGROS_COLA=[]; let _logroT=null;
+function _logroEstorba(){ const m=document.getElementById("capa-modal"), c=document.body&&document.body.classList;
+  return !!((c&&(c.contains("en-partido")||c.contains("en-previa")))||(m&&m.children.length)||document.querySelector(".bp3d-capa")); }
+function avisoLogro(n){
+  if(_LOGROS_COLA.indexOf(n)<0) _LOGROS_COLA.push(n);
+  if(_logroT) return;
+  _logroT=setTimeout(function sale(){
+    if(_logroEstorba()){ _logroT=setTimeout(sale,1500); return; }
+    _logroT=null; const q=_LOGROS_COLA.splice(0); if(!q.length||typeof aviso!=="function") return;
+    aviso(q.length===1?"🏆 Logro: "+q[0]:"🏆 "+q.length+" logros nuevos: "+q.slice(0,3).join(", ")+(q.length>3?"…":""));
+  },700);
+}
 function desbloquear(id){
   if(!E) return false;
   normalizarLogros();
@@ -35,7 +49,7 @@ function desbloquear(id){
   const l=LOGRO_POR_ID[id]; if(!l) return false;
   E.logros[id]={anio:E.anio};
   if(typeof notificar==="function") notificar({t:"🏆 Logro desbloqueado: "+l.n,tipo:"bueno",bandeja:true,d:l.d});
-  if(typeof aviso==="function") aviso("🏆 Logro: "+l.n);
+  avisoLogro(l.n);
   if(typeof recordar==="function") recordar("logro","desbloqueaste el logro «"+l.n+"»",{peso:"medio",tono:"bueno"});
   if(typeof guardar==="function") guardar();
   return true;

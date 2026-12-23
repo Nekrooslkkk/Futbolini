@@ -1008,7 +1008,7 @@ if(typeof devDoctorRegistrar==="function"){
       const mc=src("minijuegoCorner");
       if(!/_cornerSalida/.test(mc)) f.push("el córner no tiene salida de emergencia (_cornerSalida)");
       if(!/setTimeout\(function\(\)\{ if\(!box\._cornerFin\)/.test(mc.replace(/\s+/g," ").replace(/\s/g,""))&&!/_cornerFin\)\s*_cornerSalida/.test(mc)) f.push("sin vigilante: si la animación se corta el modal queda abierto");
-      if(!/Que se juegue solo/.test(mc)) f.push("falta el botón ✕ para cerrar el córner");
+      if(!/Que se juegue solo/.test(mc)) f.push("falta el botón para cerrar el córner");
       if(!/cornerMinijuegoOn/.test(src("pasoEnVivo")+src("_pasoTrasTramo")+src("cornerSeTiraSolo"))) f.push(   /* 7.9150 · el tramo se parte en dos: lo de después del motor vive en _pasoTrasTramo */ "con el minijuego apagado el partido igual se detiene en cada córner");
       /* apagado: mostrarAccion no abre el modal */
       if(E&&typeof mostrarAccion==="function"&&typeof P_ACTUAL!=="undefined"){

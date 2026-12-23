@@ -999,7 +999,7 @@ function venderJugador(j,monto){
   if(simbolo){
     aplicarGrupos({hinchada:-12});
     if(typeof postProc==="function"&&typeof HANDLES_HINCHA!=="undefined")
-      postProc(elige(HANDLES_HINCHA),"hincha","Venden a "+j.n+", un símbolo del club. A la gente esto no le entra.","malo");
+      postProc(hinchaAlAzar(),"hincha","Venden a "+j.n+", un símbolo del club. A la gente esto no le entra.","malo");
     /* 6.21 · si le habías jurado a la barra que no lo vendías, rompes el pacto */
     if(typeof romperPacto==="function") romperPacto("Vendiste a "+j.n+", que habías jurado no tocar.",j.n);
   }

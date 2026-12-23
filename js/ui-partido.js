@@ -166,7 +166,7 @@ function pantallaPrevia(part){
   document.body.classList.remove("en-partido","hay-momento");
   /* 7.9150 · en la previa el botón grande «⚽ Jugar» del celular ya cumplió (te trajo acá): se saca, porque acá se juega con
      «Dirigir» / «Seguir» y el grande solo volvía a abrir esta misma pantalla */
-  document.body.classList.add("en-previa"); if(typeof pintarDock==="function") pintarDock();
+  document.body.classList.add("en-previa"); if(typeof pintarDock==="function") pintarDock(); if(typeof pintarAvanceGrande==="function") pintarAvanceGrande();
   const ligaTit=E.eraBase==="2026b"?"Liga de Ascenso · fecha "+part.fecha
     :(E.eraBase==="2026c"?"Segunda División · fecha "+part.fecha
     :(E.anio>=2010?"Liga de Primera · fecha "+part.fecha:"Campeonato Nacional · fecha "+part.fecha));
@@ -2210,12 +2210,10 @@ function _botonesEfecto(c, inicial){
 function _abrirEscenaArco(box, tit, ic){
   box.classList.add("ventana-so","escena-3d");
   const cuerpo=(typeof montarBarraSO==="function")
-    ? montarBarraSO(box, tit, ic, null)
+    ? montarBarraSO(box, tit, ic, false)   /* 7.9162 · sin X: «Que se juegue solo» es la misma salida, y dice lo que hace */
     : (function(){ box.appendChild(el("div","cab",'<span class="ic">'+ic+'</span><span>'+tit+'</span>')); const x=el("div","cuerpo"); box.appendChild(x); return x; })();
   cuerpo.classList.add("penal-mini","arco-vivo","e3d-cuerpo");
-  const min=box.querySelector(".so-btn.min"), max=box.querySelector(".so-btn.max");
-  if(min) min.style.display="none";
-  if(max) max.style.display="none";
+  const max=box.querySelector(".so-btn.max"); if(max) max.remove();
   const stage=el("div","e3d-stage");
   const world=el("div","e3d-world");
   stage.appendChild(world);
@@ -2513,7 +2511,7 @@ function minijuegoCorner(P){
     const bcorto=el("button","btn-aqua chico gris","En corto");
     bcorto.onclick=function(){ if(tirado) return; tirado=true; _cornerSalida(P,box,"Córner en corto. Rearman sin apuro."); };
     /* ✕ siempre funciona, incluso con la pelota en el aire */
-    const bsalir=el("button","btn-aqua chico gris corner-salir"); bsalir.textContent="✕ Que se juegue solo"; bsalir.title="Cerrar el córner";
+    const bsalir=el("button","btn-aqua chico gris corner-salir"); bsalir.textContent="Que se juegue solo"; bsalir.title="Cerrar el córner";
     bsalir.onclick=function(){ tirado=true; if(typeof centroCorner==="function"&&!box._cornerTiro){ box._cornerFin=true; cerrarModal(); centroCorner(P); try{ pintarPartido(); }catch(e){} reanudarPronto(); } else _cornerSalida(P,box); };
     function dispararCor(){
       if(!aim||tirado) return; tirado=true; box._cornerTiro=true; bpat.disabled=true;

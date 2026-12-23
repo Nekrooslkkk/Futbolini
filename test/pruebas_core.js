@@ -360,7 +360,8 @@
       ok(resc.every(function(c){ return segIds.indexOf(c.id)>=0; }), "el rescate es de la división más baja (Segunda)");
       var titAntes=E.titulos.length;
       aceptarClub(resc[0].id, 2026);
-      ok(E.eraBase==="2026c" && !E.carrera.fin && !E.carrera.enParo, "al aceptar sigue en Segunda (sin game over)");
+      /* si ese club salió campeón de la Segunda mientras tanto, te recibe en la B: el mundo sigue solo */
+      ok((E.eraBase==="2026c"||E.eraBase==="2026b") && !E.carrera.fin && !E.carrera.enParo, "al aceptar sigue abajo (sin game over): "+resc[0].id+" "+E.eraBase);
       ok(E.titulos.length===titAntes, "la carrera se preserva (títulos)");
     }, "Rescate desde Segunda");
 
@@ -1639,6 +1640,8 @@
       var host=el("div");
       document.body.appendChild(host);
       montarBarraSO(host,"Banco","🏦");
+      ok(!host.querySelector(".so-btn.min"), "sin onMin no hay minimizar: hacía lo mismo que la X");
+      host.innerHTML=""; montarBarraSO(host,"Banco","🏦",null,function(){});
       ok(host.querySelector(".so-btn.min"), "caption minimizar");
       ok(host.querySelector(".so-btn.max"), "caption maximizar");
       ok(host.querySelector(".so-btn.cerrar"), "caption cerrar");
@@ -1664,7 +1667,7 @@
       if(document.body.dataset) document.body.dataset.tema="aero";
       var host=el("div");
       document.body.appendChild(host);
-      montarBarraSO(host,"Banco","🏦");
+      montarBarraSO(host,"Banco","🏦",null,function(){});
       ok(host.classList.contains("window") && host.classList.contains("glass"), "alias .window.glass para el CDN");
       ok(host.querySelector(".title-bar-controls"), "title-bar-controls");
       ok(host.querySelector('button[aria-label="Close"]'), "aria-label Close (7.css)");
@@ -2581,14 +2584,14 @@
       var tags=tendencias().map(function(x){ return x.tag; }).join(" ");
       ok(tags.indexOf("#ANFP")<0, "Boca no trendéa #ANFP: "+tags);
       ok(/#AFA|#LigaProfesional|#CopaArgentina/.test(tags), "Boca trendéa AFA/Liga/CopaArgentina");
-      ok(handleHinchaDeClub()==="@xeneize_de_ley", "handle hincha Boca");
+      ok(cuentasDe("BOC",2026).indexOf(handleHinchaDeClub())>=0&&cuentasDe("CC",2026).indexOf(handleHinchaDeClub())<0, "handle hincha Boca: "+cuentasDe("BOC",2026).join(" "));
       var liga=(E.calendario||[]).filter(function(p){ return p.tipo==="liga"; });
       ok(liga.length>0 && liga.length<=16, "Apertura zonal, no 29 fechas ("+liga.length+")");
       ok(liga.every(function(p){ return /Apertura|Zona/.test(p.torneo||""); }), "torneo rotulado Apertura/Zona");
     }, "AFA no es 29 fechas ni ANFP");
     safe(function(){
       nuevaPartida("CC",2026,"historico");
-      ok(handleHinchaDeClub()==="@colocolino_dsiempre", "handle hincha CC se mantiene");
+      ok(cuentasDe("CC",2026).indexOf(handleHinchaDeClub())>=0, "handle hincha CC es de los suyos");
       var tags=tendencias().map(function(x){ return x.tag; }).join(" ");
       ok(tags.indexOf("#LigaDePrimera")>=0 || tags.indexOf("#ANFP")>=0, "Chile sigue con su liga");
       var arco=(typeof ARCOS_AFA_87==="object"&&ARCOS_AFA_87.RIV&&ARCOS_AFA_87.RIV[0]&&ARCOS_AFA_87.RIV[0].capitulos[0].ops[0])||null;

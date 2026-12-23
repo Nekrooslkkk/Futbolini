@@ -27,7 +27,7 @@ try{
     await p.evaluate(()=>{ document.getElementById("arranque").remove(); window.guardar=function(){}; nuevaPartida("CC",2026,"historico"); SEC="escritorio"; render(); });
     await esperar(500);
     const ics=await p.evaluate(()=>[...document.querySelectorAll(".vd-ico")].map(x=>{ const r=x.getBoundingClientRect(); return {id:x.dataset.vd,x:Math.round(r.left),y:Math.round(r.top)}; }));
-    ok(["decisiones","correo"].every(id=>ics.some(i=>i.id===id)),"íconos del escritorio: "+ics.map(i=>i.id).join(", "));
+    ok(["ayudante","correo"].every(id=>ics.some(i=>i.id===id))&&!ics.some(i=>i.id==="decisiones"),"íconos del escritorio: "+ics.map(i=>i.id).join(", ")+" (las decisiones van en el Correo, no dos veces)");
     if(!caso.movil) ok(ics.every(i=>i.x===ics[0].x)&&ics.every((i,k)=>!k||i.y>ics[k-1].y),"en PC van en columna a la izquierda, como Windows");
     ok(await p.evaluate(()=>!!document.querySelector(".vd-lateral .vd-cal")),"barra lateral con el calendario del juego");
     const abrir=async id=>{ const l=p.locator('.vd-ico[data-vd="'+id+'"]'); if(caso.movil) await l.tap(); else await l.dblclick(); await esperar(260); };
@@ -53,13 +53,13 @@ try{
       const n0=await p.evaluate(()=>document.querySelectorAll(".vd-win").length);
       await p.evaluate(()=>render()); await esperar(200);
       ok(await p.evaluate(()=>document.querySelectorAll(".vd-win").length)===n0&&await seVe(p,"correo"),"después de render() siguen las "+n0+" ventanas abiertas");
-      ok(await p.evaluate(()=>{ const w=document.querySelector('.vd-win[data-vd="decisiones"]'), c=w&&w.querySelector(".panel > .cab"); return !c||getComputedStyle(c).display==="none"; }),"adentro de la ventana el panel no repite su cabecera");
+      ok(await p.evaluate(()=>{ const w=document.querySelector('.vd-win[data-vd="ayudante"]'), c=w&&w.querySelector(".panel > .cab"); return !c||getComputedStyle(c).display==="none"; }),"adentro de la ventana el panel no repite su cabecera");
       ok(await p.evaluate(()=>!document.querySelector('.vd-win[role="dialog"]')),"ninguna ventana lleva role=dialog (7.css la escondería)");
     } else {
-      await abrir("decisiones");
-      ok(await seVe(p,"decisiones")&&await p.evaluate(()=>{ const r=document.querySelector('.vd-win[data-vd="decisiones"]').getBoundingClientRect(), d=document.getElementById("dock"), piso=(d&&getComputedStyle(d).position==="fixed")?d.getBoundingClientRect().top:innerHeight; return r.width>=innerWidth-2&&r.top<=2&&Math.abs(r.bottom-piso)<3; }),"en el celular la ventana va a pantalla completa y termina justo arriba de la barra de abajo (no le tapa el pie)");
-      await cerrar("decisiones");
-      ok(!(await p.evaluate(()=>!!document.querySelector('.vd-win[data-vd="decisiones"]'))),"la X la cierra");
+      await abrir("ayudante");
+      ok(await seVe(p,"ayudante")&&await p.evaluate(()=>{ const r=document.querySelector('.vd-win[data-vd="ayudante"]').getBoundingClientRect(), d=document.getElementById("dock"), piso=(d&&getComputedStyle(d).position==="fixed")?d.getBoundingClientRect().top:innerHeight; return r.width>=innerWidth-2&&r.top<=2&&Math.abs(r.bottom-piso)<3; }),"en el celular la ventana va a pantalla completa y termina justo arriba de la barra de abajo (no le tapa el pie)");
+      await cerrar("ayudante");
+      ok(!(await p.evaluate(()=>!!document.querySelector('.vd-win[data-vd="ayudante"]'))),"la X la cierra");
       await abrir("correo");
     }
     /* el correo: leer, la cuenta baja, responder abre la decisión */
@@ -93,6 +93,11 @@ try{
     ok(await p.evaluate(()=>document.querySelectorAll(".vd-win").length===0&&!document.getElementById("vd-tareas")),"en otra sección no quedan ventanas flotando");
     await p.evaluate(()=>{ irA("escritorio"); }); await esperar(250);
     ok(await p.evaluate(()=>document.querySelectorAll(".vd-win").length)===quedan,"al volver al Escritorio vuelven las "+quedan+" ventanas");
+    /* 7.9162 · botones repetidos, pantalla por pantalla; y la previa sin «Jugar» */
+    const rep=await p.evaluate(async()=>{ const F=[]; vdQuitarVentanas(); VD.abiertas=[];
+      for(const s of SECCIONES.map(x=>x[0]).concat("previa")){ if(s==="previa") pantallaPrevia(proximoPartido()); else irA(s); await new Promise(r=>setTimeout(r,160)); devBotonesRepetidos().f.forEach(x=>F.push(s+": "+x)); }
+      return F; });
+    ok(!rep.length,"ninguna pantalla repite botones ("+(rep.length?rep.slice(0,12).join(" | "):"todas las secciones y la previa")+")");
     ok(!err.length,"sin errores en la página"+(err.length?": "+err.slice(0,3).join(" | "):""));
     await ctx.close();
   }

@@ -20,6 +20,26 @@ if(typeof devDoctorRegistrar==="function"){
     arreglo:"js/dev-carrera.js economiaProblemas(); el nivel sale de js/motor.js nivelJuvenil(), nivelDeReferencia() y nuevoAnio().",
     fn:function(){ if(!E||!E.plantel) return _dok("sin partida"); const f=economiaProblemas();
       return f.length?_dmal(f.length+" cosa(s) fuera de rango",f):_dok("plantel "+Math.round(mediaPlantel())+" para un club de "+fuerzaTablaPropia()+" · caja "+plata(E.plata)); }});
+  devDoctorRegistrar({id:"gente_propia", area:"contenido", n:"En PLOP cada club chileno habla con su gente: cuentas propias, frases que no comparte con nadie y nada de un año que no ha llegado",
+    arreglo:"js/data-gente.js (frases por club) y js/gente.js (BARRIO, GENTE_ARMADA, fraseGente).",
+    fn:function(){
+      if(typeof GENTE_CLUB==="undefined") return _dmal("falta js/data-gente.js"); const f=[], T=temporadaHoy(), ids={}, min={gana:2,pierde:2,semana:4,pique:3};
+      { const b0=_tempBase(2027).div; TEMP_DIVS.forEach(k=>(b0[k]||[]).forEach(i=>ids[i]=1)); } if(T) TEMP_DIVS.forEach(k=>T.div[k].forEach(i=>ids[i]=1));
+      const L=Object.keys(ids); L.forEach(i=>{ if(!cuentasDe(i,2026)) f.push(i+": sin cuentas propias"); if(!BARRIO[idGente(i,2026)]) f.push(i+": falta en BARRIO (qué se come, dónde se juntan, el vecino, el grito)"); });
+      const de={}; let n=0; Object.keys(GENTE_CLUB).forEach(k=>Object.keys(min).forEach(l=>{ const x=GENTE_CLUB[k][l]||[]; if(x.length<min[l]) f.push(k+"."+l+": "+x.length+" frase(s), mínimo "+min[l]);
+        x.forEach(t=>{ const q=leerFrase(t); n++; if(q.txt.length>140) f.push(k+": frase de "+q.txt.length+" letras"); if(de[q.txt]&&de[q.txt]!==k) f.push("«"+q.txt.slice(0,40)+"» la dicen "+de[q.txt]+" y "+k); de[q.txt]=k; }); }));
+      if(E) _enCopia(()=>{ E.anio=2012; Object.keys(GENTE_CLUB).forEach(k=>["gana","pierde","semana","pique"].forEach(l=>{ for(let i=0;i<4;i++){ const q=fraseGente(l,k,{yo:1,otro:0,rival:"X",local:true}); const a=q&&(q.txt.match(/\b20[1-3]\d\b/g)||[]).filter(y=>+y>2012); if(a&&a.length) f.push(k+" en 2012 habla de "+a[0]+": «"+q.txt.slice(0,50)+"»"); } }));
+        E.anio=2026; const dichas={}; let rep=0; E.plopDichas=[]; E.club="UDC"; for(let i=0;i<24;i++){ const q=fraseGente("semana","UDC",{}); if(q){ if(dichas[q.txt]&&i<10) rep++; dichas[q.txt]=1; if(/ (de|a) el [a-z]/.test(q.txt)) f.push("«"+q.txt+"»: falta la contracción"); } } if(rep) f.push(rep+" repetidas en diez posts seguidos"); });
+      return f.length?_dmal(f.length+" problema(s)",f.slice(0,20)):_dok(L.length+" clubes con voz · "+n+" frases propias, ninguna compartida, más "+Object.keys(GENTE_ARMADA).reduce((s,k)=>s+GENTE_ARMADA[k].length,0)+" plantillas de barrio");
+    }});
+  devDoctorRegistrar({id:"momento_clubes", area:"datos", n:"El que bajó se ve en rojo, en la división donde está hoy y con su porqué",
+    arreglo:"js/temporada-2027.js ▸ [MOMENTO] y [ASCENSOS]; lo pinta pickerClubes()/elegirEpoca() en js/ui.js.",
+    fn:function(){
+      const T=temporadaHoy(); if(!T) return _dok("sin temporadas escritas"); const f=[], b=_tempBase(T.anio).div, nom=nombreDeClubTemp; let n=0; const pos=(D,i)=>TEMP_DIVS.findIndex(d=>D[d].indexOf(i)>=0);
+      TEMP_DIVS.forEach((d,x)=>(b[d]||[]).forEach(i=>{ const y=pos(T.div,i), m=T.momento[i]; if(y===x) return; const bajo=y<0||y>x; n++; if(!m) f.push(nom(i)+(bajo?" bajó":" subió")+" y no tiene [MOMENTO]"); else if(m.malo!==bajo) f.push(nom(i)+": el momento dice lo contrario de lo que pasó"); }));
+      Object.keys(T.momento).forEach(i=>{ const d=T.momento[i].d; if(d.length<90) f.push(nom(i)+": explicación muy corta"); if(/;/.test(d)) f.push(nom(i)+": el autor pidió escribirlo sin punto y coma"); if((d.match(/,/g)||[]).length>2) f.push(nom(i)+": demasiadas comas para sonar a conversación"); });
+      return f.length?_dmal(f.length+" problema(s)",f):_dok(n+" clubes cambiaron de división en "+(T.anio-1)+", todos con su explicación");
+    }});
   devDoctorRegistrar({id:"montos_a_escala", area:"motor", n:"Premios y decisiones pagan a la escala del club y de la época",
     arreglo:"js/caja-anual.js montoEra()/aEscala()/premioLiga(); los usan resolverDecision, requisitoCumplido, tirarEvento e ingresosAnuales (js/motor.js).",
     fn:function(){

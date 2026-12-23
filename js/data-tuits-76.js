@@ -20,7 +20,7 @@ const TUITS_76=[
   {ctx:"crisis_dirigencia",quien:"@weon_del_metro",txt:"en la L1 el tío dijo que esto se cae. no es dato, es clima",registro:"cl"},
   {ctx:"crisis_dirigencia",quien:"@tia_del_grupo",txt:"mandé el audio al grupo y ahora nadie contesta. señal",registro:"cl"},
   {ctx:"crisis_dirigencia",quien:"@viejo_del_bar",txt:"yo vi directorios peores. igual este no se salva con un lienzo",registro:"cl"},
-  {ctx:"crisis_dirigencia",quien:"@albo_insomne",txt:"no duermo. no es el partido. es la asamblea de la otra semana",registro:"cl"},
+  {ctx:"crisis_dirigencia",quien:"@socio_insomne",txt:"no duermo. no es el partido. es la asamblea de la otra semana",registro:"cl"},
   {ctx:"crisis_dirigencia",quien:"@garrafal_cl",txt:"pidieron unidad y se pelearon en el pasillo. unidad de qué",registro:"cl"},
   {ctx:"crisis_dirigencia",quien:"@el_del_tercer_tiempo",txt:"el tesorero faltó. el único que tenía un número",registro:"cl"},
 
@@ -39,7 +39,7 @@ const TUITS_76=[
   {ctx:"fichaje",quien:"@barra_del_sur",txt:"SI {FIGURA} NO CORRE EL PRIMER PARTIDO LO SILO AMISTOSO",registro:"cl"},
   {ctx:"fichaje",quien:"@tia_del_grupo",txt:"el grupo familiar ya lo alineó de titular. el dt todavía no",registro:"cl"},
   {ctx:"fichaje",quien:"@viejo_del_bar",txt:"llegó con hambre, dicen. el hambre se ve el domingo, no en el aeropuerto",registro:"cl"},
-  {ctx:"fichaje",quien:"@albo_insomne",txt:"no voy a ilusionarme. mentira, ya me ilusioné",registro:"cl"},
+  {ctx:"fichaje",quien:"@socio_insomne",txt:"no voy a ilusionarme. mentira, ya me ilusioné",registro:"cl"},
 
   {ctx:"mercado",quien:"@mercado_cl",txt:"ventana abierta. el que no ojea compra caro y se queja en abril",registro:"cl"},
   {ctx:"mercado",quien:"@RadioGolAM",txt:"Mercado: hay más rumores que ofertas. La caja manda más que el ojeador.",registro:"neutro"},
@@ -56,7 +56,7 @@ const TUITS_76=[
   {ctx:"mercado",quien:"@el_del_tercer_tiempo",txt:"prestamo con opción. traducción: no estamos seguros y el otro tampoco",registro:"cl"},
   {ctx:"mercado",quien:"@doña_clarita",txt:"si se va el 9 me cambio de almacén. el almacén no tiene la culpa",registro:"cl"},
   {ctx:"mercado",quien:"@barra_del_sur",txt:"NO LO VENDAN. LO ESCRIBÍ EN MAYÚSCULA PA QUE PESQUE",registro:"cl"},
-  {ctx:"mercado",quien:"@albo_insomne",txt:"la ventana me tiene insomne más que el clásico. prioridades rotas",registro:"cl"},
+  {ctx:"mercado",quien:"@socio_insomne",txt:"la ventana me tiene insomne más que el clásico. prioridades rotas",registro:"cl"},
 
   {ctx:"ascenso",quien:"@barra_del_sur",txt:"SUBIMOS WN. SUBIMOS. QUE LO ESCUCHE LA B.",registro:"cl"},
   {ctx:"ascenso",quien:"@RadioGolAM",txt:"Ascenso. El pueblo se viene abajo. La categoría de arriba no perdona el primer tropiezo.",registro:"neutro"},
@@ -71,7 +71,7 @@ const TUITS_76=[
   {ctx:"ascenso",quien:"@socio_enojado",txt:"pagué años de esto. hoy el recibo vale",registro:"cl"},
   {ctx:"ascenso",quien:"@CronicaFC",txt:"El club cambia de categoría. La fiesta es de pueblo. El presupuesto, de otra liga.",registro:"neutro"},
   {ctx:"ascenso",quien:"@tia_del_grupo",txt:"el grupo familiar explotó. hasta el tío que no pesca mandó sticker",registro:"cl"},
-  {ctx:"ascenso",quien:"@albo_insomne",txt:"no duermo de alegría. problema rico",registro:"cl"},
+  {ctx:"ascenso",quien:"@socio_insomne",txt:"no duermo de alegría. problema rico",registro:"cl"},
   {ctx:"ascenso",quien:"@garrafal_cl",txt:"el DT lloró en conferencia. por una vez el proceso sirvió",registro:"cl"},
   {ctx:"ascenso",quien:"@el_del_tercer_tiempo",txt:"mañana duele la cabeza. hoy no me importa",registro:"cl"},
 
@@ -88,7 +88,7 @@ const TUITS_76=[
   {ctx:"descenso",quien:"@weon_del_metro",txt:"la micro de vuelta fue un velorio. nadie puso la radio",registro:"cl"},
   {ctx:"descenso",quien:"@DeporteTotal",txt:"El descenso se confirma. Un año de puntos chicos y decisiones tardías.",registro:"neutro"},
   {ctx:"descenso",quien:"@tia_del_grupo",txt:"nadie habla en el grupo. el silencio también es hinchada",registro:"cl"},
-  {ctx:"descenso",quien:"@albo_insomne",txt:"esta noche no se duerme. no es insomnio de clásico. es de funeral",registro:"cl"},
+  {ctx:"descenso",quien:"@socio_insomne",txt:"esta noche no se duerme. no es insomnio de clásico. es de funeral",registro:"cl"},
   {ctx:"descenso",quien:"@garrafal_cl",txt:"el DT habló de proceso. el proceso era este. anoten",registro:"cl"},
   {ctx:"descenso",quien:"@el_del_tercer_tiempo",txt:"mañana hay que ir igual. el que se esconde no es de acá",registro:"cl"},
 
@@ -106,7 +106,7 @@ const TUITS_76=[
   {ctx:"segunda",quien:"@CronicaFC",txt:"Zona Norte y Zona Sur. Siete y siete. El mapa lo armó la ANFP, no Google.",registro:"neutro"},
   {ctx:"segunda",quien:"@garrafal_cl",txt:"el 1° de la zona sonríe. el 5° ya calcula el pasaje a Tercera",registro:"cl"},
   {ctx:"segunda",quien:"@tia_del_grupo",txt:"llevo termo y silla. tribuna de verdad, no de postal",registro:"cl"},
-  {ctx:"segunda",quien:"@albo_insomne",txt:"no hay copa chile acá. hay domingo y barro. me basta",registro:"cl"},
+  {ctx:"segunda",quien:"@socio_insomne",txt:"no hay copa chile acá. hay domingo y barro. me basta",registro:"cl"},
   {ctx:"segunda",quien:"@el_del_tercer_tiempo",txt:"el municipal a las 4. el viento a las 4 y 1. clásico de categoría",registro:"cl"},
 
   {ctx:"conferencia",quien:"@dt_de_living",txt:"el {DT} habló 12 minutos y no dijo el once. oficio de sobreviviente",registro:"cl"},
@@ -123,7 +123,7 @@ const TUITS_76=[
   {ctx:"conferencia",quien:"@socio_enojado",txt:"12 minutos y ni un «vamos a vender». eso quería oír",registro:"cl"},
   {ctx:"conferencia",quien:"@barra_del_sur",txt:"QUE HABLE CLARO. EL MICRÓFONO NO MUERDE",registro:"cl"},
   {ctx:"conferencia",quien:"@viejo_del_bar",txt:"yo no voy a conferencia. voy al domingo. ahí se habla de verdad",registro:"cl"},
-  {ctx:"conferencia",quien:"@albo_insomne",txt:"el {DT} parpadeó raro. eso no es táctica, es miedo",registro:"cl"},
+  {ctx:"conferencia",quien:"@socio_insomne",txt:"el {DT} parpadeó raro. eso no es táctica, es miedo",registro:"cl"},
   {ctx:"conferencia",quien:"@el_del_tercer_tiempo",txt:"pidió tiempo. el fixture no pide permiso",registro:"cl"},
 
   {ctx:"clasico",quien:"@barra_del_sur",txt:"CLÁSICO. NO SE JUEGA. SE SOBREVIVE.",registro:"cl"},
@@ -139,7 +139,7 @@ const TUITS_76=[
   {ctx:"clasico",quien:"@socio_enojado",txt:"pagué doble pa esto. si no ganamos el recibo me persigue",registro:"cl"},
   {ctx:"clasico",quien:"@CronicaFC",txt:"Semana cargada. El clásico no se explica: se juega y se carga un año.",registro:"neutro"},
   {ctx:"clasico",quien:"@tia_del_grupo",txt:"el grupo familiar se partió. como todos los años. tradición",registro:"cl"},
-  {ctx:"clasico",quien:"@albo_insomne",txt:"no duermo desde el miércoles. el clásico no respeta horario",registro:"cl"},
+  {ctx:"clasico",quien:"@socio_insomne",txt:"no duermo desde el miércoles. el clásico no respeta horario",registro:"cl"},
   {ctx:"clasico",quien:"@garrafal_cl",txt:"el {DT} pidió silencio. la calle no pescó. predecible",registro:"cl"},
   {ctx:"clasico",quien:"@el_del_tercer_tiempo",txt:"gana el que no se pone nervioso al primer silbido. siempre",registro:"cl"},
 
@@ -157,7 +157,7 @@ const TUITS_76=[
   {ctx:"arbitraje_var",quien:"@socio_enojado",txt:"pagué pa ver un partido. vi una sala de espera",registro:"cl"},
   {ctx:"arbitraje_var",quien:"@viejo_del_bar",txt:"yo extraño cuando el juez se equivocaba rápido. ahora se equivoca lento",registro:"cl"},
   {ctx:"arbitraje_var",quien:"@garrafal_cl",txt:"cuatro minutos. en cuatro minutos se te va la fiesta y la tabla",registro:"cl"},
-  {ctx:"arbitraje_var",quien:"@albo_insomne",txt:"el pitazo del var me despertó. no dormía, igual",registro:"cl"},
+  {ctx:"arbitraje_var",quien:"@socio_insomne",txt:"el pitazo del var me despertó. no dormía, igual",registro:"cl"},
   {ctx:"arbitraje_var",quien:"@el_del_tercer_tiempo",txt:"el informe del lunes no me devuelve el domingo",registro:"cl"},
 
   {ctx:"gol",quien:"@barra_del_sur",txt:"GOOOOL {GOLEADOR} GOOOOL. LA CAGÓ EL ARCO.",registro:"cl"},
@@ -167,7 +167,7 @@ const TUITS_76=[
   {ctx:"gol",quien:"@datofutbol_cl",txt:"{GOLEADOR}: 1 gol, 3 remates. eficiencia de delantero que huele.",registro:"neutro"},
   {ctx:"gol",quien:"@weon_del_metro",txt:"grité en la micro. el chofer frenó. valió la multa imaginaria",registro:"cl"},
   {ctx:"gol",quien:"@DeporteTotal",txt:"{GOLEADOR} marca y {CLUB} respira. Un gol que vale tabla.",registro:"neutro"},
-  {ctx:"gol",quien:"@albo_insomne",txt:"estoy VIVO. {GOLEADOR} me lo debe. se lo voy a cobrar en abrazo",registro:"cl"},
+  {ctx:"gol",quien:"@socio_insomne",txt:"estoy VIVO. {GOLEADOR} me lo debe. se lo voy a cobrar en abrazo",registro:"cl"},
   {ctx:"gol",quien:"@pibe_popular23",txt:"{GOLEADOR} la clavó. el estadio se vino abajo. yo también",registro:"cl"},
   {ctx:"gol",quien:"@hincha_de_ley",txt:"así se mata un partido. no con discurso. con olfato",registro:"cl"},
   {ctx:"gol",quien:"@socio_enojado",txt:"por una vez el recibo vale. anoten la fecha",registro:"cl"},
@@ -191,7 +191,7 @@ const TUITS_76=[
   {ctx:"derrota",quien:"@DeporteTotal",txt:"Caída. El plantel no encontró cómo lastimar. La gente se fue en silencio.",registro:"neutro"},
   {ctx:"derrota",quien:"@socio_enojado",txt:"nunca más. nunca más po. (lo digo todas las semanas)",registro:"cl"},
   {ctx:"derrota",quien:"@tia_del_grupo",txt:"apagué la tele al 70 y igual supe. se sentía",registro:"cl"},
-  {ctx:"derrota",quien:"@albo_insomne",txt:"no duermo de rabia. mañana hay que ir a trabajar igual. injusto",registro:"cl"},
+  {ctx:"derrota",quien:"@socio_insomne",txt:"no duermo de rabia. mañana hay que ir a trabajar igual. injusto",registro:"cl"},
   {ctx:"derrota",quien:"@garrafal_cl",txt:"el 9 no pescó un centro. uno. un centro. resumen",registro:"cl"},
 
   {ctx:"rumor_fichaje",quien:"@mercado_cl",txt:"rumor de {FIGURA} a {CLUB}. el representante ya sonrió. eso no es bueno",registro:"cl"},
@@ -205,7 +205,7 @@ const TUITS_76=[
   {ctx:"rumor_fichaje",quien:"@weon_del_metro",txt:"el tío de la L1 lo dio por cerrado. el tío no es el directorio",registro:"cl"},
   {ctx:"rumor_fichaje",quien:"@garrafal_cl",txt:"«fuente cercana». cercana a qué. al wishful thinking",registro:"cl"},
   {ctx:"rumor_fichaje",quien:"@socio_enojado",txt:"si es rumor de venta me bajo. si es de llegada, veo",registro:"cl"},
-  {ctx:"rumor_fichaje",quien:"@albo_insomne",txt:"no duermo por un rumor. enfermo de oficio",registro:"cl"},
+  {ctx:"rumor_fichaje",quien:"@socio_insomne",txt:"no duermo por un rumor. enfermo de oficio",registro:"cl"},
   {ctx:"rumor_fichaje",quien:"@tia_del_grupo",txt:"el grupo familiar ya lo alineó. falta la firma",registro:"cl"},
   {ctx:"rumor_fichaje",quien:"@el_del_tercer_tiempo",txt:"el representante subió una foto en la playa. código de pasarela",registro:"cl"},
   {ctx:"rumor_fichaje",quien:"@viejo_del_bar",txt:"yo no creo rumores. creo al que juega el domingo",registro:"cl"},
@@ -236,7 +236,7 @@ const TUITS_76=[
   {ctx:"hat_trick",quien:"@cuenta_troll",txt:"el arquero rival ya no sabe para dónde mirar. {GOLEADOR} lo tiene loco",registro:"cl"},
   {ctx:"hat_trick",quien:"@datofutbol_cl",txt:"{GOLEADOR}: 3 goles, 2 asistencias en el mes. viene en racha de verdad.",registro:"neutro"},
   {ctx:"hat_trick",quien:"@hincha_rival_xd",txt:"que alguien marque a {GOLEADOR} por favor. cualquiera. ya no importa quién",registro:"cl"},
-  {ctx:"hat_trick",quien:"@albo_insomne",txt:"no voy a dormir pensando en los tres goles de {GOLEADOR}. buen problema",registro:"cl"},
+  {ctx:"hat_trick",quien:"@socio_insomne",txt:"no voy a dormir pensando en los tres goles de {GOLEADOR}. buen problema",registro:"cl"},
 
   {ctx:"penal_errado",quien:"@barra_del_sur",txt:"PENAL AL ESPACIO WN. AL ESPACIO. ESE TIRO NO EXISTE EN NINGÚN MANUAL.",registro:"cl"},
   {ctx:"penal_errado",quien:"@doña_clarita",txt:"ay hijito con esos nervios mejor no lo tire la próxima. mejor que tire otro",registro:"cl"},

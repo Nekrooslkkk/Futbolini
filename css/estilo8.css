@@ -362,3 +362,15 @@ html body.e8:not(#e8)[data-tema="claro"] .btn-aqua.verde::after{ opacity:.35 }
 .oferta-club{ display:flex; align-items:center; gap:12px; width:100%; margin-bottom:8px }
 .oferta-club > span:last-child{ min-width:0; flex:1 } .oferta-club .t,.oferta-club .d{ display:block } .oferta-club .d{ font-size:12.5px; line-height:1.4 }
 .oferta-club::before{ align-self:center }
+/* 7.9162 · en qué momento viene el club: rojo fuerte si acaba de bajar, verde si acaba de subir */
+.picker-grid .icono .mom{ align-self:stretch; margin:-6px -4px 5px; padding:3px 4px; border-radius:4px; font-size:10px; line-height:1.15; font-weight:800; color:#fff; text-align:center }
+.picker-grid .icono.mom-malo .mom{ background:#c4001a } .picker-grid .icono.mom-bueno .mom{ background:#0b7a34 }
+html body:not(#e8) .picker-grid .icono.mom-malo{ outline:2px solid #c4001a; outline-offset:-2px }
+.mom-caja{ margin:10px 0; padding:12px 14px; border-radius:6px; color:#fff } .mom-caja b{ display:block; font-size:15px; line-height:1.25 } .mom-caja p{ margin:6px 0 0; font-size:14px; line-height:1.5; color:#fff }
+.mom-caja.malo{ background:linear-gradient(180deg,#d3001d,#9d0015) } .mom-caja.bueno{ background:linear-gradient(180deg,#0f8a3c,#07602a) }
+/* 7.9162 · botones que ya cumplieron o que repiten a otro */
+html body.e8:not(#e8):is(.en-previa,.en-partido) :is(#btnRapido,#btnAvanzar,#avanceGrande,.dock-avanza){ display:none !important }   /* ya lo apretaste: estás adentro */
+html body.e8:not(#e8).con-club #btnTemas{ display:none !important }   /* el tema se cambia en Ajustes */
+@media (min-width:701px){ .so-cmd ~ .so-cuerpo .vh-nav{ display:none } }   /* la barra de la ventana ya trae estos accesos */
+html body:not(#e8) #avisos.arriba{ top:calc(58px + env(safe-area-inset-top,0px)) !important; bottom:auto !important }
+.dir-ruta .miga-club{ padding:0 4px }

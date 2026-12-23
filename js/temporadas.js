@@ -16,6 +16,7 @@
      [CLUBES NUEVOS]     Quintero Unido | sigla QUU | ciudad Quintero | estadio … | aforo 2500 | colores #6cb6e8 #ffffff
      [FUERZA]            Cobreloa: 66
      [SITUACION]         Cobreloa: Campeón de la B, vuelve a Primera después de dos años.
+     [MOMENTO]           Rangers: peor | Bajó a Segunda | Texto para el jugador, en buena onda.      (o  mejor)
      [FUENTES]           https://…
 
    Con # empieza un comentario. Si algo está mal escrito, el juego no se cae: lo anota con el número de línea.
@@ -45,6 +46,16 @@ function temporadaDe(anio){
   if(!anio||_tempTextos[anio]==null||!temporadaTexto(anio)) return null;
   if(!TEMPORADAS[anio]) TEMPORADAS[anio]=leerTemporada(+anio,temporadaTexto(anio));
   return TEMPORADAS[anio];
+}
+
+/* la última temporada escrita: dice dónde está HOY cada club y en qué momento viene */
+function temporadaHoy(){ const L=temporadasDisponibles(); for(let i=L.length-1;i>=0;i--){ const T=temporadaDe(L[i]); if(T&&T.div) return T; } return null; }
+function momentoClub(id){ const T=temporadaHoy(); return (T&&T.momento[id])||null; }
+/* "Primera" · "Primera B" · "Segunda" · "Amateur" (salió del fútbol profesional) · null si no es un club chileno de estas temporadas */
+function divisionHoy(id){
+  const T=temporadaHoy(); if(!T) return null;
+  const k=TEMP_DIVS.find(d=>T.div[d].indexOf(id)>=0); if(k!=null) return TEMP_NOMBRE_DIV[k];
+  return TEMP_DIVS.some(d=>(({2026:typeof LIGA_2026!=="undefined"?LIGA_2026:[],"2026b":typeof LIGA_B_2026!=="undefined"?LIGA_B_2026:[],"2026c":typeof LIGA_C_2026!=="undefined"?LIGA_C_2026:[]})[d]).some(c=>c.id===id))?"Amateur":null;
 }
 
 /* guardar tu versión (null = volver a la de fábrica) y olvidar lo leído: el año siguiente se arma sobre este */
@@ -119,7 +130,7 @@ function _tempBase(anio){
 function _tempCopia(o){ return JSON.parse(JSON.stringify(o)); }
 
 function leerTemporada(anio,texto){
-  const T={anio:+anio, div:null, zonas:null, dt:null, fuerza:null, fichajes:[], lib:[], sud:[], supercopa:null, situacion:{}, fechas:{}, partidos:{}, nuevos:[],
+  const T={anio:+anio, div:null, zonas:null, dt:null, fuerza:null, fichajes:[], lib:[], sud:[], supercopa:null, situacion:{}, momento:{}, fechas:{}, partidos:{}, nuevos:[],
     movidas:[], fuentes:[], errores:[], avisos:[], lineas:0, _pl:null};
   const base=_tempBase(+anio); T.div=base.div; T.zonas=base.zonas; T.dt=base.dt; T.fuerza=base.fuerza; T.prev=base.prev?base.prev.anio:null;
   const mal=(n,t)=>{ T.errores.push({linea:n, t:t}); }, ojo=(n,t)=>{ T.avisos.push({linea:n, t:t}); };
@@ -195,6 +206,11 @@ const _TEMP_SECCIONES={
   situacion:function(T,f,o){
     const m=f.l.match(/^(.+?):\s*(.+)$/); if(!m) return o.mal(f.n,'se escribe así:  Cobreloa: Campeón de la B, vuelve a Primera.');
     const id=o.club(f.n,m[1]); if(id) T.situacion[id]=m[2].trim();
+  },
+  /* 7.9162 · el club que viene de tocar fondo (o de salir campeón): se marca en el selector y se explica en su ficha */
+  momento:function(T,f,o){
+    const m=f.l.match(/^(.+?):\s*(peor|mejor)\s*\|\s*([^|]+?)\s*\|\s*(.+)$/i); if(!m) return o.mal(f.n,"se escribe así:  Rangers: peor | Bajó a Segunda | Estuvieron toda la primera rueda sin ganar.");
+    const id=o.club(f.n,m[1]); if(id) T.momento[id]={malo:/peor/i.test(m[2]), t:m[3].trim(), d:m[4].trim()};
   },
   copas:function(T,f,o){
     const m=f.l.match(/^(.+?):\s*(.+)$/); if(!m) return o.mal(f.n,"se escribe así:  Libertadores: Colo-Colo, Universidad de Chile");

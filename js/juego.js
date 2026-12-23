@@ -1,5 +1,5 @@
 "use strict";
-/* Futbolini · 7.9161 · 173 archivos en uno, armado por scripts/juntar.js (mismo código que js/papa-armar.js). NO SE EDITA A MANO: se editan los archivos de js/orden.txt y se corre node scripts/juntar.js */
+/* Futbolini · 7.9162 · 175 archivos en uno, armado por scripts/juntar.js (mismo código que js/papa-armar.js). NO SE EDITA A MANO: se editan los archivos de js/orden.txt y se corre node scripts/juntar.js */
 
 /* ==== js/util.js ==== */
 "use strict";
@@ -9,7 +9,7 @@
 
 
 
-var VERSION="7.9161";
+var VERSION="7.9162";
 try{ if(typeof document!=="undefined") document.title="Futbolini "+VERSION+" — Conducción de clubes chilenos"; }catch(e){}
 var $=(s,c)=>(c||document).querySelector(s);
 var $$=(s,c)=>Array.from((c||document).querySelectorAll(s));
@@ -184,6 +184,7 @@ var Store={
 function aviso(txt,ms){
   const cont=$("#avisos"); if(!cont) return;
   const s=String(txt==null?"":txt);
+  { const m=document.getElementById("capa-modal"); cont.classList.toggle("arriba",!!((m&&m.children.length)||document.querySelector(".bp3d-capa"))); }   
   const explicito=arguments.length>=2 && ms!=null && ms!=="";
   const dura=explicito?Math.max(0, Math.round(+ms)||0):(s.length>90?7000:4500);
   
@@ -1455,7 +1456,7 @@ var _GOL_CL=[
 var TUITS_IDIOMA={
   cl:{
     gol_propio:_GOL_CL,
-    gana_agonico:_GOL_CL.concat([{quien:"@albo_insomne", txt:"EN LA HORA CTM, {GOLEADOR} NOS SALVÓ LA VIDA, LLORO"}]),
+    gana_agonico:_GOL_CL.concat([{quien:"@socio_insomne", txt:"EN LA HORA CTM, {GOLEADOR} NOS SALVÓ LA VIDA, LLORO"}]),
     remontada:_GOL_CL.concat([{quien:"@garrafal_cl", txt:"DE LA NADA WN, {GOLEADOR} DIO VUELTA TODO, QUÉ EQUIPO CTM"}]),
     clasico_gana:_GOL_CL.concat([{quien:"@barra_del_sur", txt:"EN EL CLÁSICO CTM, {GOLEADOR} LOS HIZO LLORAR, ESTO NO SE OLVIDA"}]),
     goleada_favor:_GOL_CL,
@@ -7788,7 +7789,7 @@ function venderJugador(j,monto){
   if(simbolo){
     aplicarGrupos({hinchada:-12});
     if(typeof postProc==="function"&&typeof HANDLES_HINCHA!=="undefined")
-      postProc(elige(HANDLES_HINCHA),"hincha","Venden a "+j.n+", un símbolo del club. A la gente esto no le entra.","malo");
+      postProc(hinchaAlAzar(),"hincha","Venden a "+j.n+", un símbolo del club. A la gente esto no le entra.","malo");
     
     if(typeof romperPacto==="function") romperPacto("Vendiste a "+j.n+", que habías jurado no tocar.",j.n);
   }
@@ -10454,6 +10455,7 @@ if(typeof ERA==="object" && ERA[2026]) ERA["2026c"]=ERA[2026];
 
 
 
+
 var _tempTextos={}, TEMPORADAS={}, CLUBES_NUEVOS=[];
 var TEMP_DIVS=[2026,"2026b","2026c"];
 var TEMP_NOMBRE_DIV={2026:"Primera","2026b":"Primera B","2026c":"Segunda"};
@@ -10477,6 +10479,16 @@ function temporadaDe(anio){
   if(!anio||_tempTextos[anio]==null||!temporadaTexto(anio)) return null;
   if(!TEMPORADAS[anio]) TEMPORADAS[anio]=leerTemporada(+anio,temporadaTexto(anio));
   return TEMPORADAS[anio];
+}
+
+
+function temporadaHoy(){ const L=temporadasDisponibles(); for(let i=L.length-1;i>=0;i--){ const T=temporadaDe(L[i]); if(T&&T.div) return T; } return null; }
+function momentoClub(id){ const T=temporadaHoy(); return (T&&T.momento[id])||null; }
+
+function divisionHoy(id){
+  const T=temporadaHoy(); if(!T) return null;
+  const k=TEMP_DIVS.find(d=>T.div[d].indexOf(id)>=0); if(k!=null) return TEMP_NOMBRE_DIV[k];
+  return TEMP_DIVS.some(d=>(({2026:typeof LIGA_2026!=="undefined"?LIGA_2026:[],"2026b":typeof LIGA_B_2026!=="undefined"?LIGA_B_2026:[],"2026c":typeof LIGA_C_2026!=="undefined"?LIGA_C_2026:[]})[d]).some(c=>c.id===id))?"Amateur":null;
 }
 
 
@@ -10551,7 +10563,7 @@ function _tempBase(anio){
 function _tempCopia(o){ return JSON.parse(JSON.stringify(o)); }
 
 function leerTemporada(anio,texto){
-  const T={anio:+anio, div:null, zonas:null, dt:null, fuerza:null, fichajes:[], lib:[], sud:[], supercopa:null, situacion:{}, fechas:{}, partidos:{}, nuevos:[],
+  const T={anio:+anio, div:null, zonas:null, dt:null, fuerza:null, fichajes:[], lib:[], sud:[], supercopa:null, situacion:{}, momento:{}, fechas:{}, partidos:{}, nuevos:[],
     movidas:[], fuentes:[], errores:[], avisos:[], lineas:0, _pl:null};
   const base=_tempBase(+anio); T.div=base.div; T.zonas=base.zonas; T.dt=base.dt; T.fuerza=base.fuerza; T.prev=base.prev?base.prev.anio:null;
   const mal=(n,t)=>{ T.errores.push({linea:n, t:t}); }, ojo=(n,t)=>{ T.avisos.push({linea:n, t:t}); };
@@ -10627,6 +10639,11 @@ var _TEMP_SECCIONES={
   situacion:function(T,f,o){
     const m=f.l.match(/^(.+?):\s*(.+)$/); if(!m) return o.mal(f.n,'se escribe así:  Cobreloa: Campeón de la B, vuelve a Primera.');
     const id=o.club(f.n,m[1]); if(id) T.situacion[id]=m[2].trim();
+  },
+  
+  momento:function(T,f,o){
+    const m=f.l.match(/^(.+?):\s*(peor|mejor)\s*\|\s*([^|]+?)\s*\|\s*(.+)$/i); if(!m) return o.mal(f.n,"se escribe así:  Rangers: peor | Bajó a Segunda | Estuvieron toda la primera rueda sin ganar.");
+    const id=o.club(f.n,m[1]); if(id) T.momento[id]={malo:/peor/i.test(m[2]), t:m[3].trim(), d:m[4].trim()};
   },
   copas:function(T,f,o){
     const m=f.l.match(/^(.+?):\s*(.+)$/); if(!m) return o.mal(f.n,"se escribe así:  Libertadores: Colo-Colo, Universidad de Chile");
@@ -10915,6 +10932,19 @@ Trasandino:                  Campeón de la Segunda 2026. Los Andes sube a la B 
 Rangers:                     Último en la Primera B 2026, con 22 puntos. Talca cae a la Segunda División: menos plata, menos tele y la misma exigencia.
 Colo-Colo:                   Campeón 2026. Ahora hay que defenderlo y jugar la Libertadores, con la deuda y la hinchada de siempre.
 
+# Se ve en rojo (peor) o en verde (mejor) al elegir club. Hechos reales contados en buena onda: sin nombrar a nadie.
+[MOMENTO]
+Universidad de Concepción:   peor | Descendió a la Primera B | Subieron campeones de la B y al año siguiente se echaron el ramo completo. Tuvieron cinco profes en una sola temporada y uno duró cinco partidos antes de irse a hacer clases a Uruguay. Terminaron últimos con 26 puntos y bajaron jugando contra La Calera que también bajó o sea se hundieron abrazados al bote del lado. Lo bueno es que llegas tú y más abajo cuesta llegar. Lo malo es que el segundo profe seguro pensó lo mismo.
+Unión La Calera:             peor | Descendió a la Primera B | En la cancha juntaron puntos de sobra para salvarse. El problema fue contar. Pusieron seis extranjeros en dos partidos cuando se podían cinco y el tribunal les quitó seis puntos. Terminaron igualados con Cobresal en 33 y bajaron por diferencia de gol el mismo día que le ganaron a la U. Es el único descenso que se evitaba con los dedos de una mano. Tu primera tarea como jefe es contar hasta cinco.
+Rangers:                     peor | Cayó a Segunda por primera vez en su historia | Jugaron toda la primera rueda sin ganar un partido y hubo diarios que los pusieron como el peor equipo del continente. Igual llegaron a la última fecha con opción de salvarse porque el fútbol es cruel y le gusta ilusionar. Empataron cero a cero y chao. Nadie en Talca te va a pedir un milagro. Con ganar uno antes de julio ya te invitan un completo.
+Santiago Morning:            peor | Dos descensos seguidos y al fútbol amateur | El 2025 se cayeron de la B y el 2026 se cayeron de la Segunda. Quisieron salvarse en tribunales y tampoco resultó. Acá empiezas en 2026 que es cuando todavía se podía hacer algo. El Chago ha visto cerrar todos los bares del centro y sigue parado en la barra así que esto no lo mata.
+Real San Joaquín:            peor | Terminó último y salió del fútbol profesional | Último en la última división que se transmite por alguna parte. Más abajo ya es domingo en la mañana con parrilla al lado de la cancha. Empiezas en 2026 con todo por perder y casi nadie mirando. Es el mejor lugar del mundo para equivocarse gratis.
+Santiago City:               peor | Desafiliado por el tribunal | Peleaban arriba y terminaron sin torneo. El tribunal de la ANFP los desafilió por documentación falsa en unos finiquitos y la segunda sala lo confirmó. O sea ni subieron ni bajaron porque los borraron de la lista. Empiezas en 2026 antes del enredo. Revisa primero los papeles y después al nueve.
+Cobreloa:                    mejor | Campeón de la B y de vuelta en Primera | El zorro volvió a Primera y Calama vuelve a ser ese lugar donde los equipos de Santiago se quedan sin aire a los veinte minutos. Llegas con la gente contenta y eso en el fútbol dura más o menos tres fechas. Aprovecha.
+San Luis de Quillota:        mejor | Subió por la liguilla después de ocho años | Igualaron arriba y les tocó ganarse el ascenso por el camino largo. Quillota está de fiesta y las paltas también. Ahora viene la parte difícil que es quedarse.
+Trasandino:                  mejor | Campeón de la Segunda | Los Andes sube a la B con plantel de Segunda y sueldos de Segunda. Todo el mundo está feliz hasta que alguien pregunte quién paga los viajes. Ese alguien vas a ser tú.
+Colo-Colo:                   mejor | Campeón 2026 | Salieron campeones con 65 puntos y ocho de ventaja. Suena a que te toca lo fácil. No es así porque acá salir segundo se vive como un funeral con himno.
+
 [COPAS]
 Libertadores:   Colo-Colo, Universidad de Chile, Coquimbo Unido, Everton
 Sudamericana:   Deportes Limache, Deportes La Serena, Ñublense, Universidad Católica
@@ -10944,6 +10974,15 @@ https://es.wikipedia.org/wiki/Liga_de_Primera_2027
 https://es.wikipedia.org/wiki/Supercopa_de_Chile_2027
 https://es.wikipedia.org/wiki/Copa_Libertadores_2027
 https://es.wikipedia.org/wiki/Copa_Sudamericana_2027
+# [MOMENTO]: descensos de 2026
+https://www.biobiochile.cl/noticias/deportes/futbol/futbol-nacional/2026/11/30/cinco-tecnicos-y-refuerzos-al-debe-un-desglose-al-fugaz-descenso-de-udec-en-liga-de-primera.shtml
+https://www.emol.com/noticias/Deportes/2026/12/06/1219249/lacalera-descenso-cobresal-ohiggins.html
+https://www.theclinic.cl/2026/04/08/tribunal-de-disciplina-de-la-anfp-ratifica-sancion-contra-union-la-calera-perderan-seis-puntos-por-exceder-el-numero-de-extranjeros-en-cancha/amp/
+https://www.emol.com/noticias/Deportes/2026/11/15/1217172/rangers-desciende-segunda-penal.html
+https://www.encancha.cl/futbol-chileno/primera-b/2026/05/17/rangers-y-una-pesima-campana-en-primera-b-que-lo-tiene-como-el-peor-equipo-de-sudamerica/
+https://www.emol.com/noticias/Deportes/2026/11/23/1217969/santiago-morning-descenso-futbol-amateur.html
+https://www.emol.com/noticias/Deportes/2026/12/01/1218742/santiago-city-desafiliado-anfp-morning.html
+https://en.wikipedia.org/wiki/2026_Liga_de_Primera
 `);
 
 ;
@@ -14566,7 +14605,7 @@ function terminarPartido(P){
       (yo>otro?"Suben moral e hinchada.":(yo<otro?"Bajan moral e hinchada; el vestuario queda sensible.":"Reparto de puntos.")),
     bandeja:false});
   const posDespues=(part.tipo==="liga")?posicionEnTabla():null;
-  if(typeof redesReaccion==="function") redesReaccion("partido",{yo:yo,otro:otro,rival:part.rivalNombre});
+  if(typeof redesReaccion==="function") redesReaccion("partido",{yo:yo,otro:otro,rival:part.rivalNombre,local:!!part.local,gol:P.goleadores.length?elige(P.goleadores):null});
   if(typeof golpeBolsa==="function") golpeBolsa(yo>otro?1:(yo<otro?-1:0));
   
   if(typeof desbloquear==="function"){
@@ -17551,7 +17590,7 @@ function informeSemanal(){
 
 var HANDLES_HINCHA=[
   "@hincha_de_ley","@tribuna_norte","@fanatico_del_club","@alma_y_vida",
-  "@barra_fiel","@socio_n1","@el_pueblo_manda","@cancha_llena","@sangre_alba",
+  "@barra_fiel","@socio_n1","@el_pueblo_manda","@cancha_llena",
   "@viejo_hincha","@pibe_de_la_popular","@siempre_presente"
 ];
 var HANDLES_PRENSA=[
@@ -17712,15 +17751,15 @@ function sembrarRedes(){
   postProc(elige(HANDLES_PRENSA),"prensa",
     "Arranca la semana en "+(E.clubNombre||"el club")+". El entorno mira el plantel y la tabla.","neutro");
   const h1=elige(TWEETS_HINCHA);
-  postProc(elige(HANDLES_HINCHA),"hincha", part?(h1.x):"Otro ciclo. A apoyar, como siempre.", h1.t);
+  publicarGente("semana",null,h1.t,part?(h1.x):"Otro ciclo. A apoyar, como siempre.");
   postProc(handleJugador(),"jugador","Enfocados. El grupo está trabajando.","neutro");
-  postProc("@hincha_rival","rival","Cuando vengan acá se van a enterar. No son el equipo de la tele.", "malo");
+  publicarRival("Cuando vengan acá se van a enterar. No son el equipo de la tele.");
   
   if(Math.random()<0.6){ const ho=elige(TWEETS_HOSTIL); postProc(elige(["@bancado_de_sillon","@el_verdadero_hincha","@critico_del_club"]),"hincha",ho.x,ho.t); }
-  if(Math.random()<0.5){ const h2=elige(TWEETS_HINCHA); postProc(elige(HANDLES_HINCHA),"hincha",h2.x,h2.t); }
+  if(Math.random()<0.5){ const h2=elige(TWEETS_HINCHA); publicarGente("semana",null,h2.t,h2.x); }
   if(part&&part.tipo==="copa") postProc(elige(HANDLES_PRENSA),"prensa","Copa de por medio. Un tropiezo y el año se pone cuesta arriba.","neutro");
   
-  postProc(elige(HANDLES_HINCHA),"hincha", handleDT()+" ¿el once de "+riv+" ya está o seguimos adivinando?","neutro");
+  postProc(hinchaAlAzar(),"hincha", handleDT()+" ¿el once de "+riv+" ya está o seguimos adivinando?","neutro");
 }
 function moverSeguidores(n){
   E.seguidores=Math.max(0,Math.round((E.seguidores||0)+n));
@@ -17729,7 +17768,7 @@ function moverSeguidores(n){
 
 function handleDT(){
   if(E&&E.perfil&&E.perfil.plopUser) return E.perfil.plopUser;
-  const base=String((E&&E.dt)||"DT").toLowerCase().replace(/[^a-z0-9ñ]/g,"").slice(0,15);
+  const base=String((E&&E.dt)||"DT").toLowerCase().normalize("NFD").replace(/[\u0300\u0301\u0302\u0308]/g,"").normalize("NFC").replace(/[^a-z0-9ñ]/g,"").slice(0,15);
   return "@"+(base||"dt");
 }
 
@@ -17846,7 +17885,7 @@ function tweetDesdeMemoria(){
   const m=elige(hechos); m.usado=(m.usado||0)+1;
   const frase=memoriaEn3a(m.txt);
   if(m.tono==="bueno"){
-    return postProc(elige(HANDLES_HINCHA),"hincha",elige([
+    return postProc(hinchaAlAzar(),"hincha",elige([
       "Todavía me acuerdo cuando "+frase+". Grande 🙌",
       "El que dude que se acuerde: "+frase+" 💙",
       "Momentos que no se olvidan: "+frase+"."]),"bueno");
@@ -17860,20 +17899,7 @@ function tweetDesdeMemoria(){
   return postProc(elige(HANDLES_PRENSA),"prensa","Se sigue comentando que "+frase+".","neutro");
 }
 
-function handleHinchaDeClub(){
-  const m={CC:"@colocolino_dsiempre",UCH:"@chuncho_del_nacional",UC:"@cruzado_de_ley",
-    COQ:"@pirata_coquimbo",EVE:"@ruletero_vina",PAL:"@arabe_tricolor",AUD:"@tano_dela_florida",
-    HUA:"@acerero_talcahuano",OHI:"@celeste_rancagua",NUB:"@rojo_de_chillan",COB:"@minero_cobresal",
-    CAL:"@cementero_calera",LSE:"@granate_serena",DCO:"@leon_del_collao",UDC:"@campanil_udec",LIM:"@tomatero_limache",
-    CBL:"@loino_calama",SW:"@caturro_valpo",MAG:"@carabelero",UES:"@hispano_santa",USF:"@santo_aconcagua",
-    ANT:"@puma_pampa",IQQ:"@dragon_iquique",PMO:"@salmonero",TEM:"@araucano_temuco",CUR:"@albirrojo_curico",
-    RAN:"@piducano",SMA:"@brujo_arica",COP:"@leon_atacama",REC:"@albo_recoleta",SLQ:"@sancanuto",
-    RIV:"@millonario_river",BOC:"@xeneize_de_ley",RAC:"@academia_racing",IND:"@rojo_de_avellaneda",
-    VEL:"@fortin_velez",SLO:"@cuervo_boedo",ELP:"@pincharrata",ROS:"@canalla_arroyito",
-    TAL:"@matador_cordoba",HUR:"@globo_patricios",LAN:"@granate_sur",ARG:"@bicho_paternal",
-    NEW:"@lepra_parque",BEL:"@pirata_alberdi"};
-  return (E&&m[E.club])||"@hincha_de_ley";
-}
+function handleHinchaDeClub(){ return genteDelClub()||"@hincha_de_ley"; }
 
 function actualidadRedes(){
   const a={ club:(E&&E.clubNombre)||"el club", anio:E&&E.anio, modo:E&&E.modo };
@@ -17894,6 +17920,9 @@ function actualidadRedes(){
 
 function tuitDesdeActualidad(){
   const a=actualidadRedes(), c=[];
+  if(a.ultGF!=null&&Math.random()<0.4){   
+    const que=a.ultGF>a.ultGC?"gana":(a.ultGF<a.ultGC?"pierde":"empata"), p=publicarGente(que,{yo:a.ultGF,otro:a.ultGC,rival:a.ultRival,local:a.ultLocal,gol:a.goleador},que==="gana"?"bueno":(que==="pierde"?"malo":"neutro")); if(p) return p;
+  }
   if(a.ultGF!=null){
     const m=a.ultGF+"-"+a.ultGC, viz=a.ultLocal?" en casa":" de visita";
     if(a.ultGF>a.ultGC) c.push({f:1,tono:"bueno",tipo:"hincha",x:elige([
@@ -17907,7 +17936,7 @@ function tuitDesdeActualidad(){
   if(a.vendido) c.push({f:1,tono:"malo",tipo:"hincha",x:elige([
     "Se va "+a.vendido+". Plata lista, el equipo más pobre. Gracias "+a.club+".",
     a.vendido+" afuera. ¿Con quién jugamos ahora? 🤦"])});
-  if(a.lesionado) c.push({f:1,tono:"neutro",tipo:"hincha",x:a.lesionado+" no llega. ¿Y ahora quién juega de "+(a.lesionadoPos||"eso")+"?"});
+  if(a.lesionado) c.push({f:1,tono:"neutro",tipo:"hincha",x:a.lesionado+" no llega. ¿Y ahora quién juega de "+({ARQ:"arquero",DEF:"defensa",VOL:"volante",DEL:"delantero"}[a.lesionadoPos]||"eso")+"?"});
   if(a.rival) c.push({f:0,tono:"neutro",tipo:"prensa",x:elige([
     "El finde es "+a.rival+" en "+a.sede+". "+(a.goleador?"Si no aparece "+a.goleador+", esto es otro 0-0.":"Partido bravo."),
     a.club+" va con "+a.rival+" en "+a.sede+". A ver con qué cara se planta."])});
@@ -17917,7 +17946,7 @@ function tuitDesdeActualidad(){
   if(!c.length) return null;
   const frescos=c.filter(x=>x.f), pool=(frescos.length&&Math.random()<0.75)?frescos:c;
   const pick=elige(pool);
-  const handle=pick.tipo==="prensa"?elige(HANDLES_PRENSA):(Math.random()<0.5?handleHinchaDeClub():elige(HANDLES_HINCHA));
+  const handle=pick.tipo==="prensa"?elige(HANDLES_PRENSA):(Math.random()<0.5?handleHinchaDeClub():hinchaAlAzar());
   
   if(E&&E.timeline&&E.timeline[0]&&E.timeline[0].texto===pick.x) return null;
   return postProc(handle, pick.tipo, pick.x, pick.tono);
@@ -17933,15 +17962,15 @@ function botPost(){
   if(Math.random()<0.4){ const m=tweetDesdeMemoria(); if(m) return m; }
   
   const dados=[
-    ()=>postProc(elige(HANDLES_HINCHA),"hincha",elige(TWEETS_HINCHA).x,"bueno"),
+    ()=>publicarGente("semana",null,"neutro",elige(TWEETS_HINCHA).x),
     ()=>postProc(elige(HANDLES_PRENSA),"prensa",elige([
         "Rumores de mercado en "+((E&&E.clubNombre)||"el club")+". Seguimos de cerca.",
         "El plantel entrena pensando en "+riv+".",
         "Se habla de cambios en la formación para el finde.",
         "La tabla aprieta y cada punto vale oro."]),"neutro"),
-    ()=>postProc("@hincha_rival","rival",elige([
-        "Los vamos a pasar por arriba 😎","Puro humo el rival de la fecha.","Acá se viene a sufrir, avisados están."]),"malo"),
-    ()=>postProc(elige(HANDLES_HINCHA),"hincha",elige(TWEETS_HINCHA).x,"bueno"),
+    ()=>publicarRival(elige([
+        "Los vamos a pasar por arriba 😎","Puro humo el rival de la fecha.","Acá se viene a sufrir, avisados están."])),
+    ()=>publicarGente("semana",null,"neutro",elige(TWEETS_HINCHA).x),
     ()=>{ const ho=elige(TWEETS_HOSTIL); return postProc(elige(["@bancado_de_sillon","@el_verdadero_hincha","@critico_del_club"]),"hincha",ho.x,"malo"); }
   ];
   return elige(dados)();
@@ -17963,7 +17992,8 @@ function redesReaccion(tipo,data){
         "Tres puntos de oro. Ahora a pensar en el próximo.",
         "Esto es del club. Nadie regala nada y lo sacamos igual."
       ];
-      postProc(elige(HANDLES_HINCHA),"hincha",elige(frasesH),"bueno");
+      publicarGente("gana",data,"bueno",elige(frasesH));
+      if(Math.random()<0.5) publicarGente("gana",data,"bueno");
       if(dif>=3){
         const pr=cuentaPrensa();
         postProc(pr.h,"prensa",
@@ -17977,7 +18007,10 @@ function redesReaccion(tipo,data){
         ]),"bueno");
       } else if(dif===1){
         postProc(elige(HANDLES_PRENSA),"prensa",
-          "Victoria ajustada ante "+rival+" ("+data.yo+"-"+data.otro+"). Sufrió, pero sumó.",
+          elige(["Victoria ajustada ante "+rival+" ("+data.yo+"-"+data.otro+"). Sufrió, pero sumó.",
+            E.clubNombre+" ganó "+data.yo+"-"+data.otro+" a "+rival+" y terminó pidiendo la hora.",
+            "Tres puntos para "+E.clubNombre+": "+data.yo+"-"+data.otro+" a "+rival+". El juego queda para otra conversación.",
+            data.yo+"-"+data.otro+" a "+rival+". No sobró nada, pero la tabla no pregunta cómo."]),
           "neutro");
       }
       moverSeguidores(ri(180,1100)+dif*280);
@@ -17989,20 +18022,25 @@ function redesReaccion(tipo,data){
         "Perdimos bien feo. El vestuario tiene que mirarse a la cara.",
         "La hinchada bancó y el equipo no respondió. Duele."
       ];
-      postProc(elige(HANDLES_HINCHA),"hincha",elige(frasesM),"malo");
+      publicarGente("pierde",data,"malo",elige(frasesM));
+      if(Math.random()<0.5) publicarGente("pierde",data,"malo");
       postProc(elige(HANDLES_PRENSA),"prensa",
-        "Derrota ante "+rival+" ("+data.otro+"-"+data.yo+") que enciende las alarmas en el entorno.",
+        elige(["Derrota ante "+rival+" ("+data.otro+"-"+data.yo+") que enciende las alarmas en el entorno.",
+          rival+" le ganó "+data.otro+"-"+data.yo+" a "+E.clubNombre+". La semana parte cuesta arriba.",
+          "Cayó "+E.clubNombre+": "+data.otro+"-"+data.yo+" ante "+rival+". La conferencia duró menos que el calentamiento.",
+          data.otro+"-"+data.yo+". "+rival+" hizo lo justo y le alcanzó. Mañana se habla de nombres propios.",
+          "Final. "+rival+" "+data.otro+", "+E.clubNombre+" "+data.yo+". Hubo pifias desde la galería al salir."]),
         "malo");
       if(Math.abs(dif)>=3){
-        postProc(elige(HANDLES_HINCHA),"hincha","Esto ya no es casualidad. Hay que cambiar algo ya.","malo");
+        postProc(hinchaAlAzar(),"hincha","Esto ya no es casualidad. Hay que cambiar algo ya.","malo");
       }
       moverSeguidores(-ri(120,900));
     } else {
-      postProc(elige(HANDLES_HINCHA),"hincha",elige([
+      publicarGente("empata",data,"neutro",elige([
         "Empate tibio. Faltó profundidad.",
         "Un punto que sabe a poco. Había que ganar.",
         "Empatamos con "+rival+". Ni fu ni fa."
-      ]),"neutro");
+      ]));
       moverSeguidores(ri(-80,220));
     }
     return;
@@ -18013,7 +18051,7 @@ function redesReaccion(tipo,data){
     const cifra=(typeof plata==="function"&&monto)?plata(monto):"plata del club";
     postProc(elige(HANDLES_PRENSA),"prensa",
       "Auditoría en "+(E.clubNombre||"el club")+": hay irregularidades en tesorería por "+cifra+". El entorno pide explicaciones.","malo");
-    postProc(elige(HANDLES_HINCHA),"hincha",elige([
+    postProc(hinchaAlAzar(),"hincha",elige([
       "¿Se llevaron la plata del club? Si es cierto, que se vayan TODOS.",
       "Esto no es un rumor de camarín. Si desviaron fondos, la hinchada no perdona.",
       "Dirigencia ladrona. Queremos nombres y queremos la plata de vuelta."
@@ -18023,7 +18061,7 @@ function redesReaccion(tipo,data){
   }
 
   if(tipo==="ficha"){
-    postProc(elige(HANDLES_HINCHA),"hincha",elige([
+    postProc(hinchaAlAzar(),"hincha",elige([
       "¡Bienvenido "+data.n+"! Ojalá rompa todo 🙌",
       data.n+" llega con ganas. A apoyarlo desde el primer día.",
       "Nuevo refuerzo: "+data.n+". Que se ponga la camiseta de verdad."
@@ -18055,14 +18093,14 @@ function redesReaccion(tipo,data){
     if(esFlash){
       
       if(esRef){
-        postProc(elige(HANDLES_HINCHA),"hincha",elige([
+        postProc(hinchaAlAzar(),"hincha",elige([
           "¿Cómo van a rematar así a "+n+"?? Vergüenza dirigencial 🤬",
           "Vender a un referente de urgencia es no entender nada del club.",
           n+" se va por dos mangos. La historia no lo va a olvidar."
         ]),"malo");
         moverSeguidores(-ri(500,1800));
       } else {
-        postProc(elige(HANDLES_HINCHA),"hincha",elige([
+        postProc(hinchaAlAzar(),"hincha",elige([
           "Remate de "+n+". Plata rápida, pero se nota el apuro.",
           "Se fue "+n+" a precio de liquidación. Ojalá sirva para ordenar la casa."
         ]),"malo");
@@ -18074,7 +18112,7 @@ function redesReaccion(tipo,data){
     } else if(esRef){
       
       if(roll<0.45){
-        postProc(elige(HANDLES_HINCHA),"hincha",elige([
+        postProc(hinchaAlAzar(),"hincha",elige([
           "Se va "+n+". Duele, pero si la plata es seria y el club se fortalece, se entiende.",
           n+" dio todo. Ojalá le vaya bien... y que el club no se equivoque con el reemplazo."
         ]),"neutro");
@@ -18083,7 +18121,7 @@ function redesReaccion(tipo,data){
           "neutro");
         moverSeguidores(-ri(200,900));
       } else {
-        postProc(elige(HANDLES_HINCHA),"hincha",elige([
+        postProc(hinchaAlAzar(),"hincha",elige([
           "No puedo creer que dejen ir a "+n+". Esto es una traición a la historia del club.",
           "Primero los ídolos, después los dirigentes. Así siempre."
         ]),"malo");
@@ -18096,19 +18134,19 @@ function redesReaccion(tipo,data){
           n+" deja el club. Operación que ayuda a la caja y abre espacio en el plantel.",
           "neutro");
         if(ri(0,1)){
-          postProc(elige(HANDLES_HINCHA),"hincha",elige([
+          postProc(hinchaAlAzar(),"hincha",elige([
             "Se fue "+n+". No era intocable. A mirar para adelante.",
             "Buena venta si la plata vuelve al plantel. Hay que ser fríos a veces."
           ]),"neutro");
         }
         moverSeguidores(ri(-80,350));
       } else if(roll<0.8){
-        postProc(elige(HANDLES_HINCHA),"hincha",
+        postProc(hinchaAlAzar(),"hincha",
           "Se va "+n+". Ojalá el club sepa reinvertir, porque si no es más de lo mismo.",
           "neutro");
         moverSeguidores(ri(-150,200));
       } else {
-        postProc(elige(HANDLES_HINCHA),"hincha",
+        postProc(hinchaAlAzar(),"hincha",
           "Otra salida más. El plantel se desarma y después nos piden paciencia.",
           "malo");
         moverSeguidores(-ri(100,500));
@@ -18119,13 +18157,13 @@ function redesReaccion(tipo,data){
 
   if(tipo==="precio"){
     if(data.ratio>1.35){
-      postProc(elige(HANDLES_HINCHA),"hincha",elige([
+      postProc(hinchaAlAzar(),"hincha",elige([
         "Suben las entradas otra vez y el fútbol lo paga el hincha de siempre 😤",
         "Precios de marquesina para un equipo que todavía no demuestra. Así no se llena."
       ]),"malo");
       moverSeguidores(-ri(60,320));
     } else if(data.ratio<0.82){
-      postProc(elige(HANDLES_HINCHA),"hincha",elige([
+      postProc(hinchaAlAzar(),"hincha",elige([
         "Entradas populares, así se llena la cancha 👏",
         "Buen gesto de la dirigencia con los precios. El pueblo responde."
       ]),"bueno");
@@ -18183,16 +18221,16 @@ function tickerPost(P, ev){
   const m=ev.min||P.min||0;
   const club=(typeof E!=="undefined"&&E.clubNombre)?E.clubNombre:"el club";
   const rival=(P.part&&P.part.rivalNombre)||"el rival";
-  let autor=elige(HANDLES_HINCHA), texto=null, tono="neutro";
+  let autor=hinchaAlAzar(), texto=null, tono="neutro";
   switch(ev.tipo){
     case "gol":{
-      autor=elige(HANDLES_HINCHA); tono="bueno";
+      autor=hinchaAlAzar(); tono="bueno";
       const gd=(P.golesDetalle||[]).filter(g=>g.propio); const aut=gd.length?gd[gd.length-1].quien:null;
       const [y1,o1]=(typeof miMarcador==="function")?miMarcador(P):[0,0];
       texto=aut?elige(["¡GOOOL de "+aut+"! "+m+"' 🔥🔥","¡LA METIÓ "+aut+"! "+m+"', vamos carajo 💪","Golazo de "+aut+", "+m+"' ⚽ ("+y1+"-"+o1+")","¡ARRIBA! "+aut+" la clavó, "+m+"' ❤️"])
         :elige(["¡GOOOOL NUESTRO! "+m+"' 🔥🔥","¡LA METIÓ! "+m+"', vamos carajo 💪","Golazo. Se grita con todo, "+m+"' ⚽"]); break; }
     case "golRival":{
-      autor=elige(HANDLES_HINCHA); tono="malo";
+      autor=hinchaAlAzar(); tono="malo";
       const gd=(P.golesDetalle||[]).filter(g=>!g.propio); const aut=gd.length?gd[gd.length-1].quien:null;
       texto=elige(["Nos hicieron gol"+(aut?" ("+aut+")":"")+"... "+m+"' 😩","Uh no, gol de "+rival+". A despertar, "+m+"'.","Otra vez mal parados atrás, "+m+"' 😡","Gol de "+rival+". Duele, "+m+"'."]); break; }
     case "penal":
@@ -18202,26 +18240,26 @@ function tickerPost(P, ev){
       autor=elige(HANDLES_PRENSA); tono="malo";
       texto="🚨 Penal en contra, "+m+"'. Polémico: la banca protesta y las redes explotan."; break;
     case "tiroLibre":
-      autor=elige(HANDLES_HINCHA); tono="neutro";
+      autor=hinchaAlAzar(); tono="neutro";
       texto="Tiro libre peligrosísimo, "+m+"'. A meterla de una 🙏"; break;
     case "tarjeta":
       autor=elige(HANDLES_PRENSA); tono="neutro";
       texto="🟨 Amarilla en el "+m+"'. Ojo con la próxima."; break;
     case "roja":
-      autor=elige(HANDLES_HINCHA); tono="malo";
+      autor=hinchaAlAzar(); tono="malo";
       texto=elige(["🟥 Roja para "+(ev.quien||"uno de los nuestros")+", "+m+"'. Con diez hay que morder.","¡Cómo te vas a hacer echar así, "+(ev.quien||"hermano")+"! "+m+"' 🤦","Diez contra once desde el "+m+"'. A sufrir."]); break;
     case "rojaRival":
-      autor=elige(HANDLES_HINCHA); tono="bueno";
+      autor=hinchaAlAzar(); tono="bueno";
       texto=elige(["🟥 ¡Se quedaron con uno menos! "+m+"'. Ahora o nunca.","Roja para "+(ev.quien||"uno de ellos")+", "+m+"'. No la vayan a embarrar ahora.","Con uno más hay que ganarlo sí o sí. "+m+"'"]); break;
     case "tarjetaRival":
-      if(Math.random()<0.5){ autor=elige(HANDLES_HINCHA); texto="🟨 Amarilla para "+(ev.quien||"uno de ellos")+", "+m+"'. Encárenlo a ese."; } break;
+      if(Math.random()<0.5){ autor=hinchaAlAzar(); texto="🟨 Amarilla para "+(ev.quien||"uno de ellos")+", "+m+"'. Encárenlo a ese."; } break;
     case "cambioRival":
       autor=elige(HANDLES_PRENSA); texto="🔄 "+(ev.entra?"Entra "+ev.entra+" en "+rival+", "+m+"'.":rival+" cambia el plan, "+m+"'.")+(ev.plan==="ataca"?" Van a buscarlo.":(ev.plan==="cierra"?" Se meten atrás.":"")); break;
     case "lesion":
-      autor=elige(HANDLES_HINCHA); tono="malo";
+      autor=hinchaAlAzar(); tono="malo";
       texto="Uno quedó tirado en el "+m+"'… ojalá no sea grave 🤕"; break;
     case "chance":
-      if(Math.random()<0.45){ autor=elige(HANDLES_HINCHA); texto="¡UHHH la que se perdió! "+m+"' 😱"; tono="neutro"; }
+      if(Math.random()<0.45){ autor=hinchaAlAzar(); texto="¡UHHH la que se perdió! "+m+"' 😱"; tono="neutro"; }
       break;
     case "polemica":
       autor=elige(HANDLES_PRENSA); texto="📺 Repiten la jugada del "+m+"'… el árbitro ya es tendencia."; tono="neutro"; break;
@@ -18230,7 +18268,7 @@ function tickerPost(P, ev){
       texto="📺 VAR en el "+m+"'. El juez se va al monitor y el estadio se queda mudo."; break;
     case "corner":
       if(ev.aFavor!==false && Math.random()<0.55){
-        autor=elige(HANDLES_HINCHA); tono="neutro";
+        autor=hinchaAlAzar(); tono="neutro";
         texto="Córner nuestro, "+m+"'. A meterla de cabeza 🙏";
       }
       break;
@@ -18238,7 +18276,7 @@ function tickerPost(P, ev){
       autor=elige(HANDLES_PRENSA); tono="neutro";
       texto="⏱️ Empate. Hay alargue. Treinta minutos más y el corazón en la boca."; break;
     case "prorrogaHT":
-      autor=elige(HANDLES_HINCHA); tono="neutro";
+      autor=hinchaAlAzar(); tono="neutro";
       texto="Descanso de la prórroga. Todavía no se define. 😬"; break;
     case "tanda":
       autor=elige(HANDLES_PRENSA); tono="neutro";
@@ -18267,7 +18305,7 @@ function tickerAnalisis(P){
   const dif=yo-otro;
   const preg=dif<0?"¿Cambio ofensivo YA?":(dif>0?"¿Cerrar el partido o ir por otro?":"¿Arriesgar o esperar el error?");
   const si=Math.round(clamp(50+(dif<0?18:(dif>0?-12:0))+(dv<0?8:-4)+ri(-6,6),20,85));
-  P.ticker.unshift({m:m, autor:elige(HANDLES_HINCHA), texto:"🗳 Encuesta: "+preg+" Sí "+si+"% · No "+(100-si)+"%", tono:"neutro"});
+  P.ticker.unshift({m:m, autor:hinchaAlAzar(), texto:"🗳 Encuesta: "+preg+" Sí "+si+"% · No "+(100-si)+"%", tono:"neutro"});
   if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX;
   return true;
 }
@@ -18288,7 +18326,7 @@ function tickerAmbiente(P){
   } else return;
   
   const dir=dif<0?"ataque":((dif>0&&m>=70)?"aguantar":"equilibrio");
-  P.ticker.unshift({m:m, autor:elige(HANDLES_HINCHA), texto:elige(ops), tono:dif>0?"bueno":(dif<0?"malo":"neutro"), dir:dir});
+  P.ticker.unshift({m:m, autor:hinchaAlAzar(), texto:elige(ops), tono:dif>0?"bueno":(dif<0?"malo":"neutro"), dir:dir});
   if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX;
 }
 
@@ -18320,7 +18358,7 @@ function tickerCharla(P){
   const usados=P.ticker.slice(0,20).map(x=>x.texto);
   const libres=pool.filter(x=>x.t&&usados.indexOf(x.t)<0);
   const x=elige(libres.length?libres:pool);
-  const autor=x.a==="prensa"?elige(HANDLES_PRENSA):(x.a==="rival"?"@hincha_"+String(riv).toLowerCase().replace(/[^a-z]/g,"").slice(0,10)+"_"+(10+(m%80)):elige(HANDLES_HINCHA));
+  const autor=x.a==="prensa"?elige(HANDLES_PRENSA):(x.a==="rival"?cuentaRival(P.part)||"@hincha_"+String(riv).toLowerCase().replace(/[^a-z]/g,"").slice(0,10)+"_"+(10+(m%80)):hinchaAlAzar());
   const it={m:m, autor:autor, texto:x.t, tono:x.tono, rival:x.a==="rival"};
   P.ticker.unshift(it);
   if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX;
@@ -18341,7 +18379,7 @@ function tickerPista(P,dir){
   const pool=PISTAS_CHAT[dir]||PISTAS_CHAT.equilibrio;
   const usados=P.ticker.map(x=>x.texto);
   const libres=pool.filter(t=>usados.every(u=>u.indexOf(t)<0));
-  const it={m:P.min||0, autor:elige(HANDLES_HINCHA), texto:elige(libres.length?libres:pool)+", "+(P.min||0)+"'", tono:"neutro", dir:dir};
+  const it={m:P.min||0, autor:hinchaAlAzar(), texto:elige(libres.length?libres:pool)+", "+(P.min||0)+"'", tono:"neutro", dir:dir};
   P.ticker.unshift(it);
   if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX;
   return it;
@@ -18399,6 +18437,288 @@ function titularesSemana(){
   if(prox) out.push({t:"🗓️ Se viene "+prox.rivalNombre,d:(prox.local?"De local":"De visita")+" en "+prox.sede+". A preparar la semana."});
   out.push(noticiaPosible());
   return out;
+}
+
+;
+/* ==== js/data-gente.js ==== */
+"use strict";
+
+
+
+
+
+
+
+
+
+
+
+var GENTE_CLUB={
+ CC:{h:["@albo_del_fondo","@cacique_insomne","@macul_grita"],
+  gana:["1998~L~ganamos y en pedrero no se puede caminar de la gente. eso es colo-colo","nos fuimos de magallanes en 1925 para ganar, no para participar. hoy cumplimos"],
+  pierde:["1928~david arellano no se murió para que jugáramos así. un poco de respeto por el crespón","perder con esta camiseta no es un mal día. es una falta"],
+  semana:["2006~mi abuelo juntó plata para el estadio y yo pago por verlo de lejos. saquen cuentas","el 5 de junio del 91 mi mamá rompió aguas en el entretiempo. de ahí vengo yo","acá el segundo lugar no se cuelga en la pared","2006~a la sociedad anónima le digo una cosa: el club tiene más años que ustedes"],
+  pique:["V~vengan a macul con agua. van a transpirar","una libertadores. búsquenla en su vitrina, los espero","viajamos con más gente que la que tienen ustedes de local. saluden"]},
+ UCH:{h:["@leon_del_nacional","@azul_de_nunoa","@la_u_en_vivo"],
+  gana:["ganó la u y en la micro cantamos todos, hasta el chofer que es colocolino","1994~25 años sin salir campeón y nunca se fue nadie. por eso esto se celebra así"],
+  pierde:["bajamos el 89 y volvimos con más gente. esto no nos va a matar, pero cómo cansa","otra vez sufriendo gratis. lo heredé de mi viejo junto con la úlcera"],
+  semana:["otra maqueta del estadio propio. ya tengo para empapelar la pieza","mi tío vio al ballet azul y desde entonces encuentra malo todo","2011~el 2011 no fue un sueño, tengo la entrada plastificada","1945~arrendamos el nacional hace mil años y nadie nos ha ofrecido el depto en compra"],
+  pique:["2012~sudamericana invictos. pregunten quién más en chile la tiene","V~al nacional se viene a mirar la cordillera y a perder","vamos a ir tantos que se van a sentir visita en su propia casa"]},
+ UC:{h:["@franja_de_ley","@cruzado_del_fondo","@san_carlos_late"],
+  gana:["ganamos sin despeinarnos. envidia le dicen a eso","1989~L~triunfo y sándwich con vista a la cordillera. qué más se puede pedir"],
+  pierde:["1976~bajamos dos veces y volvimos las dos. pero esto de hoy no lo defiendo ni yo","tanta cantera y nadie que patee al arco"],
+  semana:["1973~vendieron independencia para pagar deudas y mi abuelo no volvió a pasar por esa calle","la final del 93 la perdimos en brasil. en santiago ganamos. lo repito en cada asado","el 87 fuimos campeones con puros chilenos. a ver quién lo repite","2022~cuatro seguidos y todavía hay gente que nos dice segundones"],
+  pique:["V~suban a san carlos con calma, que la altura marea y el toque también","V~traigan chaqueta. y un central extra","ordénense atrás. nosotros la pelota no la devolvemos"]},
+ CBL:{h:["@loino_naranja","@calama_no_perdona","@zorros_del_fondo"],
+  gana:["1978~ganó cobreloa y en el turno de noche tocaron la bocina de los camiones","L~calama a 30 grados de día y bajo cero en la noche. y ganamos en los dos"],
+  pierde:["91 partidos invictos de local tuvimos. mi viejo se acuerda de los 91 y hoy no quiso hablar","1982~con este equipo flamengo nos habría hecho ocho"],
+  semana:["1983~dos finales de libertadores seguidas. un club con cuatro años de vida. cuéntenselo a sus hijos","2015~nos bajaron por secretaría y nunca se los vamos a perdonar","para llegar a calama hay que querer. para quedarse, más","el naranja no pasa de moda porque nunca estuvo de moda"],
+  pique:["V~les va a faltar el aire al minuto 20. avisados quedan","V~preguntas frecuentes: sí, es desierto. no, no van a ganar","venimos del desierto más seco del mundo. un estadio ajeno no nos da ni cosquillas"]},
+ SW:{h:["@wanderino_de_ley","@caturro_del_puerto","@el_decano_late"],
+  gana:["ganó wanderers y sonaron las bocinas desde playa ancha hasta el plan","el decano ganó. despierten a los cerros, que cooperan todos"],
+  pierde:["voy a bajar la escalera callado. son 200 peldaños para pensar en esta derrota","2008~somos patrimonio intangible de la ciudad. intangible el juego, sobre todo"],
+  semana:["1892 dice el estatuto. los historiadores que reclamen en otra ventanilla","el 2001 éramos 50 mil porteños en santiago. valparaíso quedó con los puros perros","2018~jugamos la libertadores desde la b. nadie más en chile puede contar esa historia","dicen que la camiseta verde salió de la deuda de un marinero. nacimos cobrando"],
+  pique:["V~en playa ancha el viento juega de siete para nosotros","V~traigan zapatos con tacos. son para los cerros","baja el puerto entero a verlos perder. guarden asiento"]},
+ UES:{h:["@hispano_de_ley","@santa_laura_grita","@el_espanol_late"],
+  gana:["ganó la unión y hoy hay doble ración de tortilla","L~santa laura está de pie desde 1923. hoy también"],
+  pierde:["L~perder en santa laura duele más porque uno lo escucha todo desde la primera fila","2025~bajamos por segunda vez en más de cien años y todavía no me sale decirlo en voz alta"],
+  semana:["llegamos a una final de libertadores el 75. con independiente, tres partidos. respeto","2011~demolieron carmen 110 para hacer departamentos. ahí mi papá aprendió a jugar brisca","1970~es la cancha más vieja del país y todavía la que mejor se ve","1945~en la guerra civil paramos el club para no pelear entre nosotros. eso era tener dirigentes"],
+  pique:["V~bienvenidos a la catedral. se entra callado y se sale peor","V~les reservamos la galería del sol. todo el partido","fundamos esto cuando ustedes no eran ni idea. un poquito de educación"]},
+ EVE:{h:["@ruletero_sausalito","@vina_del_fondo","@el_ruletero"],
+  gana:["rojo, el 9 y a cobrar. ganó everton","gana everton y viña se siente verano aunque llueva"],
+  pierde:["apostamos todo al empate y salió cero","hoy la casa perdió. la casa somos nosotros"],
+  semana:["fuimos los primeros campeones de fuera de santiago. 1950. imprímanlo","2008~perdimos 2-0 la ida y dimos vuelta la final 3-0. desde ahí no me voy antes del 90 nunca más","2016~remataron la sede de viana por malos negocios de otros. no, no estoy bien","nos fundaron unos cabros en valparaíso por un equipo inglés. somos raros desde el primer día"],
+  pique:["V~traigan traje de baño y pañuelos","hagan sus apuestas. nosotros ya hicimos la nuestra","hagan sus apuestas. la casa casi siempre gana"]},
+ PAL:{h:["@baisano_de_ley","@la_cisterna_grita","@palestra_late"],
+  gana:["1950~ganó el tino-tino y mi tía ya puso el agua para el café con cardamomo","somos más que un equipo: hoy ganó gente que ni sabe dónde queda la cisterna"],
+  pierde:["perdimos y mi abuelo igual se puso la bufanda. él ha visto cosas peores que una derrota","1950~jugamos con la historia de un pueblo encima y hoy nos pesó"],
+  semana:["44 partidos invictos el 78, con don elías atrás. dejen de decirnos equipo chico","2016~el plantel fue a palestina a jugar con los niños de los campamentos. ese partido lo ganamos","2014~nos multaron por el mapa en el número 1. ahora lo llevo en el pecho","1985~antes los martes eran de palestino. ahora son del dentista"],
+  pique:["V~en la cisterna se recibe bien a la visita. con comida, no con puntos","2016~a flamengo le ganamos en brasil. ustedes no me quitan el sueño","nos dicen árabes, turcos y tino-tinos. el domingo nos van a decir ganadores"]},
+ AUD:{h:["@italico_de_la_florida","@audax_del_fondo","@la_florida_late"],
+  gana:["ganó audax. somos doce y estamos todos roncos","audax significa osado. hoy por fin lo tradujeron"],
+  pierde:["L~perdimos y el chico del parlante puso tarantela igual. qué dolor","ni en bicicleta llegábamos hoy a esa pelota"],
+  semana:["nacimos como club de ciclistas en una sombrerería. superen esa fundación","último título de primera: 1957. mi nonno tenía pelo","2022~votamos el escudo y se quedó la rueda. la democracia a veces funciona","el 32 se cayó una tribuna y repartieron el título. así de chileno es esto"],
+  pique:["1998~V~lleguen en metro y a la hora, que el partido lo cerramos temprano","V~no vengan con porotos. en la florida se almuerza pasta","nos van a mirar en menos hasta el minuto diez"]},
+ OHI:{h:["@celeste_del_teniente","@rancagua_grita","@ohiggins_late"],
+  gana:["ganó el capo de provincia. avisen en sewell","tres puntos. hoy en rancagua hasta el rodeo puso la radio"],
+  pierde:["1956~el primer presidente lo sacamos con una moneda al aire. hoy el once parece que también","perdimos. vuelvo a la mina, que ahí por lo menos hay luz"],
+  semana:["2013~los 16 de tomé van con nosotros a todos lados. siempre","2013~campeones sin haber jugado ni un partido en rancagua ese torneo. nuestra historia no es normal","1986~quisieron cambiarnos el nombre por plata y dijimos que no. que nadie lo olvide","6-1 a colo-colo el 83. lo tengo en vhs"],
+  pique:["V~son 80 kilómetros de carretera. la vuelta se les va a hacer eterna","V~traigan casco. acá se trabaja","el capo de provincia sale de gira. escondan los puntos"]},
+ HUA:{h:["@acerero_de_ley","@talcahuano_sur","@el_acero_late"],
+  gana:["1950~ganó el acero y en la usina sonó la sirena. era por otra cosa, pero igual","huachipato significa trampa para cazar aves. hoy cayó una"],
+  pierde:["llueve, perdimos y mañana entro a las 7. talcahuano completo","2009~L~estadio de acero, defensa de cholguán"],
+  semana:["2023~fuimos campeones en la última fecha, cuando nadie nos miraba. como siempre","2024~cerraron los hornos y seguimos diciéndonos acereros. eso no lo apaga nadie","el 73 el equipo quedó botado en centroamérica por el golpe. mi papá todavía cuenta esa vuelta","2009~el estadio es propio y es de fierro. dos cosas que pocos pueden decir"],
+  pique:["V~en el cap llueve de lado. practiquen","V~vengan sin paraguas. da lo mismo, se dan vuelta","trabajamos con fierro caliente. imaginen lo que nos asusta su delantero"]},
+ COQ:{h:["@pirata_de_coquimbo","@el_puerto_grita","@rumoroso_late"],
+  gana:["ganó el pirata. hoy la caleta cierra tarde","tres puntos al cofre y una vuelta por el barrio inglés"],
+  pierde:["L~naufragamos en el rumoroso. sobrevivientes, favor reportarse","hasta el pirata del escudo miró para el lado"],
+  semana:["2025~campeones por primera vez en 2025 y yo todavía con la bandera en el balcón","los colores vienen de partidos con marinos ingleses en 1903. el pirata llegó después","2020~semifinal de sudamericana y último en el torneo el mismo año. explíquenle eso a un extranjero","la serena tiene playa bonita. nosotros tenemos puerto"],
+  pique:["V~el viento de la tarde es nuestro. pregunten a qué hora empieza","V~no dejen nada de valor a la vista. sobre todo los puntos","vamos en barco si hace falta. y el tesoro se lo llevan los piratas"]},
+ COB:{h:["@minero_del_cobre","@el_salvador_grita","@cobresal_late"],
+  gana:["somos dos mil acá arriba y hoy gritamos como cien mil","ganó cobresal a 2.600 metros. el oxígeno es para los que se cansan"],
+  pierde:["perdimos y acá no hay ni dónde ir a olvidarlo. es un campamento, hermano","turno de noche después de esta derrota. gracias, muchachos"],
+  semana:["1992~zamorano salió de acá. del medio del desierto. de nada, mundo","2015~con el barro hasta las rodillas y haciendo de local en santiago fuimos campeones","el 86 no perdimos ningún partido de la libertadores y quedamos fuera igual","2005~nos cierran el campamento cada cinco años y cada cinco años seguimos acá"],
+  pique:["V~son tres horas desde copiapó. si se pierden, sigan las vicuñas","V~acá no hay barra visitante. hay un caballero con frío","si jugamos a 2.600 metros todo el año, abajo volamos"]},
+ NUB:{h:["@chillan_de_ley","@nublense_del_fondo","@el_rojo_de_chillan"],
+  gana:["ganó el rojo. longaniza para todos y que nadie hable de colesterol","1990~L~hoy el oyarzún se escuchó hasta en las termas"],
+  pierde:["el 96 los jugadores se autodespidieron. hoy lo pensé yo como hincha","chillán amaneció callado. ni el mercado gritaba"],
+  semana:["1990~el estadio lleva el nombre de consomé porque ese día, sin él, igual ganamos. acá se sabe","2022~segundos en primera. una ciudad entera caminando distinto","2006~de tercera a primera en dos años. y nos dicen que no hay proceso","ser de chillán es explicar todo el año que no somos concepción"],
+  pique:["V~bienvenidos a ñuble, región propia y con mal genio","V~traigan hambre para el mercado y paciencia para el partido","va una caravana desde chillán. con parrilla incluida"]},
+ CAL:{h:["@cementero_de_ley","@la_calera_grita","@calerano_late"],
+  gana:["ganó la unión que no es española. la nuestra, la de cemento","esto está fraguado. tres puntos firmes"],
+  pierde:["nos hicieron polvo. y de polvo sabemos","equipo de cemento, reacción de cemento"],
+  semana:["el 77 la gente del pueblo se hizo cargo del club para que no muriera. por eso duele cuando opinan de afuera","2021~nos cambiaron el escudo y lo peleamos hasta que volvió. con eso no se juega","2020~segundos en primera y en plena pandemia. nadie nos vio, pero pasó","el 84 salimos diez mil a la calle. medio pueblo, y el otro medio miraba por la ventana"],
+  pique:["V~la cancha es chica y nosotros gritamos cerquita","V~si ven una nube blanca, no es niebla","nos dicen chicos hasta que miran el marcador"]},
+ LSE:{h:["@papayero_de_ley","@la_portada_grita","@el_norte_late"],
+  gana:["ganó el granate. que coquimbo lo lea dos veces","papayas en almíbar para todos. invita el nueve"],
+  pierde:["con tanta iglesia que hay en la serena y hoy no alcanzó con ninguna","perdimos. que nadie baje a coquimbo hasta el jueves"],
+  semana:["recién ascendidos y terceros a un punto del campeón. 1958. teníamos descaro","2023~hubo un año en que bajaron hasta los infantiles. de ahí venimos","2020~subimos en el nacional, en enero, contra temuco. casi me da algo","primer equipo del norte en el profesionalismo. el resto llegó después"],
+  pique:["V~cuidado con la camanchaca: a las cinco no ven ni su arco","V~el faro está para que encuentren la salida","los del norte llegamos temprano y nos vamos con algo"]},
+ DCO:{h:["@conce_de_ley","@el_leon_del_collao","@lila_hasta_morir"],
+  gana:["ganó conce y collao tembló. eso no se compra con ninguna sociedad","2019~nos echaron del fútbol con 38 votos y aquí estamos ganando"],
+  pierde:["2019~después de jugar en canchas de tierra en la quinta división, una derrota no me va a sacar de acá","llueve y perdimos. en concepción eso es un miércoles"],
+  semana:["2019~28 mil personas para volver a ser profesionales. en tercera. díganme otro","2025~diecisiete años esperé volver a primera. diecisiete","a san lorenzo le ganamos 3-2 el 2001 con el receso a la vuelta de la esquina. así somos","en 2016 votaron 38 contra 3 para echarnos. me sé los tres"],
+  pique:["V~en collao entra poca luz y mucho ruido","el lila no es rosado. empezamos mal si dicen eso","nos quisieron sacar del mapa y ahora nos tienen que aguantar noventa minutos"]},
+ UDC:{h:["@campanil_de_ley","@udec_del_fondo","@el_campanil_late"],
+  gana:["aprobados. y con nota sobre seis","ganó la udec. suspendan las pruebas del lunes"],
+  pierde:["reprobamos y no hay examen de repetición","ni con apuntes prestados se entendía ese esquema"],
+  semana:["2025~campeones ganando 3-0 en copiapó. me fui a dedo y volví cantando","2004~libertadores en nuestro segundo año en primera. no todos los mechones pueden decir eso","2015~copa chile 2015. está en el currículum","dicen que no tenemos hinchas. somos poquitos y nos conocemos por el nombre"],
+  pique:["V~suban a la laguna los patos primero, después hablamos","V~traigan carné de estudiante, así pagan menos por perder","traemos la materia al día. ustedes van a rendir de oyentes"]},
+ LIM:{h:["@tomatero_de_ley","@limache_grita","@el_tomate_late"],
+  gana:["ganó limache. que corra la cerveza, que para eso la hacían acá","jugoso triunfo. perdón, llevaba toda la semana guardándola"],
+  pierde:["nos hicieron salsa","2021~L~de local a una hora de la casa y para ver esto"],
+  semana:["2025~nacimos el 2012 y ya le ganamos a colo-colo dos veces. tengo hijos más viejos que el club","2024~subimos sin haber bajado nunca. búsquense otro igual","2023~una derrota en 26 partidos. ese año dormí bien","2023~jugamos de local en todas las ciudades de la zona menos en limache"],
+  pique:["V~traigan tomates. sirven para comer y para el arbitraje","preguntan dónde queda limache y después no se olvidan","nadie nos anota en la quiniela y después no saben dónde esconder el boleto"]},
+ SLQ:{h:["@canario_de_quillota","@san_luis_late","@el_canario_grita"],
+  gana:["ganó el canario. hoy canta hasta el gallo","san luis ganó y la plaza de quillota no duerme"],
+  pierde:["nos quedamos mudos. mal día para ser canario","perdimos y la palta está a siete lucas. qué semana"],
+  semana:["el 58 nos bajaron en un escritorio y ocho mil quillotanos marcharon a santiago. eso es tener club","el 55 perdimos un partido porque llegamos tarde y salimos campeones igual","2005~suazo hizo goles acá antes de hacerlos en todos lados","le dimos vuelta un 0-3 a colo-colo en la última fecha del 62. está en el cuaderno de mi abuelo"],
+  pique:["V~quillota queda antes de la calera. y nosotros también","V~lleguen a la hora, que nosotros una vez no","chiquitos y amarillos. igual que las avispas"]},
+ ANT:{h:["@puma_del_norte","@antofagasta_grita","@el_puma_late"],
+  gana:["ganó el puma y se siente en toda la costanera","al frente el mar, atrás el cerro, al medio los tres puntos"],
+  pierde:["ciudad con plata y equipo sin gol. antofagasta en una línea","perdimos y el viento se llevó hasta la bandera"],
+  semana:["2018~3-1 abajo en el monumental y lo ganamos 4-3. duermo con ese partido puesto","2023~hicimos de local en calama. en calama. pregúntenme cómo estoy","el 91 subimos por votación, nueve contra cinco. gracias a los nueve","2019~empatamos en río con fluminense y la gente lloraba en el malecón"],
+  pique:["V~la portada está ahí para la foto. el resto del viaje no lo van a querer recordar","V~21 grados todo el año y ustedes igual van a transpirar","viajamos mil kilómetros por deporte. por los puntos, más"]},
+ MAG:{h:["@carabelero","@magallanes_de_ley","@viejo_y_querido"],
+  gana:["ganó el viejo y querido. hoy me saco la boina","manojito de claveles para todos. ganó la academia"],
+  pierde:["2022~36 años esperamos para volver a primera. no me vengan con que una derrota es el fin","perdió el abuelo del fútbol chileno. con cuidado al levantarse"],
+  semana:["1926~de nosotros salió colo-colo. de nada y mala suerte","1936~primeros tricampeones de chile: 33, 34 y 35. está en los libros, no en tiktok","2022~copa chile y campeones de la b el mismo año. a los 125 años. uno madura tarde","tenemos himno, banda y más historia que público"],
+  pique:["respeten las canas: nosotros ganamos el primer campeonato profesional","V~bienvenidos. la banda toca gratis, los puntos se cobran","cuando nosotros fuimos tricampeones ustedes todavía no elegían los colores"]},
+ REC:{h:["@recoleta_de_ley","@textil_de_patronato","@recoleta_late"],
+  gana:["ganó reco. en patronato hoy hay dos por uno","2021~de tercera b a la b en siete años y seguimos ganando"],
+  pierde:["nos descosieron. y eso que en el barrio sabemos de costura","perdimos. hoy la vega no me fía ni una lechuga"],
+  semana:["nacimos el 2014 con derrota. todo lo demás es ganancia","2015~mi cancha se llama leonel sánchez. empiecen por ahí","2017~5-0 en el estreno como profesionales. pensé que iba a ser siempre así","somos vecinos antes que hinchas. por eso acá se saluda"],
+  pique:["V~bájense en cementerios. no es amenaza, es la estación","V~traigan bolsa de feria, van a salir cargados","llevamos la feria completa: ruido, color y ganas de llevarnos algo"]},
+ PMO:{h:["@delfin_del_tenglo","@puerto_montt_grita","@temporal_late"],
+  gana:["L~ganó el delfín bajo la lluvia. o sea, un domingo cualquiera","temporal con viento norte y tres puntos. curanto para todos"],
+  pierde:["puerto cerrado para embarcaciones menores y para nuestro mediocampo","llovió, perdimos y se cortó la luz. en ese orden"],
+  semana:["2023~ganamos la última fecha y bajamos igual por un gol. un gol. a mil kilómetros","2025~campeones de segunda. el sur también sale en el mapa","2009~llevamos el fútbol profesional a chiloé. ese día la cancha era una isla entera","mil kilómetros a santiago. cada visita nuestra es una mudanza"],
+  pique:["V~traigan botas. los zapatos de fútbol son opcionales","V~allá termina la carretera y acá empiezan los problemas de ustedes","si aguantamos el invierno, los aguantamos a ustedes"]},
+ SMA:{h:["@santo_de_arica","@arica_grita","@san_marcos_late"],
+  gana:["ganó el santo. el morro sigue ahí, pero más contento","arica, eterna primavera y tres puntos"],
+  pierde:["perdimos y son 2.000 kilómetros para volver a pensar en esto","ni san marcos hace milagros con este mediocampo"],
+  semana:["2006~una vez conversaron que jugáramos en perú. algunos días lo entiendo","2019~nos declararon campeones por secretaría y lo celebré igual. qué tanto","2021~bajamos por un papel mal hecho. un papel","tacna está a una hora y santiago a dos días. saquen conclusiones"],
+  pique:["V~el viaje más largo de chile para irse sin nada","V~acá nunca llueve. van a tener que buscar otra excusa","cruzamos medio chile para esto. no nos vamos a ir con las manos vacías"]},
+ COP:{h:["@copiapino_de_ley","@copiapo_grita","@el_atacama_late"],
+  gana:["ganó el león de atacama. florece el desierto","L~tres puntos en el lugar más seco del mundo. por fin algo que celebrar con agua"],
+  pierde:["sequía de gol en el desierto. qué novedad","perdimos y hoy sí que corre viento"],
+  semana:["2015~el barro tapó el estadio entero y al año siguiente estábamos jugando. eso es copiapó","2022~le hicimos cinco a cobreloa en calama para subir por primera vez. enmarcado","el 2007 fuimos los que más sumaron y un papel nos sacó cinco puntos","2021~hubo jugadores que terminaron la temporada buscando dónde dormir. que no se repita"],
+  pique:["V~traigan bloqueador y un defensa que cabecee","acá de abajo de la tierra se sale vivo. de la cancha, vamos a ver","donde no crece nada crecimos nosotros. piénsenlo"]},
+ TEM:{h:["@pije_de_temuco","@temuco_grita","@albiverde_late"],
+  gana:["ganó el pije y la feria pinto está de fiesta","1966~L~en el becker hizo frío para uno solo de los dos equipos"],
+  pierde:["ni con merkén levantaba este partido","perdimos. prendan la cocina a leña y no me hablen"],
+  semana:["2018~le ganamos a san lorenzo en argentina y nos dejaron fuera por un papel. todavía me da rabia","1966~somos green cross y somos temuco. dos historias, una bronca","el 98 los jugadores no se presentaron y mandaron a los cabros. 9-0. no se olvida","1998~marcelo salas salió de acá. con eso ya cumplimos"],
+  pique:["V~en agosto el becker es un refrigerador. bienvenidos","V~el cerro ñielol los está mirando","el pije va con chaqueta y corbata. a cobrar"]},
+ IQQ:{h:["@dragon_de_iquique","@iquique_grita","@tierra_de_campeones"],
+  gana:["tierra de campeones no es un eslogan, es un aviso","ganó el dragón. esta noche cavancha no cierra"],
+  pierde:["perdimos. bajo a la zofri a ver si venden un delantero","ni el dragón del cerro se movió hoy"],
+  semana:["campeones en nuestro primer año, 1979. llegamos con apuro","2013~eliminamos a león de méxico por penales. búsquenlo","el 99 no pagaron y jugaron los cadetes. a esos cabros les debemos un monumento","para el 21 de mayo acá se celebran dos cosas"],
+  pique:["V~cuidado al aterrizar: la duna está ahí al ladito","V~la pampa se cruza de noche. la derrota, de día","donde vamos somos locales: siempre hay un iquiqueño vendiendo algo"]},
+ USF:{h:["@unino_de_ley","@san_felipe_grita","@el_uni_late"],
+  gana:["ganó el uní uní. se escuchó hasta en los andes, y a propósito","tres puntos y una de uva de mesa. aconcagua completo"],
+  pierde:["perdimos y en los andes están de fiesta. eso es lo peor","ni con agua del canal se regaba ese mediocampo"],
+  semana:["subimos el 70 y fuimos campeones de primera el 71. nadie más lo ha hecho seguido. nadie","copa chile 2009, desde la b. ahí está","2010~eliminamos a guaraní con el arquero atajando tres. le puse su nombre al perro","el 72 le ganamos a la u en el nacional por la libertadores. san felipe, señores"],
+  pique:["V~treinta y cinco grados a las cuatro de la tarde. un gusto recibirlos","nuestro clásico es con los andes. ustedes son entrenamiento","el día que nos tomaron en broma salimos campeones"]},
+ CUR:{h:["@tortero_de_curico","@la_granja_grita","@albirrojo_late"],
+  gana:["ganó el curi. torta para todos, de la grande","L~la granja era una caldera hoy. gracias, curicó"],
+  pierde:["nos cortaron en pedacitos y ni siquiera era cumpleaños","2024~el año de los 50 bajamos. desde ahí ya nada me asusta"],
+  semana:["2017~veinte fechas invictos para volver a primera. me acuerdo de las veinte","2006~votamos seguir siendo corporación. este club es de la gente y no se vende","2022~terceros en primera. nosotros. terceros","2025~sacamos a la u de la copa jugando de local en molina"],
+  pique:["V~traigan plata para la torta. los puntos no están a la venta","son 60 kilómetros de talca y toda una vida de diferencia","llevamos la torta y ustedes ponen la cara"]},
+ SCR:{h:["@unionista_de_ley","@colchagua_canta","@el_valle_late"],
+  gana:["ganó santa cruz. descorchen el bueno, no el de cocinar","tres puntos con cuerpo y buen final en boca"],
+  pierde:["salió picado el partido","con esta defensa no guardo ni el vino en caja"],
+  semana:["1914~somos la unión de dos clubes rivales. algo aprendimos","2018~campeones de segunda y de vuelta a la b después de 21 años. lloró hasta el cura","el 91 viajamos dos mil a ganar 1-0 por el ascenso. mi mamá manejaba","2014~más de cien años en esto y todavía nos preguntan si somos de bolivia"],
+  pique:["V~la ruta del vino termina en derrota. manejen con cuidado","V~después del partido hay museo. antes, sufrimiento","vamos con damajuana. la primera ronda la pagan ustedes"]},
+ RAN:{h:["@piduco_de_ley","@talca_grita","@rojinegro_late"],
+  gana:["talca, parís y londres. y hoy talca adelante","ganó el piduco. que curicó se entere por las bocinas"],
+  pierde:["perdimos y lo peor es que en curicó ya lo saben","ni en parís ni en londres se sufre así"],
+  semana:["nos fundaron estudiantes que no tenían plata para la cuota de otro club. por eso acá entra cualquiera","el 2002 sacamos a colo-colo en el monumental. dos veces por semana lo cuento","2011~nos remataron en una subasta. un club de 1902, con martillo y todo","2011~3-3 con diez jugadores y subimos. ahí me salieron las canas"],
+  pique:["V~el fiscal está recién pintado de rojinegro. no se apoyen","V~curicó queda antes. ahí todavía pueden devolverse","en talca aprendimos a no achicarnos con nadie. ni con parís"]},
+ SMO:{h:["@chago_de_ley","@la_v_negra","@bohemio_del_90"],
+  gana:["ganó el chago. la noche es joven y nosotros no","ganamos los cuatro de siempre. abrazos en la galería"],
+  pierde:["perdimos. nos vemos en el bar, como desde 1903","otra noche bohemia sin nada que brindar"],
+  semana:["campeones el 42 con un 4-0. mi abuelo fue. eso dice","2018~las chaguinas ganaron tres títulos seguidos. los hombres, tomen apuntes","2006~fuimos el equipo de las micros amarillas. de ahí viene esto de llegar tarde","2025~bajamos y el tribunal de afuera dijo que no. ya lo asumí. mentira"],
+  pique:["no tenemos barra, tenemos parroquianos","la v es de victoria. a veces","nosotros llegamos amanecidos y ustedes llegan asustados"]},
+ LSC:{h:["@lamparita_encendida","@lota_no_se_apaga","@schwager_de_ley"],
+  gana:["ganó la lamparita. hoy el chiflón se ve desde el cielo","tres puntos sacados a picota, como se hacía acá"],
+  pierde:["se nos apagó la lámpara en el segundo tiempo","1998~cerraron la mina y seguimos. ganarnos no es lo mismo que apagarnos"],
+  semana:["1967~somos la fusión de dos minas. los apellidos del pueblo están en la foto del equipo","el 95 vendieron el cupo del club. vendieron el club. y volvimos igual","1985~mi abuelo entraba al pique a oscuras y el domingo a la cancha con sol. por eso el fútbol","2020~una vez hubo dos lotas en el papel. acá abajo siempre hubo una sola"],
+  pique:["V~cuidado con la cabeza: acá los techos y los centros vienen bajos","el carbón mancha. avisados","trabajamos a oscuras toda la vida. un partido difícil es domingo"]},
+ LIN:{h:["@toro_de_linares","@linares_grita","@el_depo_late"],
+  gana:["ganó el depo. hoy en la plaza se da la vuelta en bici","tres puntos albirrojos. los toros salieron del corral"],
+  pierde:["nos torearon los noventa minutos","perdimos. y la micro a talca salía a las nueve"],
+  semana:["1975~nos llamábamos lister rossel por un pediatra del pueblo. un club con doctor propio","2002~tercera, segunda, tercera. conozco todas las canchas de tierra de chile","2019~campeones de tercera a. ese día linares fue capital","acá si no juega el depo, no hay domingo"],
+  pique:["V~linares: entre talca y chillán, y con más carácter que los dos","V~la cancha es nuestra, el pasto es del que lo aguante","el toro no embiste por color, embiste por hambre"]},
+ REN:{h:["@bravo_de_rengo","@oro_y_cielo_ren","@el_guillermo_late"],
+  gana:["el bravo entre los bravos. lo dice el himno y hoy el marcador","ganó rengo. que rancagua mande a alguien a mirar"],
+  pierde:["1998~cerraron las fábricas y aguantamos. esto también","perdimos. hoy ni la fruta estaba dulce"],
+  semana:["2022~7-6 en penales para ser profesionales por primera vez. todavía me tiemblan las manos","1998~el club lo sostenían las fábricas del pueblo. se fueron las fábricas, quedamos nosotros","2017~un año nos quedamos afuera por diferencia de goles. por eso acá el tercero se grita igual que el primero","de tres mil entradas, dos mil son primos"],
+  pique:["V~es bajarse de la 5 sur y ya están perdiendo","V~acá no hay estacionamiento, hay parrones","no nos conocen. eso se arregla en noventa minutos"]}
+};
+
+;
+/* ==== js/gente.js ==== */
+"use strict";
+
+
+
+
+
+
+
+
+
+var BARRIO={
+  CC:["el anticucho de la salida","Pedrero","los azules","dale albo"], UCH:["el sánguche de potito","la avenida Grecia","los albos","vamos la u"], UC:["el churrasco en marraqueta","Las Condes","los azules","vamos cruzados"],
+  CBL:["la calapurca","la plaza 23 de Marzo","los de Antofagasta","vamos loa"], SW:["la chorrillana","Playa Ancha","los de Viña","vamos decano"], UES:["la tortilla","Independencia","los tanos","vamos furia"],
+  EVE:["la empanada de mariscos","la avenida Valparaíso","los del puerto","vamos everton"], PAL:["el shawarma","la Gran Avenida","los tanos","vamos tino-tino"], AUD:["la pizza a la piedra","La Florida","los hispanos","vamos audax"],
+  OHI:["la empanada de horno","la Alameda de Rancagua","los de Talca","o'hi o'hi"], HUA:["el congrio frito de Lenga","Las Higueras","los de Conce","vamos huachipato"], COQ:["la empanada de camarón queso","el Barrio Inglés","los papayeros","vamos pirata"],
+  COB:["la cazuela del casino","el campamento","los de Calama","vamos cobresal"], NUB:["la longaniza","la avenida Libertad","los de Conce","vamos ñublense"], CAL:["el sánguche de mechada","la plaza de La Calera","los quillotanos","vamos calera"],
+  LSE:["la papaya en jugo","la avenida del Mar","los del puerto","vamos granate"], DCO:["el sánguche de la Vega Monumental","la plaza Perú","los acereros","vamos conce"], UDC:["las papas fritas del casino","el Foro","los lilas","vamos campanil"],
+  LIM:["la ensalada de tomate","la plaza de Limache","los quillotanos","vamos limache"], SLQ:["la palta","la plaza de Quillota","los caleranos","vamos san luis"], ANT:["la empanada de albacora","la costanera","los loínos","vamos puma"],
+  MAG:["el pernil con papas","San Bernardo","los que se fueron el 25","vamos academia"], REC:["el shawarma de Patronato","la Vega","los de Independencia","vamos reco"], PMO:["el curanto","Angelmó","los de Osorno","vamos delfín"],
+  SMA:["las aceitunas de Azapa","el paseo 21 de Mayo","los iquiqueños","vamos santo"], COP:["el cabrito","la Alameda de Copiapó","los de La Serena","vamos león"], TEM:["el asado con merkén","la feria Pinto","los de Chillán","vamos pije"],
+  IQQ:["el chumbeque","el paseo Baquedano","los ariqueños","vamos dragón"], USF:["la chicha de Curimón","la plaza de San Felipe","los de Los Andes","uní uní"], CUR:["la torta","la Alameda de Curicó","los talquinos","vamos curi"],
+  SCR:["la plateada al vino","la plaza de Santa Cruz","los de San Fernando","vamos unión"], RAN:["el completo de la Uno Sur","la Uno Sur","los curicanos","vamos rangers"], SMO:["la piscola","el bar de siempre","los que se acuestan temprano","vamos chago"],
+  LSC:["el pan de mina","la plaza de Lota","los de Conce","vamos lamparita"], LIN:["la cazuela de campo","la plaza de Linares","los talquinos","vamos depo"], REN:["las cerezas","la plaza de Rengo","los rancagüinos","vamos rengo"],
+  TRA:["la empanada de horno","la plaza de Los Andes","los de San Felipe","vamos cóndor",["@condor_de_los_andes","@trasandino_late"]], COL:["la parrillada","la plaza de Colina","los de Santiago","vamos colina",["@colina_grita","@chicureo_no_es_todo"]],
+  OVA:["el queso de cabra","la plaza de Ovalle","los papayeros","vamos ovalle",["@limari_grita","@ovalle_de_ley"]], CNA:["la empanada de mariscos","la caleta Higuerillas","los viñamarinos","vamos concón",["@concon_grita","@la_boca_late"]],
+  BSA:["el cabrito","la plaza de Salamanca","los ovallinos","vamos brujas",["@brujo_del_choapa","@salamanca_grita"]], RSJ:["el completo","la avenida Las Industrias","los de La Florida","vamos real",["@san_joaquin_grita","@real_de_barrio"]],
+  SCI:["el sánguche de la pega","Lo Barnechea","los cruzados","vamos city",["@city_del_mapocho","@city_late"]], OSO:["el kuchen","la plaza de Osorno","los de Puerto Montt","vamos osorno",["@toro_de_osorno","@rahue_grita"]],
+  CLC:["el pastel de choclo","la plaza de San Fernando","los de Santa Cruz","vamos colchagua",["@colchagua_de_ley","@herradura_late"]], GVE:["los porotos granados","la plaza de San Vicente","los rancagüinos","vamos general",["@tagua_tagua_grita","@general_de_ley"]],
+  QUU:["la merluza frita","la caleta de Quintero","los de Concón","vamos quintero",["@quintero_resiste","@la_bahia_grita"]], LAU:["el cordero al palo","la plaza de Buin","los de San Bernardo","vamos lautaro",["@buin_grita","@toqui_de_ley"]]
+};
+var GENTE_ARMADA={
+  gana:["{MARC}. hoy invito {come}, mañana vemos cómo se paga","gol de {GOL} y en {calle} se abrazaron hasta los que no se hablan","que alguien les avise a {vecino}: {MARC}","{GOL}, pídeme lo que quieras. {come} de por vida",
+    "vengo de {calle} y no se puede pasar. {grito}","{MARC} a {RIVAL}. {grito} y a dormir tranquilo","mi viejo no celebra nunca. hoy apareció con {come}","ganamos y ya hay uno en {calle} diciendo que él lo había dicho"],
+  pierde:["{MARC}. esto no se arregla ni con {come}","hoy {vecino} duermen felices. eso es lo que más duele","caminé hasta {calle} sin decir una palabra","{RIVAL} nos ganó y en {calle} no volaba una mosca",
+    "había prometido {come} si ganábamos. cenamos pan con té","{MARC} con {RIVAL}. mañana en la pega me van a esperar todos","apagué la tele, salí a {calle} y estaban todos igual que yo"],
+  empata:["{MARC} con {RIVAL}. ni para celebrar en {calle} ni para encerrarse","un punto. {vecino} se ríen bajito y nosotros haríamos lo mismo","empate. {come} para llevar y a la casa","{MARC}. en {calle} nadie sabe si putear o aplaudir"],
+  semana:["vamos {POS}° y en {calle} hay tres técnicos por mesa","el que lleve {come} a la cancha se sienta conmigo","¿alguien viaja a ver a {RIVAL}? quedan dos puestos y se comparte {come}","soñé que perdíamos con {vecino}. me levanté enojado con todos",
+    "en {calle} apareció un lienzo. no lo voy a repetir acá","mi hija preguntó por qué sufro tanto. le puse la camiseta y no preguntó más","se viene {RIVAL}. hoy no duermo, mañana tampoco","si salimos campeones cierro {calle} yo mismo"],
+  pique:["{vecino} van a ser hinchas de ustedes esta fecha. pobres","ya compramos {come} para celebrar. no nos hagan botarla","en {calle} nadie sabe cómo forman ustedes. y nadie preguntó"]
+};
+
+function idGente(id,anio){ if(id==="CBS") return "COB"; if(id==="COB"&&(anio||2026)<2009) return "CBL"; return id; }
+function cuentasDe(id,anio){ const k=idGente(id,anio), g=GENTE_CLUB[k], b=BARRIO[k]; return (g&&g.h)||(b&&b[4])||(typeof PLOP_CLUB==="object"&&PLOP_CLUB[k]&&PLOP_CLUB[k].h)||null; }
+
+function hinchaAlAzar(){ return (Math.random()<0.6&&genteDelClub())||elige(HANDLES_HINCHA); }
+function cuentaRival(p){ p=p||((typeof proximoPartido==="function")?proximoPartido():null); const h=p&&p.rivalId?cuentasDe(p.rivalId,E.anio):null; return h?elige(h):null; }
+function genteDelClub(){ const h=E?cuentasDe(E.club,E.anio):null; return h?elige(h):null; }
+
+function leerFrase(s){
+  const r={txt:String(s),desde:0,casa:false,viaje:false}; let m;
+  while((m=/^(\d{4}|L|V)~/.exec(r.txt))){ if(m[1]==="L") r.casa=true; else if(m[1]==="V") r.viaje=true; else r.desde=+m[1]; r.txt=r.txt.slice(m[0].length); }
+  let a; const l=/\b(1[89]\d\d|20[0-3]\d)\b/g, c=/\b(?:el|del|desde el) (\d\d)\b(?! (?:de|por|minutos|kil))/g;
+  while((a=l.exec(r.txt))) r.desde=Math.max(r.desde,+a[1]); while((a=c.exec(r.txt))) if(+a[1]>=25) r.desde=Math.max(r.desde,1900+(+a[1]));
+  return r;
+}
+function _hechosPartido(d){
+  const p=(typeof proximoPartido==="function")?proximoPartido():null; d=d||{};
+  return {MARC:d.yo!=null?d.yo+"-"+d.otro:null, RIVAL:d.rival||(p&&p.rivalNombre)||null, GOL:d.gol||null, POS:(E.temporada&&E.temporada.pj>2&&typeof posicionEnTabla==="function")?posicionEnTabla():null};
+}
+
+function fraseGente(que,id,d){
+  if(!E) return null; d=d||{};
+  const anio=E.anio||2026, k=idGente(id||E.club,anio), g=GENTE_CLUB[k], b=BARRIO[k], h=cuentasDe(id||E.club,anio); if(!h) return null;
+  const propias=((g&&g[que])||[]).map(leerFrase).filter(f=>f.desde<=anio&&!(f.casa&&d.local===false)&&!(f.viaje&&d.local!==false)).map(f=>f.txt);
+  const H=_hechosPartido(d), armadas=b?(GENTE_ARMADA[que]||[]).map(t=>{ let ok=true; const s=t.replace(/\{([A-Za-z]+)\}/g,(m,q)=>{ const v=({come:b[0],calle:b[1],vecino:b[2],grito:b[3]})[q]||H[q]; if(v==null) ok=false; return v; }); return ok?s.replace(/\b([Dd]e|[Aa]) el (?=\S)/g,"$1l "):null; }).filter(Boolean):[];
+  if(!Array.isArray(E.plopDichas)) E.plopDichas=[];
+  const nueva=L=>L.filter(t=>E.plopDichas.indexOf(semilla(t))<0), p=nueva(propias), a=nueva(armadas);
+  let pool=(p.length&&(Math.random()<0.6||!a.length))?p:a; if(!pool.length) pool=propias.concat(armadas); if(!pool.length) return null;
+  const txt=elige(pool); E.plopDichas.push(semilla(txt)); if(E.plopDichas.length>160) E.plopDichas.splice(0,E.plopDichas.length-160);
+  return {h:elige(h),txt:txt};
+}
+
+function publicarGente(que,d,tono,respaldo,extra){
+  const f=(Math.random()<0.75||!respaldo)?fraseGente(que,E.club,d):null;
+  if(f) return postProc(f.h,"hincha",f.txt,tono,extra);
+  return respaldo?postProc(hinchaAlAzar(),"hincha",respaldo,tono,extra):null;
+}
+
+function publicarRival(respaldo){
+  const p=(typeof proximoPartido==="function")?proximoPartido():null, f=p&&p.rivalId?fraseGente("pique",p.rivalId,{local:p.local,rival:E.clubNombre}):null;
+  return f?postProc(f.h,"rival",f.txt,"malo",{club:p.rivalId}):postProc(cuentaRival(p)||"@hincha_rival","rival",respaldo,"malo");
 }
 
 ;
@@ -20346,6 +20666,20 @@ var LOGROS=[
 var LOGRO_POR_ID={}; LOGROS.forEach(l=>LOGRO_POR_ID[l.id]=l);
 function normalizarLogros(){ if(E && (!E.logros||typeof E.logros!=="object")) E.logros={}; }
 function tieneLogro(id){ return !!(E&&E.logros&&E.logros[id]); }
+
+
+var _LOGROS_COLA=[]; let _logroT=null;
+function _logroEstorba(){ const m=document.getElementById("capa-modal"), c=document.body&&document.body.classList;
+  return !!((c&&(c.contains("en-partido")||c.contains("en-previa")))||(m&&m.children.length)||document.querySelector(".bp3d-capa")); }
+function avisoLogro(n){
+  if(_LOGROS_COLA.indexOf(n)<0) _LOGROS_COLA.push(n);
+  if(_logroT) return;
+  _logroT=setTimeout(function sale(){
+    if(_logroEstorba()){ _logroT=setTimeout(sale,1500); return; }
+    _logroT=null; const q=_LOGROS_COLA.splice(0); if(!q.length||typeof aviso!=="function") return;
+    aviso(q.length===1?"🏆 Logro: "+q[0]:"🏆 "+q.length+" logros nuevos: "+q.slice(0,3).join(", ")+(q.length>3?"…":""));
+  },700);
+}
 function desbloquear(id){
   if(!E) return false;
   normalizarLogros();
@@ -20355,7 +20689,7 @@ function desbloquear(id){
   const l=LOGRO_POR_ID[id]; if(!l) return false;
   E.logros[id]={anio:E.anio};
   if(typeof notificar==="function") notificar({t:"🏆 Logro desbloqueado: "+l.n,tipo:"bueno",bandeja:true,d:l.d});
-  if(typeof aviso==="function") aviso("🏆 Logro: "+l.n);
+  avisoLogro(l.n);
   if(typeof recordar==="function") recordar("logro","desbloqueaste el logro «"+l.n+"»",{peso:"medio",tono:"bueno"});
   if(typeof guardar==="function") guardar();
   return true;
@@ -21075,7 +21409,7 @@ function pantallaPrevia(part){
   document.body.classList.remove("en-partido","hay-momento");
   
 
-  document.body.classList.add("en-previa"); if(typeof pintarDock==="function") pintarDock();
+  document.body.classList.add("en-previa"); if(typeof pintarDock==="function") pintarDock(); if(typeof pintarAvanceGrande==="function") pintarAvanceGrande();
   const ligaTit=E.eraBase==="2026b"?"Liga de Ascenso · fecha "+part.fecha
     :(E.eraBase==="2026c"?"Segunda División · fecha "+part.fecha
     :(E.anio>=2010?"Liga de Primera · fecha "+part.fecha:"Campeonato Nacional · fecha "+part.fecha));
@@ -23119,12 +23453,10 @@ function _botonesEfecto(c, inicial){
 function _abrirEscenaArco(box, tit, ic){
   box.classList.add("ventana-so","escena-3d");
   const cuerpo=(typeof montarBarraSO==="function")
-    ? montarBarraSO(box, tit, ic, null)
+    ? montarBarraSO(box, tit, ic, false)   
     : (function(){ box.appendChild(el("div","cab",'<span class="ic">'+ic+'</span><span>'+tit+'</span>')); const x=el("div","cuerpo"); box.appendChild(x); return x; })();
   cuerpo.classList.add("penal-mini","arco-vivo","e3d-cuerpo");
-  const min=box.querySelector(".so-btn.min"), max=box.querySelector(".so-btn.max");
-  if(min) min.style.display="none";
-  if(max) max.style.display="none";
+  const max=box.querySelector(".so-btn.max"); if(max) max.remove();
   const stage=el("div","e3d-stage");
   const world=el("div","e3d-world");
   stage.appendChild(world);
@@ -23422,7 +23754,7 @@ function minijuegoCorner(P){
     const bcorto=el("button","btn-aqua chico gris","En corto");
     bcorto.onclick=function(){ if(tirado) return; tirado=true; _cornerSalida(P,box,"Córner en corto. Rearman sin apuro."); };
     
-    const bsalir=el("button","btn-aqua chico gris corner-salir"); bsalir.textContent="✕ Que se juegue solo"; bsalir.title="Cerrar el córner";
+    const bsalir=el("button","btn-aqua chico gris corner-salir"); bsalir.textContent="Que se juegue solo"; bsalir.title="Cerrar el córner";
     bsalir.onclick=function(){ tirado=true; if(typeof centroCorner==="function"&&!box._cornerTiro){ box._cornerFin=true; cerrarModal(); centroCorner(P); try{ pintarPartido(); }catch(e){} reanudarPronto(); } else _cornerSalida(P,box); };
     function dispararCor(){
       if(!aim||tirado) return; tirado=true; box._cornerTiro=true; bpat.disabled=true;
@@ -26092,9 +26424,6 @@ function abrirMasMovil(){
     const br=el("button","btn-aqua ancho","⏩ "+((typeof T==="function")?T("mas_avance","Avance rápido"):"Avance rápido"));
     br.onclick=function(){ cerrarModal(); if(typeof modalAvanceRapido==="function") modalAvanceRapido(); };
     acc.appendChild(br);
-    const bt=el("button","btn-aqua ancho","◐ "+((typeof T==="function")?T("mas_tema","Cambiar tema"):"Cambiar tema")); bt.style.marginTop="6px";
-    bt.onclick=function(){ cerrarModal(); const b=$("#btnTemas"); if(b) b.click(); };
-    acc.appendChild(bt);
     const bc=el("button","btn-aqua ancho gris",(typeof T==="function")?T("mas_cerrar","Cerrar"):"Cerrar"); bc.style.marginTop="6px"; bc.onclick=cerrarModal;
     acc.appendChild(bc);
     c.appendChild(acc);
@@ -26125,13 +26454,7 @@ function pintarBarra(){
   const ic=(typeof infoClub==="function"&&infoClub(E.club))||(CLUB_INFO&&CLUB_INFO[E.club])||{esc:"⚽"};
   const _es=(typeof escudoHTML==="function")?escudoHTML(E.club,24,""):"";
   if(_es) $("#escudo").innerHTML=_es; else $("#escudo").textContent=(ic&&ic.esc)||"⚽";
-  const orb=$("#escudo");
-  if(orb && !orb._orbBind){
-    orb._orbBind=true;
-    orb.title="Escritorio";
-    orb.setAttribute("role","button");
-    orb.onclick=function(){ if(E && typeof irA==="function") irA("escritorio"); };
-  }
+  { const orb=$("#escudo"); if(orb) orb.title=E.clubNombre||""; }   
   const part=proximoPartido();
   
 
@@ -26215,7 +26538,7 @@ function _renderCuerpo(){
   pintarBarra(); pintarMenu();
   if(typeof pintarHoldBar==="function") pintarHoldBar();
   const v=$("#vista"); v.innerHTML=""; v.dataset.sec="full";
-  $("#btnAvanzar").classList.toggle("oculto",!E);
+  $("#btnAvanzar").classList.toggle("oculto",!E); document.body.classList.toggle("con-club",!!E);
   
 
 
@@ -26303,6 +26626,8 @@ function clubesElegibles(){
 
 function pickerClubes(cont){
   const _ce=clubesElegibles(), lista=_ce.lista, extraLigas=_ce.extraLigas;
+  
+  lista.forEach(c=>{ const d=c.div!=="Argentina"&&divisionHoy(c.id); if(d) c.div=d; });
   const _T=(typeof T==="function")?T:((k,d)=>d);
   const pronto=(typeof LIGAS_PROXIMAMENTE!=="undefined")?LIGAS_PROXIMAMENTE:[];
   const cuenta=d=>lista.filter(c=>c.div===d).length;
@@ -26314,6 +26639,7 @@ function pickerClubes(cont){
     {k:"Primera B", n:"🇨🇱 Primera B", c:cuenta("Primera B")},
     {k:"Segunda", n:"🇨🇱 Segunda", c:cuenta("Segunda")}
   ];
+  if(cuenta("Amateur")) filtros.push({k:"Amateur", n:"🇨🇱 Bajaron del profesionalismo", c:cuenta("Amateur")});
   extraLigas.forEach(x=>filtros.push({k:x.n, n:x.n, c:cuenta(x.n)}));
   pronto.forEach(l=>filtros.push({k:"pronto:"+l.id, n:l.bandera+" "+l.corto, c:l.clubes.length, pronto:true}));
   filtros.push({k:"clasico", n:"⭐ "+_T("ini_f_clasicos","Clásicos '91"), c:lista.filter(c=>c.clasico).length});
@@ -26345,7 +26671,8 @@ function pickerClubes(cont){
     const esc=(typeof escudoHTML==="function")?escudoHTML(c.id,36,c.esc||"⚪"):(c.esc||"⚪");
     const er=erasDe(c.id);
     const chips='<span class="pick-eras">'+er.anios.map(a=>'<i>'+a+'</i>').join("")+(er.glorias?'<i class="gl" title="épocas de gloria">🏆'+er.glorias+'</i>':"")+'</span>';
-    const b=el("button","icono card-in",'<span class="g">'+esc+camisetaSVG({club:c.id,px:40,titulo:""})+'</span><span class="n">'+escHtml(c.n)+'</span>'+(c.ciu?'<span class="ciu">'+escHtml(c.ciu)+'</span>':'')+chips);
+    const mo=momentoClub(c.id);
+    const b=el("button","icono card-in"+(mo?(mo.malo?" mom-malo":" mom-bueno"):""),(mo?'<span class="mom">'+(mo.malo?"Peor momento actual":"Mejor momento")+'</span>':'')+'<span class="g">'+esc+camisetaSVG({club:c.id,px:40,titulo:""})+'</span><span class="n">'+escHtml(c.n)+'</span>'+(c.ciu?'<span class="ciu">'+escHtml(c.ciu)+'</span>':'')+chips);
     const col=(typeof colorDeClub==="function")?colorDeClub(c.id):(c.colores&&c.colores[0]);
     if(col) b.style.borderLeft="4px solid "+col;
     b.style.animationDelay=Math.min(i*20,340)+"ms";
@@ -26369,9 +26696,9 @@ function pickerClubes(cont){
     const esPronto=fAct.indexOf("pronto:")===0;
     const vis=esPronto?[]:lista.filter(c=>(fAct==="todos"||(fAct==="clasico"?c.clasico:c.div===fAct)) && calza(c.n,c.ciu));
     const prontoVis=(typeof clubesProximamente==="function")?clubesProximamente().filter(c=>(fAct==="todos"&&qq)||fAct==="pronto:"+c.liga).filter(c=>calza(c.n)):[];
-    const ORDEN=["Primera","Argentina","Primera B","Segunda"];
+    const ORDEN=["Primera","Argentina","Primera B","Segunda","Amateur"];
     extraLigas.forEach(x=>{ if(ORDEN.indexOf(x.n)<0) ORDEN.push(x.n); });
-    const ETQ={Primera:"🇨🇱 Primera División", Argentina:"🇦🇷 Argentina · Liga Profesional", "Primera B":"🇨🇱 Primera B", Segunda:"🇨🇱 Segunda División"};
+    const ETQ={Primera:"🇨🇱 Primera División", Argentina:"🇦🇷 Argentina · Liga Profesional", "Primera B":"🇨🇱 Primera B", Segunda:"🇨🇱 Segunda División", Amateur:"🇨🇱 Bajaron del fútbol profesional (se juegan en 2026)"};
     let i=0;
     if(fAct==="todos" && !qq){
       ORDEN.forEach(div=>{ const chunk=vis.filter(c=>c.div===div); if(!chunk.length) return; liston(ETQ[div]||div); chunk.forEach(c=>grid.appendChild(card(c,i++))); });
@@ -26453,18 +26780,18 @@ function puntosDeInicio(id){
     puntos.push({k:"cc89",tipo:"base",base:1991,anio:1989,etq:"1989 · La Reconstrucción"});
     puntos.push({k:"cc91",tipo:"base",base:1991,anio:1991,etq:"1991 · La Gloria (Libertadores)",gloria:true});
     puntos.push({k:"cc06",tipo:"base",base:2006,anio:2006,etq:"2006 · Borghi"});
-    puntos.push({k:"b2026",tipo:"base",base:2026,anio:2026,etq:"2026 · Actual"});
+    puntos.push({k:"b2026",tipo:"base",base:2026,anio:2026,etq:"2026 · Primera"});
   } else if(solo2026){
     if(typeof esClub1925==="function" && esClub1925(id))
       puntos.push({k:"b1925",tipo:"base",base:1925,anio:1925,etq:"1925 · Amateur"});
     if(typeof esClub2006==="function" && esClub2006(id))
       puntos.push({k:"b2006",tipo:"base",base:2006,anio:2006,etq:"2006 · Apertura/Clausura"});
-    puntos.push({k:"b2026",tipo:"base",base:2026,anio:2026,etq:"2026 · Actual"});
+    puntos.push({k:"b2026",tipo:"base",base:2026,anio:2026,etq:"2026 · Primera"});
   } else {
     puntos.push({k:"b1991",tipo:"base",base:1991,anio:1991,etq:"1991 · Fase A"});
     if(typeof esClub2006==="function" && esClub2006(id))
       puntos.push({k:"b2006",tipo:"base",base:2006,anio:2006,etq:"2006 · Apertura/Clausura"});
-    puntos.push({k:"b2026",tipo:"base",base:2026,anio:2026,etq:"2026 · Actual"});
+    puntos.push({k:"b2026",tipo:"base",base:2026,anio:2026,etq:"2026 · Primera"});
   }
   glorias.forEach((ep,i)=>{
     let b=(typeof baseEra==="function"?baseEra(ep.anio):(ep.anio>=2010?2026:1991));
@@ -26518,7 +26845,8 @@ function elegirEpoca(id){
   
 
   const puntos=puntosDeInicio(id);
-  let sel=puntos[0];
+  
+  let sel=puntos.filter(p=>p.temp).pop()||puntos.find(p=>p.anio===2026&&p.tipo!=="gloria")||puntos[0];
   function datosPunto(pt){
     const D=datosEra(pt.base);
     let info=D.info[id], ind=D.ind[id], caja=D.caja[id];
@@ -26590,7 +26918,9 @@ function elegirEpoca(id){
           const eraObj=(typeof eraDe==="function"?eraDe(sel.base):ERA[sel.base])||ERA[2026];
           if(eraObj&&eraObj.desc) c.appendChild(el("p","mini",eraObj.desc));
         }
-        if(info.desc) c.appendChild(el("p",null,info.desc));
+        const mo=momentoClub(id), hoy=sel.temp||sel.anio===2026;
+        if(mo&&hoy) c.appendChild(el("div","mom-caja"+(mo.malo?" malo":" bueno"),"<b>"+(mo.malo?"Peor momento actual":"Mejor momento")+" · "+escHtml(mo.t)+"</b><p>"+escHtml(mo.d)+"</p>"));
+        if(info.desc&&!(mo&&sel.temp)) c.appendChild(el("p",null,info.desc));
         if(typeof HISTORIA_BETA==="object"){
           const hid=(typeof idClubCanon==="function")?idClubCanon(id,sel.base):id;
           const hx=HISTORIA_BETA[hid]||HISTORIA_BETA[id];
@@ -27401,7 +27731,7 @@ function _finComoEstamos(){
   else if(grave||E.plata<200&&(x.neto<0||x.deuda>0)) paso("Falta caja: lo más sano es <b>vender o no renovar</b> un sueldo alto. Un crédito te salva hoy, pero sube la deuda 8 %.","Vender",()=>irA("mercado"));
   if(E.plata>=200&&x.deuda>0) paso("La deuda ("+plata(x.deuda)+") cobra intereses todas las semanas: <b>abona</b> y pagas menos.","Abonar",()=>_irAPanel("Deuda"));
   if(x.neto<0) paso("Para que entre más: <b>precio de las entradas</b>, sponsors y redes.","Entradas",()=>irA("estadio"));
-  if(!pasos.length) paso(x.nivel==="verde"?"Vas bien: lo que sobre, inviértelo en el club.":"No hay nada urgente.","Invertir",()=>_irAPanel("Inversiones"));
+  if(!pasos.length) paso(x.nivel==="verde"?"Vas bien: lo que sobre, inviértelo en el club.":"No hay nada urgente.","Ver inversiones",()=>_irAPanel("Inversiones"));
   pasos.slice(0,3).forEach(q=>{ const d=el("div","fin-paso","<p>"+q[0]+"</p>"), b=el("button","btn-aqua chico",q[1]); b.type="button"; b.onclick=q[2]; d.appendChild(b); c.appendChild(d); });
   c.appendChild(explica("Los partidos de local suman taquilla aparte. Todos los montos están en millones de pesos de la época."));
   return p;
@@ -31287,11 +31617,12 @@ function montarBarraSO(host, titulo, icono, onCerrar, onMin, onMax){
   const ctr=el("div","so-ctrl title-bar-controls");
   
 
+
   const cerrarFn=onCerrar||function(){ if(typeof cerrarModal==="function") cerrarModal(); };
   [["min","is-minimize","Minimize","Minimizar",onMin||cerrarFn],
    ["max","is-maximize","Maximize","Maximizar",onMax||function(){ host.classList.toggle("so-maxi"); }],
    ["cerrar","is-close","Close","Cerrar",cerrarFn]
-  ].forEach(function(x){
+  ].filter(function(x){ return x[0]==="min"?!!onMin:(x[0]==="cerrar"?onCerrar!==false:true); }).forEach(function(x){
     const b=el("button","so-btn "+x[0]+" "+x[1]);
     b.type="button";
     b.setAttribute("aria-label",x[2]);
@@ -32502,7 +32833,7 @@ var TUITS_EXTRA = [
   { ctx:"gana_agonico", quien:"@pibe_popular23", txt:"me paré en el living y grité como si estuviera en la galería. vecinos wrns" },
   { ctx:"gana_agonico", quien:"@RadioGolAM", txt:"Gol de {GOLEADOR} en tiempo añadido. El local se queda con los tres puntos." },
   { ctx:"gana_agonico", quien:"@weon_del_metro", txt:"grité el gol en la L1 y la tía de al lado me miró como si hubiera robado" },
-  { ctx:"gana_agonico", quien:"@albo_insomne", txt:"estoy VIVO. no me hablen. estoy vivo." },
+  { ctx:"gana_agonico", quien:"@socio_insomne", txt:"estoy VIVO. no me hablen. estoy vivo." },
   { ctx:"gana_agonico", quien:"@dt_de_living", txt:"el {DT} no cambió a nadie y igual salió. esto no se explica" },
   { ctx:"gana_agonico", quien:"@socio_enojado", txt:"pagué la entrada pa casi infartarme. igual vuelvo la otra semana po" },
   { ctx:"gana_agonico", quien:"@el_del_tercer_tiempo", txt:"el 1 del rival ni se tiró. se quedó parado y igual casi ataja. SKKSKDKD" },
@@ -32535,7 +32866,7 @@ var TUITS_EXTRA = [
   { ctx:"expulsion", quien:"@RadioGolAM", txt:"Roja directa para {CAPITAN}. El partido se desarma." },
   { ctx:"expulsion", quien:"@weon_del_metro", txt:"vi la roja en el celu en la micro y grité. el chofer frenó" },
   { ctx:"expulsion", quien:"@dt_de_living", txt:"el {DT} lo dejó 10 minutos de más. lo vio venir todo el estadio" },
-  { ctx:"expulsion", quien:"@albo_insomne", txt:"no puede ser. no puede ser. con 10 esto es funeral" },
+  { ctx:"expulsion", quien:"@socio_insomne", txt:"no puede ser. no puede ser. con 10 esto es funeral" },
   { ctx:"expulsion", quien:"@viejo_del_bar", txt:"cuando el capitán se va expulsado ya sabes cómo termina la película" },
   { ctx:"expulsion", quien:"@garrafal_cl", txt:"tarjeta roja: el único cambio que sí funcionó hoy" },
   { ctx:"expulsion", quien:"@cuenta_troll", txt:"el {CAPITAN} se fue a ducharse a los 40. privilegiado" },
@@ -32550,7 +32881,7 @@ var TUITS_EXTRA = [
   { ctx:"hat_trick", quien:"@pibe_popular23", txt:"{GOLEADOR} está en modo dios wn. no lo pescan ni con red" },
   { ctx:"hat_trick", quien:"@RadioGolAM", txt:"Hat-trick de {GOLEADOR}. Actuación determinante." },
   { ctx:"hat_trick", quien:"@weon_del_metro", txt:"el tercero lo grité tan fuerte que se me cayó el vaso en la micro" },
-  { ctx:"hat_trick", quien:"@albo_insomne", txt:"{GOLEADOR} es de otro planeta wn" },
+  { ctx:"hat_trick", quien:"@socio_insomne", txt:"{GOLEADOR} es de otro planeta wn" },
   { ctx:"hat_trick", quien:"@tia_del_grupo", txt:"mandé el audio al grupo familiar y ahora todos me odian. valió la pena" },
   { ctx:"hat_trick", quien:"@viejo_del_bar", txt:"hace rato que no veía un 9 que oliera el gol así. rato" },
   { ctx:"hat_trick", quien:"@el_del_tercer_tiempo", txt:"el segundo de taco. el tercero de rabia. artista ql" },
@@ -32567,7 +32898,7 @@ var TUITS_EXTRA = [
   { ctx:"penal_errado", quien:"@RadioGolAM", txt:"Penal errado de {GOLEADOR}. El arco se queda en cero." },
   { ctx:"penal_errado", quien:"@weon_del_metro", txt:"vi el penal en el celu y el wn del asiento se rió. lo iba a pescar" },
   { ctx:"penal_errado", quien:"@dt_de_living", txt:"quién le da el penal a ese wn. pregunta seria" },
-  { ctx:"penal_errado", quien:"@albo_insomne", txt:"no puede ser. no puede ser. era el partido" },
+  { ctx:"penal_errado", quien:"@socio_insomne", txt:"no puede ser. no puede ser. era el partido" },
   { ctx:"penal_errado", quien:"@viejo_del_bar", txt:"penal al ángulo... del segundo piso. talento hay" },
   { ctx:"penal_errado", quien:"@el_del_tercer_tiempo", txt:"el {ARQUERO} rival ni se tiró. se quedó parado y igual atajó. SKKSKDKD" },
   { ctx:"penal_errado", quien:"@cuenta_troll", txt:"ese penal lo patea mejor mi tía con chinelas" },
@@ -32582,7 +32913,7 @@ var TUITS_EXTRA = [
   { ctx:"goleada_favor", quien:"@pibe_popular23", txt:"{GOLEADOR} y {FIGURA} se están pasando la pelota como si fuera pichanga" },
   { ctx:"goleada_favor", quien:"@RadioGolAM", txt:"Goleada local. El partido se definió temprano." },
   { ctx:"goleada_favor", quien:"@weon_del_metro", txt:"voy llegando a la casa y ya van 3. la micro esta vez sirvió de algo" },
-  { ctx:"goleada_favor", quien:"@albo_insomne", txt:"estoy VIVO y no es agónico. raro el sentimiento" },
+  { ctx:"goleada_favor", quien:"@socio_insomne", txt:"estoy VIVO y no es agónico. raro el sentimiento" },
   { ctx:"goleada_favor", quien:"@tia_del_grupo", txt:"mandé 14 audios al grupo. nadie me va a callar hoy" },
   { ctx:"goleada_favor", quien:"@viejo_del_bar", txt:"así da gusto. aunque después uno se acostumbra y duele más cuando no" },
   { ctx:"goleada_favor", quien:"@socio_enojado", txt:"hoy sí valió la entrada. anoten que lo dije" },
@@ -32598,7 +32929,7 @@ var TUITS_EXTRA = [
   { ctx:"remontada", quien:"@pibe_popular23", txt:"el {CAPITAN} se paró en el círculo y dijo weón ganamos esto. y ganaron" },
   { ctx:"remontada", quien:"@RadioGolAM", txt:"Remontada. De 0-2 a victoria. Partido de carácter." },
   { ctx:"remontada", quien:"@weon_del_metro", txt:"me bajé en una estación antes de gritar el 3-2. la gente me miró mal" },
-  { ctx:"remontada", quien:"@albo_insomne", txt:"me quiero morir de la emoción. al revés que siempre" },
+  { ctx:"remontada", quien:"@socio_insomne", txt:"me quiero morir de la emoción. al revés que siempre" },
   { ctx:"remontada", quien:"@dt_de_living", txt:"los cambios del {DT} por una vez no fueron a buscar agua" },
   { ctx:"remontada", quien:"@viejo_del_bar", txt:"cuando iban 2-0 yo ya estaba en modo funeral. qué hincha más cobarde" },
   { ctx:"remontada", quien:"@el_del_tercer_tiempo", txt:"el segundo de la remontada fue un rebote de esos que son destino" },
@@ -32614,7 +32945,7 @@ var TUITS_EXTRA = [
   { ctx:"clasico_gana", quien:"@pibe_popular23", txt:"el bombo no paró. la calle tampoco. esto es lo que uno espera po" },
   { ctx:"clasico_gana", quien:"@RadioGolAM", txt:"El clásico se queda en casa. Partido trabado, definido por un detalle." },
   { ctx:"clasico_gana", quien:"@weon_del_metro", txt:"en la micro después del clásico hay dos tipos de gente. hoy éramos los otros" },
-  { ctx:"clasico_gana", quien:"@albo_insomne", txt:"no voy a dormir. no quiero que se me pase" },
+  { ctx:"clasico_gana", quien:"@socio_insomne", txt:"no voy a dormir. no quiero que se me pase" },
   { ctx:"clasico_gana", quien:"@tia_del_grupo", txt:"el cuñado es del otro. le mandé el marcador sin texto. suficiente" },
   { ctx:"clasico_gana", quien:"@viejo_del_bar", txt:"los clásicos no se juegan. se sobreviven. hoy sobrevivimos mejor" },
   { ctx:"clasico_gana", quien:"@el_del_tercer_tiempo", txt:"{CAPITAN} le ganó todos los duelos al 5 de ellos. personal" },
@@ -32630,7 +32961,7 @@ var TUITS_EXTRA = [
   { ctx:"arquero_figura", quien:"@pibe_popular23", txt:"{ARQUERO} atajó una de esas que se celebran más que un gol. brígido" },
   { ctx:"arquero_figura", quien:"@RadioGolAM", txt:"Partido enorme de {ARQUERO}. Sostuvo el resultado." },
   { ctx:"arquero_figura", quien:"@weon_del_metro", txt:"vi la atajada del segundo tiempo en el celu 4 veces. la micro se me pasó" },
-  { ctx:"arquero_figura", quien:"@albo_insomne", txt:"{ARQUERO} hoy es santo. no me importa la religión" },
+  { ctx:"arquero_figura", quien:"@socio_insomne", txt:"{ARQUERO} hoy es santo. no me importa la religión" },
   { ctx:"arquero_figura", quien:"@dt_de_living", txt:"el {DT} puede dormir tranquilo. el 1 le tapó todos los errores" },
   { ctx:"arquero_figura", quien:"@viejo_del_bar", txt:"un arquero así te da 8 puntos extras al año. hoy dio 3 de una" },
   { ctx:"arquero_figura", quien:"@el_del_tercer_tiempo", txt:"la última atajada fue con la cara. el hombre ya no tiene límites" },
@@ -32662,7 +32993,7 @@ var TUITS_EXTRA = [
   { ctx:"gol_anulado_var", quien:"@pibe_popular23", txt:"celebré como idiota 20 segundos. 20 segundos de felicidad prestada" },
   { ctx:"gol_anulado_var", quien:"@RadioGolAM", txt:"El VAR anula el tanto de {GOLEADOR} por fuera de juego." },
   { ctx:"gol_anulado_var", quien:"@weon_del_metro", txt:"grité el gol en la L5 y a los 10 segundos tuve que bajar la voz. humillante" },
-  { ctx:"gol_anulado_var", quien:"@albo_insomne", txt:"me quiero morir. lo dimos por hecho. lo dimos por hecho" },
+  { ctx:"gol_anulado_var", quien:"@socio_insomne", txt:"me quiero morir. lo dimos por hecho. lo dimos por hecho" },
   { ctx:"gol_anulado_var", quien:"@dt_de_living", txt:"el {DT} se quedó mirando el monitor como si pudiera apelarlo" },
   { ctx:"gol_anulado_var", quien:"@viejo_del_bar", txt:"antes el juez se equivocaba solo. ahora se equivocan entre 6. progreso" },
   { ctx:"gol_anulado_var", quien:"@el_del_tercer_tiempo", txt:"la raya la dibujaron con la pata. esa línea no es humana" },
@@ -32678,7 +33009,7 @@ var TUITS_EXTRA = [
   { ctx:"autogol", quien:"@pibe_popular23", txt:"el wn la quiso despejar y le salió un centro atrás. talento invertido" },
   { ctx:"autogol", quien:"@RadioGolAM", txt:"Autogol que abre el marcador. Error defensivo grave." },
   { ctx:"autogol", quien:"@weon_del_metro", txt:"lo vi en el celu y me tapé la cara. la tía de al lado preguntó si era mío" },
-  { ctx:"autogol", quien:"@albo_insomne", txt:"no puede ser. no puede ser. el año en un fotograma" },
+  { ctx:"autogol", quien:"@socio_insomne", txt:"no puede ser. no puede ser. el año en un fotograma" },
   { ctx:"autogol", quien:"@dt_de_living", txt:"el {DT} se tapó la cara. por una vez coincidimos" },
   { ctx:"autogol", quien:"@viejo_del_bar", txt:"hay goles que te marcan. este te marca al revés" },
   { ctx:"autogol", quien:"@el_del_tercer_tiempo", txt:"el {ARQUERO} ni se movió. respetó la jugada del compañero. caballero" },
@@ -32694,7 +33025,7 @@ var TUITS_EXTRA = [
   { ctx:"invicto", quien:"@pibe_popular23", txt:"no ganamos siempre pero no perdemos. el nuevo estándar chile" },
   { ctx:"invicto", quien:"@RadioGolAM", txt:"El equipo alarga el invicto. Suma importante de cara a la tabla." },
   { ctx:"invicto", quien:"@weon_del_metro", txt:"voy al estadio y salgo con un punto. ya no sé si es suerte o método" },
-  { ctx:"invicto", quien:"@albo_insomne", txt:"estoy VIVO hace 12 fechas. el cuerpo no da más pero el alma sí" },
+  { ctx:"invicto", quien:"@socio_insomne", txt:"estoy VIVO hace 12 fechas. el cuerpo no da más pero el alma sí" },
   { ctx:"invicto", quien:"@dt_de_living", txt:"el {DT} no inventó nada. el invicto se está aguantando solo" },
   { ctx:"invicto", quien:"@viejo_del_bar", txt:"los invictos en chile duran hasta que uno habla. ahí lo dije. sorry" },
   { ctx:"invicto", quien:"@socio_enojado", txt:"igual voy. el invicto no tapa que a veces jugamos para atrás" },
@@ -32710,7 +33041,7 @@ var TUITS_EXTRA = [
   { ctx:"descenso_peligro", quien:"@pibe_popular23", txt:"la barra canta igual. el equipo no. desbalance espiritual" },
   { ctx:"descenso_peligro", quien:"@RadioGolAM", txt:"El equipo sigue en zona de riesgo. Quedan pocas fechas." },
   { ctx:"descenso_peligro", quien:"@weon_del_metro", txt:"voy al partido y vuelvo en silencio. la micro se siente más larga" },
-  { ctx:"descenso_peligro", quien:"@albo_insomne", txt:"me quiero morir. no es frase. es el campeonato" },
+  { ctx:"descenso_peligro", quien:"@socio_insomne", txt:"me quiero morir. no es frase. es el campeonato" },
   { ctx:"descenso_peligro", quien:"@dt_de_living", txt:"el {DT} habla de mentalidad. la tabla habla de números. adivinen quién gana" },
   { ctx:"descenso_peligro", quien:"@viejo_del_bar", txt:"yo ya vi un descenso. no se lo deseo a nadie. ni al rival. casi" },
   { ctx:"descenso_peligro", quien:"@socio_enojado", txt:"pagué la anualidad pa esto. la dirigencia que se haga cargo po" },
@@ -32726,7 +33057,7 @@ var TUITS_EXTRA = [
   { ctx:"rumor_fichaje", quien:"@pibe_popular23", txt:"si llega {FIGURA} cambio el wallpaper. si no llega cambio de equipo. mentira" },
   { ctx:"rumor_fichaje", quien:"@RadioGolAM", txt:"El club evalúa un delantero. Por ahora es solo una versión." },
   { ctx:"rumor_fichaje", quien:"@weon_del_metro", txt:"lo escuché en la micro. dos wns que no se conocían lo daban por hecho" },
-  { ctx:"rumor_fichaje", quien:"@albo_insomne", txt:"no me ilusionen. cada enero me ilusionan. cada febrero lloro" },
+  { ctx:"rumor_fichaje", quien:"@socio_insomne", txt:"no me ilusionen. cada enero me ilusionan. cada febrero lloro" },
   { ctx:"rumor_fichaje", quien:"@dt_de_living", txt:"el {DT} pidió un 9 y le van a traer un lateral. se viene el comunicado" },
   { ctx:"rumor_fichaje", quien:"@viejo_del_bar", txt:"ya vi mil rumores. el que llega de verdad no se tuitea tanto" },
   { ctx:"rumor_fichaje", quien:"@socio_enojado", txt:"si es verdad que pongan la plata. si es mentira que dejen de vender humo" },
@@ -32871,7 +33202,7 @@ var TUITS_76=[
   {ctx:"crisis_dirigencia",quien:"@weon_del_metro",txt:"en la L1 el tío dijo que esto se cae. no es dato, es clima",registro:"cl"},
   {ctx:"crisis_dirigencia",quien:"@tia_del_grupo",txt:"mandé el audio al grupo y ahora nadie contesta. señal",registro:"cl"},
   {ctx:"crisis_dirigencia",quien:"@viejo_del_bar",txt:"yo vi directorios peores. igual este no se salva con un lienzo",registro:"cl"},
-  {ctx:"crisis_dirigencia",quien:"@albo_insomne",txt:"no duermo. no es el partido. es la asamblea de la otra semana",registro:"cl"},
+  {ctx:"crisis_dirigencia",quien:"@socio_insomne",txt:"no duermo. no es el partido. es la asamblea de la otra semana",registro:"cl"},
   {ctx:"crisis_dirigencia",quien:"@garrafal_cl",txt:"pidieron unidad y se pelearon en el pasillo. unidad de qué",registro:"cl"},
   {ctx:"crisis_dirigencia",quien:"@el_del_tercer_tiempo",txt:"el tesorero faltó. el único que tenía un número",registro:"cl"},
 
@@ -32890,7 +33221,7 @@ var TUITS_76=[
   {ctx:"fichaje",quien:"@barra_del_sur",txt:"SI {FIGURA} NO CORRE EL PRIMER PARTIDO LO SILO AMISTOSO",registro:"cl"},
   {ctx:"fichaje",quien:"@tia_del_grupo",txt:"el grupo familiar ya lo alineó de titular. el dt todavía no",registro:"cl"},
   {ctx:"fichaje",quien:"@viejo_del_bar",txt:"llegó con hambre, dicen. el hambre se ve el domingo, no en el aeropuerto",registro:"cl"},
-  {ctx:"fichaje",quien:"@albo_insomne",txt:"no voy a ilusionarme. mentira, ya me ilusioné",registro:"cl"},
+  {ctx:"fichaje",quien:"@socio_insomne",txt:"no voy a ilusionarme. mentira, ya me ilusioné",registro:"cl"},
 
   {ctx:"mercado",quien:"@mercado_cl",txt:"ventana abierta. el que no ojea compra caro y se queja en abril",registro:"cl"},
   {ctx:"mercado",quien:"@RadioGolAM",txt:"Mercado: hay más rumores que ofertas. La caja manda más que el ojeador.",registro:"neutro"},
@@ -32907,7 +33238,7 @@ var TUITS_76=[
   {ctx:"mercado",quien:"@el_del_tercer_tiempo",txt:"prestamo con opción. traducción: no estamos seguros y el otro tampoco",registro:"cl"},
   {ctx:"mercado",quien:"@doña_clarita",txt:"si se va el 9 me cambio de almacén. el almacén no tiene la culpa",registro:"cl"},
   {ctx:"mercado",quien:"@barra_del_sur",txt:"NO LO VENDAN. LO ESCRIBÍ EN MAYÚSCULA PA QUE PESQUE",registro:"cl"},
-  {ctx:"mercado",quien:"@albo_insomne",txt:"la ventana me tiene insomne más que el clásico. prioridades rotas",registro:"cl"},
+  {ctx:"mercado",quien:"@socio_insomne",txt:"la ventana me tiene insomne más que el clásico. prioridades rotas",registro:"cl"},
 
   {ctx:"ascenso",quien:"@barra_del_sur",txt:"SUBIMOS WN. SUBIMOS. QUE LO ESCUCHE LA B.",registro:"cl"},
   {ctx:"ascenso",quien:"@RadioGolAM",txt:"Ascenso. El pueblo se viene abajo. La categoría de arriba no perdona el primer tropiezo.",registro:"neutro"},
@@ -32922,7 +33253,7 @@ var TUITS_76=[
   {ctx:"ascenso",quien:"@socio_enojado",txt:"pagué años de esto. hoy el recibo vale",registro:"cl"},
   {ctx:"ascenso",quien:"@CronicaFC",txt:"El club cambia de categoría. La fiesta es de pueblo. El presupuesto, de otra liga.",registro:"neutro"},
   {ctx:"ascenso",quien:"@tia_del_grupo",txt:"el grupo familiar explotó. hasta el tío que no pesca mandó sticker",registro:"cl"},
-  {ctx:"ascenso",quien:"@albo_insomne",txt:"no duermo de alegría. problema rico",registro:"cl"},
+  {ctx:"ascenso",quien:"@socio_insomne",txt:"no duermo de alegría. problema rico",registro:"cl"},
   {ctx:"ascenso",quien:"@garrafal_cl",txt:"el DT lloró en conferencia. por una vez el proceso sirvió",registro:"cl"},
   {ctx:"ascenso",quien:"@el_del_tercer_tiempo",txt:"mañana duele la cabeza. hoy no me importa",registro:"cl"},
 
@@ -32939,7 +33270,7 @@ var TUITS_76=[
   {ctx:"descenso",quien:"@weon_del_metro",txt:"la micro de vuelta fue un velorio. nadie puso la radio",registro:"cl"},
   {ctx:"descenso",quien:"@DeporteTotal",txt:"El descenso se confirma. Un año de puntos chicos y decisiones tardías.",registro:"neutro"},
   {ctx:"descenso",quien:"@tia_del_grupo",txt:"nadie habla en el grupo. el silencio también es hinchada",registro:"cl"},
-  {ctx:"descenso",quien:"@albo_insomne",txt:"esta noche no se duerme. no es insomnio de clásico. es de funeral",registro:"cl"},
+  {ctx:"descenso",quien:"@socio_insomne",txt:"esta noche no se duerme. no es insomnio de clásico. es de funeral",registro:"cl"},
   {ctx:"descenso",quien:"@garrafal_cl",txt:"el DT habló de proceso. el proceso era este. anoten",registro:"cl"},
   {ctx:"descenso",quien:"@el_del_tercer_tiempo",txt:"mañana hay que ir igual. el que se esconde no es de acá",registro:"cl"},
 
@@ -32957,7 +33288,7 @@ var TUITS_76=[
   {ctx:"segunda",quien:"@CronicaFC",txt:"Zona Norte y Zona Sur. Siete y siete. El mapa lo armó la ANFP, no Google.",registro:"neutro"},
   {ctx:"segunda",quien:"@garrafal_cl",txt:"el 1° de la zona sonríe. el 5° ya calcula el pasaje a Tercera",registro:"cl"},
   {ctx:"segunda",quien:"@tia_del_grupo",txt:"llevo termo y silla. tribuna de verdad, no de postal",registro:"cl"},
-  {ctx:"segunda",quien:"@albo_insomne",txt:"no hay copa chile acá. hay domingo y barro. me basta",registro:"cl"},
+  {ctx:"segunda",quien:"@socio_insomne",txt:"no hay copa chile acá. hay domingo y barro. me basta",registro:"cl"},
   {ctx:"segunda",quien:"@el_del_tercer_tiempo",txt:"el municipal a las 4. el viento a las 4 y 1. clásico de categoría",registro:"cl"},
 
   {ctx:"conferencia",quien:"@dt_de_living",txt:"el {DT} habló 12 minutos y no dijo el once. oficio de sobreviviente",registro:"cl"},
@@ -32974,7 +33305,7 @@ var TUITS_76=[
   {ctx:"conferencia",quien:"@socio_enojado",txt:"12 minutos y ni un «vamos a vender». eso quería oír",registro:"cl"},
   {ctx:"conferencia",quien:"@barra_del_sur",txt:"QUE HABLE CLARO. EL MICRÓFONO NO MUERDE",registro:"cl"},
   {ctx:"conferencia",quien:"@viejo_del_bar",txt:"yo no voy a conferencia. voy al domingo. ahí se habla de verdad",registro:"cl"},
-  {ctx:"conferencia",quien:"@albo_insomne",txt:"el {DT} parpadeó raro. eso no es táctica, es miedo",registro:"cl"},
+  {ctx:"conferencia",quien:"@socio_insomne",txt:"el {DT} parpadeó raro. eso no es táctica, es miedo",registro:"cl"},
   {ctx:"conferencia",quien:"@el_del_tercer_tiempo",txt:"pidió tiempo. el fixture no pide permiso",registro:"cl"},
 
   {ctx:"clasico",quien:"@barra_del_sur",txt:"CLÁSICO. NO SE JUEGA. SE SOBREVIVE.",registro:"cl"},
@@ -32990,7 +33321,7 @@ var TUITS_76=[
   {ctx:"clasico",quien:"@socio_enojado",txt:"pagué doble pa esto. si no ganamos el recibo me persigue",registro:"cl"},
   {ctx:"clasico",quien:"@CronicaFC",txt:"Semana cargada. El clásico no se explica: se juega y se carga un año.",registro:"neutro"},
   {ctx:"clasico",quien:"@tia_del_grupo",txt:"el grupo familiar se partió. como todos los años. tradición",registro:"cl"},
-  {ctx:"clasico",quien:"@albo_insomne",txt:"no duermo desde el miércoles. el clásico no respeta horario",registro:"cl"},
+  {ctx:"clasico",quien:"@socio_insomne",txt:"no duermo desde el miércoles. el clásico no respeta horario",registro:"cl"},
   {ctx:"clasico",quien:"@garrafal_cl",txt:"el {DT} pidió silencio. la calle no pescó. predecible",registro:"cl"},
   {ctx:"clasico",quien:"@el_del_tercer_tiempo",txt:"gana el que no se pone nervioso al primer silbido. siempre",registro:"cl"},
 
@@ -33008,7 +33339,7 @@ var TUITS_76=[
   {ctx:"arbitraje_var",quien:"@socio_enojado",txt:"pagué pa ver un partido. vi una sala de espera",registro:"cl"},
   {ctx:"arbitraje_var",quien:"@viejo_del_bar",txt:"yo extraño cuando el juez se equivocaba rápido. ahora se equivoca lento",registro:"cl"},
   {ctx:"arbitraje_var",quien:"@garrafal_cl",txt:"cuatro minutos. en cuatro minutos se te va la fiesta y la tabla",registro:"cl"},
-  {ctx:"arbitraje_var",quien:"@albo_insomne",txt:"el pitazo del var me despertó. no dormía, igual",registro:"cl"},
+  {ctx:"arbitraje_var",quien:"@socio_insomne",txt:"el pitazo del var me despertó. no dormía, igual",registro:"cl"},
   {ctx:"arbitraje_var",quien:"@el_del_tercer_tiempo",txt:"el informe del lunes no me devuelve el domingo",registro:"cl"},
 
   {ctx:"gol",quien:"@barra_del_sur",txt:"GOOOOL {GOLEADOR} GOOOOL. LA CAGÓ EL ARCO.",registro:"cl"},
@@ -33018,7 +33349,7 @@ var TUITS_76=[
   {ctx:"gol",quien:"@datofutbol_cl",txt:"{GOLEADOR}: 1 gol, 3 remates. eficiencia de delantero que huele.",registro:"neutro"},
   {ctx:"gol",quien:"@weon_del_metro",txt:"grité en la micro. el chofer frenó. valió la multa imaginaria",registro:"cl"},
   {ctx:"gol",quien:"@DeporteTotal",txt:"{GOLEADOR} marca y {CLUB} respira. Un gol que vale tabla.",registro:"neutro"},
-  {ctx:"gol",quien:"@albo_insomne",txt:"estoy VIVO. {GOLEADOR} me lo debe. se lo voy a cobrar en abrazo",registro:"cl"},
+  {ctx:"gol",quien:"@socio_insomne",txt:"estoy VIVO. {GOLEADOR} me lo debe. se lo voy a cobrar en abrazo",registro:"cl"},
   {ctx:"gol",quien:"@pibe_popular23",txt:"{GOLEADOR} la clavó. el estadio se vino abajo. yo también",registro:"cl"},
   {ctx:"gol",quien:"@hincha_de_ley",txt:"así se mata un partido. no con discurso. con olfato",registro:"cl"},
   {ctx:"gol",quien:"@socio_enojado",txt:"por una vez el recibo vale. anoten la fecha",registro:"cl"},
@@ -33042,7 +33373,7 @@ var TUITS_76=[
   {ctx:"derrota",quien:"@DeporteTotal",txt:"Caída. El plantel no encontró cómo lastimar. La gente se fue en silencio.",registro:"neutro"},
   {ctx:"derrota",quien:"@socio_enojado",txt:"nunca más. nunca más po. (lo digo todas las semanas)",registro:"cl"},
   {ctx:"derrota",quien:"@tia_del_grupo",txt:"apagué la tele al 70 y igual supe. se sentía",registro:"cl"},
-  {ctx:"derrota",quien:"@albo_insomne",txt:"no duermo de rabia. mañana hay que ir a trabajar igual. injusto",registro:"cl"},
+  {ctx:"derrota",quien:"@socio_insomne",txt:"no duermo de rabia. mañana hay que ir a trabajar igual. injusto",registro:"cl"},
   {ctx:"derrota",quien:"@garrafal_cl",txt:"el 9 no pescó un centro. uno. un centro. resumen",registro:"cl"},
 
   {ctx:"rumor_fichaje",quien:"@mercado_cl",txt:"rumor de {FIGURA} a {CLUB}. el representante ya sonrió. eso no es bueno",registro:"cl"},
@@ -33056,7 +33387,7 @@ var TUITS_76=[
   {ctx:"rumor_fichaje",quien:"@weon_del_metro",txt:"el tío de la L1 lo dio por cerrado. el tío no es el directorio",registro:"cl"},
   {ctx:"rumor_fichaje",quien:"@garrafal_cl",txt:"«fuente cercana». cercana a qué. al wishful thinking",registro:"cl"},
   {ctx:"rumor_fichaje",quien:"@socio_enojado",txt:"si es rumor de venta me bajo. si es de llegada, veo",registro:"cl"},
-  {ctx:"rumor_fichaje",quien:"@albo_insomne",txt:"no duermo por un rumor. enfermo de oficio",registro:"cl"},
+  {ctx:"rumor_fichaje",quien:"@socio_insomne",txt:"no duermo por un rumor. enfermo de oficio",registro:"cl"},
   {ctx:"rumor_fichaje",quien:"@tia_del_grupo",txt:"el grupo familiar ya lo alineó. falta la firma",registro:"cl"},
   {ctx:"rumor_fichaje",quien:"@el_del_tercer_tiempo",txt:"el representante subió una foto en la playa. código de pasarela",registro:"cl"},
   {ctx:"rumor_fichaje",quien:"@viejo_del_bar",txt:"yo no creo rumores. creo al que juega el domingo",registro:"cl"},
@@ -33087,7 +33418,7 @@ var TUITS_76=[
   {ctx:"hat_trick",quien:"@cuenta_troll",txt:"el arquero rival ya no sabe para dónde mirar. {GOLEADOR} lo tiene loco",registro:"cl"},
   {ctx:"hat_trick",quien:"@datofutbol_cl",txt:"{GOLEADOR}: 3 goles, 2 asistencias en el mes. viene en racha de verdad.",registro:"neutro"},
   {ctx:"hat_trick",quien:"@hincha_rival_xd",txt:"que alguien marque a {GOLEADOR} por favor. cualquiera. ya no importa quién",registro:"cl"},
-  {ctx:"hat_trick",quien:"@albo_insomne",txt:"no voy a dormir pensando en los tres goles de {GOLEADOR}. buen problema",registro:"cl"},
+  {ctx:"hat_trick",quien:"@socio_insomne",txt:"no voy a dormir pensando en los tres goles de {GOLEADOR}. buen problema",registro:"cl"},
 
   {ctx:"penal_errado",quien:"@barra_del_sur",txt:"PENAL AL ESPACIO WN. AL ESPACIO. ESE TIRO NO EXISTE EN NINGÚN MANUAL.",registro:"cl"},
   {ctx:"penal_errado",quien:"@doña_clarita",txt:"ay hijito con esos nervios mejor no lo tire la próxima. mejor que tire otro",registro:"cl"},
@@ -33217,7 +33548,7 @@ var TUITS_76=[
 
 
 var PLOP_PERSONAS={
-  "@barra_del_sur":{voz:"exaltado"}, "@pibe_popular23":{voz:"exaltado"}, "@albo_insomne":{voz:"exaltado"},
+  "@barra_del_sur":{voz:"exaltado"}, "@pibe_popular23":{voz:"exaltado"}, "@socio_insomne":{voz:"exaltado"},
   "@cuenta_troll":{voz:"ironico"}, "@garrafal_cl":{voz:"ironico"}, "@el_del_tercer_tiempo":{voz:"ironico"},
   "@dona_del_canal13":{voz:"tierno"}, "@tia_del_grupo":{voz:"tierno"},
   "@datofutbol_cl":{voz:"dato"},
@@ -53022,7 +53353,7 @@ if(typeof devDoctorRegistrar==="function"){
       const mc=src("minijuegoCorner");
       if(!/_cornerSalida/.test(mc)) f.push("el córner no tiene salida de emergencia (_cornerSalida)");
       if(!/setTimeout\(function\(\)\{ if\(!box\._cornerFin\)/.test(mc.replace(/\s+/g," ").replace(/\s/g,""))&&!/_cornerFin\)\s*_cornerSalida/.test(mc)) f.push("sin vigilante: si la animación se corta el modal queda abierto");
-      if(!/Que se juegue solo/.test(mc)) f.push("falta el botón ✕ para cerrar el córner");
+      if(!/Que se juegue solo/.test(mc)) f.push("falta el botón para cerrar el córner");
       if(!/cornerMinijuegoOn/.test(src("pasoEnVivo")+src("_pasoTrasTramo")+src("cornerSeTiraSolo"))) f.push(    "con el minijuego apagado el partido igual se detiene en cada córner");
       
       if(E&&typeof mostrarAccion==="function"&&typeof P_ACTUAL!=="undefined"){
@@ -55316,6 +55647,26 @@ if(typeof devDoctorRegistrar==="function"){
     arreglo:"js/dev-carrera.js economiaProblemas(); el nivel sale de js/motor.js nivelJuvenil(), nivelDeReferencia() y nuevoAnio().",
     fn:function(){ if(!E||!E.plantel) return _dok("sin partida"); const f=economiaProblemas();
       return f.length?_dmal(f.length+" cosa(s) fuera de rango",f):_dok("plantel "+Math.round(mediaPlantel())+" para un club de "+fuerzaTablaPropia()+" · caja "+plata(E.plata)); }});
+  devDoctorRegistrar({id:"gente_propia", area:"contenido", n:"En PLOP cada club chileno habla con su gente: cuentas propias, frases que no comparte con nadie y nada de un año que no ha llegado",
+    arreglo:"js/data-gente.js (frases por club) y js/gente.js (BARRIO, GENTE_ARMADA, fraseGente).",
+    fn:function(){
+      if(typeof GENTE_CLUB==="undefined") return _dmal("falta js/data-gente.js"); const f=[], T=temporadaHoy(), ids={}, min={gana:2,pierde:2,semana:4,pique:3};
+      { const b0=_tempBase(2027).div; TEMP_DIVS.forEach(k=>(b0[k]||[]).forEach(i=>ids[i]=1)); } if(T) TEMP_DIVS.forEach(k=>T.div[k].forEach(i=>ids[i]=1));
+      const L=Object.keys(ids); L.forEach(i=>{ if(!cuentasDe(i,2026)) f.push(i+": sin cuentas propias"); if(!BARRIO[idGente(i,2026)]) f.push(i+": falta en BARRIO (qué se come, dónde se juntan, el vecino, el grito)"); });
+      const de={}; let n=0; Object.keys(GENTE_CLUB).forEach(k=>Object.keys(min).forEach(l=>{ const x=GENTE_CLUB[k][l]||[]; if(x.length<min[l]) f.push(k+"."+l+": "+x.length+" frase(s), mínimo "+min[l]);
+        x.forEach(t=>{ const q=leerFrase(t); n++; if(q.txt.length>140) f.push(k+": frase de "+q.txt.length+" letras"); if(de[q.txt]&&de[q.txt]!==k) f.push("«"+q.txt.slice(0,40)+"» la dicen "+de[q.txt]+" y "+k); de[q.txt]=k; }); }));
+      if(E) _enCopia(()=>{ E.anio=2012; Object.keys(GENTE_CLUB).forEach(k=>["gana","pierde","semana","pique"].forEach(l=>{ for(let i=0;i<4;i++){ const q=fraseGente(l,k,{yo:1,otro:0,rival:"X",local:true}); const a=q&&(q.txt.match(/\b20[1-3]\d\b/g)||[]).filter(y=>+y>2012); if(a&&a.length) f.push(k+" en 2012 habla de "+a[0]+": «"+q.txt.slice(0,50)+"»"); } }));
+        E.anio=2026; const dichas={}; let rep=0; E.plopDichas=[]; E.club="UDC"; for(let i=0;i<24;i++){ const q=fraseGente("semana","UDC",{}); if(q){ if(dichas[q.txt]&&i<10) rep++; dichas[q.txt]=1; if(/ (de|a) el [a-z]/.test(q.txt)) f.push("«"+q.txt+"»: falta la contracción"); } } if(rep) f.push(rep+" repetidas en diez posts seguidos"); });
+      return f.length?_dmal(f.length+" problema(s)",f.slice(0,20)):_dok(L.length+" clubes con voz · "+n+" frases propias, ninguna compartida, más "+Object.keys(GENTE_ARMADA).reduce((s,k)=>s+GENTE_ARMADA[k].length,0)+" plantillas de barrio");
+    }});
+  devDoctorRegistrar({id:"momento_clubes", area:"datos", n:"El que bajó se ve en rojo, en la división donde está hoy y con su porqué",
+    arreglo:"js/temporada-2027.js ▸ [MOMENTO] y [ASCENSOS]; lo pinta pickerClubes()/elegirEpoca() en js/ui.js.",
+    fn:function(){
+      const T=temporadaHoy(); if(!T) return _dok("sin temporadas escritas"); const f=[], b=_tempBase(T.anio).div, nom=nombreDeClubTemp; let n=0; const pos=(D,i)=>TEMP_DIVS.findIndex(d=>D[d].indexOf(i)>=0);
+      TEMP_DIVS.forEach((d,x)=>(b[d]||[]).forEach(i=>{ const y=pos(T.div,i), m=T.momento[i]; if(y===x) return; const bajo=y<0||y>x; n++; if(!m) f.push(nom(i)+(bajo?" bajó":" subió")+" y no tiene [MOMENTO]"); else if(m.malo!==bajo) f.push(nom(i)+": el momento dice lo contrario de lo que pasó"); }));
+      Object.keys(T.momento).forEach(i=>{ const d=T.momento[i].d; if(d.length<90) f.push(nom(i)+": explicación muy corta"); if(/;/.test(d)) f.push(nom(i)+": el autor pidió escribirlo sin punto y coma"); if((d.match(/,/g)||[]).length>2) f.push(nom(i)+": demasiadas comas para sonar a conversación"); });
+      return f.length?_dmal(f.length+" problema(s)",f):_dok(n+" clubes cambiaron de división en "+(T.anio-1)+", todos con su explicación");
+    }});
   devDoctorRegistrar({id:"montos_a_escala", area:"motor", n:"Premios y decisiones pagan a la escala del club y de la época",
     arreglo:"js/caja-anual.js montoEra()/aEscala()/premioLiga(); los usan resolverDecision, requisitoCumplido, tirarEvento e ingresosAnuales (js/motor.js).",
     fn:function(){
@@ -55613,12 +55964,32 @@ function devDiseno8(){
   }
   return {f:f,det:det};
 }
+
+
+
+function _btnNombre(b){ let t=b.innerText||""; b.querySelectorAll(".pip,.vd-glob").forEach(g=>{ t=t.replace(g.innerText,""); });
+  return (t||b.getAttribute("aria-label")||b.title||"").replace(/[^a-záéíóúñü0-9 ]/gi," ").replace(/\s+/g," ").trim().toLowerCase(); }
+function _btnSeVe(b){ const r=b.getBoundingClientRect(), cs=getComputedStyle(b); return r.width>3&&r.height>3&&cs.visibility!=="hidden"&&cs.display!=="none"&&!b.closest(".oculto"); }
+function devBotonesRepetidos(){
+  const f=[], por={}, capa=document.getElementById("capa-modal"), raiz=(capa&&capa.children.length)?capa:document.body;
+  const B=[].slice.call(raiz.querySelectorAll("button,a[href],[role=button]")).filter(b=>_btnSeVe(b)&&!b.closest(".barra-datos"));   
+  B.forEach(b=>{ const k=_btnNombre(b); if(k.length>2&&!/^[\d mk]+$/.test(k)) (por[k]=por[k]||[]).push(b); });
+  Object.keys(por).forEach(k=>{ const L=por[k]; if(L.length<2) return;
+    const firma=b=>(((b.parentElement&&b.parentElement.className)||"")+"|"+b.className).replace(/\b(on|sel|activo|gris|verde|rojo|azul|bien|mal|mitad|alerta)\b/g,"").replace(/\s+/g," ").trim();
+    const tipos=[...new Set(L.map(firma))]; if(tipos.length>1) f.push("«"+k.slice(0,30)+"» está "+L.length+" veces ("+tipos.slice(0,3).map(t=>t.replace(/\s+/g,".").slice(0,34)).join(" / ")+")"); });
+  if(document.body.matches(".en-previa,.en-partido")) ["btnAvanzar","btnRapido","avanceGrande"].map(i=>document.getElementById(i)).concat([].slice.call(document.querySelectorAll(".dock-avanza"))).filter(b=>b&&_btnSeVe(b)).forEach(b=>f.push("adentro del partido sigue el botón «"+_btnNombre(b).slice(0,24)+"»"));
+  return {f:f,n:B.length};
+}
 if(typeof devDoctorRegistrar==="function"){
   devDoctorRegistrar({id:"diseno8", area:"interfaz", asinc:true,
     n:"Diseño de la 8.0: íconos y marca propios, vidrio cuadrado, textos que se leen, explicaciones detrás de «?», Jugar sin tapar nada y la barra del celular entera",
     arreglo:"css/estilo8.css · js/iconos8.js · js/fondo8.js · js/explica.js · scripts/marca.py · js/dev-diseno.js (devAuditaDiseno)",
     fn:async function(){ await new Promise(function(ok){ setTimeout(ok,0); });   
       const r=devDiseno8(); return r.f.length?_dmal(r.f.length+" problema(s)",r.f.concat(r.det)):_dok(r.det.join(" · ")); }});
+  devDoctorRegistrar({id:"botones_repetidos", area:"interfaz",
+    n:"Ningún botón repetido en la pantalla abierta, y «Jugar» se va cuando ya estás adentro del partido",
+    arreglo:"js/dev-diseno.js devBotonesRepetidos() · js/interfaz-aero.js pintarAvanceGrande() · js/ui.js pintarDock() · css/estilo8.css (.en-previa / .en-partido). Todas las pantallas: bash test/escritorio.sh",
+    fn:function(){ const r=devBotonesRepetidos(); return r.f.length?_dmal(r.f.length+" repetido(s)",r.f):_dok(r.n+" botones a la vista, ninguno repetido"); }});
 }
 
 ;
@@ -62878,7 +63249,7 @@ function _csPartidos(cont){
   
   const pl=panel(T("cal_sig","Lo que viene")+" y lo jugado","📅");
   const f=el("div","fichas cs-chips");
-  [["todos","Todos"],["liga","Liga"],["copas","Copas"]].forEach(([k,n])=>{ const b=el("button","ficha",n); b.setAttribute("aria-pressed",u.filtro===k?"true":"false"); b.onclick=()=>{ u.filtro=k; irA("calendario"); }; f.appendChild(b); });
+  [["todos","Todos"],["liga","Solo liga"],["copas","Solo copas"]].forEach(([k,n])=>{ const b=el("button","ficha",n); b.setAttribute("aria-pressed",u.filtro===k?"true":"false"); b.onclick=()=>{ u.filtro=k; irA("calendario"); }; f.appendChild(b); });
   pl.cuerpo.appendChild(f);
   const lista=(E.calendario||[]).map((c,i)=>({c:c,i:i})).filter(x=>u.filtro==="todos"||(u.filtro==="liga"?x.c.tipo==="liga":x.c.tipo!=="liga"));
   const mesHoy=prox&&prox.f?prox.f.m:12;
@@ -65058,7 +65429,7 @@ function textoAvanzar(){
 function pintarAvanceGrande(){
   let b=document.getElementById("avanceGrande");
   const movil=(typeof esMovil==="function")&&esMovil();
-  const ver=!!(typeof E!=="undefined"&&E)&&!movil&&!document.body.classList.contains("en-partido")&&!(E.carrera&&(E.carrera.enParo||E.carrera.fin));
+  const ver=!!(typeof E!=="undefined"&&E)&&!movil&&!document.body.classList.contains("en-partido")&&!document.body.classList.contains("en-previa")&&!(E.carrera&&(E.carrera.enParo||E.carrera.fin));
   document.body.classList.toggle("con-avance",ver);
   if(!ver){ if(b) b.classList.add("oculto"); return; }
   if(!b){
@@ -69034,7 +69405,7 @@ function barraDirecciones(win,sec){
   ruta.appendChild(el("span","ic","🖥️"));
   const miga=(txt,fn)=>{ const b=el("button",null,escHtml(txt)); b.type="button"; b.onclick=fn; ruta.appendChild(b); ruta.appendChild(el("span","sep","▶")); };
   miga("Futbolini",()=>irA("escritorio"));
-  miga(E.clubNombre||"Club",()=>irA("escritorio"));
+  ruta.appendChild(el("span","miga-club",escHtml(E.clubNombre||"Club"))); ruta.appendChild(el("span","sep","▶"));   
   ruta.appendChild(el("b",null,escHtml(s[2])));
   dir.appendChild(ruta);
   const barra=win.querySelector(":scope > .so-barra");
@@ -69052,6 +69423,7 @@ function barraComandosVista(win){
   paneles.slice(0,8).forEach(p=>{
     const sp=p.querySelectorAll(":scope > .cab > span"), t=sp.length?sp[sp.length-1].textContent.trim():"";
     if(!t) return;
+    if(t.replace(/[^a-záéíóúñ ]/gi,"").trim()===(_aero7Seccion(SEC)||[])[2]) return;   
     const b=el("button","so-cmd-b",escHtml(t.length>22?t.slice(0,21)+"…":t)); b.type="button"; b.title=t;
     b.onclick=()=>{ if(typeof plegarAbrir==="function") plegarAbrir(p); try{ p.scrollIntoView({block:"start",behavior:document.body.classList.contains("anim-off")?"auto":"smooth"}); window.scrollBy(0,-70); }catch(e){} };
     cmd.appendChild(b);
@@ -69335,6 +69707,7 @@ function _plopElige(a){ return a[Math.floor(Math.random()*a.length)]; }
 
 function _plopHinchas(){
   const L=(typeof HANDLES_HINCHA!=="undefined"?HANDLES_HINCHA:["@hincha_de_ley"]).filter(h=>PLOP_TROLLS.indexOf(h)<0&&PLOP_RIVALES.indexOf(h)<0&&!/troll|rival|otro_lado|humo/i.test(h));
+  const mias=E?cuentasDe(E.club,E.anio):null; if(mias) mias.forEach(h=>L.push(h,h));   
   return L.length?L:["@hincha_de_ley"];
 }
 
@@ -74547,7 +74920,7 @@ function correoMontar(host){
   
   var tb=el("div","wm-tb"); tb.setAttribute("role","toolbar");
   var bt=function(ic,txt,fn,tit){ var b=el("button","wm-tbb"); b.type="button"; b.appendChild(el("span","wm-tbi",ic)); b.appendChild(el("span","wm-tbt",escHtml(txt))); b.title=tit||txt; b.onclick=fn; tb.appendChild(b); return b; };
-  var bResp=bt("↩️","Responder",function(){ var x=sel(); if(x&&x.dec&&typeof abrirDecision==="function") abrirDecision(x.dec.d,true); },"Responder: abre la decisión");
+ 
   var bBorr=bt("🗑️","Eliminar",function(){ var x=sel(); if(!x||!x.m) return; x.m.borrado=!x.m.borrado; S.sel=null; guardarYpintar(); });
   bt("🔄","Enviar y recibir",function(){ estado.textContent="Recibiendo mensajes…"; setTimeout(pintar,450); });
   bt("✔️","Marcar como leído",function(){ correoEnCarpeta(correoMensajes(),S.carpeta).forEach(function(x){ correoMarcar(x,true); }); guardarYpintar(); },"Marca todo lo de esta carpeta como leído");
@@ -74596,7 +74969,7 @@ function correoMontar(host){
   }
   function pintarVista(){
     vista.innerHTML=""; var x=sel();
-    bResp.disabled=!(x&&x.dec); bBorr.disabled=!(x&&x.m);
+    bBorr.disabled=!(x&&x.m);
     bBorr.querySelector(".wm-tbt").textContent=(x&&x.m&&x.m.borrado)?"Recuperar":"Eliminar";
     if(!x){ vista.appendChild(el("p","wm-vacio","Selecciona un mensaje para leerlo.")); return; }
     var volver=el("button","wm-volver","← Volver a "+escHtml((CORREO_CARPETAS.filter(function(c){ return c[0]===S.carpeta; })[0]||[,,"la bandeja"])[2]));
@@ -74716,7 +75089,7 @@ var VD_ICONOS=[
   {id:"ayudante",   re:/Ayudante\s*$/,            ic:"🧑‍🏫", n:"Ayudante",    w:560},
   {id:"decisiones", re:/Decisiones/,           ic:"📥",  n:"Decisiones",  w:660},
   {id:"semana",     re:/pas[oó] esta semana/,  ic:"📰",  n:"Esta semana", w:600},
-  {id:"historia",   re:/Historia del club/,    ic:"📖",  n:"Historia",    w:620},
+  {id:"historia",   re:/Historia del club/,    ic:"📖",  n:"Culebrón",    w:620},   
   {id:"correo",                                 ic:"✉️",  n:"Correo",      w:900}
 ];
 function vdDef(id){ return VD_ICONOS.filter(function(d){ return d.id===id; })[0]||null; }
@@ -74737,7 +75110,7 @@ function vdArmar(){
   var vd=el("div","vd"), iconos=el("nav","vd-iconos"), centro=el("div","vd-centro"), lateral=el("aside","vd-lateral");
   iconos.setAttribute("aria-label","Íconos del escritorio");
   lateral.setAttribute("aria-label","Barra lateral");
-  VD_ICONOS.forEach(function(d){ if(d.id==="correo"||VD.nodos[d.id]) iconos.appendChild(vdIcono(d)); });
+  VD_ICONOS.forEach(function(d){ if(d.id!=="decisiones"&&(d.id==="correo"||VD.nodos[d.id])) iconos.appendChild(vdIcono(d)); });
   if(col[0]) [].slice.call(col[0].children).forEach(function(n){ centro.appendChild(n); });
   lateral.appendChild(vdCalendario());
   if(col[1]) [].slice.call(col[1].children).forEach(function(n){
@@ -74746,7 +75119,7 @@ function vdArmar(){
   rej.parentNode.replaceChild(vd,rej);
   
   vdQuitarVentanas();
-  VD.abiertas=VD.abiertas.filter(function(id){ return id==="correo"||VD.nodos[id]; });
+  VD.abiertas=VD.abiertas.filter(function(id){ return id==="correo"||(id!=="decisiones"&&VD.nodos[id]); });
   VD.abiertas.forEach(function(id){ vdCrear(id); });
   vdOrden(); vdTareas();
 }
@@ -74774,7 +75147,7 @@ function vdIcono(d){
   b.appendChild(el("span","vd-ico-img",ico8(d.id,vdMovil()?40:54)||d.ic)).setAttribute("aria-hidden","true");
   b.appendChild(el("span","vd-ico-nom",escHtml(d.n)));
   var n=0, alto=false;
-  if(d.id==="decisiones"&&E.decPend){ n=E.decPend.length; alto=E.decPend.some(function(x){ return x.peso==="alto"; }); }
+  if(d.id==="correo"&&E.decPend) alto=E.decPend.some(function(x){ return x.peso==="alto"; });
   if(d.id==="correo"&&typeof correoMensajes==="function") n=correoMensajes().filter(function(x){ return !x.leido&&x.carpeta!=="eliminados"; }).length;
   if(n){ var g=el("span","vd-glob"+(alto?" vd-glob-alto":""),String(n)); b.appendChild(g); b.setAttribute("aria-label",d.n+" ("+n+")"); }
   else b.setAttribute("aria-label",d.n);
@@ -74791,6 +75164,8 @@ function vdIcono(d){
 
 
 function vdAbrir(id){
+  
+  if(id==="decisiones"){ id="correo"; VD.correo.carpeta="mesa"; VD.correo.sel=null; var vieja=vdWin("correo"); if(vieja&&vieja._cuerpo) correoMontar(vieja._cuerpo); }
   if(!vdDef(id)) return;
   if(id!=="correo"&&!VD.nodos[id]) return;
   if(VD.abiertas.indexOf(id)<0){ VD.abiertas.push(id); vdCrear(id); }
@@ -74985,4 +75360,4 @@ function plegarVista(){
 
 ;
 ;self.__papaOK=1;
-self.JUEGO_ARCHIVOS=["js/util.js","js/iconos8.js","js/fondo8.js","js/explica.js","js/donar.js","js/idiomas.js","js/data-liga.js","js/data-escudos.js","js/data-plantel.js","js/data-grok.js","js/data-historia.js","js/data-periodistas.js","js/data-grupos.js","js/data-storylines.js","js/data-decisiones.js","js/data-decisiones-plus.js","js/data-eventos.js","js/data-proc.js","js/motor.js","js/partidas.js","js/data-estadios.js","js/data-clubes2026.js","js/data-grok-plus.js","js/data-b2026.js","js/data-segunda2026.js","js/temporadas.js","js/temporada-2027.js","js/data-clubes-meta.js","js/liga-registrar.js","js/data-argentina2026.js","js/data-2006.js","js/data-1925.js","js/data-1991-plus.js","js/partido.js","js/carrera.js","js/cambio-club.js","js/mercado.js","js/negociacion.js","js/data-dorsales.js","js/camisetas.js","js/ia.js","js/data-copas2026.js","js/redes.js","js/reputacion.js","js/retrato.js","js/casino.js","js/bolsa.js","js/memoria.js","js/barra.js","js/logros.js","js/storylines.js","js/nube.js","js/servidor.js","js/ui-partido.js","js/data-kits.js","js/cancha.js","js/gritos.js","js/momentos.js","js/data-proximamente.js","js/ui.js","js/ventanas.js","js/multi.js","js/data-voz.js","js/data-tuits.js","js/data-tuits-76.js","js/plop-motor.js","js/data-grok-beta.js","js/data-32.js","js/data-35.js","js/data-36.js","js/data-historico.js","js/data-superprompt-83.js","js/data-formato2026.js","js/mundo.js","js/pulido.js","js/data-voz-76.js","js/data-epocas-78.js","js/federacion.js","js/federacion-poder.js","js/epoca-intro.js","js/data-tarea-e.js","js/data-huecos-87.js","js/data-planteles.js","js/data-caza-97.js","js/data-caza-98.js","js/data-plop-equipo.js","js/data-planteles-epoca.js","js/data-rigor-801.js","js/data-cacique.js","js/data-996.js","js/data-998.js","js/data-999.js","js/dev-esquema.js","js/dev-auditor.js","js/dev-editor.js","js/dev-clonar.js","js/dev-cobertura.js","js/dev-doctor.js","js/data-fixture2026.js","js/dev-decisiones.js","js/dev-banco.js","js/dev-3d.js","js/dev-orden.js","js/dev-temporada.js","js/dev-firme.js","js/dev-mesa.js","js/dev-camisetas.js","js/dev-carrera.js","js/dev-partido.js","js/dev-diseno.js","js/data-afa-rigor.js","js/data-alma-9012.js","js/data-alma-9013.js","js/data-alma-9014.js","js/ui-jornada.js","js/data-preguntas-92.js","js/mundo-vivo.js","js/data-alma-arg.js","js/data-epocas-alma.js","js/copas-vivas.js","js/copas-epocas.js","js/mundo-epoca.js","js/offline.js","js/papa-armar.js","js/papa.js","js/vida-ui.js","js/calendario-real.js","js/noticias-relevantes.js","js/estadio-dibujo.js","js/plop-mejoras.js","js/economia-real.js","js/caja-anual.js","js/vida-real.js","js/amistosos.js","js/conmebol-ko.js","js/calendario-sofa.js","js/data-respuestas.js","js/prensa-real.js","js/historia-carrera.js","js/ajustes-real.js","js/arco3d.js","js/interfaz-aero.js","js/data-alma-9077.js","js/data-nuevos-2027.js","js/data-historia-clubes.js","js/poder-sombra.js","js/vida-hoy.js","js/metas-real.js","js/temporadas-archivo.js","js/data-ranuras.js","js/aero7.js","js/plop-perfil.js","js/data-plop-banco.js","js/plop-vivo.js","js/pizarra-auto.js","js/arco-realismo.js","js/arco-gl.js","js/red3d.js","js/cancha3d.js","js/entrada3d.js","js/data-estadios3d.js","js/estadio3d.js","js/modelo3d.js","js/bp3d.js","js/arranque-justo.js","js/extranjeros.js","js/rendimiento.js","js/ayudante.js","js/estrellas.js","js/sonido.js","js/correo.js","js/escritorio-vista.js","js/plegar.js"];
+self.JUEGO_ARCHIVOS=["js/util.js","js/iconos8.js","js/fondo8.js","js/explica.js","js/donar.js","js/idiomas.js","js/data-liga.js","js/data-escudos.js","js/data-plantel.js","js/data-grok.js","js/data-historia.js","js/data-periodistas.js","js/data-grupos.js","js/data-storylines.js","js/data-decisiones.js","js/data-decisiones-plus.js","js/data-eventos.js","js/data-proc.js","js/motor.js","js/partidas.js","js/data-estadios.js","js/data-clubes2026.js","js/data-grok-plus.js","js/data-b2026.js","js/data-segunda2026.js","js/temporadas.js","js/temporada-2027.js","js/data-clubes-meta.js","js/liga-registrar.js","js/data-argentina2026.js","js/data-2006.js","js/data-1925.js","js/data-1991-plus.js","js/partido.js","js/carrera.js","js/cambio-club.js","js/mercado.js","js/negociacion.js","js/data-dorsales.js","js/camisetas.js","js/ia.js","js/data-copas2026.js","js/redes.js","js/data-gente.js","js/gente.js","js/reputacion.js","js/retrato.js","js/casino.js","js/bolsa.js","js/memoria.js","js/barra.js","js/logros.js","js/storylines.js","js/nube.js","js/servidor.js","js/ui-partido.js","js/data-kits.js","js/cancha.js","js/gritos.js","js/momentos.js","js/data-proximamente.js","js/ui.js","js/ventanas.js","js/multi.js","js/data-voz.js","js/data-tuits.js","js/data-tuits-76.js","js/plop-motor.js","js/data-grok-beta.js","js/data-32.js","js/data-35.js","js/data-36.js","js/data-historico.js","js/data-superprompt-83.js","js/data-formato2026.js","js/mundo.js","js/pulido.js","js/data-voz-76.js","js/data-epocas-78.js","js/federacion.js","js/federacion-poder.js","js/epoca-intro.js","js/data-tarea-e.js","js/data-huecos-87.js","js/data-planteles.js","js/data-caza-97.js","js/data-caza-98.js","js/data-plop-equipo.js","js/data-planteles-epoca.js","js/data-rigor-801.js","js/data-cacique.js","js/data-996.js","js/data-998.js","js/data-999.js","js/dev-esquema.js","js/dev-auditor.js","js/dev-editor.js","js/dev-clonar.js","js/dev-cobertura.js","js/dev-doctor.js","js/data-fixture2026.js","js/dev-decisiones.js","js/dev-banco.js","js/dev-3d.js","js/dev-orden.js","js/dev-temporada.js","js/dev-firme.js","js/dev-mesa.js","js/dev-camisetas.js","js/dev-carrera.js","js/dev-partido.js","js/dev-diseno.js","js/data-afa-rigor.js","js/data-alma-9012.js","js/data-alma-9013.js","js/data-alma-9014.js","js/ui-jornada.js","js/data-preguntas-92.js","js/mundo-vivo.js","js/data-alma-arg.js","js/data-epocas-alma.js","js/copas-vivas.js","js/copas-epocas.js","js/mundo-epoca.js","js/offline.js","js/papa-armar.js","js/papa.js","js/vida-ui.js","js/calendario-real.js","js/noticias-relevantes.js","js/estadio-dibujo.js","js/plop-mejoras.js","js/economia-real.js","js/caja-anual.js","js/vida-real.js","js/amistosos.js","js/conmebol-ko.js","js/calendario-sofa.js","js/data-respuestas.js","js/prensa-real.js","js/historia-carrera.js","js/ajustes-real.js","js/arco3d.js","js/interfaz-aero.js","js/data-alma-9077.js","js/data-nuevos-2027.js","js/data-historia-clubes.js","js/poder-sombra.js","js/vida-hoy.js","js/metas-real.js","js/temporadas-archivo.js","js/data-ranuras.js","js/aero7.js","js/plop-perfil.js","js/data-plop-banco.js","js/plop-vivo.js","js/pizarra-auto.js","js/arco-realismo.js","js/arco-gl.js","js/red3d.js","js/cancha3d.js","js/entrada3d.js","js/data-estadios3d.js","js/estadio3d.js","js/modelo3d.js","js/bp3d.js","js/arranque-justo.js","js/extranjeros.js","js/rendimiento.js","js/ayudante.js","js/estrellas.js","js/sonido.js","js/correo.js","js/escritorio-vista.js","js/plegar.js"];

@@ -6395,3 +6395,25 @@ Las partidas anteriores a 7.9161 no se tocan: la caja que juntaste es tuya. La p
 
 **Estado:** `test/todo.sh` ✅ completo · doctor sano en 32 clubes · 302 partidas × 3 temporadas y 80 partidas × 10 temporadas sin fallas · 12 partidas viejas cargan y siguen. Despidos en la primera temporada:
 20 % (18 % antes, 448 partidas cada una: diferencia dentro del azar).
+
+### 7.9162 — Quién bajó y por qué, la voz de cada hinchada, y un botón para cada cosa
+
+**La U. de Conce en rojo.** Al elegir club, los equipos salen en la división donde están HOY. Los que vienen de bajar llevan una cinta roja («Peor momento actual») y al abrirlos una caja roja cuenta por qué bajaron.
+Los que vienen de subir, lo mismo en verde. Se escribe en `js/temporada-2027.js ▸ [MOMENTO]` (`Club: peor|mejor | título | texto`), con cada dato enlazado en `[FUENTES]`. Están los nueve que cambiaron de división
+en 2026 y Colo-Colo campeón. Los que quedaron fuera del profesionalismo tienen su propio grupo.
+
+**La gente de cada club habla distinto en PLOP** (`js/data-gente.js`, `js/gente.js`): 48 clubes con cuentas, barrio, comida y piques propios. 396 frases y ninguna compartida entre clubes. Una frase que nombra un año no
+aparece antes de ese año. Las cuentas rivales son las del rival que te toca. La prensa ya no repite el mismo titular en cada derrota.
+
+**Un botón para cada cosa.** Se recorrieron todas las pantallas en celular y en PC contando botones:
+- «Jugar» y «Avance rápido» desaparecen cuando ya estás en la previa o en el partido.
+- Las decisiones viven en un solo lugar: el Correo, carpeta «Sobre la mesa». El ícono Decisiones mostraba lo mismo.
+- El escudo de arriba ya no es otro «Escritorio», el tema se cambia en Ajustes y «Responder» sale una vez.
+- Las ventanas que no se minimizan ya no traen ese botón (hacía lo mismo que la X), y el córner tiene una sola salida: «Que se juegue solo».
+- Los accesos de Vida ya no salen dos veces en PC. El ícono «Historia» del escritorio se llama «Culebrón», porque Historia es la sección de los títulos.
+- Los logros se juntan en un solo aviso y esperan a que termine el partido: en el celular tapaban «¡Cobrar!». Con una ventana abierta, los avisos salen arriba.
+
+**Doctor:** `momento_clubes`, `gente_propia`, `botones_repetidos` (con `devBotonesRepetidos()`; `test/escritorio.sh` recorre todas las secciones y la previa). Los tres se probaron rompiendo el juego a propósito.
+Dos pruebas de `test/pruebas_core.js` fallaban a veces por azar o por esperar el dato viejo: corregidas.
+
+**Estado:** `test/todo.sh` ✅ completo · doctor sano en los 32 clubes · `correr.sh` 1187/1187.

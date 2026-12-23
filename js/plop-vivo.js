@@ -56,6 +56,7 @@ function _plopElige(a){ return a[Math.floor(Math.random()*a.length)]; }
    solo hablan cuando les toca ser trolls o rivales */
 function _plopHinchas(){
   const L=(typeof HANDLES_HINCHA!=="undefined"?HANDLES_HINCHA:["@hincha_de_ley"]).filter(h=>PLOP_TROLLS.indexOf(h)<0&&PLOP_RIVALES.indexOf(h)<0&&!/troll|rival|otro_lado|humo/i.test(h));
+  const mias=E?cuentasDe(E.club,E.anio):null; if(mias) mias.forEach(h=>L.push(h,h));   /* 7.9162 · y los de tu club, con más peso */
   return L.length?L:["@hincha_de_ley"];
 }
 /* las respuestas de un tema, por tipo de cuenta (sin repetir dentro del mismo post) */
