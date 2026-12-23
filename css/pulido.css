@@ -505,3 +505,5 @@ html body:is([data-tema="negro"],[data-tema="insano"]) .sim-fila-desen{ backgrou
 .sim-sel{ width:100%; max-width:100%; padding:7px 8px; border-radius:8px; border:1px solid rgba(40,90,150,.35); font-size:13px; background:#fff; }
 .sim-crisis{ margin:10px 0; padding:10px; border-radius:10px; background:rgba(200,30,40,.08); border:1px solid rgba(200,30,40,.35); }
 .sim-crisis b{ display:block; margin-bottom:6px; }
+/* 7.9156 · en el tema negro los efectos de cada respuesta iban en verde y rojo oscuros sobre negro */
+body[data-tema="negro"] .ef-l.bueno{color:#8fe6a4} body[data-tema="negro"] .ef-l.malo{color:#ff9d8c} body[data-tema="negro"] .ef-l.pide{color:#9fd0ff}

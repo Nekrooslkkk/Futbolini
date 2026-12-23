@@ -70,7 +70,119 @@ function listaMaxEra(anio){
 }
 function bancaMaxEra(anio){ return Math.max(1, listaMaxEra(anio)-11); }
 function dispPlantel(){
-  return (E&&E.plantel||[]).filter(j=>!j.vendido&&!j.cedido&&!(j.lesion>0));
+  const sanos=(E&&E.plantel||[]).filter(j=>!j.vendido&&!j.cedido&&!(j.lesion>0)), hab=sanos.filter(j=>!estaSuspendido(j));
+  return hab.length>=14?hab:sanos;   /* 7.9156 · los suspendidos no juegan (si el plantel no da ni para la lista, el juego no se traba) */
+}
+/* 7.9156 · TARJETAS CON REGLAMENTO. Antes solo el que tenía el rasgo "cabeza caliente" se iba con dos amarillas (y 1 de cada 4
+   veces): un jugador podía acumular tres amarillas y seguir jugando; el rival no veía nunca una tarjeta; el expulsado podía
+   volver a entrar desde la banca, y una roja no te dejaba sin él para la fecha siguiente.
+   Ahora: segunda amarilla = roja, siempre, para los dos equipos; roja directa (rara); con la roja la cancha queda con diez.
+   Suspensiones por torneo: doble amarilla 1 fecha, roja directa 2, y al juntar 5 amarillas (después 8, 11…) otra fecha.
+   Cuánto pesa jugar con uno menos: Vecer, Kopriva e Ichiba (2009), "Estimating the effect of the red card in soccer", J. of
+   Quantitative Analysis in Sports 5(1): el que queda con diez baja a ~2/3 de su ritmo de gol y el otro sube ~5/4. */
+/* cuántas: Observatorio del Fútbol CIES, partidos entre marzo de 2024 y marzo de 2025: el Campeonato Nacional saca 5,90 tarjetas por
+   partido (es la liga con más tarjetas por falta de 63) y 0,35 rojas por partido (tercera entre 67). Antes el juego sacaba 0,8 y solo a ti. */
+const TARJ={yo:0.112, el:0.112, directa:0.0024, conAmarilla:0.2, limites:[5,8,11,14,17,20]};
+const HOMBRE_MENOS={suyo:0.67, otro:1.25};
+function compTarjetas(part){ if(!part||part.tipo==="amistoso"||part.amistoso) return ""; return part.tipo==="liga"?"liga":String(part.torneo||part.tipo||"copa"); }
+function estaSuspendido(j,part){
+  if(!j||!j.susp) return false;
+  part=part||(E&&E.calendario&&E.calendario[E.idx]);
+  const k=compTarjetas(part); return !!(k&&j.susp[k]>0);
+}
+/* al terminar el partido: el que estaba suspendido cumple una; los de hoy quedan anotados. Devuelve los que se pierden la próxima */
+function cerrarTarjetas(P){
+  const k=compTarjetas(P&&P.part), out=[]; if(!k||!E||!E.plantel) return out;
+  E.plantel.forEach(j=>{ if(j.susp&&j.susp[k]>0){ j.susp[k]--; if(!(j.susp[k]>0)) delete j.susp[k]; } });
+  const exp=P.expulsados||[], poner=(j,n,por)=>{ j.susp=j.susp||{}; j.susp[k]=(j.susp[k]||0)+n; out.push({n:j.n,fechas:n,por:por}); };
+  exp.forEach(x=>{ const j=E.plantel.find(p=>p.n===x.n); if(j) poner(j,x.doble?1:2,x.doble?"doble amarilla":"roja directa"); });
+  Object.keys(P.amar||{}).forEach(n=>{ if(exp.some(x=>x.n===n)) return; const j=E.plantel.find(p=>p.n===n); if(!j) return;
+    j.amarillas=j.amarillas||{}; j.amarillas[k]=(j.amarillas[k]||0)+1;
+    if(TARJ.limites.indexOf(j.amarillas[k])>=0) poner(j,1,j.amarillas[k]+" amarillas"); });
+  return out;
+}
+/* se va expulsado: sale del once, no puede volver y su lugar en la cancha queda vacío */
+function expulsar(P,j,min,doble){
+  if(!P||!j) return false;
+  if(P.once.indexOf(j)>=0){
+    P._fuera=P._fuera||{yo:[],el:[]};
+    if(typeof _cvNombres==="function"){ const l=_cvNombres(P), k=l&&l.completos?l.completos.indexOf(j.n):-1; if(k>=0) P._fuera.yo.push(k); }
+    P.once=P.once.filter(x=>x!==j); j.estado="banca";
+    P._salieron=P._salieron||[]; P._salieron.push(j);
+    j.minutosTemporada=(j.minutosTemporada||0)+(min-(j.minEntrada||0)); j.minEntrada=0;
+    P.empuje-=1; P.orden-=1; P.tuvoRoja=true; P.diezYo=(P.diezYo||0)+1;   /* 6.25 · logro roja+gana. El peso de jugar con diez va en peligro() */
+    (P.expulsados=P.expulsados||[]).push({n:j.n,doble:!!doble,min:min,pos:j.pos}); return true;
+  }
+  if(P.rivalPlantel.indexOf(j)>=0){
+    P._fuera=P._fuera||{yo:[],el:[]}; P._fuera.el.push(_idxRivalCancha(P,j));
+    P.rivalPlantel=P.rivalPlantel.filter(x=>x!==j); P.diezEl=(P.diezEl||0)+1; P.empuje+=0.6;
+    (P.expulsadosRiv=P.expulsadosRiv||[]).push({n:j.n,doble:!!doble,min:min,pos:j.pos}); return true;
+  }
+  return false;
+}
+/* qué muñeco de la cancha es el rival j (el rival juega 4-4-2: 0 arquero · 1-4 defensas · 5-8 volantes · 9-10 delanteros) */
+function _idxRivalCancha(P,j){
+  const usados=(P._fuera&&P._fuera.el)||[], r={ARQ:[0],DEF:[1,2,3,4],VOL:[5,6,7,8],DEL:[9,10]}[j&&j.pos]||[5,6,7,8];
+  const mismos=(P.rivalPlantel||[]).filter(x=>x.pos===(j&&j.pos)), libres=r.filter(i=>usados.indexOf(i)<0), k=mismos.indexOf(j);
+  if(libres.length) return libres[Math.max(0,k)%libres.length];
+  const otro=[1,2,3,4,5,6,7,8,9,10].filter(i=>usados.indexOf(i)<0); return otro.length?otro[otro.length-1]:10;
+}
+/* tarjeta del tramo, para cualquiera de los dos. El que ya tiene amarilla se cuida (y más si se lo pediste) */
+function tarjetaTramo(P,min,mia){
+  const gente=mia?P.once:P.rivalPlantel, am=mia?(P.amar=P.amar||{}):(P.amarRiv=P.amarRiv||{});
+  const caliente=j=>!!(j.rasgos&&j.rasgos.indexOf("cabeza caliente")>=0), club=mia?"":" ("+P.part.rivalNombre+")";
+  const cand=gente.filter(j=>j&&!(j.pos==="ARQ"&&am[j.n])); if(!cand.length) return null;
+  const ganando=mia&&diffMarcador(P)>0;
+  const j=eligePeso(cand,x=>({DEF:1.3,VOL:1.2,DEL:0.8,ARQ:0.25}[x.pos]||1)*(caliente(x)?(min>60?(ganando?1.8:2.6):1.5):1)
+    *(am[x.n]?TARJ.conAmarilla*(caliente(x)?1.8:1):1)*(mia&&P.cuidado&&P.cuidado[x.n]?0.25:1)*(!mia&&P.apretado&&P.apretado[x.n]?4:1))||elige(cand);
+  am[j.n]=(am[j.n]||0)+1; if(mia){ j.tarjetas=(j.tarjetas||0)+1; P.tarjetas.push(j.n); }
+  if(am[j.n]>=2){
+    expulsar(P,j,min,true);
+    linea(P,min,"¡ROJA para "+j.n+club+"! Segunda amarilla"+(caliente(j)?": se le calentó la cabeza":"")+(mia?" y deja a los suyos con "+(11-P.diezYo)+".":". Ellos quedan con "+(11-P.diezEl)+"."),mia?"grave":"gol");
+    return {tipo:mia?"roja":"rojaRival",min:min,quien:j.n,pos:j.pos};
+  }
+  linea(P,min,mia?(min>75?("Amarilla para "+j.n+". En este tramo duele más."):("Amarilla para "+j.n+(caliente(j)?", que juega siempre al límite.":"."))):"Amarilla para "+j.n+club+".",mia&&min>70?"grave":"");
+  return {tipo:mia?"tarjeta":"tarjetaRival",min:min,quien:j.n,aFavor:!mia};
+}
+function rojaDirecta(P,min,mia){
+  const gente=(mia?P.once:P.rivalPlantel).filter(x=>x&&x.pos!=="ARQ"); if(gente.length<8) return null;
+  const j=eligePeso(gente,x=>({DEF:1.5,VOL:1.1,DEL:0.7}[x.pos]||1)*(x.rasgos&&x.rasgos.indexOf("cabeza caliente")>=0?2.5:1))||elige(gente);
+  expulsar(P,j,min,false);
+  linea(P,min,"¡ROJA DIRECTA para "+j.n+(mia?"":" ("+P.part.rivalNombre+")")+"! "+elige(["Llegó tarde y con los tacos arriba.","Era el último hombre.","Manotazo sin pelota; el juez lo vio de frente."])+(mia?" Quedan "+(11-P.diezYo)+".":" Ellos quedan con "+(11-P.diezEl)+"."),mia?"grave":"gol");
+  return {tipo:mia?"roja":"rojaRival",min:min,quien:j.n,pos:j.pos,directa:true};
+}
+/* 7.9156 · EL OTRO TÉCNICO TAMBIÉN DIRIGE. Antes el rival terminaba con los mismos once y el mismo plan pasara lo que pasara.
+   Ahora cambia jugadores (los de su plantel de verdad) y mueve el equipo: si va perdiendo, sale; si gana al final, se cierra */
+function bancaRival(P){
+  if(P._bancaRiv) return P._bancaRiv;
+  let l=[]; try{ const id=idClubDe(P.part.rivalId||P.part.rivalNombre), pl=id&&typeof cpuPlantel==="function"?cpuPlantel(id):null;
+    if(pl) l=pl.filter(j=>j&&!j.vendido&&P.rivalPlantel.indexOf(j)<0&&j.pos!=="ARQ").sort((a,b)=>(b.nivel||0)-(a.nivel||0)).slice(0,7); }catch(e){}
+  return P._bancaRiv=l;
+}
+function planRivalQuiere(P,min){
+  const d=diffMarcador(P);
+  if((P.diezEl||0)>(P.diezYo||0)&&d<=0) return "cierra";
+  if(d>0&&min>=58) return "ataca"; if(d<0&&min>=70) return "cierra";
+  if(d===0&&min>=78&&(P.rival||0)>(P.ataque||0)+4) return "ataca";
+  return "normal";
+}
+function rivalMueve(P,min){
+  if(!P||min<50||P.tanda) return null;
+  const quiere=planRivalQuiere(P,min), cambioPlan=quiere!==(P.rivalPlan||"normal")&&min-(P._rivPlanMin||0)>=9;
+  const quedan=(P.cambiosMax||3)-(P.rivCambios||0);
+  if(!cambioPlan&&!(quedan>0&&min>=55&&Math.random()<0.085)) return null;
+  if(cambioPlan){ P.rivalPlan=quiere; P._rivPlanMin=min; }
+  const plan=P.rivalPlan||"normal", banca=bancaRival(P), riv=P.part.rivalNombre||"el rival"; let sale=null, entra=null;
+  if(quedan>0&&banca.length){
+    const entraPos=plan==="ataca"?["DEL","VOL"]:(plan==="cierra"?["DEF","VOL"]:null), salePos=plan==="ataca"?["DEF","VOL"]:(plan==="cierra"?["DEL","VOL"]:null);
+    const de=(l,ps)=>{ for(let i=0;ps&&i<ps.length;i++){ const f=l.filter(x=>x.pos===ps[i]); if(f.length) return elige(f.slice(0,2)); } return null; };
+    entra=de(banca,entraPos)||elige(banca.slice(0,4));
+    sale=(salePos?de(P.rivalPlantel.slice().reverse().filter(x=>x.pos!=="ARQ"),salePos):null)||elige(P.rivalPlantel.filter(x=>x.pos===entra.pos))||elige(P.rivalPlantel.filter(x=>x.pos!=="ARQ"));
+    if(sale&&entra){ P.rivalPlantel=P.rivalPlantel.map(x=>x===sale?entra:x); P._bancaRiv=banca.filter(x=>x!==entra); P.rivCambios=(P.rivCambios||0)+1; P.cansRiv=Math.max(0,(P.cansRiv||0)*0.86); }
+  }
+  if(!cambioPlan&&!(sale&&entra)) return null;
+  linea(P,min,(sale&&entra?"Cambio en "+riv+": entra "+entra.n+" por "+sale.n+". ":"")+(cambioPlan?(plan==="ataca"?riv+" adelanta las líneas y sale a buscarlo.":(plan==="cierra"?riv+" se mete atrás a cuidar lo que tiene.":riv+" vuelve a su plan.")):""),"cambio");
+  return {tipo:"cambioRival",min:min,sale:sale&&sale.n,entra:entra&&entra.n,pos:entra&&entra.pos,plan:plan,cambioPlan:cambioPlan};
 }
 function bancaIdeal(once){
   once=once||[];
@@ -324,14 +436,14 @@ function formaLibre(piz){
   };
 }
 function scoreOnce(j){
-  const same=E.plantel.filter(x=>!x.vendido&&!x.cedido&&(x.lesion||0)<=0&&x.pos===j.pos)
+  const same=dispPlantel().filter(x=>x.pos===j.pos)
     .sort((a,b)=>b.nivel-a.nivel);
   const i=same.findIndex(x=>x.n===j.n);
   const rolN=i>1?-7:(i===1?-2:0);
   return j.nivel*0.52+(j.forma||70)*0.20+(j.moral||70)*0.18-((j.cansancio||0)*0.35)+rolN;
 }
 function onceIdeal(){
-  const disp=E.plantel.filter(j=>!j.vendido&&!j.cedido&&(j.lesion||0)<=0);
+  const disp=dispPlantel();   /* 7.9156 · sin lesionados ni suspendidos */
   /* 6.8 · XI manual: si el DT armó su once, se respeta (y se completa si alguno se lesionó/vendió) */
   if(E.tactica && Array.isArray(E.tactica.xiManual) && E.tactica.xiManual.length){
     let once=E.tactica.xiManual.map(n=>disp.find(j=>j.n===n)).filter(Boolean);
@@ -608,7 +720,7 @@ function iniciarPartido(part,modo){
 /* 6.18 / 7.999 · banca = concentrados que no están en el once. El que sale no reingresa (IFAB). */
 function bancaPartido(P){
   const used=P._salieron||[];
-  const disp=E.plantel.filter(j=>!j.vendido&&!j.cedido&&!(j.lesion>0)&&P.once.indexOf(j)<0&&used.indexOf(j)<0);
+  const disp=E.plantel.filter(j=>!j.vendido&&!j.cedido&&!(j.lesion>0)&&P.once.indexOf(j)<0&&used.indexOf(j)<0&&!estaSuspendido(j,P.part));
   if(P.lista&&P.lista.length){
     const names=P.lista.map(x=>x&&x.n);
     return disp.filter(j=>P.lista.indexOf(j)>=0 || names.indexOf(j.n)>=0);
@@ -616,6 +728,14 @@ function bancaPartido(P){
   return disp;
 }
 /* 6.18 · cambio manual con nombre: sale X, entra Y. El relato deja de citar a X (sale del once) */
+const PESO_PUESTO={DEL:{ataque:2,orden:-0.6},VOL:{ataque:0.6,orden:0.7},DEF:{ataque:-0.6,orden:2},ARQ:{ataque:-1,orden:0}};
+/* qué le hace al equipo ese cambio, dicho en corto (para la ventana de cambios) */
+function efectoCambio(sale,entra){
+  const a=PESO_PUESTO[entra.pos]||PESO_PUESTO.VOL, b=PESO_PUESTO[sale.pos]||PESO_PUESTO.VOL, da=a.ataque-b.ataque, dor=a.orden-b.orden, out=[];
+  if(da>=1) out.push("más gol"); else if(da<=-1) out.push("menos gol"); if(dor>=1) out.push("más orden"); else if(dor<=-1) out.push("menos orden");
+  const pn=(entra.nivel||0)-(sale.nivel||0), pc=(sale.cansancio||0)-(entra.cansancio||0); if(!out.length) out.push(pn>=3?"mejor jugador":(pn<=-3?"baja el nivel":"parecido"));
+  if(pc>=6) out.push("piernas frescas"); return out.join(", ");
+}
 function hacerCambio(P,sale,entra){
   if(!sale||!entra) return false;
   if((P.cambios||0)>=(P.cambiosMax||3)) return false;
@@ -625,7 +745,13 @@ function hacerCambio(P,sale,entra){
   const maxV=P.ventanasMax||99;
   const enHT=P.min>=45&&P.min<=47;
   if(maxV<99 && !enHT && !P._ventanaAbierta && (P.ventanas||0)>=maxV) return false;
+  /* 7.9156 · EL CAMBIO CAMBIA ALGO. Antes entrara quien entrara el equipo seguía igual (ni el nivel ni el puesto ni las piernas
+     nuevas llegaban al partido hasta que tocabas el plan). Ahora pesan los tres */
+  const antes=snapshotPlan(P.once);
   P.once=P.once.map(x=>x===sale?entra:x);
+  const luego=snapshotPlan(P.once), pp=PESO_PUESTO[entra.pos]||PESO_PUESTO.VOL, ps=PESO_PUESTO[sale.pos]||PESO_PUESTO.VOL;
+  P.ataque+=luego.ataque-antes.ataque+pp.ataque-ps.ataque; P.orden+=luego.orden-antes.orden+pp.orden-ps.orden; P._planSnap=luego;
+  P.cansancio=Math.max(0,(P.cansancio||0)*0.93);
   entra.estado="once"; sale.estado="banca";
   P._salieron=P._salieron||[]; P._salieron.push(sale);
   sale.minutosTemporada=(sale.minutosTemporada||0)+(P.min-(sale.minEntrada||0));
@@ -760,7 +886,16 @@ function linea(P,min,txt,clase){
 }
 /* registra un gol con minuto y autor, para la caja de resumen (efemérides) */
 function regGol(P,min,quien,propio,tipo,asist){ P.golesDetalle=P.golesDetalle||[]; P.golesDetalle.push({min:min,quien:quien,propio:!!propio,tipo:tipo||"jugada",asist:asist||null}); }
-function anotaPropio(P,min){
+function anotaPropio(P,min,pre){
+  const g=pre&&pre.j?pre:prepararGol(P), j=g.j, asist=g.asist, tipo=g.tipo, deCabeza=tipo==="cabeza";
+  j.goles++; P.goleadores.push(j.n); regGol(P,min,j.n,true,tipo,asist);
+  if(deCabeza && j.pos==="DEF" && typeof desbloquear==="function") desbloquear("gol_defensa");
+  if(deCabeza && typeof desbloquear==="function") desbloquear("cabeza_de_area");
+  if(P.part.local) P.gl++; else P.gv++;
+  linea(P,min,"¡Gol"+(deCabeza?" de cabeza":"")+" de "+j.n+"!"+(tipo==="rebote"?" La empujó de rebote.":"")+(asist?" (asistencia de "+asist+")":"")+" "+marcadorTxt(P),"gol");
+}
+/* quién, cómo y con pase de quién (sin tocar el marcador) */
+function prepararGol(P){
   const cand=P.once.filter(j=>j.pos==="DEL").concat(P.once.filter(j=>j.pos==="VOL"))
     .concat(P.once.filter(j=>j.pos==="DEF"&&tieneRasgo(j,"juego aéreo")));
   const j=eligePeso(cand,x=>(x.pos==="DEL"?3:(x.pos==="DEF"?0.7:1))*(x.nivel/50)
@@ -773,18 +908,21 @@ function anotaPropio(P,min){
   let asist=null;
   if(Math.random()<0.6){ const otros=P.once.filter(x=>x!==j&&x.pos!=="ARQ"); const a=eligePeso(otros,x=>(x.pos==="VOL"?2:1)*(tieneRasgo(x,"llegador")?1.7:1)*(tieneRasgo(x,"velocidad")?1.2:1))||elige(otros); asist=a?a.n:null; }
   const deCabeza=tieneRasgo(j,"juego aéreo")?(Math.random()<0.42):(j.pos==="DEF"?Math.random()<0.55:Math.random()<0.08);
-  const tipo=deCabeza?"cabeza":"jugada";
-  j.goles++; P.goleadores.push(j.n); regGol(P,min,j.n,true,tipo,asist);
-  if(deCabeza && j.pos==="DEF" && typeof desbloquear==="function") desbloquear("gol_defensa");
-  if(deCabeza && typeof desbloquear==="function") desbloquear("cabeza_de_area");
-  if(P.part.local) P.gl++; else P.gv++;
-  linea(P,min,"¡Gol"+(deCabeza?" de cabeza":"")+" de "+j.n+"!"+(asist?" (asistencia de "+asist+")":"")+" "+marcadorTxt(P),"gol");
+  const tipo=deCabeza?"cabeza":(Math.random()<0.07?"rebote":"jugada");
+  return {j:j, asist:tipo==="rebote"?null:asist, tipo:tipo};
 }
-function anotaRival(P,min){
-  const j=elige(P.rivalPlantel.filter(x=>x.pos!=="ARQ"));
+/* 7.9156 · el rival también tiene goleadores (antes lo metía cualquiera, un lateral igual que el 9) y también mete de cabeza,
+   de tiro libre y de rebote: la cancha muestra cada uno como fue */
+function prepararGolRival(P){
+  const l=P.rivalPlantel.filter(x=>x.pos!=="ARQ"), j=eligePeso(l,x=>(x.pos==="DEL"?5:(x.pos==="VOL"?2:0.7))*((x.nivel||60)/60))||elige(l);
+  const r=Math.random(), tipo=r<(j.pos==="DEF"?0.6:0.14)?"cabeza":(j.pos!=="DEF"&&r<0.2?"tiro libre":(r<0.27?"rebote":"jugada"));
+  return {j:j, tipo:tipo};
+}
+function anotaRival(P,min,pre){
+  const g=pre&&pre.j?pre:prepararGolRival(P), j=g.j;
   if(P.part.local) P.gv++; else P.gl++;
-  regGol(P,min,j.n,false,"jugada",null);
-  linea(P,min,"Gol de "+P.part.rivalNombre+": "+j.n+". "+marcadorTxt(P),"gol");
+  regGol(P,min,j.n,false,g.tipo,null); P._rivMarco=j.n;
+  linea(P,min,"Gol de "+P.part.rivalNombre+": "+j.n+({cabeza:", de cabeza","tiro libre":", de tiro libre",rebote:", de rebote"}[g.tipo]||"")+". "+marcadorTxt(P),"gol");
   const m=miMarcador(P); if(m[1]-m[0]>=2) P.abajo2=true;   /* 6.25 · para el logro de remontada */
 }
 /* 7.9108 · como en la tele y en el marcador de arriba: el LOCAL primero (antes tu club iba primero aunque jugaras de
@@ -872,7 +1010,8 @@ function peligro(P){
   const mio=P.ataque+P.empuje-P.cansancio*1.6;
   /* 7.9042 · el riesgo ya no resta del mismo lado que el ataque (se anulaban y "tirarse
      encima" no hacía nada): ahora ABRE el partido, más llegadas tuyas y bastantes más del rival. */
-  const suyo=P.rival+P.riesgoPlan*0.5-(P.orden-P.rival)*0.16;
+  /* 7.9156 · el rival también se cansa (antes corría noventa minutos como si nada) y sus cambios lo refrescan */
+  const suyo=P.rival-(P.cansRiv||0)*0.75+P.riesgoPlan*0.5-(P.orden-P.rival)*0.16;
   const d=clamp((mio-suyo)/11,-2.1,2.1);
   /* la presión se aplica FUERA del clamp para que pese aun contra rivales
      saturados: recuperar arriba (se apaga con el cansancio) sube tu peligro;
@@ -907,6 +1046,10 @@ function peligro(P){
   const iner=inerciaTiro(P);
   yo*=iner.yo; el*=iner.el;
   if(P.prorroga){ yo*=0.88; el*=0.88; }
+  /* 7.9156 · jugar con uno menos pesa lo que pesa de verdad (HOMBRE_MENOS), y el plan del otro técnico también */
+  if(P.diezYo){ yo*=Math.pow(HOMBRE_MENOS.suyo,P.diezYo); el*=Math.pow(HOMBRE_MENOS.otro,P.diezYo); }
+  if(P.diezEl){ el*=Math.pow(HOMBRE_MENOS.suyo,P.diezEl); yo*=Math.pow(HOMBRE_MENOS.otro,P.diezEl); }
+  if(P.rivalPlan==="ataca"){ el*=1.12; yo*=1.10; } else if(P.rivalPlan==="cierra"){ el*=0.82; yo*=0.88; }
   return { yo:yo, el:el };
 }
 /* 7.9003 · VAR en vivo: zócalo + pausa dramática. No en simular, no antes de 2018,
@@ -1041,7 +1184,7 @@ function tickPartido(P){
     return {tipo:"nada",min:90};
   }
   P.min=P._descDicho?Math.min(tope,next):Math.min(90,next);
-  P.cansancio+=P.desgaste*0.011*paso;
+  P.cansancio+=P.desgaste*0.011*paso; P.cansRiv=(P.cansRiv||0)+paso*0.042;
   (P.once||[]).forEach(j=>{ j.cansancio=clamp((j.cansancio||0)+P.desgaste*0.009*paso,0,30); });
   const min=P.min;
   /* 7.99954 · vas perdiendo: la tribuna y el capitán hablan. El plan ofensivo empuja. */
@@ -1074,11 +1217,11 @@ function tickPartido(P){
   registrarDominio(P,pl);
   const r=Math.random();
   if(r<pl.yo/N){
-    if(varRevisa(P,"gol")) return {tipo:"varCheck",kind:"gol",min:min};
+    if(varRevisa(P,"gol")) return {tipo:"varCheck",kind:"gol",min:min,pre:prepararGol(P)};   /* 7.9156 · ya se sabe quién la metió: la cancha lo muestra y después se revisa */
     anotaPropio(P,min); return {tipo:"gol",min:min};
   }
   if(r<(pl.yo+pl.el)/N){
-    if(varRevisa(P,"golRival")) return {tipo:"varCheck",kind:"golRival",min:min};
+    if(varRevisa(P,"golRival")) return {tipo:"varCheck",kind:"golRival",min:min,pre:prepararGolRival(P)};
     anotaRival(P,min); return {tipo:"golRival",min:min};
   }
   /* acción: penal */
@@ -1108,26 +1251,15 @@ function tickPartido(P){
   /* polémica en el tramo caliente */
   const pPol=(P.clasico||P.var)?0.018:0.012;
   if(min>60&&Math.random()<pPol){ polemicaArbitral(P); return {tipo:"polemica",min:min}; }
-  /* tarjeta · 6.20 · "cabeza caliente": post-60' arriesga más (mitad si viene ganando); 2ª amarilla = roja */
-  if(Math.random()<0.03*((P.arbitro&&P.arbitro.cartas)||1)){
-    const ganando=(P.part.local?P.gl>P.gv:P.gv>P.gl);
-    const calientes=P.once.filter(x=>x.rasgos&&x.rasgos.indexOf("cabeza caliente")>=0);
-    let j;
-    if(min>60 && calientes.length && Math.random()<(ganando?0.06:0.12)+0.4) j=elige(calientes);
-    else j=elige(P.once);
-    const caliente=j.rasgos&&j.rasgos.indexOf("cabeza caliente")>=0;
-    P.amar=P.amar||{}; P.amar[j.n]=(P.amar[j.n]||0)+1; j.tarjetas++; P.tarjetas.push(j.n);
-    if(caliente && P.amar[j.n]>=2 && Math.random()<0.25){
-      P.once=P.once.filter(x=>x!==j); j.estado="banca"; P.empuje-=1; P.orden-=3; P.tuvoRoja=true;   /* 6.25 · logro roja+gana */
-      linea(P,min,"¡ROJA para "+j.n+"! Segunda amarilla: se le calentó la cabeza y deja a los suyos con diez.","grave");
-      return {tipo:"roja",min:min};
-    }
-    linea(P,min,min>75?("Amarilla para "+j.n+". En este tramo duele más.")
-      :("Amarilla para "+j.n+(caliente?", que juega siempre al límite.":".")),min>70?"grave":"");
-    return {tipo:"tarjeta",min:min}; }
+  /* 7.9156 · tarjetas para los dos, con la regla de verdad (tarjetaTramo, rojaDirecta) */
+  const cartas=(P.arbitro&&P.arbitro.cartas)||1;
+  if(Math.random()<TARJ.yo*cartas*(P.bronca?1.7:1)){ const t=tarjetaTramo(P,min,true); if(t) return t; }
+  if(Math.random()<TARJ.el*cartas){ const t=tarjetaTramo(P,min,false); if(t) return t; }
+  if(Math.random()<TARJ.directa*2*cartas){ const t=rojaDirecta(P,min,Math.random()<0.5); if(t) return t; }
+  { const m=rivalMueve(P,min); if(m) return m; }
   /* 7.77 · MÁS PATEOS: remates al arco y atajadas. 7.9003 · la inercia sube la chance. */
   const iner=inerciaTiro(P);
-  if(Math.random()<0.075*iner.remate){
+  if(Math.random()<0.099*iner.remate){   /* 7.9156 · sube de 0,075: el tramo que se llevan las tarjetas no le resta remates al partido */
     const j=elige(P.once.filter(x=>x.pos!=="ARQ"))||{n:"tu delantero"};
     const remates=[
       "¡"+j.n+" saca el zurdazo y el arquero de "+P.part.rivalNombre+" manotea al córner! Estuvo cerquísima.",
@@ -1143,17 +1275,18 @@ function tickPartido(P){
     linea(P,min,frase);
     return {tipo:"atajada",min:min,aFavor:true};
   }
-  if(Math.random()<0.055){
+  if(Math.random()<0.072){
     linea(P,min,"Remate peligroso de "+P.part.rivalNombre+"… ¡y tu arquero la saca de un manotazo! La tribuna lo ovaciona.");
     return {tipo:"atajada",min:min,aFavor:false};
   }
   /* 7.9003 · córner de asedio (sin atajada previa). */
-  if(Math.random()<0.04*iner.remate){
+  if(Math.random()<0.053*iner.remate){
     linea(P,min,"Córner para "+((typeof E!=="undefined"&&E&&E.clubNombre)||"nosotros")+".");
     return {tipo:"corner",min:min,aFavor:true};
   }
+  if(Math.random()<0.042) return {tipo:"corner",min:min,aFavor:false};   /* 7.9156 · el rival también tira córners */
   /* chance perdida — con contexto de marcador y minuto (más seguido: más pateos) */
-  if(Math.random()<0.20){
+  if(Math.random()<0.255){
     linea(P,min,fraseChance(P,min));
     return {tipo:"chance",min:min};
   }
@@ -1313,23 +1446,38 @@ function tiroLibreAuto(P){
   linea(P,P.min,elige(["La barrera la desvía al córner.","¡Al travesaño! Por un pelo.",
     "El arquero vuela y la manda al córner.","Se fue rozando el palo."])); return false;
 }
-function centroCorner(P){
+/* 7.9156 · el córner en dos partes: cornerDecide dice qué sale (sin tocar nada) y centroCorner lo cuenta y lo anota. Así la
+   cancha puede tirarlo de verdad antes de que la pantalla lo diga. El rival también tira córners (antes no existían) */
+function cornerDecide(P,mio){
+  const c=MOTOR_GOL.corner;
+  if(mio===false){
+    const l=P.rivalPlantel.filter(x=>x.pos!=="ARQ"), j=eligePeso(l,x=>({DEL:2,DEF:1.6,VOL:1}[x.pos]||1)*((x.nivel||60)/60))||l[0];
+    return {j:j,res:Math.random()<c.base?"gol":elige(["despeje","despeje","atajada","afuera"])};
+  }
   const des=(E.tactica&&E.tactica.corner&&P.once&&P.once.find(function(j){ return j.n===E.tactica.corner; }));
   const aereo=des||(P.once||[]).filter(function(j){ return j.rasgos&&j.rasgos.indexOf("juego aéreo")>=0; })[0]
     || (P.once||[]).filter(function(j){ return j.pos==="DEL"||j.pos==="DEF"; })[0] || (P.once&&P.once[0]);
   const iner=((P.iner&&P.iner.cor)||0);
-  if(typeof linea==="function") linea(P,P.min,"Córner. Centro al área, sube "+((aereo&&aereo.n)||"el área")+".");
   const aereoOk=aereo&&aereo.rasgos&&aereo.rasgos.indexOf("juego aéreo")>=0;
   /* 7.9042 · antes 10–30 % de los centros era gol (y solo a favor): real ronda 3–5 %. */
-  const c=MOTOR_GOL.corner;
   const prob=clamp(c.base+(iner*c.iner)+(aereoOk?c.aereo:0)+(((aereo&&aereo.nivel)||70)-70)*0.0015,c.min,c.max);
-  if(Math.random()<prob){
-    if(aereo){ aereo.goles=(aereo.goles||0)+1; P.goleadores.push(aereo.n); if(typeof regGol==="function") regGol(P,P.min,aereo.n,true,"cabeza"); }
+  return {j:aereo, res:Math.random()<prob?"gol":elige(["despeje","atajada","afuera"])};
+}
+function centroCorner(P,pre,mio){
+  mio=mio!==false; const g=pre||cornerDecide(P,mio), j=g.j, riv=P.part.rivalNombre;
+  if(!mio){
+    if(g.res==="gol"&&j){ if(P.part.local) P.gv++; else P.gl++; regGol(P,P.min,j.n,false,"cabeza",null); P._rivMarco=j.n;
+      linea(P,P.min,"Gol de "+riv+": "+j.n+" ganó arriba en el córner. "+marcadorTxt(P),"gol"); const m=miMarcador(P); if(m[1]-m[0]>=2) P.abajo2=true; return true; }
+    linea(P,P.min,"Córner para "+riv+". "+({despeje:"La revienta tu defensa.",atajada:"Tu arquero sale y se queda con ella.",afuera:"Cabezazo desviado."}[g.res]||"No pasó nada.")); return false;
+  }
+  linea(P,P.min,"Córner. Centro al área, sube "+((j&&j.n)||"el área")+".");
+  if(g.res==="gol"){
+    if(j){ j.goles=(j.goles||0)+1; P.goleadores.push(j.n); regGol(P,P.min,j.n,true,"cabeza"); }
     if(P.part.local) P.gl++; else P.gv++;
-    if(typeof linea==="function") linea(P,P.min,"¡Gol de cabeza"+(aereo?" de "+aereo.n:"")+" de córner! "+((typeof marcadorTxt==="function")?marcadorTxt(P):""),"gol");
+    linea(P,P.min,"¡Gol de cabeza"+(j?" de "+j.n:"")+" de córner! "+marcadorTxt(P),"gol");
     return true;
   }
-  if(typeof linea==="function") linea(P,P.min,elige(["Despeja el primero.","El arquero se queda con el centro.","Cabezazo desviado."]));
+  linea(P,P.min,{despeje:"Despeja el primero.",atajada:"El arquero se queda con el centro.",afuera:"Cabezazo desviado."}[g.res]||"No pasó nada.");
   return false;
 }
 function resolverEventoAuto(P,ev){
@@ -1337,7 +1485,7 @@ function resolverEventoAuto(P,ev){
   else if(ev.tipo==="penalRival") penalEnPartido(P,false);
   else if(ev.tipo==="lesion") lesionEnPartido(P);
   else if(ev.tipo==="tiroLibre") tiroLibreAuto(P);
-  else if(ev.tipo==="corner" && ev.aFavor!==false) centroCorner(P);
+  else if(ev.tipo==="corner") centroCorner(P,ev.pre||null,ev.aFavor!==false);
 }
 /* Corrida en bloque (simular y para completar tramos). */
 function correrHasta(P,hasta){
@@ -1365,7 +1513,7 @@ function correrHasta(P,hasta){
     if(ev.tipo==="fin") break;
     if(ev.tipo==="prorroga"||ev.tipo==="prorrogaHT") continue;
     if(ev.tipo==="penal"||ev.tipo==="penalRival"||ev.tipo==="lesion"||ev.tipo==="tiroLibre") resolverEventoAuto(P,ev);
-    if(ev.tipo==="corner" && ev.aFavor!==false && typeof centroCorner==="function") centroCorner(P);
+    if(ev.tipo==="corner") centroCorner(P,null,ev.aFavor!==false);
   }
   P._skipVar=prevSkip;
 }
@@ -1600,12 +1748,17 @@ function opcionDoping(P){
     d:"Muy caro ("+plata(costo)+") y muy turbio: los agranda un montón por lo que queda, pero si estalla, estalla feo."};
 }
 const MOMENTO_OPCIONES=6;
+function momentoConDoping(P,m){ if(momentoCritico(P)&&(E.plata||0)>=60&&!m.op.some(o=>o.doping)) m.op.push(opcionDoping(P)); return m; }
 function momentoActual(P){
   const [yo,otro]=miMarcador(P);
   const dif=yo-otro;
+  /* 7.9156 · primero lo que está pasando en la cancha (js/momentos.js): una roja o un cambio del rival no esperan a nadie */
+  const viva=P.min>=5&&typeof situacionViva==="function";
+  if(viva){ const u=situacionViva(P,true); if(u) return momentoConDoping(P,u); }
   /* de vez en cuando, en vez de la charla, cae una trivia (nunca en la previa) */
-  if(P.min>=5 && !P._triviaReciente && Math.random()<0.28){ P._triviaReciente=true; return momentoTrivia(P); }
+  if(P.min>=5 && !P._triviaReciente && Math.random()<0.1){ P._triviaReciente=true; return momentoTrivia(P); }
   P._triviaReciente=false;
+  if(viva&&Math.random()<0.88){ const s=situacionViva(P,false); if(s) return momentoConDoping(P,s); }
   let t,d,pool;
   if(P.min<5){ t="Antes de salir a la cancha"; d="Última charla en el camarín. El plan está armado, falta el mensaje."; pool=TACTICAS_INICIO; }
   else if(dif<0){ t="Vas abajo en el marcador"; d="Minuto "+P.min+". El partido se está yendo y en la tribuna ya hay murmullo."; pool=TACTICAS_ABAJO; }
@@ -1725,9 +1878,14 @@ function terminarPartido(P){
     j.forma=clamp(j.forma+(yo>otro?4:(yo<otro?-4:0))+ri(-3,3),30,99);
     j.cansancio=clamp((j.cansancio||0)+4,0,30);
   });
+  (P._salieron||[]).forEach(j=>{ j.partidos=(j.partidos||0)+1; });   /* 7.9156 · el que salió (o vio la roja) también jugó: no se contaba */
   E.plantel.forEach(j=>{
     if(P.once.indexOf(j)<0) j.cansancio=clamp((j.cansancio||0)-3,0,30);
   });
+  /* 7.9156 · tarjetas: quién se pierde la próxima */
+  const susp=cerrarTarjetas(P); P.suspendidos=susp;
+  if(susp.length&&typeof notificar==="function") notificar({t:susp.length===1?susp[0].n+" queda suspendido":susp.length+" jugadores quedan suspendidos",tipo:"malo",
+    d:susp.map(x=>x.n+": "+x.fechas+(x.fechas===1?" partido":" partidos")+" por "+x.por).join(". ")+". "+(part.tipo==="liga"?"Vale para el campeonato.":"Vale para "+(part.torneo||"esta copa")+".")});
 
   let caja=0,gente=0;
   if(part.local){ const t=ingresoPartidoLocal(part); caja=t.ingreso; gente=t.gente; aplicarEfectos({plata:caja}); }

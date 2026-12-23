@@ -700,8 +700,8 @@ function _c3dSincronizar(est,dt){
   ult.copy(bp);
   if(fr>=0) _c3dGrabarBola(est.grab.buf,fr,est.bola);
   /* gol del partido (la jugada armada de cancha.js): cuando termina, va la repetición */
-  if(S.seq&&S.seq.tipo==="gol"){ if(S.seq.red&&est.golSeq!==S.seq){ est.golSeq=S.seq; est.golSeqT=0; } }
-  if(est.golSeq){ est.golSeqT+=dt; if(S.seq!==est.golSeq||est.golSeqT>1.6){ est.golSeq=null; est.repPendiente=0.25; } }
+  if(S.seq&&S.seq.tipo==="gol"){ if(S.seq.red&&!S.golVisto&&!S.seq.anulado&&est.golSeq!==S.seq){   /* 7.9156 · en revisión no hay repetición de gol todavía */ est.golSeq=S.seq; est.golSeqT=0; } }
+  if(est.golSeq){ est.golSeqT+=dt; if(S.seq!==est.golSeq||est.golSeqT>1.6){ est.golSeq=null; if(est.varVisto) est.varVisto=false; else est.repPendiente=0.25; } }   /* si ya se repitió en el VAR, no se repite de nuevo */
   const s=0.55+by*0.06; M.makeTranslation(est.bola.position.x,0.021,est.bola.position.z); _c3dS(M,s,1,s); sombras.setMatrixAt(22,M);
   Object.keys(est.piezas).forEach(n=>{ est.piezas[n].instanceMatrix.needsUpdate=true; });
   sombras.instanceMatrix.needsUpdate=true;
@@ -819,6 +819,7 @@ function _c3dRepHud(est){
     est.repHud=h;
   }
   const r=est.rep, c=r&&r.plan[r.c];
+  est.repHud.querySelector("b").textContent=r&&r.op.var?"VAR":"⟲ REPETICIÓN";
   if(c) est.repHud.querySelector("span").textContent="Cámara "+(c.k+1)+" · "+c.n;
   const padre=est.canvas.parentNode; if(padre&&est.repHud.parentNode!==padre) padre.appendChild(est.repHud);
   est.repHud.classList.remove("corte"); void est.repHud.offsetWidth; est.repHud.classList.add("on","corte");
@@ -972,7 +973,8 @@ function _c3dCuadro(est,t){
   _c3dAjusteAuto(est,dtReal);
   try{ _c3dTam(est);
     /* 7.9132 · en pausa (o con una pregunta abierta) todo queda quieto: jugadores, pelota, cámara y hasta la repetición */
-    const quieto=!(est.bp&&est.bp.paso)&&typeof cvCongelada==="function"&&cvCongelada(est.P), dtv=quieto?0:dt;
+    const quieto=!(est.bp&&est.bp.paso)&&!(est.rep&&est.rep.op.var&&!(typeof PAUSADO!=="undefined"&&PAUSADO))&&   /* 7.9156 · la repetición del VAR corre mientras el juez revisa */
+      typeof cvCongelada==="function"&&cvCongelada(est.P), dtv=quieto?0:dt;
     /* 7.9135 · la repetición nunca arranca dentro de la capa del balón parado (se agrandaba): espera a que se cierre */
     if(est.repPendiente!=null&&!est.rep&&!est.bp){ est.repPendiente-=dtv; if(est.repPendiente<=0){ est.repPendiente=null; c3dRepetir(est,{}); } }
     if(est.entrada){ c3dEntradaCuadro(est,dtv); _c3dSincronizar(est,dtv); }   /* 7.9154 · los equipos formados, la cámara recorre el estadio */

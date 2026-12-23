@@ -86,6 +86,9 @@ function checklistPrevia(part,once){
     d:"Cansancio alto: "+cansados.slice(0,3).map(j=>j.n).join(", ")+(cansados.length>3?"…":"")+". Piensa en rotar o entrenar suave.",accion:()=>modalAlineacion(part)});
   /* lesionados que se pierden el partido */
   const les=E.plantel.filter(j=>j.lesion>0&&!j.vendido);
+  const sus=E.plantel.filter(j=>!j.vendido&&!(j.lesion>0)&&estaSuspendido(j,part));
+  if(sus.length) items.push({warn:sus.some(j=>j.nivel>=70),t:sus.length===1?sus[0].n+" está suspendido":sus.length+" suspendidos por tarjetas",
+    d:"No "+(sus.length===1?"puede":"pueden")+" jugar hoy: "+sus.map(j=>j.n).join(", ")+"."});
   if(les.length) items.push({warn:false,t:les.length+" jugador"+(les.length>1?"es":"")+" lesionado"+(les.length>1?"s":""),
     d:"No disponibles: "+les.slice(0,4).map(j=>j.n).join(", ")+(les.length>4?"…":"")+"."});
   /* 7.999 · lista de concentrados */
@@ -246,7 +249,8 @@ function pantallaPrevia(part){
   });
   t.appendChild(tb); p1.cuerpo.appendChild(t);
   const les=E.plantel.filter(j=>j.lesion>0&&!j.vendido);
-  if(les.length) p1.cuerpo.appendChild(el("p","mini","No disponibles: "+les.map(j=>j.n).join(", ")));
+  const susP=E.plantel.filter(j=>!j.vendido&&!(j.lesion>0)&&estaSuspendido(j,part));
+  if(les.length||susP.length) p1.cuerpo.appendChild(el("p","mini",(les.length?"Lesionados: "+les.map(j=>escHtml(j.n)).join(", ")+". ":"")+(susP.length?"Suspendidos: "+susP.map(j=>escHtml(j.n)).join(", ")+".":"")));
   /* 7.999 · banca de la lista (no todo el plantel) */
   const bancaPrev=(typeof bancaIdeal==="function")?bancaIdeal(once):[];
   const cupoL=typeof listaMaxEra==="function"?listaMaxEra():18;
@@ -354,8 +358,7 @@ function apodoJug(n){ const p=(n||"").split(" "); return (p[p.length-1]||n).slic
 function mismaGente(piz,once){ if(!piz||piz.length!==once.length) return false; const set=new Set(once.map(j=>j.n)); return piz.every(p=>set.has(p.n)); }
 /* 6.8 · editor de alineación: arma tu XI a mano (mete suplentes, saca titulares) */
 function modalAlineacion(part){
-  const disp=E.plantel.filter(j=>!j.vendido&&!j.cedido&&(j.lesion||0)<=0)
-    .sort((a,b)=>scoreOnce(b)-scoreOnce(a));
+  const disp=dispPlantel().sort((a,b)=>scoreOnce(b)-scoreOnce(a));
   let sel=(E.tactica.xiManual&&E.tactica.xiManual.length)
     ? E.tactica.xiManual.filter(n=>disp.find(j=>j.n===n))
     : onceIdeal().map(j=>j.n);
@@ -864,10 +867,13 @@ function devForzarEvento(tipo){
   if(tipo==="gol"){ if(typeof anotaPropio==="function") anotaPropio(P,min); pintarPartido(); return; }
   if(tipo==="golRival"){ if(typeof anotaRival==="function") anotaRival(P,min); pintarPartido(); return; }
   if(tipo==="roja"){
-    const j=(P.once&&P.once.length)?elige(P.once):null;
-    if(j){ P.once=P.once.filter(x=>x!==j); j.estado="banca"; P.empuje-=1; P.orden-=3; P.tuvoRoja=true;
-      if(typeof linea==="function") linea(P,min,"¡ROJA para "+j.n+"! (forzada · dev)","grave"); }
-    pintarPartido(); return;
+    const j=(P.once&&P.once.length)?elige(P.once.filter(x=>x.pos!=="ARQ")):null;
+    if(j){ expulsar(P,j,min,false); if(typeof linea==="function") linea(P,min,"¡ROJA para "+j.n+"! (forzada · dev)","grave"); if(typeof momentoUrgente==="function") momentoUrgente(P,{tipo:"roja",min:min,quien:j.n,pos:j.pos}); }
+    pintarPartido(); correrEnVivo(); return;
+  }
+  if(tipo==="rojaRival"||tipo==="cambioRival"){
+    const ev=tipo==="rojaRival"?rojaDirecta(P,min,false):(function(){ P._rivPlanMin=-20; P.min=Math.max(P.min,60); const r=Math.random; try{ Math.random=()=>0.01; return rivalMueve(P,P.min); }finally{ Math.random=r; } })();
+    if(ev&&typeof momentoUrgente==="function") momentoUrgente(P,ev); pintarPartido(); correrEnVivo(); return;
   }
   if(tipo==="autogol"){
     if(P.part.local) P.gv++; else P.gl++;
@@ -885,7 +891,7 @@ function modalDevPartido(){
     c.appendChild(explica("Fuerza el evento AHORA en el partido en curso, para verlo funcionar."));
     const g=el("div","fichas");
     [["penal","Penal a favor"],["penalRival","Penal en contra"],["tiroLibre","Tiro libre"],["corner","Córner a favor"],["gol","Gol propio"],
-     ["golRival","Gol rival"],["roja","Roja propia"],["autogol","Autogol"],["var","Polémica / VAR"],["lesion","Lesión"]].forEach(([k,n])=>{
+     ["golRival","Gol rival"],["roja","Roja propia"],["rojaRival","Roja rival"],["cambioRival","El rival cambia"],["autogol","Autogol"],["var","Polémica / VAR"],["lesion","Lesión"]].forEach(([k,n])=>{
       const b=el("button","ficha",n); b.onclick=()=>{ cerrarModal(); devForzarEvento(k); }; g.appendChild(b);
     });
     c.appendChild(g);
@@ -1064,6 +1070,8 @@ function mostrarVar(P, ev){
   body.appendChild(kicker); body.appendChild(title); body.appendChild(sub);
   ov.appendChild(badge); ov.appendChild(body);
   document.body.appendChild(ov);
+  /* 7.9156 · mientras el juez revisa, la cancha 3D pasa la jugada en cámara lenta (como en la tele) */
+  let e3=null; if(ev._visto&&typeof C3D!=="undefined"&&C3D.est&&!C3D.est.rep&&typeof c3dRepetir==="function"){ e3=C3D.est; if(c3dRepetir(e3,{var:true})) e3.varVisto=true; else e3=null; }
   const VR=(typeof VAR_REVISION!=="undefined")?VAR_REVISION:{anulaGol:0.38,anulaPenal:0.30};
   const anula=Math.random()<(esPenal?VR.anulaPenal:VR.anulaGol);
   const dur=varDuracionMs();
@@ -1083,6 +1091,7 @@ function mostrarVar(P, ev){
           :("VAR: se ANULA el gol de "+club+". Fuera de juego milimétrico."), "grave");
       }
       if(typeof resetInercia==="function") resetInercia(P);
+      if(ev._visto&&typeof cvGolAnulado==="function") cvGolAnulado(P);
     } else {
       title.textContent=esPenal?"PENAL CONFIRMADO":"GOL VALIDADO";
       sub.textContent=esPenal?"El juez señala el punto.":"La jugada queda. Se grita.";
@@ -1096,6 +1105,7 @@ function mostrarVar(P, ev){
     setTimeout(function(){
       if(ov&&ov.parentNode) ov.parentNode.removeChild(ov);
       P._varHold=false;
+      if(e3){ if(e3.rep&&e3.rep.op.var&&typeof _c3dRepFin==="function") _c3dRepFin(e3,false); if(anula) e3.varVisto=false; }
       if(anula){
         if(typeof pintarPartido==="function") pintarPartido();
         if(!PAUSADO && !(MOMENTO_OPS&&MOMENTO_OPS.length) && typeof correrEnVivo==="function") correrEnVivo();
@@ -1109,14 +1119,14 @@ function aplicarVarValidado(P, ev){
   if(!P||!ev) return;
   const kind=ev.kind;
   if(kind==="gol"){
-    if(typeof anotaPropio==="function") anotaPropio(P, ev.min);
+    if(typeof anotaPropio==="function") anotaPropio(P, ev.min, ev.pre);
     if(typeof actualizarStats==="function") actualizarStats(P,{tipo:"gol",min:ev.min});
     if(typeof pintarPartido==="function") pintarPartido();
     if(!PAUSADO && !(MOMENTO_OPS&&MOMENTO_OPS.length) && typeof correrEnVivo==="function") correrEnVivo();
     return;
   }
   if(kind==="golRival"){
-    if(typeof anotaRival==="function") anotaRival(P, ev.min);
+    if(typeof anotaRival==="function") anotaRival(P, ev.min, ev.pre);
     if(typeof actualizarStats==="function") actualizarStats(P,{tipo:"golRival",min:ev.min});
     if(typeof pintarPartido==="function") pintarPartido();
     if(!PAUSADO && !(MOMENTO_OPS&&MOMENTO_OPS.length) && typeof correrEnVivo==="function") correrEnVivo();
@@ -1339,6 +1349,7 @@ function _pintarPartidoCuerpo(P){
     }
     ctrl.appendChild(sec);
     p.cuerpo.appendChild(ctrl);
+    if(P.modo==="dirigir"&&typeof barraGritos==="function") p.cuerpo.appendChild(barraGritos(P));   /* 7.9156 · órdenes desde la banda */
     if(P.modo==="dirigir"){
       if(!E.config) E.config={autoPausa:true};
       const bap=el("button","btn-aqua chico"+(E.config.autoPausa?"":" gris"),
@@ -1538,12 +1549,15 @@ function pasoEnVivo(){
     clearInterval(TIMER); pintarPartido(); mostrarMomento(); return;
   }
   const ev=tickPartido(P);
+  if(ev&&ev.tipo==="corner"&&cornerSeTiraSolo(P,ev)) ev.pre=cornerDecide(P,ev.aFavor!==false);   /* 7.9156 · primero se sabe qué sale, después se ve */
   /* 7.9150 · EL TRAMO SE VE ANTES DE CONTARSE. Si lo que pasó es un gol o un remate y la cancha se está viendo, la pantalla
      (marcador, relato, redes, ¡GOOOL!) espera a que la cancha lo juegue: cvEventoMotor guarda lo que falta y lo suelta
      cuando la pelota entra, la atajan o se va. El reloj espera (P._celHasta). Sin cancha a la vista, todo sigue al tiro */
   if(typeof cvEventoMotor==="function"&&cvEventoMotor(P,ev,function(){ if(P_ACTUAL===P&&!P.terminado) _pasoTrasTramo(P,ev); })) return;
   _pasoTrasTramo(P,ev);
 }
+/* el córner lo tiras tú solo si diriges, con las pausas prendidas y el minijuego de córner prendido */
+function cornerSeTiraSolo(P,ev){ return ev.aFavor===false||P.modo!=="dirigir"||!!(E.config&&E.config.autoPausa===false)||!cornerMinijuegoOn(); }
 function _pasoTrasTramo(P,ev){
   if(ev && ev.tipo==="varCheck"){
     if(typeof tickerPost==="function") tickerPost(P,ev);
@@ -1574,10 +1588,12 @@ function _pasoTrasTramo(P,ev){
     if(P.modo==="dirigir"&&autoP){ clearInterval(TIMER); pintarPartido(); mostrarAccion(ev); return; }
     resolverEventoAuto(P,ev);
   }
-  if(ev.tipo==="corner" && ev.aFavor!==false && P.modo==="dirigir" && (!E.config||E.config.autoPausa!==false)){
-    if(!cornerMinijuegoOn()){ if(typeof centroCorner==="function") centroCorner(P); }   /* 7.9125 · apagado: se juega solo, sin parar */
+  if(ev.tipo==="corner"){
+    if(ev.pre) centroCorner(P,ev.pre,ev.aFavor!==false);   /* 7.9125 · se juega solo, sin parar. 7.9156 · también cuando miras sin dirigir (antes esos córners no terminaban en nada) */
     else { clearInterval(TIMER); pintarPartido(); mostrarAccion(ev); return; }
   }
+  if(typeof momentoUrgente==="function") momentoUrgente(P,ev);   /* 7.9156 · una roja o un cambio del rival se conversan al tiro */
+  if(typeof seguirDecision==="function") seguirDecision(P);
   actualizarPartidoVivo(P);
 }
 function registrarTandaKick(P, aFavor, gol, pateador){
@@ -1755,7 +1771,7 @@ function modalCambio(){
         banca.slice().sort((a,b)=>((b.pos===sale.pos)-(a.pos===sale.pos))||(b.nivel-a.nivel)).forEach(j=>{
           const b=el("button","align-jug");
           const mismo=j.pos===sale.pos;
-          b.innerHTML="<b>"+j.n+"</b><span class='mini'>"+j.pos+(mismo?" · mismo puesto":" · recambio")+" · niv "+j.nivel+" · forma "+Math.round(j.forma)+"</span>";
+          b.innerHTML="<b>"+j.n+"</b><span class='mini'>"+j.pos+(mismo?" · mismo puesto":" · recambio")+" · niv "+j.nivel+" · forma "+Math.round(j.forma)+"<br>"+efectoCambio(sale,j)+"</span>";
           b.onclick=()=>{
             if(hacerCambio(P,sale,j)){
               aviso(j.n+" entra por "+sale.n);
@@ -1784,7 +1800,8 @@ function mostrarMomento(){
   const P=P_ACTUAL;
   document.querySelectorAll(".momento-vivo").forEach(function(n){ n.remove(); });
   if(P){ P._holdKind="momento"; P._holdEv=null; }
-  const m=momentoActual(P);
+  /* 7.9156 · si la pregunta de este momento ya estaba abierta (volver a pintar, arrepentirse del "preparado"), es la misma */
+  const m=(_momCache&&_momCache.P===P&&_momCache.idx===P.momentoIdx)?_momCache.m:momentoActual(P); _momCache={P:P,idx:P.momentoIdx,m:m};
   const esTrivia=m.tipo==="trivia";
   const p=panel(m.t,esTrivia?"🧮":"🧠","alerta");
   p.classList.add("momento-vivo");
@@ -1809,7 +1826,7 @@ function mostrarMomento(){
     const b=el("button","op"+(o.doping?" op-doping":""));
     /* 7.9042 · cada alternativa dice qué hace y si es lo que pide la gente */
     const chips=(!esTrivia && !o.doping && typeof efectoLegible==="function")
-      ? '<div class="ef-linea">'+efectoLegible(o.ef).map(c=>'<span class="ef-l '+(c.tono||"")+'">'+c.ic+' '+c.t+'</span>').join(" · ")+'</div>' : "";
+      ? '<div class="ef-linea">'+(o.ex||[]).map(x=>({ic:x[0],t:x[1],tono:x[2]||"bueno"})).concat((o.ex&&!Object.keys(o.ef||{}).length)?[]:efectoLegible(o.ef).filter(c=>!o.ex||c.ic!=="＝")).map(c=>'<span class="ef-l '+(c.tono||"")+'">'+c.ic+' '+c.t+'</span>').join(" · ")+'</div>' : "";
     b.innerHTML='<div class="t"><span class="tecla">'+(i+1)+'</span> '+o.t+'</div>'+(o.d?'<div class="d">'+o.d+'</div>':"")+chips;
     b.onclick=()=>{
       MOMENTO_OPS=[];
@@ -1830,7 +1847,10 @@ function mostrarMomento(){
         P.empuje+=0.9; if(typeof aplicarEfectos==="function") aplicarEfectos({moral:2});
         aviso("Leíste a la gente: el equipo siente el respaldo 📣");
       }
-      aplicarMomento(P,o.ef); avanzarMomento(P);
+      aplicarMomento(P,o.ef);
+      if(typeof o.hace==="function"){ let dicho=null; try{ dicho=o.hace(P); }catch(e){ if(window.console) console.error("decisión:",e); } if(dicho) aviso(dicho); }   /* 7.9156 · las que mueven gente la mueven de verdad */
+      if(typeof anotarDecision==="function") anotarDecision(P,m,o);
+      avanzarMomento(P);
       if(typeof pintarPartido==="function") pintarPartido();
     };
     ops.appendChild(b); MOMENTO_OPS.push(b);
@@ -2065,7 +2085,7 @@ function _arcoVista(svg){
     H=Math.max(240, Math.min(corner?300:480, W*r.height/r.width));   /* 7.9068 · en celu la tribuna sube hasta el techo */
     if(corner){ const st=svg.closest(".e3d-stage"); if(st){ const tope=Math.round(r.width*300/360)+"px";
       /* la hoja del celu fuerza max-height:none !important y flex 1: en línea con important gana */
-      if(st.style.getPropertyValue("max-height")!==tope){ st.style.setProperty("max-height",tope,"important"); st.style.setProperty("flex","0 0 auto","important"); } } }
+      if(st.style.getPropertyValue("max-height")!==tope){ st.style.setProperty("max-height",tope,"important"); st.style.setProperty("flex","1 1 auto","important"); if(typeof esMovil==="function"&&esMovil()) st.style.setProperty("margin","auto 0","important"); } } }
   }
   /* 7.9037 · en PC la escena crecía sola (~1 px cada 250 ms): el alto del escenario seguía al
      dibujo y el dibujo se recalculaba con ese alto; el redondeo subía una décima por vuelta.
@@ -2443,7 +2463,7 @@ function _cornerSalida(P,box,txt){
 function minijuegoCorner(P){
   const j=((E.tactica&&E.tactica.corner&&P.once&&P.once.find(function(x){ return x.n===E.tactica.corner; }))
     || (P.once&&P.once.filter(function(x){ return x.rasgos&&x.rasgos.indexOf("juego aéreo")>=0; })[0])
-    || (P.once&&P.once.filter(function(x){ return x.pos==="DEL"||x.pos==="MED"; })[0])
+    || (P.once&&P.once.filter(function(x){ return x.pos==="DEL"||x.pos==="VOL"; })[0])
     || (P.once&&P.once[0])
     || {n:"el cabeceador",nivel:70,rasgos:[]});
   const lado=Math.random()<0.5?"izq":"der";

@@ -3068,3 +3068,11 @@ propia (REN, LSC = Lota Schwager, LIN). El doctor `paridad_clubes` cuenta lo que
 - Ajustes: un ajuste nuevo es un `label.lb` + sus botones, dentro del panel "Ajustes" (Pantalla) o "El partido". La tarjeta se arma sola.
 - ¿Cómo está la plata? Lo responde `estadoPlata()`. No repitan caja, deuda ni resultado semanal en otro panel de Finanzas.
 - Chequeos del doctor que simulan al azar: envuélvanlos en `_dazar(function(){…})`.
+
+**7.9156 (Claude) · El partido conversa contigo. LEER si tocan el motor, las preguntas o la cancha:**
+- Una pregunta nueva en vivo es un objeto en `SITUACIONES` (`js/momentos.js`): `cuando(P,x)` devuelve datos o null, `arma(P,dato,x)` devuelve `{t,d,op}` con 4 opciones
+  o más. Si una opción promete algo (cambio, marca, tarjeta), tiene que hacerlo en `hace(P)`: el doctor lo revisa opción por opción. Nombres siempre con `_nj()`.
+- Una orden nueva es un objeto en `GRITOS` (`js/gritos.js`). Lo que cambia va en `ef` (se devuelve solo al apagarla) y lo que se ve va en `P.ord`.
+- Los expulsados se sacan con `expulsar(P,j,min,doble)`, nunca a mano. Para armar un once usen `dispPlantel()`: ya saca a los suspendidos.
+- Un gol que la cancha muestra antes de que suba el marcador (VAR, córner) deja `st.golVisto`. Se cierra con el gol anotado o con `cvGolAnulado(P)`.
+- Tarjetas por partido: `TARJ` (partido.js), calibrado con CIES. Si lo tocan, corran el chequeo `tarjetas_chile`.

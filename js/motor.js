@@ -1613,7 +1613,7 @@ function nuevoAnio(){
     const antes=j.nivel;
     j.nivel=clamp(j.nivel+delta,20,97);
     if(j.edad<=24 && Math.abs(j.nivel-antes)>=3) evol.push({n:j.n,d:j.nivel-antes,niv:j.nivel,min:min});
-    j.goles=0;j.partidos=0;j.tarjetas=0;j.lesion=0;j.forma=68;j.minutosTemporada=0;
+    j.goles=0;j.partidos=0;j.tarjetas=0;j.amarillas={};j.lesion=0;j.forma=68;j.minutosTemporada=0;
   });
   /* contale al jugador que el desarrollo tuvo que ver con lo que hizo */
   const sube=evol.filter(x=>x.d>0).sort((a,b)=>b.d-a.d)[0];

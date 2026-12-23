@@ -6202,3 +6202,31 @@ Pedido del autor (22 dic 2026): Android "más ordenado, usable, que no sea lento
 
 **Medido (celular simulado: procesador 4 veces más lento):** abrir con 3G baja de 9,2 a 8,2 s; en 4G, 2,2 s. Las secciones se ven en 90–250 ms.
 **Estado:** `bash test/todo.sh` todo verde (15 pruebas) y doctor SANO en los 32 clubes. No se probó en un celular de verdad.
+
+### 7.9156 — El partido conversa contigo: preguntas de lo que pasa, órdenes que se ven, tarjetas de verdad
+Pedido del autor (22 dic 2026): "los partidos más ordenados, más preguntas, mejores órdenes".
+
+- **Las preguntas salen del partido (`js/momentos.js`).** Antes la charla solo miraba el marcador y sacaba 6 frases de una lista. Ahora hay 19
+  situaciones (roja tuya o de ellos, uno con amarilla, uno que no da más, cambio del otro técnico, te tienen encerrado, no entra, la tribuna
+  silba, cabros en la banca, clásico, barro, calor, viento…) con unas 100 respuestas, y usan los nombres de los que están en la cancha.
+  "Entra Fulano por Zutano" hace el cambio de verdad. Una roja o un cambio del rival se preguntan en el momento (4 por partido como máximo).
+  A los 9 minutos el relato dice qué pasó desde lo que pediste, con los remates de cada uno. *Agregar una: un objeto más en `SITUACIONES`.*
+- **Órdenes desde la banda (`js/gritos.js`).** Ocho gritos sin parar el partido: por la izquierda, por la derecha, toque corto, directo al 9,
+  achiquen, todos atrás, encima de su mejor hombre, bajar el ritmo. Se ven en la cancha (`_cvPlanVivo`) y al apagarlos devuelven lo que cambiaron.
+  Tres a la vez; si gritas demasiado, dejan de escucharte.
+- **Tarjetas y suspensiones.** Antes un jugador podía juntar tres amarillas y seguir, al rival no le mostraban ninguna y el expulsado podía volver
+  desde la banca. Ahora dos amarillas son roja, la cancha queda con diez (se va caminando) y se pierde la fecha siguiente (doble amarilla 1,
+  directa 2, y al juntar 5, 8, 11… amarillas del torneo). Cuántas: 6,0 por partido y 0,33 rojas en 1.200 partidos simulados; en Chile son 5,90 y 0,35
+  (Observatorio del Fútbol CIES, partidos entre marzo de 2024 y marzo de 2025). Jugar con diez: ~2/3 de tus llegadas y ~5/4 de las de ellos (Vecer, Kopriva
+  e Ichiba, 2009). **Por confirmar:** los límites de amarillas salen de prensa, las bases 2026 de Primera que leí no los traen (`TARJ.limites`).
+- **El otro técnico también juega:** hace cambios, sale a buscarlo si pierde y se mete atrás si gana. Y su equipo se cansa (`P.cansRiv`): antes corría
+  noventa minutos como si nada; un cambio lo refresca, no lo mejora.
+- **Los cambios cambian algo.** Entrara quien entrara, el equipo rendía igual hasta tocar el plan. Ahora pesan el nivel, el puesto y las piernas
+  frescas, y la ventana de cambios lo dice en dos palabras (`efectoCambio`).
+- **El gol se ve antes del VAR.** Primero entra la pelota, después se revisa (con repetición en 3D). Si lo anulan, saca el arquero.
+- **Los córners del motor se tiran en la cancha,** los tuyos y los del rival, con el resultado que decidió el motor.
+- **Balón parado sin 3D, en el celu:** la escena quedaba a media pantalla entre franjas negras. Ahora ocupa el alto y sin la explicación repetida.
+- **Doctor (`js/dev-partido.js`):** `momentos_vivos`, `tarjetas_reglamento`, `tarjetas_chile`, `gritos_banda`, `var_y_corner`. Trece roturas a propósito, todas cazadas.
+
+**Estado:** 15 pruebas en verde (`bash test/todo.sh`) y doctor sano en los 32 clubes chilenos de 2026 (`bash test/doctor_todos.sh`). Visto en navegador: celular 2D y
+3D, y PC 3D. No está probado en un teléfono de verdad ni con tarjeta gráfica real.

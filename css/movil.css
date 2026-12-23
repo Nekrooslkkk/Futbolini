@@ -524,6 +524,8 @@ button,a,.op,.icono,.ficha,.mi,.dock-tab,.ctrlPartido{-webkit-tap-highlight-colo
     display:flex !important; flex-direction:column !important;
   }
   html body .modal.escena-3d .e3d-stage{ touch-action:none !important; min-height:220px !important; flex:0 1 auto !important; aspect-ratio:300/320; margin:0 0 auto !important; } /* 7.9027: el arco a su medida, sin cielo vacío */
+  /* 7.9156 · el cuerpo ocupa el alto que hay (un tope de 78dvh de las otras ventanas dejaba los botones flotando a media pantalla) */
+  html body:not(#e8) .modal.escena-3d :is(.so-cuerpo,.window-body,.e3d-cuerpo){ max-height:none !important; flex:1 1 0% !important; justify-content:flex-start !important; }
   html body .modal.escena-3d .e3d-world{ transform:none !important; }
   html body .modal.escena-3d .arco-svg{ height:100% !important; }
   html body .modal.escena-3d .so-pie{

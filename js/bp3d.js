@@ -63,7 +63,7 @@ function _bpMirar(p,x,z){ const dx=(_bpSX(z)-p.x)*105, dy=(_bpSY(x)-p.y)*68; p._
 /* acomoda a los 22 para la jugada; devuelve índices útiles */
 function _bpAcomodar(S,tipo,bola){
   const mios=[], rivs=[]; let gkR=-1, gkM=-1;
-  S.jug.forEach((p,i)=>{ if(p.rol==="gk"){ if(p.mio) gkM=i; else gkR=i; } else (p.mio?mios:rivs).push(i); });
+  S.jug.forEach((p,i)=>{ if(p.fuera) return; if(p.rol==="gk"){ if(p.mio) gkM=i; else gkR=i; } else (p.mio?mios:rivs).push(i); });
   const Z=BP3D.ARCO.z;
   if(gkR>=0) _bpPoner(S.jug[gkR],tipo==="tl"?bola.gkX:0,Z-0.4);
   if(gkM>=0) _bpPoner(S.jug[gkM],0,-Z+6);
@@ -126,7 +126,7 @@ function bp3dJugar(tipo,P,opts){
   const ARQ=(typeof arqueroDe==="function"&&arqueroDe(P.rivalPlantel))||{n:"el arquero",nivel:70};
   let pat=opts.pateador||((typeof pateadorDe==="function")?pateadorDe(P.once):null)||{n:"el pateador",nivel:70,rasgos:[]};
   if(tipo==="corner"&&typeof E!=="undefined"&&E&&E.tactica&&E.tactica.corner){ const d=P.once.find(x=>x.n===E.tactica.corner); if(d) pat=d; }
-  const cabeceador=(P.once.filter(x=>x.rasgos&&x.rasgos.indexOf("juego aéreo")>=0)[0])||(P.once.filter(x=>x.pos==="DEL"||x.pos==="MED")[0])||pat;
+  const cabeceador=(P.once.filter(x=>x.rasgos&&x.rasgos.indexOf("juego aéreo")>=0)[0])||(P.once.filter(x=>x.pos==="DEL"||x.pos==="VOL")[0])||pat;
   /* textos de siempre */
   const tit=document.createElement("div"); tit.className="bp3d-tit";
   const etq=(typeof introBalonParado==="function")?introBalonParado(tipo,P,tipo==="corner"?cabeceador:pat,ARQ):"";
@@ -528,7 +528,7 @@ function _bpVivoCamara(jug,dt){
 function _bpJugadorReal(jug,i){
   if(i===jug.idx.pat) return jug.pat;
   if(jug.tipo==="corner"&&i===jug.cab) return jug.cabeceador;
-  const p=i!=null&&i>=0?jug.S.jug[i]:null, pos={fwd:"DEL",mid:"MED",def:"DEF"}[p&&p.rol]||"DEL";
+  const p=i!=null&&i>=0?jug.S.jug[i]:null, pos={fwd:"DEL",mid:"VOL",def:"DEF"}[p&&p.rol]||"DEL";
   const once=(jug.P.once||[]).filter(j=>j&&j.pos!=="ARQ"&&!j.expulsado);
   const del=once.filter(j=>j.pos===pos);
   const l=del.length?del:once;

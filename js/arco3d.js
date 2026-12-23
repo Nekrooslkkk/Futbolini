@@ -719,7 +719,8 @@ function festejoArcoActivo(){ return !!(_A3_FEST&&_A3_FEST.svg.isConnected&&perf
 (function(){
   const o=window._abrirEscenaArco; if(typeof o!=="function"||o._a3) return;
   const w=function(){ const r=o.apply(this,arguments);
-    try{ if(r&&r.stage){ r.stage.classList.add("e3d-v2"); const h=document.createElement("div"); h.className="a3-hint"; h.textContent="Desliza hacia el arco: la velocidad es la potencia (a lo bestia, se eleva). La curva es la comba; corto y suave es picada. En PC: flechas apuntan; mantén Espacio para cargar la potencia y suelta para patear (Enter patea al tiro)."; r.stage.appendChild(h); setTimeout(function(){ h.classList.add("oculto"); },4200); } }catch(e){}
+    try{ if(r&&r.stage){ r.stage.classList.add("e3d-v2"); if(typeof esMovil==="function"&&esMovil()) return r;   /* 7.9156 · en el celu la frase de arriba ya lo explica */
+      const h=document.createElement("div"); h.className="a3-hint"; h.textContent="Flechas para apuntar · mantén Espacio para cargar y suelta para patear · o desliza con el mouse."; r.stage.appendChild(h); setTimeout(function(){ h.classList.add("oculto"); },4200); } }catch(e){}
     return r; };
   Object.keys(o).forEach(k=>w[k]=o[k]); w._a3=true; window._abrirEscenaArco=w;
 })();

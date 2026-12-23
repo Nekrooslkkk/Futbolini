@@ -1657,6 +1657,7 @@ let PLANTEL_FILT="todos";
 function rolProbable(j){
   if(j.lesion>0) return "lesionado";
   if(j.cedido) return "cedido";
+  if(typeof estaSuspendido==="function"&&estaSuspendido(j)) return "suspendido";
   const same=E.plantel.filter(x=>!x.vendido&&!x.cedido&&x.pos===j.pos).sort((a,b)=>b.nivel-a.nivel);
   const i=same.findIndex(x=>x.n===j.n);
   if(i===0) return "titular";
@@ -1794,7 +1795,7 @@ function vistaPlantel(){
     const tbO=el("tbody");
     once.forEach(j=>{
       const tr=el("tr");
-      const nom=(j.real?"● ":"")+(typeof escHtml==="function"?escHtml(j.n):j.n)+(j.lesion>0?" 🩹":"");
+      const nom=(j.real?"● ":"")+(typeof escHtml==="function"?escHtml(j.n):j.n)+(j.lesion>0?" 🩹":"")+(estaSuspendido(j)?" 🟥":"");
       tr.innerHTML="<td>"+nom+"</td><td>"+j.pos+"</td><td class='n'>"+j.nivel+"</td><td class='n'>"+Math.round(j.forma||0)+"</td>";
       tr.style.cursor="pointer";
       tr.onclick=()=>fichaJugador(j);
@@ -1844,7 +1845,7 @@ function vistaPlantel(){
     const can=Math.round(j.cansancio||0);
     if(can>=18) tr.className="cans-alto";
     else if(can>=10) tr.className="cans-medio";
-    tr.innerHTML="<td>"+(j.real?"● ":"")+(typeof escHtml==="function"?escHtml(j.n):j.n)+(j.lesion>0?" 🩹":"")+(j.cedido?" 🔄":"")+"</td><td>"+j.pos+"</td><td class='mini'>"+rol+"</td><td class='n'>"+j.edad+
+    tr.innerHTML="<td>"+(j.real?"● ":"")+(typeof escHtml==="function"?escHtml(j.n):j.n)+(j.lesion>0?" 🩹":"")+(estaSuspendido(j)?" 🟥":"")+(j.cedido?" 🔄":"")+"</td><td>"+j.pos+"</td><td class='mini'>"+rol+"</td><td class='n'>"+j.edad+
       "</td><td class='n'>"+j.nivel+"</td><td class='n'>"+Math.round(j.forma)+"</td>"+
       (typeof celdaCans==="function"?celdaCans(j):("<td class='n'>"+can+"</td>"))+
       "<td class='n'>"+j.goles+"</td><td class='n'>"+plata(j.sueldo)+"</td>";
@@ -1884,6 +1885,9 @@ function fichaJugador(j){
     const hooks=(j.rasgos||[]).filter(r=>RASGOS_HOOK[r]);
     if(hooks.length){ const box=el("div"); hooks.forEach(r=>box.appendChild(el("div","mini",RASGOS_HOOK[r]))); c.appendChild(box); }
     if(j.lesion>0) c.appendChild(el("p","mini","Lesionado: fuera unas "+j.lesion+" semanas."));
+    { const s=j.susp||{}, am=j.amarillas||{}, nom=k=>k==="liga"?"el campeonato":escHtml(k), ks=Object.keys(s).filter(k=>s[k]>0);   /* 7.9156 · tarjetas */
+      if(ks.length) c.appendChild(el("p","mini","🟥 Suspendido: "+ks.map(k=>s[k]+(s[k]===1?" partido en ":" partidos en ")+nom(k)).join(" y ")+"."));
+      const ka=Object.keys(am).filter(k=>am[k]>0); if(ka.length) c.appendChild(el("p","mini","🟨 Amarillas: "+ka.map(k=>am[k]+" en "+nom(k)).join(" · ")+". A las 5 se pierde un partido.")); }
     if(j.cedido){ c.appendChild(el("div","resul mitad","🔄 Cedido a "+j.cedido.club+" hasta "+j.cedido.hasta+". Vuelve mejorado.")); }
     if(!j.cedido){
       const ch=charlaHecha(j);

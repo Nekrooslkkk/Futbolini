@@ -664,6 +664,16 @@ function tickerPost(P, ev){
     case "tarjeta":
       autor=elige(HANDLES_PRENSA); tono="neutro";
       texto="🟨 Amarilla en el "+m+"'. Ojo con la próxima."; break;
+    case "roja":
+      autor=elige(HANDLES_HINCHA); tono="malo";
+      texto=elige(["🟥 Roja para "+(ev.quien||"uno de los nuestros")+", "+m+"'. Con diez hay que morder.","¡Cómo te vas a hacer echar así, "+(ev.quien||"hermano")+"! "+m+"' 🤦","Diez contra once desde el "+m+"'. A sufrir."]); break;
+    case "rojaRival":
+      autor=elige(HANDLES_HINCHA); tono="bueno";
+      texto=elige(["🟥 ¡Se quedaron con uno menos! "+m+"'. Ahora o nunca.","Roja para "+(ev.quien||"uno de ellos")+", "+m+"'. No la vayan a embarrar ahora.","Con uno más hay que ganarlo sí o sí. "+m+"'"]); break;
+    case "tarjetaRival":
+      if(Math.random()<0.5){ autor=elige(HANDLES_HINCHA); texto="🟨 Amarilla para "+(ev.quien||"uno de ellos")+", "+m+"'. Encárenlo a ese."; } break;
+    case "cambioRival":
+      autor=elige(HANDLES_PRENSA); texto="🔄 "+(ev.entra?"Entra "+ev.entra+" en "+rival+", "+m+"'.":rival+" cambia el plan, "+m+"'.")+(ev.plan==="ataca"?" Van a buscarlo.":(ev.plan==="cierra"?" Se meten atrás.":"")); break;
     case "lesion":
       autor=elige(HANDLES_HINCHA); tono="malo";
       texto="Uno quedó tirado en el "+m+"'… ojalá no sea grave 🤕"; break;

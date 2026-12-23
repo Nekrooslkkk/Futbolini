@@ -194,7 +194,7 @@ const TRIVIAS_MIN=2;
   momentoActual=function(P){
     try{
       const n=P._nTrivia||0;
-      const debe=P.min>=5&&!P._triviaReciente&&((P.min>=30&&n<1)||(P.min>=60&&n<TRIVIAS_MIN)||(Math.random()<0.12));
+      const debe=P.min>=5&&!P._urg&&!P._triviaReciente&&((P.min>=30&&n<1)||(P.min>=60&&n<TRIVIAS_MIN)||(Math.random()<0.12));
       if(debe){ P._triviaReciente=true; return momentoTrivia(P); }
     }catch(e){}
     return o.apply(this,arguments);

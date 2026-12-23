@@ -52,6 +52,8 @@ js/servidor.js
 js/ui-partido.js
 js/data-kits.js
 js/cancha.js
+js/gritos.js
+js/momentos.js
 js/data-proximamente.js
 js/ui.js
 js/ventanas.js
@@ -96,6 +98,7 @@ js/dev-decisiones.js
 js/dev-banco.js
 js/dev-3d.js
 js/dev-orden.js
+js/dev-partido.js
 js/dev-diseno.js
 js/data-afa-rigor.js
 js/data-alma-9012.js

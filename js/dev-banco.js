@@ -1008,7 +1008,7 @@ if(typeof devDoctorRegistrar==="function"){
       if(!/_cornerSalida/.test(mc)) f.push("el córner no tiene salida de emergencia (_cornerSalida)");
       if(!/setTimeout\(function\(\)\{ if\(!box\._cornerFin\)/.test(mc.replace(/\s+/g," ").replace(/\s/g,""))&&!/_cornerFin\)\s*_cornerSalida/.test(mc)) f.push("sin vigilante: si la animación se corta el modal queda abierto");
       if(!/Que se juegue solo/.test(mc)) f.push("falta el botón ✕ para cerrar el córner");
-      if(!/cornerMinijuegoOn/.test(src("pasoEnVivo")+src("_pasoTrasTramo"))) f.push(   /* 7.9150 · el tramo se parte en dos: lo de después del motor vive en _pasoTrasTramo */ "con el minijuego apagado el partido igual se detiene en cada córner");
+      if(!/cornerMinijuegoOn/.test(src("pasoEnVivo")+src("_pasoTrasTramo")+src("cornerSeTiraSolo"))) f.push(   /* 7.9150 · el tramo se parte en dos: lo de después del motor vive en _pasoTrasTramo */ "con el minijuego apagado el partido igual se detiene en cada córner");
       /* apagado: mostrarAccion no abre el modal */
       if(E&&typeof mostrarAccion==="function"&&typeof P_ACTUAL!=="undefined"){
         const cfg=E.config?JSON.parse(JSON.stringify(E.config)):null, pPrev=P_ACTUAL, gu=window.guardar, pp=window.pintarPartido, rp=window.reanudarPronto;
@@ -1362,7 +1362,7 @@ function _docTiposAccion(){
 if(typeof devDoctorRegistrar==="function"){
   devDoctorRegistrar({id:"acciones_cancha", area:"motor", n:"Toques con movimiento: cabezazos, pecho, divididas y quites en cantidades reales, y un gesto 3D para cada uno",
     arreglo:"js/cancha.js _cvAccion, _cvControlar (pie/muslo/pecho), _cvCabezazo, _cvDividida, _cvQuite · js/cancha3d.js C3D_ACCIONES, _c3dGesto",
-    fn:function(){
+    fn:function(){ return _dazar(function(){
       if(typeof _cvAccion!=="function"||typeof _cvCabezazo!=="function") return _dmal("faltan las acciones en cancha.js (_cvAccion/_cvCabezazo)");
       /* 7.9130 · 18 minutos de muestra (con 6 el azar daba 2 cabezazos de vez en cuando: falla sin bug) */
       const n=devAccionesCancha(1080), f=[], g=k=>n[k]||0;
@@ -1380,7 +1380,7 @@ if(typeof devDoctorRegistrar==="function"){
       if(typeof _c3dClave==="function"&&/JSON\.parse|JSON\.stringify/.test(String(_c3dClave))) f.push("_c3dClave copia con JSON en cada cuadro: en el compu papa traba");
       const txt="18 min: "+pases+" pases · "+aire+" cabezazos · "+pecho+" pecho/muslo · "+suelo+" divididas/quites · "+rem+" remates";
       return f.length?_dmal(f.length+" problema(s)",f.concat([txt])):_dok(txt);
-    }});
+    }); }});
   /* 7.9128 · la potencia es una línea que va y viene: verde bien, roja muy fuerte; el buen pateador la tiene más lenta */
   devDoctorRegistrar({id:"medidor_potencia", area:"interfaz", n:"Balón parado 3D: la potencia es una línea que va y viene (verde bien, roja muy fuerte)",
     arreglo:"js/bp3d.js medidorPotencia, medidorValor, medidorPeriodo, MEDIDOR_ZONAS · bp3dJugar (Espacio/click paran la línea)",
