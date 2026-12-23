@@ -50,7 +50,8 @@ function idsDockMovil(){
 function pintarDock(){
   const d=$("#dock"); if(!d) return;
   const partido=document.body.classList.contains("en-partido");
-  const on=!!(E&&esMovil()&&!partido);
+  /* 7.9161 · sin club no hay nada que jugar: «Jugar» abría el partido del club que ya te había echado */
+  const on=!!(E&&esMovil()&&!partido&&!(E.carrera&&(E.carrera.enParo||E.carrera.fin)));
   document.body.classList.toggle("con-dock", on);
   if(!on){ d.classList.add("oculto"); d.innerHTML=""; return; }
   d.classList.remove("oculto");
@@ -280,7 +281,7 @@ function _renderCuerpo(){
       _bav.title=(typeof fechaTxt==="function"?fechaTxt(_pa.f):"");
     }
   }
-  { const br=document.getElementById("btnRapido"); if(br) br.classList.toggle("oculto",!E); }
+  { const br=document.getElementById("btnRapido"); if(br) br.classList.toggle("oculto",!E||!!(E.carrera&&(E.carrera.enParo||E.carrera.fin))); }
   if(!E){
     /* 7.61 · Ajustes accesibles SIN partida activa: borrar guardados, tema,
        cargar respaldo, sin tener que entrar a un club primero. */
@@ -1207,7 +1208,7 @@ function hacerJugadaPoder(j){
   E.flags=E.flags||{}; E.flags["jp_"+j.id+"_"+E.anio]=true;   /* 7.9050 · una vez por temporada */
   const malo=Math.random()<probMalaJugada(j);
   const res=malo?j.malo:j.bueno;
-  if(res.ef) aplicarEfectos(res.ef);
+  if(res.ef) aplicarEfectos(aEscala(res.ef));
   if(res.grupos) aplicarGrupos(res.grupos);
   if(res.rep) aplicarRep(res.rep);
   if(res.mod) E.mods.push({id:res.mod.id,n:res.mod.n,hasta:E.anio+(res.mod.anios||1),ef:res.mod.ef||{}});
@@ -1482,13 +1483,13 @@ function vistaFinanzas(){
   /* --- flujo de caja semanal itemizado --- */
   if(typeof ingresosAnuales==="function" && typeof egresosAnuales==="function"){
     const ia=ingresosAnuales(), ea=egresosAnuales();
-    const s=x=>Math.round(x/40); /* anual → semanal */
+    const s=x=>{ const w=x/40; return w<10?Math.round(w*10)/10:Math.round(w); }; /* anual → semanal */
     const pf=panel("Flujo de caja semanal","📊","agua");
     const t=el("table"); t.className="flujo";
     t.innerHTML="<thead><tr><th>Concepto</th><th class='n'>Semanal</th></tr></thead>";
     const tb=el("tbody");
     const linea=(n,val,neg)=>{ const tr=el("tr"); tr.innerHTML="<td>"+n+"</td><td class='n' style='color:"+(neg?"#b23":"#178a3a")+"'>"+(neg?"−":"+")+plata(Math.abs(val))+"</td>"; tb.appendChild(tr); };
-    linea("Derechos de TV",s(ia.tv)); linea("Sponsors",s(ia.sponsors)); linea("Socios/abonos",s(ia.socios));
+    if(ia.tv) linea("Derechos de TV",s(ia.tv)); linea("Sponsors",s(ia.sponsors)); linea("Socios/abonos",s(ia.socios));
     if(ia.digital) linea("Digital/redes",s(ia.digital));
     linea("Planilla (sueldos)",s(ea.planilla),true); linea("Operación/estadio",s(ea.operacion),true); linea("Intereses de deuda",s(ea.intereses),true);
     if(ea.cm) linea(((E.anio||2026)>=2010?"Community Manager":"Comunicaciones")+" (sueldo)",Math.round(ea.cm/40*10)/10,true);
@@ -2681,36 +2682,6 @@ function vistaCarrera(){
     E.titulos.forEach(t=>pt.cuerpo.appendChild(fila("🏆",t)));
   }
   v.appendChild(pt);
-}
-function pantallaSinClub(){
-  const p=panel("Estás sin club","🚪","alerta");
-  p.cuerpo.appendChild(el("h2","tit","Te destituyeron"));
-  p.cuerpo.appendChild(el("p",null,E.carrera.motivo));
-  const _info=id=>((typeof CLUB_INFO_2026!=="undefined"&&CLUB_INFO_2026[id])||CLUB_INFO[id]||{n:id,esc:"⚽",desc:""});
-  const btn=(id,anioForz)=>{ const inf=_info(id); const b=el("button","op");
-    b.innerHTML='<div class="t">'+(inf.esc||"⚽")+" "+inf.n+'</div>'+(inf.desc?'<div class="d">'+inf.desc+'</div>':'');
-    b.onclick=()=>{ aceptarClub(id,anioForz); SEC="escritorio"; render(); aviso("Nuevo desafío: "+inf.n); }; return b; };
-  const quemado=(estadoCarrera()!=="ok");
-  const ofertas=quemado?[]:ofertasDeTrabajo();
-  if(ofertas.length){
-    p.cuerpo.appendChild(el("h3","sub","Ofertas sobre la mesa"));
-    ofertas.forEach(o=>p.cuerpo.appendChild(btn(o.id)));
-  }
-  /* 7.59 · SIEMPRE hay salida por abajo: la división más baja te da una chance.
-     Nunca hay game over forzado; retirarse es una decisión tuya, no un castigo. */
-  const rescate=(typeof ofertaDeRescate==="function")?ofertaDeRescate():[];
-  if(rescate.length){
-    p.cuerpo.appendChild(el("h3","sub",ofertas.length?"… o volver a empezar desde abajo":"Empezar de nuevo desde abajo"));
-    p.cuerpo.appendChild(el("p","mini",quemado
-      ?"Tu nombre está quemado arriba, pero en la Segunda División te dan la oportunidad de reconstruirte. De acá para arriba."
-      :"Si quieres el desafío de subir desde el fondo, la Segunda te espera."));
-    rescate.forEach(o=>p.cuerpo.appendChild(btn(o.id,2026)));
-  }
-  const b=el("button","btn-aqua ancho gris","Retirarme del fútbol");
-  b.style.marginTop="8px";
-  b.onclick=()=>{ if(confirm("¿Seguro que quieres retirarte? Puedes seguir dirigiendo desde la Segunda División en vez de terminar la carrera.")){ finDeCarrera("Decidiste no seguir."); render(); } };
-  p.cuerpo.appendChild(b);
-  return p;
 }
 function pantallaFinCarrera(){
   const p=panel("Fin de la carrera","🏁");
@@ -4575,8 +4546,8 @@ function simularTemporadasSync(nTemps){
       }
       if(typeof riesgoDestitucion==="function" && riesgoDestitucion()){
         if(typeof destituir==="function") destituir("Simulación: el directorio cerró el ciclo tras "+E.anio+".");
-        const of=(typeof ofertaDeRescate==="function")?ofertaDeRescate():[];
-        if(of.length && typeof aceptarClub==="function"){ aceptarClub(of[0].id, E.anio+1); }
+        const of=(estadoCarrera()==="ok"?ofertasDeTrabajo():[]).concat(ofertaDeRescate());
+        if(of.length){ aceptarClub(of[0].id); }
         else { if(typeof finDeCarrera==="function") finDeCarrera("Sin club para seguir dirigiendo."); else E.carrera.fin=true; freno="sin club para seguir"; break; }
       } else if(typeof nuevoAnio==="function"){ nuevoAnio(); }
       temps++;
@@ -4675,8 +4646,8 @@ function simularTemporadasAsync(nTemps){
       }
       if(typeof riesgoDestitucion==="function" && riesgoDestitucion()){
         if(typeof destituir==="function") destituir("Simulación: el directorio cerró el ciclo tras "+E.anio+".");
-        const of=(typeof ofertaDeRescate==="function")?ofertaDeRescate():[];
-        if(of.length && typeof aceptarClub==="function"){ aceptarClub(of[0].id, E.anio+1); }
+        const of=(estadoCarrera()==="ok"?ofertasDeTrabajo():[]).concat(ofertaDeRescate());
+        if(of.length){ aceptarClub(of[0].id); }
         else { if(typeof finDeCarrera==="function") finDeCarrera("Sin club para seguir dirigiendo."); else E.carrera.fin=true; freno="sin club para seguir"; return fin(); }
       } else if(typeof nuevoAnio==="function"){ nuevoAnio(); }
       temps++;

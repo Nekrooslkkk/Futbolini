@@ -358,3 +358,7 @@ html body:not(#e8) .picker-grid .icono{ display:flex; flex-direction:column; ali
 .elige8{ display:flex; align-items:center; justify-content:center; gap:14px; padding:6px 0 2px } .elige8 .esc-img{ width:64px !important; height:64px !important }
 /* 7.9160 · en Claro el brillo casi blanco se comía la letra blanca del botón fuerte */
 html body.e8:not(#e8)[data-tema="claro"] .btn-aqua.verde::after{ opacity:.35 }
+/* 7.9161 · ofertas de trabajo: escudo a la izquierda, club y división a la derecha */
+.oferta-club{ display:flex; align-items:center; gap:12px; width:100%; margin-bottom:8px }
+.oferta-club > span:last-child{ min-width:0; flex:1 } .oferta-club .t,.oferta-club .d{ display:block } .oferta-club .d{ font-size:12.5px; line-height:1.4 }
+.oferta-club::before{ align-self:center }

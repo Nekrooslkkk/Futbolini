@@ -45,8 +45,10 @@ function ingresoPersonalSemanal(){
   const extra=base*(0.06*tit+0.03*(gen-1));
   /* 7.9158 · en los años amateur (planilla de 67 M) un par de títulos y el redondeo dejaban al DT cobrando más de un tercio del plantel */
   const pl=(typeof planillaAnualClub==="function")?planillaAnualClub(E):0, v=base+extra;
-  if(pl>0&&v<1) return Math.max(0.2, Math.round(Math.min(v,pl*0.33/52)*100)/100);
-  return Math.max(0.3, Math.round(v*10)/10);
+  /* 7.9161 · y con 13 títulos en un grande también: +6 % por título, sin tope, llegó a 26 M por semana con planilla de 3.867 M al año */
+  const t=pl>0?Math.min(v,pl*0.3/52):v;
+  if(pl>0&&t<1) return Math.max(0.2, Math.round(t*100)/100);
+  return Math.max(0.3, Math.round(t*10)/10);
 }
 /* lo que cuesta vivir, a la escala de tu sueldo (un DT de Segunda no paga cenas de 30 M) */
 function factorVida(){

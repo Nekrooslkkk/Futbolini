@@ -286,6 +286,8 @@ function generarJugador(rr,nivelBase,pos,edad){
     rasgos:rasgos,forma:65+Math.round(rr()*15),moral:65+Math.round(rr()*15),real:false,
     contrato:{hasta:0},lesion:0,goles:0,partidos:0,tarjetas:0};
 }
+/* 7.9161 · en un plantel generado el de 18 no juega como el de 27: lo que le falta queda como techo (en 1925 partías con uno de 19 y nivel 90) */
+function aterrizarJoven(j){ const baja={18:12,19:9,20:6,21:3}[j.edad]||0; if(baja){ j.proy=Math.max(j.proy,j.nivel); j.nivel=Math.max(28,j.nivel-baja); } return j; }
 /* Arma un plantel: nombres reales si hay. No rellena con gente inventada si ya hay 16+. */
 function armarPlantel(clubId,anio,nivelBase){
   const out=[];
@@ -297,7 +299,7 @@ function armarPlantel(clubId,anio,nivelBase){
     let i=0;
     const tope=reales?18:22;
     while(out.length<tope && i<faltan.length*3){
-      out.push(generarJugador(rr,nivelBase||60,faltan[i%faltan.length]));
+      out.push(aterrizarJoven(generarJugador(rr,nivelBase||60,faltan[i%faltan.length])));
       i++;
     }
   }

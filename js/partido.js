@@ -1996,7 +1996,7 @@ function terminarPartido(P){
     if(r<0.35){
       aplicarGrupos({prensa:-18,hinchada:-10,anfp:-16,comunidad:-8,directorio:-10});
       aplicarRep({credibilidad:-16,publica:-10});
-      const multa=80; aplicarEfectos({plata:-multa,prestigio:-6});
+      const multa=montoEra(80); aplicarEfectos({plata:-multa,prestigio:-6});
       if(E.flags) E.flags.dopingEscandalos=(E.flags.dopingEscandalos||0)+1;
       notificar({t:"ESCÁNDOLO DE DOPAJE",tipo:"malo",
         d:"Un control dio positivo. Estalla el escándalo: multa de "+plata(multa)+", cae tu credibilidad y la prensa te destroza. Esto queda en tu prontuario."});
@@ -2140,8 +2140,8 @@ function resolverCopa(part,yo,otro){
     aplicarGrupos({hinchada:22,socios:14,camarin:18,directorio:20,prensa:14,comunidad:10,anfp:6,sponsors:16,tecnico:15});
     aplicarRep({publica:25,credibilidad:15});
   } else {
-    aplicarEfectos({plata:130});
-    notificar({t:"Avanza en "+torneo,d:"El club supera "+k+" ("+acc.gf+"-"+acc.gc+"). Entran "+plata(130)+" por premios y sube la moral.",tipo:"bueno"});
+    aplicarEfectos({plata:montoEra(130)});
+    notificar({t:"Avanza en "+torneo,d:"El club supera "+k+" ("+acc.gf+"-"+acc.gc+"). Entran "+plata(montoEra(130))+" por premios y sube la moral.",tipo:"bueno"});
     aplicarEfectos({moral:5,prestigio:3});
   }
 }

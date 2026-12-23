@@ -288,8 +288,8 @@ function resumenSimulacion(desde){
   envolver("nuevoAnio",o=>function(){ try{ archivoCerrar(); }catch(e){ console.error("archivo:",e); }
     const r=o.apply(this,arguments); try{ if(E&&E.archivo) E.archivo.actual=null; archivoActual(true); }catch(e){} return r; });
   /* cambiar de club (oferta, despido, rescate) arma una partida nueva: el archivo viaja contigo, como los títulos */
-  envolver("aceptarClub",o=>function(){ let A=null; try{ archivoCerrar(); A=E&&E.archivo; }catch(e){}
-    const r=o.apply(this,arguments); try{ if(E&&A){ A.actual=null; E.archivo=A; archivoActual(true); } }catch(e){} return r; });
+  envolver("aceptarClub",o=>function(){ const A=E&&E.archivo, club=E&&E.club;   /* 7.9161 · el año lo cierra nuevoAnio() adentro; si no hubo cambio, no se toca */
+    const r=o.apply(this,arguments); try{ if(E&&A&&E.club!==club){ A.actual=null; E.archivo=A; archivoActual(true); } }catch(e){} return r; });
   envolver("nuevaPartida",o=>function(){ const r=o.apply(this,arguments); try{ if(E){ E.archivo={temps:[],actual:null}; archivoActual(true); } }catch(e){} return r; });
   /* épocas sin el calendario 2026 (1991, histórico): el visor va al final de la sección */
   envolver("vistaCalendario",o=>function(){ const r=o.apply(this,arguments);

@@ -1,4 +1,4 @@
-# CHECKLIST 8.00 — el camino (actualizado 23 dic 2026, 7.9160)
+# CHECKLIST 8.00 — el camino (actualizado 23 dic 2026, 7.9161)
 
 ## ROAD TO 8.00 · dónde estamos
 **Sin maquillaje:** lo que pediste para la 8.00 está construido. Queda pulir, y queda la puerta que ninguna IA puede abrir: que tú y tus amigos lo jueguen.
@@ -21,16 +21,17 @@
 - [x] Seguridad y partidas dañadas, robot que toca todo (7.9158)
 - [x] Mesa de negociación, contratos que vencen, mercado por época (7.9159). *(Cierra «negociación más viva».)*
 - [x] Camisetas y números reales de Primera y B, barra con jerarquía, once en la cancha (7.9160). *(Cierra «barra superior».)*
+- [x] Economía a diez años: montos a la escala del club y la época, y alguien pide la caja que sobra (7.9161)
+- [x] Cambiar de club sin reiniciar el mundo, con tres ofertas a la altura de tu nombre (7.9161)
 - [x] Historia real, con fuente, de 35 clubes: toda la Primera, toda la B y cuatro de Segunda (`js/data-historia-clubes.js`)
 - ~~Tutorial de 5 pasos~~: descartado por el autor («es como un tutorial infinito»). En su lugar, menos texto y ayudas que se abren si las pides.
 
 ### Lo que falta, en orden
-1. **Economía larga** → medir 10 temporadas en 20 clubes: caja, deuda y sueldos. Que ninguno se haga millonario solo ni quiebre sin culpa.
-2. **Voz por club en PLOP**: hoy la gente de Palestino y la de Cobreloa hablan parecido.
-3. **Contraste por tema**: pasada completa en Claro e Insano (los botones ya están, 7.9160).
-4. **Puerta 3**: volver a medir el celu barato.
-5. **Resultados reales 2026**, fechas 24 a 30, cuando haya una segunda fuente que los confirme.
-6. **Puerta 4** → tú.
+1. **Voz por club en PLOP**: hoy la gente de Palestino y la de Cobreloa hablan parecido.
+2. **Contraste por tema**: pasada completa en Claro e Insano (los botones ya están, 7.9160).
+3. **Puerta 3**: volver a medir el celu barato.
+4. **Resultados reales 2026**, fechas 24 a 30, cuando haya una segunda fuente que los confirme.
+5. **Puerta 4** → tú.
 
 ### Reglas para que cuatro IA no se pisen
 - Cada una trabaja en su rama y **Opus mezcla a `main`** después de correr las 5 pruebas (doctor, núcleo, dev, banco,

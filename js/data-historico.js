@@ -312,7 +312,7 @@ function dispararEscenarioFuturo(){
   if(!pool.length) return;
   var s=pool[Math.floor(Math.random()*pool.length)];
   ya.push(s.t); E.flags.escenariosFut=ya;
-  if(s.ef && typeof aplicarEfectos==="function") aplicarEfectos(s.ef);
+  if(s.ef && typeof aplicarEfectos==="function") aplicarEfectos(aEscala(s.ef));
   if(s.grupos && typeof aplicarGrupos==="function") aplicarGrupos(s.grupos);
   if(typeof notificar==="function") notificar({t:"El mundo cambió · "+s.t,tipo:"neutro",bandeja:true,
     d:s.txt+" No es un hecho histórico: es un escenario del modo futuro."});

@@ -64,7 +64,7 @@ function capituloActivo(){
 }
 function resolverStoryline(op){
   const ctx=capituloActivo(); if(!ctx||!op) return;
-  if(op.ef && typeof aplicarEfectos==="function") aplicarEfectos(op.ef);
+  if(op.ef && typeof aplicarEfectos==="function") aplicarEfectos(aEscala(op.ef));
   if(op.grupos && typeof aplicarGrupos==="function") aplicarGrupos(op.grupos);
   if(op.rep && typeof aplicarRep==="function") aplicarRep(op.rep);
   /* 7.9006 · un capítulo resuelto CAMBIA el presente: puede dejar una bandera viva

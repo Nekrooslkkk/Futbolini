@@ -82,8 +82,10 @@ try{
     await p.evaluate(()=>{ if(typeof cerrarModal==="function") cerrarModal(); }); await esperar(150);
     if(!caso.movil){
       const n1=await p.evaluate(()=>document.querySelectorAll(".vd-win:not(.vd-sale)").length);
-      await p.keyboard.press("Escape"); await esperar(220);
-      ok(await p.evaluate(()=>document.querySelectorAll(".vd-win").length)===n1-1,"Escape cierra la ventana de adelante");
+      /* 7.9161 · se espera a que pase, no 220 ms fijos: con el equipo cargado la ventana seguía en su animación de salida */
+      await p.waitForFunction(()=>!document.getElementById("capa-modal").children.length,null,{timeout:4000}).catch(()=>{});
+      await p.keyboard.press("Escape"); const bajo=await p.waitForFunction(n=>document.querySelectorAll(".vd-win").length===n,n1-1,{timeout:4000}).then(()=>true,()=>false);
+      ok(bajo,"Escape cierra la ventana de adelante");
     }
     /* cambiar de sección: no quedan ventanas flotando; al volver, vuelven */
     const quedan=await p.evaluate(()=>document.querySelectorAll(".vd-win").length);

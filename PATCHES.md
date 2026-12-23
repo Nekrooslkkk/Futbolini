@@ -6356,3 +6356,42 @@ teléfono real. El robot toca al azar: que pase en verde no prueba que no quede 
 
 **Estado:** `test/todo.sh` ✅ completo · doctor sano en 32 clubes · banco de 302 partidas × 3 temporadas sin fallas. Los diseños se simplifican (tramas y cuellos no están). Los uniformes de
 Segunda siguen siendo el par de colores del club, salvo Santiago Morning. No probado en un teléfono real.
+
+### 7.9161 — La plata a diez años y cambiar de club sin reiniciar el mundo
+
+**La plata (`js/caja-anual.js`, nuevo):**
+- **El error de fondo:** los montos de premios, decisiones y eventos eran fijos. A un club de 1925 con planilla de 88 M le pagaban 420 M por salir campeón y le entraban 334 M de televisión, cuando no
+  había televisión. A uno de Segunda le cobraban lo mismo que a Colo-Colo. Ahora todo pasa por la escala del club y de la época (`aEscala`, `montoEra`), y no hay ingresos de TV antes de 1962.
+- **La caja que sobra ya no se junta para siempre.** En enero alguien la pide:
+  - En una sociedad anónima, los accionistas: repartir, dar solo lo que manda la ley, o pelear para que se quede en cantera y estadio.
+  - En un club de socios, la asamblea: sede y otras ramas, cantera y estadio, o guardarla.
+- El 30 % sale del art. 79 de la Ley 18.046 (https://iura.cl/18046/79), que obliga a las sociedades anónimas **abiertas**. El juego lo exige solo a Colo-Colo, la U y Católica desde 2009. No encontré una
+  fuente que confirme cómo se aplica a las demás sociedades deportivas, así que ahí no se afirma.
+- Con la caja llena, los sueldos suben hasta 15 % al año: el camarín también lee el diario. El sueldo del técnico tiene tope según la planilla (llegaba a 26 M por semana).
+- Premio por campeonato según división y época.
+
+| Diez temporadas | Caja máxima antes | Ahora | Planilla |
+|---|---|---|---|
+| Colo-Colo 1925 | 4.598 M (en 5 años) | 391 M | 102 a 168 M |
+| Colo-Colo 2027 | 15.081 M | 8.862 M | unos 4.200 M |
+| River 2026 | 48.405 M | 18.500 M | 3.069 a 6.243 M |
+| Limache y Rengo | — | 19 a 105 M: viven justos | — |
+
+**Los juveniles:** suben con nivel de juvenil aunque la cantera esté al máximo, y completar el plantel a fin de año ya no regala figuras.
+
+**Cambiar de club (`js/cambio-club.js`, nuevo):** antes, aceptar otro club reiniciaba el fútbol entero. Volvían las divisiones del primer año y todos los planteles.
+- Ahora el año se cierra, lo que quedaba se juega sin ti y asumes en enero, en la división y con el plantel que ese club tiene hoy.
+- Llaman tres clubes a la altura de tu nombre, y son los mismos si recargas. El que te echó no llama en tres años.
+- Si vuelves, está la deuda que dejaste.
+- Sin club ya no aparece «Jugar»: abría el partido del club que te había echado.
+
+**Camisetas argentinas:** 19 clubes con titular y alternativa según su artículo en es.wikipedia. Estaban mal, entre otras, el short de Barracas y las de visita de San Lorenzo, Huracán y Vélez.
+
+**Doctor:** `economia_club`, `montos_a_escala`, `reparto_anual`, `juveniles_creibles`, `relleno_sin_espiral`, `mundo_sigue`, `sin_club_no_juega`, `ofertas_creibles`. Dieciocho sabotajes, los dieciocho acusados.
+Las partidas anteriores a 7.9161 no se tocan: la caja que juntaste es tuya. La prueba de Escape en `test/escritorio.mjs` esperaba 220 ms fijos y fallaba con el equipo cargado; ahora espera a que la ventana se cierre.
+
+**El medidor «tus partidos contra los de la IA» estaba midiendo mal:** repetía 200 veces el mismo partido. A Limache le tocaba Colo-Colo con viento y salía castigado. Ahora recorre el calendario entero con el
+ánimo en neutro. En 42 clubes chilenos la diferencia media es −0,06 puntos por partido, con un desvío de 0,08. Los de Segunda quedan unas décimas abajo (−0,14): anotado, dentro de lo tolerado.
+
+**Estado:** `test/todo.sh` ✅ completo · doctor sano en 32 clubes · 302 partidas × 3 temporadas y 80 partidas × 10 temporadas sin fallas · 12 partidas viejas cargan y siguen. Despidos en la primera temporada:
+20 % (18 % antes, 448 partidas cada una: diferencia dentro del azar).

@@ -135,7 +135,9 @@ function nuevaPartida(clubId,anio,modo,extra){
   /* 7.54 · no arrastrar la liga custom (ascenso/descenso) del save anterior:
      activarLiga corre ANTES de rehacer E, y si el E viejo traía ligaMod con el
      club anterior descendido, armaba un CLUB_POR_ID sin el club nuevo → crash. */
-  if(typeof E!=="undefined" && E) E.ligaMod=null;   /* la partida nueva nace sin _pid: un partido a medias de la anterior ya no cuenta */
+  /* 7.9161 · `extra.sigue`: cambias de club dentro del MISMO mundo (js/cambio-club.js): divisiones, planteles y zonas siguen como van */
+  const sigue=(extra&&extra.sigue)||null;
+  if(typeof E!=="undefined" && E && !sigue) E.ligaMod=null;   /* la partida nueva nace sin _pid: un partido a medias de la anterior ya no cuenta */
   let base=baseEra(anio);
   if(extra&&extra.epoca&&extra.epoca.liga) base=extra.epoca.liga;
   if(extra&&extra.categoria==="B") base="2026b";
@@ -148,13 +150,13 @@ function nuevaPartida(clubId,anio,modo,extra){
   if(typeof esClubC==="function" && esClubC(clubId) && (anio>=2010 || base===2026 || base==="2026c")) base="2026c";
   if(typeof esClubArg==="function" && esClubArg(clubId) && anio>=2010) base="arg2026";
   /* liga clonada / registrada: el club no está en Primera Chile */
-  if(!(extra&&extra.categoria) && !(extra&&extra.epoca&&extra.epoca.liga)){
+  if(!sigue && !(extra&&extra.categoria) && !(extra&&extra.epoca&&extra.epoca.liga)){
     const er=(typeof eraCustomDeClub==="function")?eraCustomDeClub(clubId):null;
     if(er){ base=er; if(anio<2010) anio=2026; }
   }
   /* 7.98 · un club que no jugó el Nacional 1991 no arranca en esa liga
      (Limache 2010, Segunda 2026, etc. no heredan Colo-Colo 1991). */
-  if(base===1991 && typeof clubJugoNacional91==="function" && !clubJugoNacional91(clubId)){
+  if(!sigue && base===1991 && typeof clubJugoNacional91==="function" && !clubJugoNacional91(clubId)){
     if(typeof esClubC==="function" && esClubC(clubId)) base="2026c";
     else if(typeof esClubB==="function" && esClubB(clubId)) base="2026b";
     else if(typeof esClubArg==="function" && esClubArg(clubId)) base="arg2026";
@@ -162,9 +164,10 @@ function nuevaPartida(clubId,anio,modo,extra){
     anio=2026;
   }
   /* 7.9157 · si ese año tiene su temporada escrita (js/temporada-AAAA.js), mandan sus divisiones, técnicos y planteles */
-  const T=(!(extra&&(extra.epoca||extra.categoria))&&typeof temporadaDe==="function")?temporadaDe(anio):null, dT=T?tempDivisionDe(T,clubId):null;
+  if(sigue) base=sigue.base;
+  const T=(!(sigue||(extra&&(extra.epoca||extra.categoria)))&&typeof temporadaDe==="function")?temporadaDe(anio):null, dT=T?tempDivisionDe(T,clubId):null;
   if(dT!=null) base=dT;
-  activarLiga(base, dT!=null?T:null);
+  if(sigue) activarLiga(base); else activarLiga(base, dT!=null?T:null);
   const D=datosEra(base);
   const info=D.info[clubId];
   /* 7.12 · red de seguridad: ese club no existe en esa época (ej: Coquimbo en 1991).
@@ -197,8 +200,9 @@ function nuevaPartida(clubId,anio,modo,extra){
     if(T.sud.indexOf(clubId)>=0) E.flags.cupoSud=true;
     if(T.supercopa&&T.supercopa.semis.some(s=>s.indexOf(clubId)>=0)) E.flags.superCopaCupo=true;
   }
+  if(sigue) Object.keys(sigue.estado).forEach(k=>{ if(sigue.estado[k]!==undefined) E[k]=sigue.estado[k]; });
   E.grupos=gruposDeInicio(clubId);
-  E.plantel=armarPlantel(clubId,anio,D.ind[clubId].plantel);
+  E.plantel=(sigue&&sigue.plantel)||armarPlantel(clubId,anio,D.ind[clubId].plantel);
   /* 7.00 · época histórica de gloria (leyendas): sobrescribe identidad/indicadores/caja */
   if(extra&&extra.epoca){
     const ep=extra.epoca;
@@ -209,7 +213,7 @@ function nuevaPartida(clubId,anio,modo,extra){
     E.epocaHist=ep.anio;
     E.seguidores=Math.round((E.ind.hinchada+E.ind.prestigio)*280);
   }
-  E.calendario=construirCalendario(clubId,anio,true);
+  E.calendario=construirCalendario(clubId,anio,sigue?anio===1992:true);
   E.precios=preciosDefault();
   reiniciarTabla();
   repartirDecisiones();
@@ -583,8 +587,8 @@ function aplicarInteraccion(op){
   if(op.capital && E.capital+op.capital<0) return {ok:false,msg:"No te alcanza el capital institucional."};
   if(op.plata && E.plata+op.plata<0) return {ok:false,msg:"No te alcanza la caja."};
   if(op.capital) aplicarEfectos({capital:op.capital});
-  if(op.plata) aplicarEfectos({plata:op.plata});
-  if(op.ef) aplicarEfectos(op.ef);
+  if(op.plata) aplicarEfectos({plata:montoEra(op.plata)});
+  if(op.ef) aplicarEfectos(aEscala(op.ef));
   if(op.grupos) aplicarGrupos(op.grupos);
   if(op.rep) aplicarRep(op.rep);
   if(op.flags) for(const k in op.flags) E.flags[k]=op.flags[k];
@@ -681,7 +685,7 @@ function procesarEncadenadas(){
       E.decPend.push({id:d.id,clave:clave,peso:p.peso||d.peso||"medio"});
       disparadas.push(d);
     } else {
-      if(d.ef) aplicarEfectos(d.ef);
+      if(d.ef) aplicarEfectos(aEscala(d.ef));
       if(d.grupos) aplicarGrupos(d.grupos);
       if(d.rep) aplicarRep(d.rep);
       aplicarBanderas(d);
@@ -777,7 +781,8 @@ function repartirDecisiones(){
 function requisitoCumplido(op){
   const r=op.req; if(!r) return {ok:true,txt:""};
   const faltan=[];
-  if(r.plata&&E.plata<r.plata) faltan.push("faltan "+plata(r.plata-E.plata));
+  const rp=aEscala(r,op.real).plata;   /* 7.9161 · a la escala de tu club */
+  if(rp&&E.plata<rp) faltan.push("faltan "+plata(rp-E.plata));
   if(r.capital&&E.capital<r.capital) faltan.push("falta capital institucional");
   if(r.grupo){ const g=E.grupos[r.grupo[0]]; if(!g||g.aprob<r.grupo[1]) faltan.push("necesitas apoyo de "+GRUPO_POR_ID[r.grupo[0]].n); }
   if(r.estatuto&&E.estatutos[r.estatuto[0]]!==r.estatuto[1]) faltan.push("requiere otro estatuto");
@@ -786,7 +791,7 @@ function requisitoCumplido(op){
 function textoRequisitos(op){
   const r=op.req; if(!r) return "";
   const p=[];
-  if(r.plata) p.push(plata(r.plata));
+  if(r.plata) p.push(plata(aEscala(r,op.real).plata));
   if(r.capital) p.push(r.capital+" de capital institucional");
   if(r.grupo) p.push("apoyo de "+GRUPO_POR_ID[r.grupo[0]].n);
   return p.length?("Requiere: "+p.join(" · ")):"";
@@ -811,10 +816,10 @@ function resolverDecision(dec,idx){
   const tier=score>=58?"bien":(score>=40?"mitad":"mal");
   const res=op[tier]||op.mitad||op.bien;
 
-  if(op.ef) aplicarEfectos(op.ef);
+  if(op.ef) aplicarEfectos(aEscala(op.ef,op.real));
   if(op.grupos) aplicarGrupos(op.grupos);
   if(op.rep) aplicarRep(op.rep);
-  if(res.ef) aplicarEfectos(res.ef);
+  if(res.ef) aplicarEfectos(aEscala(res.ef,op.real));
   if(res.grupos) aplicarGrupos(res.grupos);
   if(res.rep) aplicarRep(res.rep);
   (res.mods||[]).forEach(agregarMod);
@@ -898,14 +903,13 @@ function ejecutarAccion(a,dec){
     }
     case "ficharLibre":{
       const rr=azarFijo(semilla("libre"+E.anio+E.idx));
-      const j=generarJugador(rr,E.ind.plantel+4,elige(["DEF","VOL","DEL"]),ri(26,32));
+      const j=generarJugador(rr,nivelDeReferencia(),elige(["DEF","VOL","DEL"]),ri(26,32));
       j.contrato.hasta=E.anio+2; E.plantel.push(j);
       return "Se incorpora "+j.n+" ("+j.pos+", nivel "+j.nivel+").";
     }
     case "subirJuvenil":{
       const rr=azarFijo(semilla("juv"+E.anio+E.idx));
-      const j=generarJugador(rr,E.ind.cantera*0.8+10,elige(["DEF","VOL","DEL"]),ri(17,20));
-      j.proy=clamp(j.proy+12,40,96); j.contrato.hasta=E.anio+4; j.rasgos=["de la cantera"];
+      const j=juvenilDeCasa(rr,elige(["DEF","VOL","DEL"]),ri(17,20));
       E.plantel.push(j);
       return "Sube al primer equipo "+j.n+" ("+j.edad+" años, proyección "+j.proy+").";
     }
@@ -958,6 +962,32 @@ function reconquistarJugador(j){
   if(E.flags.reconquistas>=3 && typeof desbloquear==="function") desbloquear("reconquista");
   return {ok:true,costo:costo};
 }
+/* 7.9161 · con qué nivel sube un juvenil. Antes era «cantera × 0,8 + 12»: con la cantera llena un cabro de 17
+   debutaba con nivel 92 y se vendía en 10.565 millones. La referencia son los juveniles de los planteles
+   escritos a mano: mediana 42 a los 17, 52 a los 18, 56 a los 19 y 62 a los 20; techo 72 a 76, y el 10 % mejor
+   llega a 86. Una buena cantera no los apura: saca techos más altos y, de vez en cuando, uno distinto. */
+const JUV_NIVEL={16:37,17:42,18:50,19:55,20:60,21:62,22:63};
+function nivelJuvenil(rr,edad,cantera,fuerza){
+  const c=cantera==null?50:cantera, f=(fuerza==null?66:fuerza)-66;
+  const n=clamp(Math.round((JUV_NIVEL[edad]||62)+f*0.45+(c-55)*0.07+rr()*12-6),24,74);
+  let t=71+f*0.25+(c-55)*0.10+rr()*12-6;
+  if(rr()<0.02+c/1600) t+=8+rr()*7;            /* la joya: entre 1 de cada 50 y 1 de cada 12 */
+  return {nivel:n, proy:clamp(Math.max(n+4,Math.round(t)),30,94)};
+}
+function juvenilDeCasa(rr,pos,edad){
+  const j=generarJugador(rr,50,pos,edad), x=nivelJuvenil(rr,edad,E.ind.cantera,fuerzaTablaPropia());
+  const infl=(typeof inflacionEra==="function")?inflacionEra():1;
+  j.nivel=x.nivel; j.proy=x.proy; j.sueldo=Math.max(1,Math.round(x.nivel*x.nivel/110*infl*factorMercado()));
+  j.rasgos=["de la cantera"]; j.contrato.hasta=E.anio+4;
+  if(typeof valorMercado==="function") j.valor=valorMercado(j);
+  return j;
+}
+/* el préstamo foguea hasta el techo; pasado los 24 ya casi no mueve la aguja (antes daba +3 a +8 sin límite, cada año) */
+function mejoraCedido(j){ return Math.min((j.edad||25)<=24?ri(3,8):ri(0,2),Math.max(0,(j.proy||j.nivel)-j.nivel+2)); }
+/* qué nivel tiene «un jugador de este club»: el promedio de verdad, sin alejarse más de 8 de la fuerza del club.
+   E.ind.plantel sube con decisiones y eventos hasta 100: el relleno de fin de año llegaba con nivel 92 y el once de
+   Coquimbo terminaba en 96 de promedio sin fichar a nadie */
+function nivelDeReferencia(){ const m=mediaPlantel()||60, f=fuerzaTablaPropia(); return f==null?Math.min(m,E.ind.plantel||m):clamp(m,f-8,f+8); }
 function venderJugador(j,monto){
   monto=monto||Math.round(j.valor*rnd(.75,1.2));
   j.vendido=true; j.estado="vendido";
@@ -1124,9 +1154,10 @@ function ingresosAnuales(){
   /* 7.9029 · la TV se reparte parejo dentro de la división (como el CDF):
      el prestigio suma, pero no decide quién vive y quién muere */
   const tvBase=E.eraBase==="2026b"?150:(E.eraBase==="2026c"?60:260);
-  const tv=(tvBase+E.ind.prestigio*1.5)*(1+(modSuma("tv")||0));
-  const spo=(90+E.ind.prestigio*3.5)*(1+(modSuma("sponsor")||0));
-  const soc=(E.ind.socios*10)*(1+(modSuma("ingresoSocios")||0));
+  /* 7.9161 · en 1925 entraban 334 M por derechos de TV (no había TV) con una planilla de 101 M: todo va a la época */
+  const e=pesoEra(), tv=(E.anio||2026)<1962?0:(tvBase+E.ind.prestigio*1.5)*(1+(modSuma("tv")||0))*e;
+  const spo=(90+E.ind.prestigio*3.5)*(1+(modSuma("sponsor")||0))*e;
+  const soc=(E.ind.socios*10)*(1+(modSuma("ingresoSocios")||0))*e;
   const dig=(typeof ingresoDigital==="function")?ingresoDigital():0;
   return {tv:Math.round(tv),sponsors:Math.round(spo),socios:Math.round(soc),digital:dig};
 }
@@ -1139,7 +1170,7 @@ function sueldoCMAnual(){
 }
 function egresosAnuales(){
   const planilla=planillaAnual();
-  const oper=Math.round(100+E.ind.prestigio*2+E.ind.estadio*5+E.ind.hinchada*2);
+  const oper=Math.round((100+E.ind.prestigio*2+E.ind.estadio*5+E.ind.hinchada*2)*pesoEra());
   const inter=Math.round(E.deuda*(0.16+modSuma("interes")));
   return {planilla:planilla,operacion:oper,intereses:inter,cm:sueldoCMAnual()};
 }
@@ -1242,7 +1273,7 @@ function costoSemanal(){
 }
 function ingresoSemanal(){
   const i=ingresosAnuales();
-  return Math.round((i.tv+i.sponsors+i.socios+(i.digital||0))/40);
+  return Math.round((i.tv+i.sponsors+i.socios+(i.digital||0))/40*10)/10;
 }
 function aplicarEstatutosMod(){
   ESTATUTOS.forEach(cat=>{
@@ -1264,7 +1295,7 @@ const OBRAS_PLAN={
 };
 function costoObra(tipo){
   const base={mantencion:120, remodelacion:360, ampliacion:820}[tipo]||200;
-  return Math.round(base*(1+E.ind.estadio/140));   /* más caro cuanto mejor ya está */
+  return montoEra(base*(1+E.ind.estadio/140));   /* más caro cuanto mejor ya está */
 }
 function iniciarObra(tipo){
   if(E.obras) return {ok:false,msg:"Ya hay una obra en marcha."};
@@ -1370,7 +1401,7 @@ function tirarEvento(){
   const ev=eligePeso(posibles,x=>x.peso(E));
   if(!ev) return null;
   if(ev.op) return {tipo:"decision",ev:ev};
-  if(ev.ef) aplicarEfectos(ev.ef);
+  if(ev.ef) aplicarEfectos(aEscala(ev.ef));
   if(ev.grupos) aplicarGrupos(ev.grupos);
   if(ev.rep) aplicarRep(ev.rep);
   let extra=ev.accion?ejecutarAccion(ev.accion,ev):"";
@@ -1506,12 +1537,7 @@ function rellenarPlantelLista(minimo){
       ?azarFijo(semilla("lista"+E.anio+E.plantel.length+(E.club||"")))
       :Math.random;
     const pos=posCiclo[E.plantel.length%posCiclo.length];
-    const j=generarJugador(rr,(E.ind&&E.ind.plantel||60)-8, pos, 17+(E.plantel.length%6));
-    j.rasgos=j.rasgos||[];
-    if(j.rasgos.indexOf("cantera")<0) j.rasgos.push("cantera");
-    j.contrato=j.contrato||{};
-    if(!j.contrato.hasta) j.contrato.hasta=(E.anio||2026)+3;
-    E.plantel.push(j);
+    E.plantel.push(juvenilDeCasa(rr,pos,17+(E.plantel.length%6)));
   }
 }
 function procesarAscensoDescenso(){
@@ -1627,7 +1653,7 @@ function finDeTemporada(){
     if(E.plata>0 && (E.flags.desfalco||0)<=0) desbloquear("caja_sana");
   }
   /* premios */
-  let premio=[0,420,260,180,120][Math.min(4,pos)]||70;
+  const premio=premioLiga(pos);
   aplicarEfectos({plata:premio});
   const _divNom=(typeof _nombreDiv==="function")?_nombreDiv(E.eraBase):"Campeonato Nacional";
   /* en Segunda el pos===1 es el 1º de tu ZONA: el título dice la zona, no "campeón nacional" */
@@ -1641,7 +1667,7 @@ function finDeTemporada(){
   const copaGanada=E.flags.copaCampeon;
   const copaNom=E.flags.copaCampeonTorneo||"la Copa";   /* 7.71 · qué copa fue (Chile/Libertadores/Sudamericana) */
   const copaEsAmerica=/Libertadores|Sudamericana/i.test(copaNom);
-  if(copaGanada){ E.titulos.push(E.anio+" · "+copaNom); aplicarEfectos({prestigio:14,plata:600,hinchada:10}); aplicarRep({publica:14,credibilidad:10});
+  if(copaGanada){ E.titulos.push(E.anio+" · "+copaNom); aplicarEfectos({prestigio:14,plata:montoEra(600),hinchada:10}); aplicarRep({publica:14,credibilidad:10});
     if(typeof recordar==="function") recordar("titulo","levantaste "+copaNom+" con "+E.clubNombre,{peso:"alto",tono:"bueno"}); }
   /* evaluación del mandato */
   const ev=evaluarMandato(pos,campeon,copaGanada);
@@ -1686,9 +1712,10 @@ function nuevoAnio(){
       else if(jugoAlgo) delta=ri(0,3);
       else delta=ri(-3,1);                         /* casi no jugó → se estanca o retrocede */
       if(formaFin<55) delta-=2;                    /* le fue mal → crece mucho menos */
-      delta=Math.min(delta,Math.max(0,margen)+2);  /* no se dispara sobre su techo */
+      delta=Math.min(delta,Math.max(0,margen+2));  /* no pasa su techo por más de 2 (antes sumaba +2 cada año, para siempre) */
     } else if(j.edad<=28){
       delta=jugoMucho?ri(-1,2):ri(-3,0);
+      delta=Math.min(delta,Math.max(0,margen+2));  /* 7.9161 · a los 27 nadie pasa de largo su techo */
     } else if(j.edad>=30){
       delta=-ri(1,4)-(jugoMucho?0:1);              /* veterano que no sumó minutos, cae más */
     } else {
@@ -1712,8 +1739,8 @@ function nuevoAnio(){
   const vueltos=[];
   E.plantel.forEach(j=>{
     if(j.cedido && j.cedido.hasta<=E.anio){
-      const boost=ri(3,8); j.nivel=clamp(j.nivel+boost,20,97); j.proy=clamp(Math.max(j.proy,j.nivel+2),28,97);
-      vueltos.push(j.n+" (+"+boost+" → "+j.nivel+")"); j.cedido=null;
+      const boost=mejoraCedido(j); j.nivel=clamp(j.nivel+boost,20,97);
+      vueltos.push(j.n+(boost>0?" (+"+boost+" → "+j.nivel+")":" (igual, "+j.nivel+")")); j.cedido=null;
     }
   });
   if(vueltos.length) notificar({t:"Vuelven los cedidos",tipo:"bueno",d:"Regresan del préstamo con más rodaje: "+vueltos.join(", ")+".",bandeja:false});
@@ -1723,9 +1750,7 @@ function nuevoAnio(){
     E.plantel=E.plantel.filter(j=>j.edad<37);
     retirados.forEach(j=>{
       const rr=azarFijo(semilla("regen"+E.anio+j.n));
-      const joven=generarJugador(rr, E.ind.cantera*0.8+12, j.pos, ri(17,20));
-      joven.proy=clamp(joven.proy+10,40,95); joven.rasgos=["de la cantera"]; joven.contrato.hasta=E.anio+4;
-      E.plantel.push(joven);
+      E.plantel.push(juvenilDeCasa(rr,j.pos,ri(17,20)));
     });
     notificar({t:"Retiros y relevo generacional",tipo:"neutro",
       d:"Colgaron los botines: "+retirados.map(j=>j.n+" ("+j.edad+" años)").join(", ")+
@@ -1733,7 +1758,7 @@ function nuevoAnio(){
   }
   while(E.plantel.length<20){
     const rr=azarFijo(semilla("relleno"+E.anio+E.plantel.length));
-    E.plantel.push(generarJugador(rr,E.ind.plantel-6,elige(["DEF","VOL","DEL","ARQ"])));
+    E.plantel.push(generarJugador(rr,nivelDeReferencia()-6,elige(["DEF","VOL","DEL","ARQ"])));
   }
   if(typeof rellenarPlantelLista==="function") rellenarPlantelLista();
   E.ind.plantel=clamp(Math.round(mediaPlantel()),0,100);

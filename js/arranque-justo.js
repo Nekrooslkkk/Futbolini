@@ -67,7 +67,8 @@ function puntajeAyudante(op,est){
   const ef={}, rep={}, gr={};
   _ayudanteSuma(ef,op.ef,1); _ayudanteSuma(rep,op.rep,1); _ayudanteSuma(gr,op.grupos,1);
   [["bien",pBien],["mitad",pMitad],["mal",pMal]].forEach(([k,pr])=>{ const r=op[k]; if(!r) return; _ayudanteSuma(ef,r.ef,pr); _ayudanteSuma(rep,r.rep,pr); _ayudanteSuma(gr,r.grupos,pr); });
-  const esc=escalaCajaClub(est||E), num=v=>Number(v)||0;
+  if(typeof op.ayu==="number") return op.ayu;   /* 7.9161 · la opción ya dice cuánto le gusta al ayudante */
+  const esc=op.real?Math.max(0.05,escalaMontos()):1, num=v=>Number(v)||0;   /* 7.9161 · los montos ya se cobran a la escala del club (aEscala) */
   let s=0;
   s-=Math.max(0,num(ef.riesgo))*3; s+=Math.max(0,-num(ef.riesgo))*1;
   const pl=num(ef.plata)+num(op.plata)-num(op.costo);

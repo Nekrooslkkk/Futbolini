@@ -1,5 +1,5 @@
 "use strict";
-/* Futbolini · 7.9160 · 170 archivos en uno, armado por scripts/juntar.js (mismo código que js/papa-armar.js). NO SE EDITA A MANO: se editan los archivos de js/orden.txt y se corre node scripts/juntar.js */
+/* Futbolini · 7.9161 · 173 archivos en uno, armado por scripts/juntar.js (mismo código que js/papa-armar.js). NO SE EDITA A MANO: se editan los archivos de js/orden.txt y se corre node scripts/juntar.js */
 
 /* ==== js/util.js ==== */
 "use strict";
@@ -9,7 +9,7 @@
 
 
 
-var VERSION="7.9160";
+var VERSION="7.9161";
 try{ if(typeof document!=="undefined") document.title="Futbolini "+VERSION+" — Conducción de clubes chilenos"; }catch(e){}
 var $=(s,c)=>(c||document).querySelector(s);
 var $$=(s,c)=>Array.from((c||document).querySelectorAll(s));
@@ -2620,6 +2620,8 @@ function generarJugador(rr,nivelBase,pos,edad){
     contrato:{hasta:0},lesion:0,goles:0,partidos:0,tarjetas:0};
 }
 
+function aterrizarJoven(j){ const baja={18:12,19:9,20:6,21:3}[j.edad]||0; if(baja){ j.proy=Math.max(j.proy,j.nivel); j.nivel=Math.max(28,j.nivel-baja); } return j; }
+
 function armarPlantel(clubId,anio,nivelBase){
   const out=[];
   const reales=(PLANTELES_REALES[clubId]||{})[anio];
@@ -2630,7 +2632,7 @@ function armarPlantel(clubId,anio,nivelBase){
     let i=0;
     const tope=reales?18:22;
     while(out.length<tope && i<faltan.length*3){
-      out.push(generarJugador(rr,nivelBase||60,faltan[i%faltan.length]));
+      out.push(aterrizarJoven(generarJugador(rr,nivelBase||60,faltan[i%faltan.length])));
       i++;
     }
   }
@@ -6922,7 +6924,9 @@ function nuevaPartida(clubId,anio,modo,extra){
   
 
 
-  if(typeof E!=="undefined" && E) E.ligaMod=null;   
+  
+  const sigue=(extra&&extra.sigue)||null;
+  if(typeof E!=="undefined" && E && !sigue) E.ligaMod=null;   
   let base=baseEra(anio);
   if(extra&&extra.epoca&&extra.epoca.liga) base=extra.epoca.liga;
   if(extra&&extra.categoria==="B") base="2026b";
@@ -6935,13 +6939,13 @@ function nuevaPartida(clubId,anio,modo,extra){
   if(typeof esClubC==="function" && esClubC(clubId) && (anio>=2010 || base===2026 || base==="2026c")) base="2026c";
   if(typeof esClubArg==="function" && esClubArg(clubId) && anio>=2010) base="arg2026";
   
-  if(!(extra&&extra.categoria) && !(extra&&extra.epoca&&extra.epoca.liga)){
+  if(!sigue && !(extra&&extra.categoria) && !(extra&&extra.epoca&&extra.epoca.liga)){
     const er=(typeof eraCustomDeClub==="function")?eraCustomDeClub(clubId):null;
     if(er){ base=er; if(anio<2010) anio=2026; }
   }
   
 
-  if(base===1991 && typeof clubJugoNacional91==="function" && !clubJugoNacional91(clubId)){
+  if(!sigue && base===1991 && typeof clubJugoNacional91==="function" && !clubJugoNacional91(clubId)){
     if(typeof esClubC==="function" && esClubC(clubId)) base="2026c";
     else if(typeof esClubB==="function" && esClubB(clubId)) base="2026b";
     else if(typeof esClubArg==="function" && esClubArg(clubId)) base="arg2026";
@@ -6949,9 +6953,10 @@ function nuevaPartida(clubId,anio,modo,extra){
     anio=2026;
   }
   
-  const T=(!(extra&&(extra.epoca||extra.categoria))&&typeof temporadaDe==="function")?temporadaDe(anio):null, dT=T?tempDivisionDe(T,clubId):null;
+  if(sigue) base=sigue.base;
+  const T=(!(sigue||(extra&&(extra.epoca||extra.categoria)))&&typeof temporadaDe==="function")?temporadaDe(anio):null, dT=T?tempDivisionDe(T,clubId):null;
   if(dT!=null) base=dT;
-  activarLiga(base, dT!=null?T:null);
+  if(sigue) activarLiga(base); else activarLiga(base, dT!=null?T:null);
   const D=datosEra(base);
   const info=D.info[clubId];
   
@@ -6984,8 +6989,9 @@ function nuevaPartida(clubId,anio,modo,extra){
     if(T.sud.indexOf(clubId)>=0) E.flags.cupoSud=true;
     if(T.supercopa&&T.supercopa.semis.some(s=>s.indexOf(clubId)>=0)) E.flags.superCopaCupo=true;
   }
+  if(sigue) Object.keys(sigue.estado).forEach(k=>{ if(sigue.estado[k]!==undefined) E[k]=sigue.estado[k]; });
   E.grupos=gruposDeInicio(clubId);
-  E.plantel=armarPlantel(clubId,anio,D.ind[clubId].plantel);
+  E.plantel=(sigue&&sigue.plantel)||armarPlantel(clubId,anio,D.ind[clubId].plantel);
   
   if(extra&&extra.epoca){
     const ep=extra.epoca;
@@ -6996,7 +7002,7 @@ function nuevaPartida(clubId,anio,modo,extra){
     E.epocaHist=ep.anio;
     E.seguidores=Math.round((E.ind.hinchada+E.ind.prestigio)*280);
   }
-  E.calendario=construirCalendario(clubId,anio,true);
+  E.calendario=construirCalendario(clubId,anio,sigue?anio===1992:true);
   E.precios=preciosDefault();
   reiniciarTabla();
   repartirDecisiones();
@@ -7370,8 +7376,8 @@ function aplicarInteraccion(op){
   if(op.capital && E.capital+op.capital<0) return {ok:false,msg:"No te alcanza el capital institucional."};
   if(op.plata && E.plata+op.plata<0) return {ok:false,msg:"No te alcanza la caja."};
   if(op.capital) aplicarEfectos({capital:op.capital});
-  if(op.plata) aplicarEfectos({plata:op.plata});
-  if(op.ef) aplicarEfectos(op.ef);
+  if(op.plata) aplicarEfectos({plata:montoEra(op.plata)});
+  if(op.ef) aplicarEfectos(aEscala(op.ef));
   if(op.grupos) aplicarGrupos(op.grupos);
   if(op.rep) aplicarRep(op.rep);
   if(op.flags) for(const k in op.flags) E.flags[k]=op.flags[k];
@@ -7468,7 +7474,7 @@ function procesarEncadenadas(){
       E.decPend.push({id:d.id,clave:clave,peso:p.peso||d.peso||"medio"});
       disparadas.push(d);
     } else {
-      if(d.ef) aplicarEfectos(d.ef);
+      if(d.ef) aplicarEfectos(aEscala(d.ef));
       if(d.grupos) aplicarGrupos(d.grupos);
       if(d.rep) aplicarRep(d.rep);
       aplicarBanderas(d);
@@ -7564,7 +7570,8 @@ function repartirDecisiones(){
 function requisitoCumplido(op){
   const r=op.req; if(!r) return {ok:true,txt:""};
   const faltan=[];
-  if(r.plata&&E.plata<r.plata) faltan.push("faltan "+plata(r.plata-E.plata));
+  const rp=aEscala(r,op.real).plata;   
+  if(rp&&E.plata<rp) faltan.push("faltan "+plata(rp-E.plata));
   if(r.capital&&E.capital<r.capital) faltan.push("falta capital institucional");
   if(r.grupo){ const g=E.grupos[r.grupo[0]]; if(!g||g.aprob<r.grupo[1]) faltan.push("necesitas apoyo de "+GRUPO_POR_ID[r.grupo[0]].n); }
   if(r.estatuto&&E.estatutos[r.estatuto[0]]!==r.estatuto[1]) faltan.push("requiere otro estatuto");
@@ -7573,7 +7580,7 @@ function requisitoCumplido(op){
 function textoRequisitos(op){
   const r=op.req; if(!r) return "";
   const p=[];
-  if(r.plata) p.push(plata(r.plata));
+  if(r.plata) p.push(plata(aEscala(r,op.real).plata));
   if(r.capital) p.push(r.capital+" de capital institucional");
   if(r.grupo) p.push("apoyo de "+GRUPO_POR_ID[r.grupo[0]].n);
   return p.length?("Requiere: "+p.join(" · ")):"";
@@ -7598,10 +7605,10 @@ function resolverDecision(dec,idx){
   const tier=score>=58?"bien":(score>=40?"mitad":"mal");
   const res=op[tier]||op.mitad||op.bien;
 
-  if(op.ef) aplicarEfectos(op.ef);
+  if(op.ef) aplicarEfectos(aEscala(op.ef,op.real));
   if(op.grupos) aplicarGrupos(op.grupos);
   if(op.rep) aplicarRep(op.rep);
-  if(res.ef) aplicarEfectos(res.ef);
+  if(res.ef) aplicarEfectos(aEscala(res.ef,op.real));
   if(res.grupos) aplicarGrupos(res.grupos);
   if(res.rep) aplicarRep(res.rep);
   (res.mods||[]).forEach(agregarMod);
@@ -7685,14 +7692,13 @@ function ejecutarAccion(a,dec){
     }
     case "ficharLibre":{
       const rr=azarFijo(semilla("libre"+E.anio+E.idx));
-      const j=generarJugador(rr,E.ind.plantel+4,elige(["DEF","VOL","DEL"]),ri(26,32));
+      const j=generarJugador(rr,nivelDeReferencia(),elige(["DEF","VOL","DEL"]),ri(26,32));
       j.contrato.hasta=E.anio+2; E.plantel.push(j);
       return "Se incorpora "+j.n+" ("+j.pos+", nivel "+j.nivel+").";
     }
     case "subirJuvenil":{
       const rr=azarFijo(semilla("juv"+E.anio+E.idx));
-      const j=generarJugador(rr,E.ind.cantera*0.8+10,elige(["DEF","VOL","DEL"]),ri(17,20));
-      j.proy=clamp(j.proy+12,40,96); j.contrato.hasta=E.anio+4; j.rasgos=["de la cantera"];
+      const j=juvenilDeCasa(rr,elige(["DEF","VOL","DEL"]),ri(17,20));
       E.plantel.push(j);
       return "Sube al primer equipo "+j.n+" ("+j.edad+" años, proyección "+j.proy+").";
     }
@@ -7745,6 +7751,32 @@ function reconquistarJugador(j){
   if(E.flags.reconquistas>=3 && typeof desbloquear==="function") desbloquear("reconquista");
   return {ok:true,costo:costo};
 }
+
+
+
+
+var JUV_NIVEL={16:37,17:42,18:50,19:55,20:60,21:62,22:63};
+function nivelJuvenil(rr,edad,cantera,fuerza){
+  const c=cantera==null?50:cantera, f=(fuerza==null?66:fuerza)-66;
+  const n=clamp(Math.round((JUV_NIVEL[edad]||62)+f*0.45+(c-55)*0.07+rr()*12-6),24,74);
+  let t=71+f*0.25+(c-55)*0.10+rr()*12-6;
+  if(rr()<0.02+c/1600) t+=8+rr()*7;            
+  return {nivel:n, proy:clamp(Math.max(n+4,Math.round(t)),30,94)};
+}
+function juvenilDeCasa(rr,pos,edad){
+  const j=generarJugador(rr,50,pos,edad), x=nivelJuvenil(rr,edad,E.ind.cantera,fuerzaTablaPropia());
+  const infl=(typeof inflacionEra==="function")?inflacionEra():1;
+  j.nivel=x.nivel; j.proy=x.proy; j.sueldo=Math.max(1,Math.round(x.nivel*x.nivel/110*infl*factorMercado()));
+  j.rasgos=["de la cantera"]; j.contrato.hasta=E.anio+4;
+  if(typeof valorMercado==="function") j.valor=valorMercado(j);
+  return j;
+}
+
+function mejoraCedido(j){ return Math.min((j.edad||25)<=24?ri(3,8):ri(0,2),Math.max(0,(j.proy||j.nivel)-j.nivel+2)); }
+
+
+
+function nivelDeReferencia(){ const m=mediaPlantel()||60, f=fuerzaTablaPropia(); return f==null?Math.min(m,E.ind.plantel||m):clamp(m,f-8,f+8); }
 function venderJugador(j,monto){
   monto=monto||Math.round(j.valor*rnd(.75,1.2));
   j.vendido=true; j.estado="vendido";
@@ -7911,9 +7943,10 @@ function ingresosAnuales(){
   
 
   const tvBase=E.eraBase==="2026b"?150:(E.eraBase==="2026c"?60:260);
-  const tv=(tvBase+E.ind.prestigio*1.5)*(1+(modSuma("tv")||0));
-  const spo=(90+E.ind.prestigio*3.5)*(1+(modSuma("sponsor")||0));
-  const soc=(E.ind.socios*10)*(1+(modSuma("ingresoSocios")||0));
+  
+  const e=pesoEra(), tv=(E.anio||2026)<1962?0:(tvBase+E.ind.prestigio*1.5)*(1+(modSuma("tv")||0))*e;
+  const spo=(90+E.ind.prestigio*3.5)*(1+(modSuma("sponsor")||0))*e;
+  const soc=(E.ind.socios*10)*(1+(modSuma("ingresoSocios")||0))*e;
   const dig=(typeof ingresoDigital==="function")?ingresoDigital():0;
   return {tv:Math.round(tv),sponsors:Math.round(spo),socios:Math.round(soc),digital:dig};
 }
@@ -7926,7 +7959,7 @@ function sueldoCMAnual(){
 }
 function egresosAnuales(){
   const planilla=planillaAnual();
-  const oper=Math.round(100+E.ind.prestigio*2+E.ind.estadio*5+E.ind.hinchada*2);
+  const oper=Math.round((100+E.ind.prestigio*2+E.ind.estadio*5+E.ind.hinchada*2)*pesoEra());
   const inter=Math.round(E.deuda*(0.16+modSuma("interes")));
   return {planilla:planilla,operacion:oper,intereses:inter,cm:sueldoCMAnual()};
 }
@@ -8029,7 +8062,7 @@ function costoSemanal(){
 }
 function ingresoSemanal(){
   const i=ingresosAnuales();
-  return Math.round((i.tv+i.sponsors+i.socios+(i.digital||0))/40);
+  return Math.round((i.tv+i.sponsors+i.socios+(i.digital||0))/40*10)/10;
 }
 function aplicarEstatutosMod(){
   ESTATUTOS.forEach(cat=>{
@@ -8051,7 +8084,7 @@ var OBRAS_PLAN={
 };
 function costoObra(tipo){
   const base={mantencion:120, remodelacion:360, ampliacion:820}[tipo]||200;
-  return Math.round(base*(1+E.ind.estadio/140));   
+  return montoEra(base*(1+E.ind.estadio/140));   
 }
 function iniciarObra(tipo){
   if(E.obras) return {ok:false,msg:"Ya hay una obra en marcha."};
@@ -8157,7 +8190,7 @@ function tirarEvento(){
   const ev=eligePeso(posibles,x=>x.peso(E));
   if(!ev) return null;
   if(ev.op) return {tipo:"decision",ev:ev};
-  if(ev.ef) aplicarEfectos(ev.ef);
+  if(ev.ef) aplicarEfectos(aEscala(ev.ef));
   if(ev.grupos) aplicarGrupos(ev.grupos);
   if(ev.rep) aplicarRep(ev.rep);
   let extra=ev.accion?ejecutarAccion(ev.accion,ev):"";
@@ -8293,12 +8326,7 @@ function rellenarPlantelLista(minimo){
       ?azarFijo(semilla("lista"+E.anio+E.plantel.length+(E.club||"")))
       :Math.random;
     const pos=posCiclo[E.plantel.length%posCiclo.length];
-    const j=generarJugador(rr,(E.ind&&E.ind.plantel||60)-8, pos, 17+(E.plantel.length%6));
-    j.rasgos=j.rasgos||[];
-    if(j.rasgos.indexOf("cantera")<0) j.rasgos.push("cantera");
-    j.contrato=j.contrato||{};
-    if(!j.contrato.hasta) j.contrato.hasta=(E.anio||2026)+3;
-    E.plantel.push(j);
+    E.plantel.push(juvenilDeCasa(rr,pos,17+(E.plantel.length%6)));
   }
 }
 function procesarAscensoDescenso(){
@@ -8414,7 +8442,7 @@ function finDeTemporada(){
     if(E.plata>0 && (E.flags.desfalco||0)<=0) desbloquear("caja_sana");
   }
   
-  let premio=[0,420,260,180,120][Math.min(4,pos)]||70;
+  const premio=premioLiga(pos);
   aplicarEfectos({plata:premio});
   const _divNom=(typeof _nombreDiv==="function")?_nombreDiv(E.eraBase):"Campeonato Nacional";
   
@@ -8428,7 +8456,7 @@ function finDeTemporada(){
   const copaGanada=E.flags.copaCampeon;
   const copaNom=E.flags.copaCampeonTorneo||"la Copa";   
   const copaEsAmerica=/Libertadores|Sudamericana/i.test(copaNom);
-  if(copaGanada){ E.titulos.push(E.anio+" · "+copaNom); aplicarEfectos({prestigio:14,plata:600,hinchada:10}); aplicarRep({publica:14,credibilidad:10});
+  if(copaGanada){ E.titulos.push(E.anio+" · "+copaNom); aplicarEfectos({prestigio:14,plata:montoEra(600),hinchada:10}); aplicarRep({publica:14,credibilidad:10});
     if(typeof recordar==="function") recordar("titulo","levantaste "+copaNom+" con "+E.clubNombre,{peso:"alto",tono:"bueno"}); }
   
   const ev=evaluarMandato(pos,campeon,copaGanada);
@@ -8473,9 +8501,10 @@ function nuevoAnio(){
       else if(jugoAlgo) delta=ri(0,3);
       else delta=ri(-3,1);                         
       if(formaFin<55) delta-=2;                    
-      delta=Math.min(delta,Math.max(0,margen)+2);  
+      delta=Math.min(delta,Math.max(0,margen+2));  
     } else if(j.edad<=28){
       delta=jugoMucho?ri(-1,2):ri(-3,0);
+      delta=Math.min(delta,Math.max(0,margen+2));  
     } else if(j.edad>=30){
       delta=-ri(1,4)-(jugoMucho?0:1);              
     } else {
@@ -8499,8 +8528,8 @@ function nuevoAnio(){
   const vueltos=[];
   E.plantel.forEach(j=>{
     if(j.cedido && j.cedido.hasta<=E.anio){
-      const boost=ri(3,8); j.nivel=clamp(j.nivel+boost,20,97); j.proy=clamp(Math.max(j.proy,j.nivel+2),28,97);
-      vueltos.push(j.n+" (+"+boost+" → "+j.nivel+")"); j.cedido=null;
+      const boost=mejoraCedido(j); j.nivel=clamp(j.nivel+boost,20,97);
+      vueltos.push(j.n+(boost>0?" (+"+boost+" → "+j.nivel+")":" (igual, "+j.nivel+")")); j.cedido=null;
     }
   });
   if(vueltos.length) notificar({t:"Vuelven los cedidos",tipo:"bueno",d:"Regresan del préstamo con más rodaje: "+vueltos.join(", ")+".",bandeja:false});
@@ -8510,9 +8539,7 @@ function nuevoAnio(){
     E.plantel=E.plantel.filter(j=>j.edad<37);
     retirados.forEach(j=>{
       const rr=azarFijo(semilla("regen"+E.anio+j.n));
-      const joven=generarJugador(rr, E.ind.cantera*0.8+12, j.pos, ri(17,20));
-      joven.proy=clamp(joven.proy+10,40,95); joven.rasgos=["de la cantera"]; joven.contrato.hasta=E.anio+4;
-      E.plantel.push(joven);
+      E.plantel.push(juvenilDeCasa(rr,j.pos,ri(17,20)));
     });
     notificar({t:"Retiros y relevo generacional",tipo:"neutro",
       d:"Colgaron los botines: "+retirados.map(j=>j.n+" ("+j.edad+" años)").join(", ")+
@@ -8520,7 +8547,7 @@ function nuevoAnio(){
   }
   while(E.plantel.length<20){
     const rr=azarFijo(semilla("relleno"+E.anio+E.plantel.length));
-    E.plantel.push(generarJugador(rr,E.ind.plantel-6,elige(["DEF","VOL","DEL","ARQ"])));
+    E.plantel.push(generarJugador(rr,nivelDeReferencia()-6,elige(["DEF","VOL","DEL","ARQ"])));
   }
   if(typeof rellenarPlantelLista==="function") rellenarPlantelLista();
   E.ind.plantel=clamp(Math.round(mediaPlantel()),0,100);
@@ -14590,7 +14617,7 @@ function terminarPartido(P){
     if(r<0.35){
       aplicarGrupos({prensa:-18,hinchada:-10,anfp:-16,comunidad:-8,directorio:-10});
       aplicarRep({credibilidad:-16,publica:-10});
-      const multa=80; aplicarEfectos({plata:-multa,prestigio:-6});
+      const multa=montoEra(80); aplicarEfectos({plata:-multa,prestigio:-6});
       if(E.flags) E.flags.dopingEscandalos=(E.flags.dopingEscandalos||0)+1;
       notificar({t:"ESCÁNDOLO DE DOPAJE",tipo:"malo",
         d:"Un control dio positivo. Estalla el escándalo: multa de "+plata(multa)+", cae tu credibilidad y la prensa te destroza. Esto queda en tu prontuario."});
@@ -14734,8 +14761,8 @@ function resolverCopa(part,yo,otro){
     aplicarGrupos({hinchada:22,socios:14,camarin:18,directorio:20,prensa:14,comunidad:10,anfp:6,sponsors:16,tecnico:15});
     aplicarRep({publica:25,credibilidad:15});
   } else {
-    aplicarEfectos({plata:130});
-    notificar({t:"Avanza en "+torneo,d:"El club supera "+k+" ("+acc.gf+"-"+acc.gc+"). Entran "+plata(130)+" por premios y sube la moral.",tipo:"bueno"});
+    aplicarEfectos({plata:montoEra(130)});
+    notificar({t:"Avanza en "+torneo,d:"El club supera "+k+" ("+acc.gf+"-"+acc.gc+"). Entran "+plata(montoEra(130))+" por premios y sube la moral.",tipo:"bueno"});
     aplicarEfectos({moral:5,prestigio:3});
   }
 }
@@ -14951,51 +14978,6 @@ function destituir(motivo){
   guardar();
 }
 
-function ofertasDeTrabajo(){
-  const rep=E.rep.publica, cred=E.rep.credibilidad;
-  const puntaje=rep*0.7+cred*0.3+(E.titulos.length*4);
-  const posibles=[];
-  Object.keys(CLUB_INFO).forEach(id=>{
-    if(id===E.club) return;
-    const base=IND_BASE[id].prestigio;
-    
-    if(puntaje>=base*0.95) posibles.push({id:id,n:CLUB_INFO[id].n,exigencia:base});
-  });
-  if(E.flags.cisma) return [];
-  return posibles;
-}
-
-
-
-var PERSONALES=["perfil","personal","logros","sombra","records","dinastia","config","_slot","plopLikes","plopVerif"];
-function aceptarClub(id, anioForz){
-  const prev=E.rep, carrera=E.carrera, titulos=E.titulos, cronica=E.cronica;
-  const histo=E.historialAnual;
-  const anio=anioForz||E.anio, modo=E.modo;
-  const tuyo={}; PERSONALES.forEach(k=>{ if(E[k]!==undefined) tuyo[k]=E[k]; });
-  nuevaPartida(id,anio,modo);
-  Object.keys(tuyo).forEach(k=>{ E[k]=tuyo[k]; });
-  if(E.sombra){ E.sombra.ultEvento=-99; E.sombra.ultFavor=-99; }   
-  if(typeof normalizarEstado==="function") normalizarEstado();
-  E.rep=prev; E.carrera=carrera; E.carrera.club=id; E.carrera.desde=E.anio;
-  E.carrera.enParo=false; E.carrera.malos=0;
-  E.titulos=titulos; E.cronica=cronica;
-  if(Array.isArray(histo)) E.historialAnual=histo;
-  aplicarGrupos({directorio:10,prensa:5});
-  guardar();
-}
-
-
-function divisionMasBaja(){
-  if(typeof LIGA_C_2026!=="undefined" && LIGA_C_2026.length) return LIGA_C_2026;
-  if(typeof LIGA_B_2026!=="undefined" && LIGA_B_2026.length) return LIGA_B_2026;
-  return (typeof LIGA_2026!=="undefined")?LIGA_2026:[];
-}
-function ofertaDeRescate(){
-  const pool=divisionMasBaja().filter(function(c){ return c.id!==E.club; });
-  const barajado=(typeof mezcla==="function")?mezcla(pool):pool.slice();
-  return barajado.slice(0,3);
-}
 function finDeCarrera(motivo){
   E.carrera.fin=true; E.carrera.motivoFin=motivo;
   guardar();
@@ -15004,6 +14986,158 @@ function estadoCarrera(){
   if(E.flags.cisma&&E.rep.publica<20) return "enemigo";
   if(E.rep.publica<12) return "enemigo";
   return "ok";
+}
+
+;
+/* ==== js/cambio-club.js ==== */
+"use strict";
+
+
+
+
+
+
+
+
+
+
+
+var PERSONALES=["perfil","personal","logros","sombra","records","dinastia","config","_slot","plopLikes","plopVerif"];
+
+var TU_CARRERA=["rep","repHist","carrera","titulos","cronica","historialAnual","timeline","memoria","estrellas","estrellasIni","_estRes","coincidencias","divergencias"];
+
+var DEL_MUNDO=["ligaMod","zonaSeg","tempBase","cpu","mundoSemilla","_simSal"];
+var VETO_CLUB=3;   
+
+function ligasDelMundo(){
+  const m=E.ligaMod, moderna=E.eraBase===2026||E.eraBase==="2026b"||E.eraBase==="2026c";
+  if(moderna&&m) return [2026,"2026b","2026c"].filter(k=>Array.isArray(m[k])).map(k=>({base:k,ids:m[k].slice()}));
+  return [{base:E.eraBase,ids:LIGA_ACT.map(c=>c.id)}];
+}
+function _ligaDe(id){ return ligasDelMundo().filter(l=>l.ids.indexOf(id)>=0)[0]||null; }
+function nombreLigaDe(base){ return base==="2026b"||base==="2026c"?_nombreDiv(base):(typeof base==="number"?"Primera División":((typeof ERA==="object"&&ERA[base]&&ERA[base].n)||"la liga")); }
+
+function puestoDe(id){
+  let tab=(E.tabla&&E.tabla[id])?E.tabla:null;
+  if(!tab) Object.keys((E.mundo&&E.mundo.ligas)||{}).forEach(k=>{ const L=E.mundo.ligas[k]; if(L&&L.tab&&L.tab[id]) tab=L.tab; });
+  if(!tab||!Object.keys(tab).some(k=>(tab[k].pj||tab[k].pts||0)>0)) return 0;
+  const o=Object.keys(tab).sort((a,b)=>(tab[b].pts-tab[a].pts)||((tab[b].gf-tab[b].gc)-(tab[a].gf-tab[a].gc))||(tab[b].gf-tab[a].gf)||(a<b?-1:1));
+  return o.indexOf(id)+1;
+}
+
+function exigenciaDe(id,base){
+  const f=_fuerzaClubId(id);
+  if(base==="2026c") return 0;
+  if(base==="2026b") return clamp(Math.round((f-48)*1.3),4,34);
+  if(base===2026) return Math.max(18,Math.round((f-50)*1.7));
+  return Math.max(0,Math.round((f-52)*1.6));
+}
+function pesoDeTuNombre(){ return E.rep.publica*0.7+E.rep.credibilidad*0.3+Math.min(24,(E.titulos||[]).length*4); }
+
+function clubTeVeta(id){ return id===E.club||(typeof esClasico==="function"&&esClasico({rivalId:id}))||((E.carrera&&E.carrera.clubes)||[]).some(c=>c.club===id&&E.anio-(c.hasta||0)<VETO_CLUB); }
+function _azarOferta(que){ return azarFijo(semilla("oferta|"+que+"|"+E.club+"|"+E.anio+"|"+((E.carrera&&E.carrera.despidos)||0)+"|"+(E.mundoSemilla||""))); }
+function _revolver(l,rr){ const a=l.slice(); for(let i=a.length-1;i>0;i--){ const k=Math.floor(rr()*(i+1)), t=a[i]; a[i]=a[k]; a[k]=t; } return a; }
+function _clubesPosibles(){
+  const info=datosEra(E.eraBase).info, out=[];
+  ligasDelMundo().forEach(l=>l.ids.forEach(id=>{ if(info[id]&&!clubTeVeta(id)) out.push({id:id,n:info[id].n,base:l.base,exigencia:exigenciaDe(id,l.base)}); }));
+  return out;
+}
+
+
+function ofertasDeTrabajo(){
+  if(!E||E.flags.cisma) return [];
+  const mia=_ligaDe(E.club), p=Math.min(pesoDeTuNombre(),(mia?exigenciaDe(E.club,mia.base):0)+14+(E.titulos||[]).length*5);
+  const van=_clubesPosibles().filter(c=>c.exigencia>0&&c.exigencia<=p).sort((a,b)=>(b.exigencia-a.exigencia)||(a.id<b.id?-1:1)).slice(0,10);
+  return _revolver(van,_azarOferta("nombre")).slice(0,3).sort((a,b)=>b.exigencia-a.exigencia);
+}
+
+function ofertaDeRescate(){
+  if(!E) return [];
+  const L=ligasDelMundo(), fondo=L[L.length-1].base, ya=ofertasDeTrabajo().map(o=>o.id);
+  const pool=_clubesPosibles().filter(c=>c.base===fondo&&ya.indexOf(c.id)<0).sort((a,b)=>(_fuerzaClubId(a.id)-_fuerzaClubId(b.id))||(a.id<b.id?-1:1)).slice(0,8);
+  return _revolver(pool,_azarOferta("fondo")).slice(0,2);
+}
+function temporadaCerrada(){ return !!(E&&E.cronica&&E.cronica[0]&&E.cronica[0].anio===E.anio); }
+function _tomar(llaves){ const o={}; llaves.forEach(k=>{ if(E[k]!==undefined) o[k]=clonarPartida(E[k]); }); return o; }
+
+function terminarSinTi(){
+  const mio=_tomar(PERSONALES.concat(TU_CARRERA)), bulk=E._bulkSim, no=E.flags.diosNoEchar;
+  E._bulkSim=true; E.flags.diosNoEchar=true; E.carrera.enParo=false;
+  for(let k=0;k<12&&proximoPartido();k++){ if(E.dinastia) E.dinastia.sucesionPendiente=false; if(typeof delegarCrisis==="function") delegarCrisis(); avanzarRapido(true); }
+  finDeTemporada();
+  if(E.liguillaPend){ const s=simularLiguilla(E.liguillaPend.rival,0); liguillaResolverAscenso(s.gano); }
+  const puesto=puestoDe(E.club);
+  Object.keys(mio).forEach(k=>{ E[k]=mio[k]; });
+  E._bulkSim=bulk; if(no===undefined) delete E.flags.diosNoEchar; else E.flags.diosNoEchar=no;
+  return puesto;
+}
+
+function _plantelRecibido(id){
+  const pl=(cpuPlantel(id)||[]).filter(j=>j&&j.n);
+  if(pl.length<16) return null;
+  const rr=azarFijo(semilla("recibo|"+id+"|"+E.anio));
+  return pl.map(j=>{ const x=Object.assign({},j,{vendido:false,cedido:null,goles:0,partidos:0,tarjetas:0,amarillas:{},lesion:0,minutosTemporada:0,forma:j.forma||68,moral:j.moral||68,rasgos:(j.rasgos||[]).slice(),contrato:Object.assign({},j.contrato)});
+    ["precio","pidesueldo","club","clubId","estado","ventaFin","futura","promesaRol","prestamo"].forEach(k=>{ delete x[k]; });
+    if((x.contrato.hasta||0)<=E.anio) x.contrato.hasta=E.anio+1+Math.floor(rr()*3);
+    return x; });
+}
+function aceptarClub(id){
+  if(!E||id===E.club) return false;
+  const viejo=E.club, viejoN=E.clubNombre, medio=!temporadaCerrada();
+  const puestoViejo=medio?terminarSinTi():puestoDe(viejo), puestoNuevo=puestoDe(id), liga=_ligaDe(id);
+  const cupos=(liga&&typeof cuposDesdeTemporada==="function"&&puestoNuevo&&liga.base!=="2026c"&&E.eraBase!=="arg2026")?cuposDesdeTemporada(puestoNuevo,false,liga.base==="2026b"):{};
+  if(!liga) return false;
+  
+  const paso=((E.carrera&&E.carrera.clubes)||[]).filter(c=>c.club===viejo).pop();
+  if(paso) paso.dejo={plata:Math.round(E.plata),deuda:Math.round(E.deuda)};
+  E.carrera.enParo=false;
+  nuevoAnio();
+  const tuyo=_tomar(PERSONALES.concat(TU_CARRERA)), estado=_tomar(DEL_MUNDO), modo=E.modo, anio=E.anio, seBajo=!!(E.flags&&E.flags.diosNoEchar);
+  const plantel=_plantelRecibido(id), quedan=E.plantel.filter(j=>j&&!j.vendido).map(j=>Object.assign({},j,{cedido:null}));
+  estado.flags={cupoLib:!!cupos.lib&&(liga.base===2026||liga.base==="2026b"),cupoSud:!!cupos.sud};
+  if(estado.cpu&&estado.cpu.sq){ delete estado.cpu.sq[id]; if(quedan.length>=14) estado.cpu.sq[viejo]=quedan; }
+  const ok=nuevaPartida(id,anio,modo,{sigue:{base:liga.base,estado:estado,plantel:plantel}});
+  Object.keys(tuyo).forEach(k=>{ E[k]=tuyo[k]; });
+  if(ok===false||E.club!==id) return false;
+  if(E.sombra){ E.sombra.ultEvento=-99; E.sombra.ultFavor=-99; }   
+  if(seBajo) E.flags.diosNoEchar=true;
+  if(typeof normalizarEstado==="function") normalizarEstado();
+  E.carrera.club=id; E.carrera.desde=E.anio; E.carrera.enParo=false; E.carrera.malos=0;
+  const antes=E.carrera.clubes.filter(c=>c.club===id&&c.dejo).pop();
+  if(antes){ E.deuda=Math.max(E.deuda,Math.round(antes.dejo.deuda*Math.pow(0.85,Math.max(0,E.anio-antes.hasta)))); }
+  aplicarGrupos({directorio:10,prensa:5});
+  if(!E._bulkSim) notificar({t:"Asumes en "+E.clubNombre,tipo:"neutro",bandeja:true,
+    d:(puestoNuevo?"El año pasado terminó "+ordinal(puestoNuevo)+". ":"")+"Recibes "+E.plantel.length+" jugadores, "+plata(E.plata)+" en caja y "+(E.deuda>0?plata(E.deuda)+" de deuda.":"ninguna deuda.")+
+      (antes&&antes.dejo.deuda>50?" Parte de esa deuda es la que dejaste tú en "+antes.hasta+".":"")+
+      (medio&&puestoViejo?" "+viejoN+", sin ti, terminó "+ordinal(puestoViejo)+".":"")});
+  guardar();
+  return true;
+}
+
+function _filaOferta(o){
+  const D=datosEra(E.eraBase), caja=D.caja[o.id]||{}, puesto=puestoDe(o.id), dejo=E.carrera.clubes.filter(c=>c.club===o.id&&c.dejo).pop();
+  const b=el("button","op oferta-club");
+  b.innerHTML=((typeof escudoHTML==="function")?escudoHTML(o.id,40,""):"")+'<span><b class="t">'+escHtml(o.n)+'</b><span class="d">'+escHtml(nombreLigaDe(o.base))+(puesto?" · "+(temporadaCerrada()?"terminó ":"va ")+ordinal(puesto):"")+
+    "<br>Caja "+plata(caja.plata||0)+" · deuda "+plata(caja.deuda||0)+(dejo?"<br>Ya estuviste ahí hasta "+dejo.hasta+".":"")+"</span></span>";
+  b.onclick=()=>{ if(!aceptarClub(o.id)){ aviso("Ese club ya contrató a otra persona."); return; } SEC="escritorio"; render(); aviso("Asumes en "+E.clubNombre); };
+  return b;
+}
+function pantallaSinClub(){
+  const p=panel("Estás sin club","🚪","alerta"), c=p.cuerpo, quemado=estadoCarrera()!=="ok";
+  c.appendChild(el("h2","tit","Te sacaron de "+escHtml(E.clubNombre)));
+  c.appendChild(el("p",null,escHtml(E.carrera.motivo||"")));
+  if(!temporadaCerrada()) c.appendChild(el("p","mini","El campeonato sigue sin ti. Lo que elijas empieza en enero de "+(E.anio+1)+"."));
+  const of=quemado?[]:ofertasDeTrabajo(), fondo=ofertaDeRescate();
+  if(of.length){ c.appendChild(el("h3","sub","Te llaman")); of.forEach(o=>c.appendChild(_filaOferta(o))); }
+  if(fondo.length){
+    c.appendChild(el("h3","sub",of.length?"O empezar desde abajo":"Solo te contestan abajo"));
+    if(quemado) c.appendChild(el("p","mini","Arriba nadie quiere salir en la foto contigo."));
+    fondo.forEach(o=>c.appendChild(_filaOferta(o)));
+  }
+  const b=el("button","btn-aqua ancho gris","Retirarme del fútbol"); b.style.marginTop="8px";
+  b.onclick=()=>{ if(confirm("¿Dejas el fútbol para siempre? Esta partida termina aquí.")){ finDeCarrera("Decidiste no seguir."); render(); } };
+  c.appendChild(b);
+  return p;
 }
 
 ;
@@ -16443,7 +16577,7 @@ function aplicarPost(texto, ev){
   aplicarRep({publica:Math.round(s*0.05)});
   aplicarGrupos({prensa:Math.round(s*0.06), hinchada:Math.round(s*0.05), camarin:Math.round(s*0.04)});
   
-  if(ev.ef) aplicarEfectos(ev.ef);
+  if(ev.ef) aplicarEfectos(aEscala(ev.ef));
   if(ev.grupos) aplicarGrupos(ev.grupos);
   if(ev.rep) aplicarRep(ev.rep);
   if(ev.promesa && ev.promesa.hay) registrarPromesa(ev.promesa);
@@ -18316,8 +18450,10 @@ function ingresoPersonalSemanal(){
   const extra=base*(0.06*tit+0.03*(gen-1));
   
   const pl=(typeof planillaAnualClub==="function")?planillaAnualClub(E):0, v=base+extra;
-  if(pl>0&&v<1) return Math.max(0.2, Math.round(Math.min(v,pl*0.33/52)*100)/100);
-  return Math.max(0.3, Math.round(v*10)/10);
+  
+  const t=pl>0?Math.min(v,pl*0.3/52):v;
+  if(pl>0&&t<1) return Math.max(0.2, Math.round(t*100)/100);
+  return Math.max(0.3, Math.round(t*10)/10);
 }
 
 function factorVida(){
@@ -20293,7 +20429,7 @@ function capituloActivo(){
 }
 function resolverStoryline(op){
   const ctx=capituloActivo(); if(!ctx||!op) return;
-  if(op.ef && typeof aplicarEfectos==="function") aplicarEfectos(op.ef);
+  if(op.ef && typeof aplicarEfectos==="function") aplicarEfectos(aEscala(op.ef));
   if(op.grupos && typeof aplicarGrupos==="function") aplicarGrupos(op.grupos);
   if(op.rep && typeof aplicarRep==="function") aplicarRep(op.rep);
   
@@ -23853,6 +23989,7 @@ var KITS={
   
 
   
+
   RIV:{local:["#ffffff","#111111","#ffffff"], visita:["#e31837","#ffffff","#e31837"], franja:"banda", franjaColor:"#e31837"},
   
   BOC:{local:["#003da5","#003da5","#003da5"], visita:["#ffd100","#003da5","#ffd100"], franja:"horizontal", franjaColor:"#ffd100", franjaVisita:"horizontal", franjaColorVisita:"#003da5"},
@@ -23861,49 +23998,56 @@ var KITS={
   
   IND:{local:["#e31837","#e31837","#e31837"], visita:["#ffffff","#e31837","#ffffff"], franja:null},
   
-  VEL:{local:["#ffffff","#003da5","#ffffff"], visita:["#003da5","#ffffff","#003da5"], franja:"ve", franjaColor:"#003da5", franjaVisita:"ve", franjaColorVisita:"#ffffff"},
+  VEL:{local:["#ffffff","#ffffff","#ffffff"], visita:["#003da5","#ffffff","#ffffff"], franja:"ve", franjaColor:"#003da5", franjaVisita:"ve", franjaColorVisita:"#ffffff"},
   
-  SLO:{local:["#003da5","#003da5","#003da5"], visita:["#ffffff","#003da5","#ffffff"], franja:"vertical", franjaColor:"#e31837", franjaVisita:"vertical", franjaColorVisita:"#e31837"},
+  SLO:{local:["#003da5","#003da5","#003da5"], visita:["#ffffff","#ffffff","#ffffff"], franja:"vertical", franjaColor:"#e31837"},
   
-  ELP:{local:["#e31837","#111111","#e31837"], visita:["#ffffff","#111111","#ffffff"], franja:"vertical", franjaColor:"#ffffff", franjaVisita:"vertical", franjaColorVisita:"#e31837"},
+  ELP:{local:["#e31837","#111111","#111111"], visita:["#111111","#ffffff","#ffffff"], franja:"vertical", franjaColor:"#ffffff"},
   
-  ROS:{local:["#003da5","#003da5","#003da5"], visita:["#ffd100","#003da5","#ffd100"], franja:"vertical", franjaColor:"#ffd100", franjaVisita:"vertical", franjaColorVisita:"#003da5"},
+  ROS:{local:["#ffd100","#003da5","#003da5"], visita:["#ffffff","#ffffff","#ffffff"], franja:"vertical", franjaColor:"#003da5"},
   
   TAL:{local:["#003da5","#ffffff","#003da5"], visita:["#ffffff","#003da5","#ffffff"], franja:"vertical", franjaColor:"#ffffff", franjaVisita:"vertical", franjaColorVisita:"#003da5"},
   
-  HUR:{local:["#ffffff","#ffffff","#ffffff"], visita:["#e31837","#ffffff","#e31837"], franja:null},
+  HUR:{local:["#ffffff","#ffffff","#ffffff"], visita:["#e31837","#e31837","#e31837"], franja:null},
   
-  LAN:{local:["#6b2d3c","#6b2d3c","#ffffff"], visita:["#ffffff","#6b2d3c","#ffffff"], franja:null},
+  LAN:{local:["#6b2d3c","#6b2d3c","#6b2d3c"], visita:["#ffffff","#ffffff","#ffffff"], franja:null},
   
-  ARG:{local:["#e31837","#e31837","#e31837"], visita:["#ffffff","#e31837","#ffffff"], franja:null},
-  NEW:{local:["#e31837","#111111","#e31837"], visita:["#111111","#e31837","#111111"], franja:"vertical", franjaColor:"#111111", franjaVisita:"vertical", franjaColorVisita:"#e31837"},
+  ARG:{local:["#e31837","#e31837","#e31837"], visita:["#003da5","#003da5","#003da5"], franja:"banda", franjaColor:"#ffffff"},
+  
+  NEW:{local:["#e31837","#111111","#111111"], visita:["#ffffff","#ffffff","#ffffff"], franja:"mitad", franjaColor:"#111111"},
   
   BEL:{local:["#7ec8e3","#ffffff","#7ec8e3"], visita:["#ffffff","#7ec8e3","#ffffff"], franja:null},
   
-  DYJ:{local:["#ffd100","#007a33","#ffd100"], visita:["#007a33","#ffd100","#007a33"], franja:null},
-  INS:{local:["#e31837","#ffffff","#e31837"], visita:["#ffffff","#e31837","#ffffff"], franja:"vertical", franjaColor:"#ffffff", franjaVisita:"vertical", franjaColorVisita:"#e31837"},
+  DYJ:{local:["#ffd100","#007a33","#ffd100"], visita:["#ffffff","#007a33","#ffffff"], franja:null, franjaVisita:"vertical", franjaColorVisita:"#ffd100", franjaColor2Visita:"#007a33"},
+  
+  INS:{local:["#e31837","#e31837","#ffffff"], visita:["#111111","#111111","#111111"], franja:"vertical", franjaColor:"#ffffff"},
   
   UNI:{local:["#e31837","#ffffff","#e31837"], visita:["#ffffff","#e31837","#ffffff"], franja:"vertical", franjaColor:"#ffffff", franjaVisita:"vertical", franjaColorVisita:"#e31837"},
   
-  GLP:{local:["#ffffff","#003da5","#ffffff"], visita:["#003da5","#ffffff","#003da5"], franja:null},
-  TUC:{local:["#7ec8e3","#ffffff","#7ec8e3"], visita:["#ffffff","#7ec8e3","#ffffff"], franja:"vertical", franjaColor:"#ffffff", franjaVisita:"vertical", franjaColorVisita:"#7ec8e3"},
+  GLP:{local:["#ffffff","#14235a","#ffffff"], visita:["#14235a","#ffffff","#14235a"], franja:"horizontal", franjaColor:"#14235a", franjaVisita:"horizontal", franjaColorVisita:"#ffffff"},
+  
+  TUC:{local:["#7ec8e3","#ffffff","#ffffff"], visita:["#003da5","#003da5","#003da5"], franja:"vertical", franjaColor:"#ffffff"},
   
   TIG:{local:["#003da5","#003da5","#003da5"], visita:["#ffffff","#003da5","#ffffff"], franja:"vertical", franjaColor:"#e31837", franjaVisita:"vertical", franjaColorVisita:"#e31837"},
   
   BAN:{local:["#007a33","#ffffff","#007a33"], visita:["#ffffff","#007a33","#ffffff"], franja:"vertical", franjaColor:"#ffffff", franjaVisita:"vertical", franjaColorVisita:"#007a33"},
   
-  PLA:{local:["#ffffff","#5c4033","#ffffff"], visita:["#5c4033","#ffffff","#5c4033"], franja:"horizontal", franjaColor:"#5c4033", franjaVisita:"horizontal", franjaColorVisita:"#ffffff"},
+  PLA:{local:["#ffffff","#ffffff","#ffffff"], visita:["#5c4033","#5c4033","#5c4033"], franja:"horizontal", franjaColor:"#5c4033", franjaVisita:"horizontal", franjaColorVisita:"#ffffff"},
   
-  CCO:{local:["#ffffff","#111111","#ffffff"], visita:["#111111","#ffffff","#111111"], franja:"vertical", franjaColor:"#111111", franjaVisita:"vertical", franjaColorVisita:"#ffffff"},
+  CCO:{local:["#ffffff","#111111","#ffffff"], visita:["#6b2d3c","#6b2d3c","#6b2d3c"], franja:"vertical", franjaColor:"#111111"},
   
-  IRV:{local:["#003da5","#ffffff","#003da5"], visita:["#ffffff","#003da5","#ffffff"], franja:null},
-  SAR:{local:["#007a33","#ffffff","#007a33"], visita:["#ffffff","#007a33","#ffffff"], franja:null},
-  ALD:{local:["#007a33","#ffd100","#007a33"], visita:["#ffd100","#007a33","#ffd100"], franja:null},
-  GME:{local:["#ffffff","#003da5","#ffffff"], visita:["#003da5","#ffffff","#003da5"], franja:null},
+  IRV:{local:["#003da5","#003da5","#003da5"], visita:["#ffffff","#ffffff","#ffffff"], franja:null},
+  
+  SAR:{local:["#007a33","#ffffff","#007a33"], visita:["#ffffff","#ffffff","#ffffff"], franja:null},
+  
+  ALD:{local:["#ffd100","#007a33","#007a33"], visita:["#007a33","#007a33","#007a33"], franja:"vertical", franjaColor:"#007a33"},
+  
+  GME:{local:["#ffffff","#111111","#111111"], visita:["#e31837","#e31837","#e31837"], franja:"vertical", franjaColor:"#111111"},
+  
   RIE:{local:["#111111","#ffffff","#111111"], visita:["#ffffff","#111111","#ffffff"], franja:null},
   ERC:{local:["#1d4fa0","#111111","#ffffff"], visita:["#ffffff","#1d4fa0","#ffffff"], franja:null},
   
-  BAR:{local:["#ffffff","#111111","#c8102e"], visita:["#111111","#111111","#111111"], franja:"vertical", franjaColor:"#c8102e"}
+  BAR:{local:["#ffffff","#e31837","#e31837"], visita:["#111111","#111111","#111111"], franja:"vertical", franjaColor:"#e31837"}
   
 };
 
@@ -25861,7 +26005,8 @@ function idsDockMovil(){
 function pintarDock(){
   const d=$("#dock"); if(!d) return;
   const partido=document.body.classList.contains("en-partido");
-  const on=!!(E&&esMovil()&&!partido);
+  
+  const on=!!(E&&esMovil()&&!partido&&!(E.carrera&&(E.carrera.enParo||E.carrera.fin)));
   document.body.classList.toggle("con-dock", on);
   if(!on){ d.classList.add("oculto"); d.innerHTML=""; return; }
   d.classList.remove("oculto");
@@ -26091,7 +26236,7 @@ function _renderCuerpo(){
       _bav.title=(typeof fechaTxt==="function"?fechaTxt(_pa.f):"");
     }
   }
-  { const br=document.getElementById("btnRapido"); if(br) br.classList.toggle("oculto",!E); }
+  { const br=document.getElementById("btnRapido"); if(br) br.classList.toggle("oculto",!E||!!(E.carrera&&(E.carrera.enParo||E.carrera.fin))); }
   if(!E){
     
 
@@ -27018,7 +27163,7 @@ function hacerJugadaPoder(j){
   E.flags=E.flags||{}; E.flags["jp_"+j.id+"_"+E.anio]=true;   
   const malo=Math.random()<probMalaJugada(j);
   const res=malo?j.malo:j.bueno;
-  if(res.ef) aplicarEfectos(res.ef);
+  if(res.ef) aplicarEfectos(aEscala(res.ef));
   if(res.grupos) aplicarGrupos(res.grupos);
   if(res.rep) aplicarRep(res.rep);
   if(res.mod) E.mods.push({id:res.mod.id,n:res.mod.n,hasta:E.anio+(res.mod.anios||1),ef:res.mod.ef||{}});
@@ -27293,13 +27438,13 @@ function vistaFinanzas(){
   
   if(typeof ingresosAnuales==="function" && typeof egresosAnuales==="function"){
     const ia=ingresosAnuales(), ea=egresosAnuales();
-    const s=x=>Math.round(x/40); 
+    const s=x=>{ const w=x/40; return w<10?Math.round(w*10)/10:Math.round(w); }; 
     const pf=panel("Flujo de caja semanal","📊","agua");
     const t=el("table"); t.className="flujo";
     t.innerHTML="<thead><tr><th>Concepto</th><th class='n'>Semanal</th></tr></thead>";
     const tb=el("tbody");
     const linea=(n,val,neg)=>{ const tr=el("tr"); tr.innerHTML="<td>"+n+"</td><td class='n' style='color:"+(neg?"#b23":"#178a3a")+"'>"+(neg?"−":"+")+plata(Math.abs(val))+"</td>"; tb.appendChild(tr); };
-    linea("Derechos de TV",s(ia.tv)); linea("Sponsors",s(ia.sponsors)); linea("Socios/abonos",s(ia.socios));
+    if(ia.tv) linea("Derechos de TV",s(ia.tv)); linea("Sponsors",s(ia.sponsors)); linea("Socios/abonos",s(ia.socios));
     if(ia.digital) linea("Digital/redes",s(ia.digital));
     linea("Planilla (sueldos)",s(ea.planilla),true); linea("Operación/estadio",s(ea.operacion),true); linea("Intereses de deuda",s(ea.intereses),true);
     if(ea.cm) linea(((E.anio||2026)>=2010?"Community Manager":"Comunicaciones")+" (sueldo)",Math.round(ea.cm/40*10)/10,true);
@@ -28492,36 +28637,6 @@ function vistaCarrera(){
     E.titulos.forEach(t=>pt.cuerpo.appendChild(fila("🏆",t)));
   }
   v.appendChild(pt);
-}
-function pantallaSinClub(){
-  const p=panel("Estás sin club","🚪","alerta");
-  p.cuerpo.appendChild(el("h2","tit","Te destituyeron"));
-  p.cuerpo.appendChild(el("p",null,E.carrera.motivo));
-  const _info=id=>((typeof CLUB_INFO_2026!=="undefined"&&CLUB_INFO_2026[id])||CLUB_INFO[id]||{n:id,esc:"⚽",desc:""});
-  const btn=(id,anioForz)=>{ const inf=_info(id); const b=el("button","op");
-    b.innerHTML='<div class="t">'+(inf.esc||"⚽")+" "+inf.n+'</div>'+(inf.desc?'<div class="d">'+inf.desc+'</div>':'');
-    b.onclick=()=>{ aceptarClub(id,anioForz); SEC="escritorio"; render(); aviso("Nuevo desafío: "+inf.n); }; return b; };
-  const quemado=(estadoCarrera()!=="ok");
-  const ofertas=quemado?[]:ofertasDeTrabajo();
-  if(ofertas.length){
-    p.cuerpo.appendChild(el("h3","sub","Ofertas sobre la mesa"));
-    ofertas.forEach(o=>p.cuerpo.appendChild(btn(o.id)));
-  }
-  
-
-  const rescate=(typeof ofertaDeRescate==="function")?ofertaDeRescate():[];
-  if(rescate.length){
-    p.cuerpo.appendChild(el("h3","sub",ofertas.length?"… o volver a empezar desde abajo":"Empezar de nuevo desde abajo"));
-    p.cuerpo.appendChild(el("p","mini",quemado
-      ?"Tu nombre está quemado arriba, pero en la Segunda División te dan la oportunidad de reconstruirte. De acá para arriba."
-      :"Si quieres el desafío de subir desde el fondo, la Segunda te espera."));
-    rescate.forEach(o=>p.cuerpo.appendChild(btn(o.id,2026)));
-  }
-  const b=el("button","btn-aqua ancho gris","Retirarme del fútbol");
-  b.style.marginTop="8px";
-  b.onclick=()=>{ if(confirm("¿Seguro que quieres retirarte? Puedes seguir dirigiendo desde la Segunda División en vez de terminar la carrera.")){ finDeCarrera("Decidiste no seguir."); render(); } };
-  p.cuerpo.appendChild(b);
-  return p;
 }
 function pantallaFinCarrera(){
   const p=panel("Fin de la carrera","🏁");
@@ -30386,8 +30501,8 @@ function simularTemporadasSync(nTemps){
       }
       if(typeof riesgoDestitucion==="function" && riesgoDestitucion()){
         if(typeof destituir==="function") destituir("Simulación: el directorio cerró el ciclo tras "+E.anio+".");
-        const of=(typeof ofertaDeRescate==="function")?ofertaDeRescate():[];
-        if(of.length && typeof aceptarClub==="function"){ aceptarClub(of[0].id, E.anio+1); }
+        const of=(estadoCarrera()==="ok"?ofertasDeTrabajo():[]).concat(ofertaDeRescate());
+        if(of.length){ aceptarClub(of[0].id); }
         else { if(typeof finDeCarrera==="function") finDeCarrera("Sin club para seguir dirigiendo."); else E.carrera.fin=true; freno="sin club para seguir"; break; }
       } else if(typeof nuevoAnio==="function"){ nuevoAnio(); }
       temps++;
@@ -30486,8 +30601,8 @@ function simularTemporadasAsync(nTemps){
       }
       if(typeof riesgoDestitucion==="function" && riesgoDestitucion()){
         if(typeof destituir==="function") destituir("Simulación: el directorio cerró el ciclo tras "+E.anio+".");
-        const of=(typeof ofertaDeRescate==="function")?ofertaDeRescate():[];
-        if(of.length && typeof aceptarClub==="function"){ aceptarClub(of[0].id, E.anio+1); }
+        const of=(estadoCarrera()==="ok"?ofertasDeTrabajo():[]).concat(ofertaDeRescate());
+        if(of.length){ aceptarClub(of[0].id); }
         else { if(typeof finDeCarrera==="function") finDeCarrera("Sin club para seguir dirigiendo."); else E.carrera.fin=true; freno="sin club para seguir"; return fin(); }
       } else if(typeof nuevoAnio==="function"){ nuevoAnio(); }
       temps++;
@@ -34989,7 +35104,7 @@ function dispararEscenarioFuturo(){
   if(!pool.length) return;
   var s=pool[Math.floor(Math.random()*pool.length)];
   ya.push(s.t); E.flags.escenariosFut=ya;
-  if(s.ef && typeof aplicarEfectos==="function") aplicarEfectos(s.ef);
+  if(s.ef && typeof aplicarEfectos==="function") aplicarEfectos(aEscala(s.ef));
   if(s.grupos && typeof aplicarGrupos==="function") aplicarGrupos(s.grupos);
   if(typeof notificar==="function") notificar({t:"El mundo cambió · "+s.t,tipo:"neutro",bandeja:true,
     d:s.txt+" No es un hecho histórico: es un escenario del modo futuro."});
@@ -48957,7 +49072,9 @@ function _calNuevo(n, difs){
   if(!E||typeof iniciarPartido!=="function") return null;
   var st={n:n, difs:difs, out:[], esc:[], i:0, j:0, hechos:0, total:n*difs.length*2, snap:clonarPartida(E), mathR:Math.random, rnd:null};
   if(typeof azarFijo==="function"&&typeof semilla==="function") st.rnd=azarFijo(semilla("calibrar|"+(E.club||"")+"|"+n+"|"+difs.join(",")));
-  st.molde=(E.calendario||[]).filter(function(p){ return p.tipo==="liga"; })[0];
+  
+
+  st.moldes=(E.calendario||[]).filter(function(p){ return p.tipo==="liga"; }); if(E.ind) E.ind.moral=60;
   E._bulkSim=true;
   var fz=fuerzaEquipo(onceIdeal()); st.mio=(fz.ataque+fz.orden)/2;
   difs.forEach(function(d){ [true,false].forEach(function(local){ st.esc.push({d:d,local:local,w:0,e:0,l:0,wi:0,ei:0,li:0}); }); });
@@ -48972,7 +49089,7 @@ function _calPaso(st, cuantos){
       
 
 
-      var part=Object.assign({},st.molde,{local:local, fuerzaRival:Math.round(st.mio-d), jugado:false, tipo:"liga", fecha:"cal"+st.j});
+      var part=Object.assign({},st.moldes[st.j%st.moldes.length],{local:local, fuerzaRival:Math.round(st.mio-d), jugado:false, tipo:"liga", fecha:"cal"+st.j});
       var P=iniciarPartido(part,"simular"); correrHasta(P,90);
       var gm=local?P.gl:P.gv, gr=local?P.gv:P.gl;
       if(gm>gr) s.w++; else if(gm===gr) s.e++; else s.l++;
@@ -51975,6 +52092,7 @@ function _bRevisarEstado(momento,f){
   const nan=Object.keys(E.tabla||{}).filter(k=>{ const x=E.tabla[k]; return !x||!_bNum(x.pts)||!_bNum(x.gf); });
   if(nan.length) f.push(momento+": filas de tabla con números rotos ("+nan.slice(0,4).join(",")+")");
   if(typeof proximoPartido==="function"&&!proximoPartido()) f.push(momento+": no hay próximo partido (calendario vacío)");
+  economiaProblemas().forEach(x=>f.push(momento+": "+x));
   if(typeof cupoExtranjeros==="function"&&!cupoExtranjeros()) f.push(momento+": sin regla de cupo de extranjeros");
   fixtureProblemas().slice(0,3).forEach(x=>f.push(momento+": fixture · "+x));
   if(typeof ingresoPersonalSemanal==="function"&&typeof planillaAnualClub==="function"){ const s=ingresoPersonalSemanal(), pl=planillaAnualClub(E);
@@ -55173,6 +55291,129 @@ devDoctorRegistrar({id:"apariencia_jugadores", area:"contenido", n:"Cada jugador
   if(Object.keys(pelo).length<5||Object.keys(piel).length<5) f.push("todos se parecen: "+Object.keys(pelo).length+" pelos y "+Object.keys(piel).length+" pieles");
   return f.length?_dmal(f.length+" problema(s)",f.slice(0,12)):_dok(n+" apariencias revisadas, "+Object.keys(piel).length+" tonos de piel y "+Object.keys(pelo).length+" de pelo");
 }});
+
+;
+/* ==== js/dev-carrera.js ==== */
+"use strict";
+
+
+
+
+
+
+var ECO_SOBRE=14, ECO_CAJA=5, ECO_VENTA=7000;   
+function economiaProblemas(){
+  if(!E.nacio) return [];   
+  const f=[], F=fuerzaTablaPropia(), m=mediaPlantel(), pl=planillaAnual()||1;
+  if(F!=null&&m-F>ECO_SOBRE&&!(E.flags&&E.flags.dios)) f.push("el plantel promedia "+Math.round(m)+" y el club es de "+F+" (subió solo)");
+  if(E.plata>pl*ECO_CAJA&&E.plata>montoEra(3000)) f.push("la caja tiene "+Math.round(E.plata)+" M, "+Math.round(E.plata/pl)+" planillas anuales");
+  const crio=E.plantel.filter(j=>!j.real&&j.edad<=19&&j.nivel>84)[0]; if(crio) f.push(crio.n+" tiene "+crio.edad+" años y nivel "+crio.nivel);
+  const caro=E.plantel.filter(j=>!j.vendido&&(j.valor||0)>ECO_VENTA*(j.real?1.4:1)*_infl()/INFL_2026)[0]; if(caro) f.push(caro.n+" vale "+Math.round(caro.valor)+" M (tope creíble "+ECO_VENTA+")");
+  return f;
+}
+if(typeof devDoctorRegistrar==="function"){
+  devDoctorRegistrar({id:"economia_club", area:"motor", n:"La caja, el plantel y los precios de tu partida son creíbles",
+    arreglo:"js/dev-carrera.js economiaProblemas(); el nivel sale de js/motor.js nivelJuvenil(), nivelDeReferencia() y nuevoAnio().",
+    fn:function(){ if(!E||!E.plantel) return _dok("sin partida"); const f=economiaProblemas();
+      return f.length?_dmal(f.length+" cosa(s) fuera de rango",f):_dok("plantel "+Math.round(mediaPlantel())+" para un club de "+fuerzaTablaPropia()+" · caja "+plata(E.plata)); }});
+  devDoctorRegistrar({id:"montos_a_escala", area:"motor", n:"Premios y decisiones pagan a la escala del club y de la época",
+    arreglo:"js/caja-anual.js montoEra()/aEscala()/premioLiga(); los usan resolverDecision, requisitoCumplido, tirarEvento e ingresosAnuales (js/motor.js).",
+    fn:function(){
+      if(!E||!E.plantel) return _dok("sin partida");
+      return _enCopia(()=>{ const f=[], pago=t=>{ const k=t/planillaAnual(); E.plantel.forEach(j=>{ j.sueldo=j.sueldo*k; }); };
+        const cobra=()=>{ E.plata=1e6; const p0=E.plata; resolverDecision({id:"doc_esc",buzon:"finanzas",posturas:{},op:[{t:"x",ef:{plata:-200},bien:{txt:"",ef:{}},mitad:{txt:"",ef:{}},mal:{txt:"",ef:{}}}]},0); return p0-E.plata; };
+        E.eraBase=1925; E.anio=1925; pago(90); if(ingresosAnuales().tv) f.push("en 1925 entran derechos de TV"); if(premioLiga(1)>70) f.push("el campeón de 1925 cobra "+premioLiga(1)+" M con una planilla de 90"); let c=cobra(); if(c>40) f.push("en 1925 una decisión de 200 cuesta "+c+" M");
+        E.plata=30; if(!requisitoCumplido({req:{plata:200}}).ok) f.push("en 1925 una opción de 200 pide más de lo que cobra");
+        E.eraBase="2026c"; E.anio=2026; pago(400); c=cobra(); if(c<60||c>100) f.push("a un club con planilla de 400 M una decisión de 200 le cuesta "+c+" M (debería ser cerca de 80)");
+        E.eraBase=2026; pago(3000); c=cobra(); if(c!==200) f.push("a un grande una decisión de 200 le cuesta "+c+" M");
+        return f.length?_dmal(f.length+" problema(s)",f):_dok("1925, Segunda y un grande pagan distinto por la misma decisión"); });
+    }});
+  devDoctorRegistrar({id:"reparto_anual", area:"motor", n:"La plata que sobra no se acumula para siempre: en enero alguien la pide",
+    arreglo:"js/caja-anual.js decisionReparto(), reajustePorCaja() y el enganche de nuevoAnio.",
+    fn:function(){
+      if(!E||!E.plantel) return _dok("sin partida");
+      const f=[]; let t="";
+      ["sa_deportiva","club_social"].forEach(prop=>[0,1,2].forEach(i=>_enCopia(()=>{
+        E.estatutos.propiedad=prop; const pl=planillaAnual(); E.plata=pl*6; E.capital=60; const d=decisionReparto(pl*2); if(!d){ f.push(prop+": con 6 planillas en caja nadie pide nada"); return; }
+        if(d.reparto<pl*2*REPARTO_LEY-1) f.push(prop+": piden "+d.reparto+", menos que el 30 % de la utilidad"); if(!E.decPend.some(x=>x.id===d.id)) f.push(prop+": la decisión no quedó pendiente");
+        const debe=-(d.op[i].ef.plata||0), a=E.plata, r=resolverDecision(d,i); if(!r) f.push(prop+": la opción «"+d.op[i].t+"» no se puede elegir"); else if(Math.abs((a-E.plata)-debe)>1) f.push(prop+": «"+d.op[i].t+"» cobró "+Math.round(a-E.plata)+" y decía "+Math.round(debe)); t=plata(d.reparto);
+      })));
+      _enCopia(()=>{ const pl=planillaAnual(); E.plata=pl*0.4; if(decisionReparto(0)) f.push("con la caja corta igual piden repartir"); const s0=reajustePorCaja(); if(s0) f.push("con la caja corta la planilla sube igual"); E.plata=pl*9; const s=reajustePorCaja(); if(!(s>0.1&&s<=0.15)) f.push("con 9 planillas en caja los sueldos subieron "+Math.round(s*100)+" %"); });
+      if(!(window.nuevoAnio&&nuevoAnio._caja)) f.push("nuevoAnio no llama al reparto");
+      return f.length?_dmal(f.length+" problema(s)",f):_dok("dos modelos de club, tres salidas cada uno · con 6 planillas piden "+t);
+    }});
+  devDoctorRegistrar({id:"juveniles_creibles", area:"motor", n:"Los juveniles suben con un nivel de juvenil, aunque la cantera esté al máximo",
+    arreglo:"js/motor.js nivelJuvenil() y JUV_NIVEL (medianas de los planteles escritos a mano).",
+    fn:function(){
+      const f=[], rr=azarFijo(semilla("juv|doctor")), q=(a,k)=>a.sort((x,y)=>x-y)[Math.floor((a.length-1)*k)]; let joyas=0;
+      [[17,34,50],[18,42,58],[19,47,63],[20,52,68]].forEach(e=>{ const n=[]; for(let i=0;i<400;i++) n.push(nivelJuvenil(rr,e[0],100,68).nivel); const md=q(n,0.5), mx=q(n,1);
+        if(md<e[1]||md>e[2]) f.push("a los "+e[0]+" años la mediana es "+md+" (debería ir de "+e[1]+" a "+e[2]+")"); if(mx>76) f.push("a los "+e[0]+" años apareció uno de nivel "+mx); });
+      for(let i=0;i<1000;i++) if(nivelJuvenil(rr,18,100,68).proy>=83) joyas++;
+      if(joyas<20||joyas>200) f.push(joyas+" de cada 1.000 son joyas con la cantera llena (deberían ser entre 20 y 200)");
+      const alto=[]; for(let i=0;i<300;i++) alto.push(nivelJuvenil(rr,18,100,86).nivel); if(q(alto,0.5)<=52) f.push("un club grande no saca mejores juveniles que uno chico");
+      return f.length?_dmal(f.length+" problema(s)",f):_dok("mediana por edad en rango · "+joyas+" joyas cada 1.000 con la cantera llena");
+    }});
+  devDoctorRegistrar({id:"relleno_sin_espiral", area:"motor", n:"Completar el plantel a fin de año no te regala figuras",
+    arreglo:"js/motor.js rellenarPlantelLista(), nivelDeReferencia() y mejoraCedido(): se mira la fuerza del club, no E.ind.plantel (que las decisiones suben hasta 100).",
+    fn:function(){
+      if(!E||!E.plantel) return _dok("sin partida");
+      return _enCopia(()=>{ const f=[], F=fuerzaTablaPropia()||60; E.ind.plantel=100; E.plantel=E.plantel.slice(0,8); const antes=E.plantel.slice(); rellenarPlantelLista();
+        const nuevos=E.plantel.filter(j=>antes.indexOf(j)<0), mx=Math.max.apply(null,nuevos.map(j=>j.nivel)); if(!nuevos.length) f.push("no completó el plantel"); if(mx>Math.max(76,F+4)) f.push("con el índice de plantel en 100 llegó un relleno de nivel "+mx+" a un club de "+F);
+        if(Math.abs(nivelDeReferencia()-F)>8) f.push("nivelDeReferencia() se aleja más de 8 de la fuerza del club");
+        const j={nivel:70,proy:72,edad:20}; let mj=0; for(let i=0;i<60;i++) mj=Math.max(mj,mejoraCedido(j)); if(mj>4) f.push("un préstamo sube +"+mj+" a alguien que está a 2 de su techo");
+        return f.length?_dmal(f.length+" problema(s)",f):_dok(nuevos.length+" juveniles, el mejor de nivel "+mx+" (club de "+F+")"); });
+    }});
+  devDoctorRegistrar({id:"mundo_sigue", area:"motor", n:"Al cambiar de club el mundo sigue: mismo año, mismas divisiones y el plantel que ese club tiene hoy", pesado:true,
+    arreglo:"js/cambio-club.js aceptarClub() (DEL_MUNDO, _plantelRecibido) y `extra.sigue` en js/motor.js nuevaPartida().",
+    fn:function(){
+      if(!E||!E.plantel) return _dok("sin partida");
+      const f=[]; let t="";
+      [false,true].forEach(medio=>_enCopia(()=>{
+        const como=medio?"a mitad de año: ":"al cierre: "; if(E.carrera.enParo||E.carrera.fin) return;
+        E._bulkSim=true; E.flags.diosNoEchar=true; if(E.dinastia) E.dinastia.sucesionPendiente=false; if(temporadaCerrada()) nuevoAnio();
+        if(medio) for(let k=0;k<5&&proximoPartido();k++) avanzarRapido(false);
+        else { for(let k=0;k<12&&proximoPartido();k++){ if(E.dinastia) E.dinastia.sucesionPendiente=false; delegarCrisis(); avanzarRapido(true); } finDeTemporada(); if(E.liguillaPend) liguillaResolverAscenso(false); }
+        delete E.flags.diosNoEchar;
+        const anio=E.anio, viejo=E.club, bolsillo=E.personal.bolsillo; E.titulos.push("de prueba"); destituir("prueba del doctor");
+        const o=ofertasDeTrabajo().concat(ofertaDeRescate())[0]; if(!o){ f.push(como+"nadie te llama"); return; }
+        const divs=()=>JSON.stringify(E.ligaMod?Object.keys(E.ligaMod).map(k=>E.ligaMod[k].slice().sort()):0), d0=divs(), eran=cpuPlantel(o.id).map(j=>j.n), mios=E.plantel.filter(j=>!j.vendido).map(j=>j.n);
+        if(!aceptarClub(o.id)){ f.push(como+"aceptarClub() no dejó asumir en "+o.id); return; }
+        if(E.anio!==anio+1) f.push(como+"el año pasó de "+anio+" a "+E.anio); if(E.club!==o.id) f.push(como+"quedaste en "+E.club);
+        if(!medio&&divs()!==d0) f.push(como+"las divisiones cambiaron con el cambio de club");
+        if(E.ligaMod&&E.ligaMod[E.eraBase]&&E.ligaMod[E.eraBase].indexOf(E.club)<0) f.push(como+E.club+" no juega en la división "+E.eraBase);
+        const siguen=E.plantel.filter(j=>eran.indexOf(j.n)>=0).length; if(eran.length>=16&&siguen<eran.length*0.5) f.push(como+"solo "+siguen+" de los "+eran.length+" jugadores que tenía el club");
+        const alla=((E.cpu&&E.cpu.sq[viejo])||[]).map(j=>j.n); if(mios.filter(n=>alla.indexOf(n)>=0).length<mios.length*0.4) f.push(como+"tu club anterior perdió el plantel que le dejaste");
+        if(E.cpu&&E.cpu.sq[E.club]) f.push(como+"tu plantel nuevo está duplicado en el mundo"); if(E.titulos.indexOf("de prueba")<0) f.push(como+"perdiste tus títulos");
+        if(medio&&Math.abs(E.personal.bolsillo-bolsillo)>Math.max(60,bolsillo)) f.push(como+"tu bolsillo pasó de "+bolsillo+" a "+E.personal.bolsillo+" sin trabajar");
+        const T=((E.archivo&&E.archivo.temps)||[]).filter(x=>x.anio===anio); if(T.length!==1) f.push(como+"el archivo tiene "+T.length+" veces la temporada "+anio); else if(T[0].descuadres) f.push(como+"la temporada archivada no cuadra ("+T[0].descuadres+")");
+        if(!proximoPartido()) f.push(como+"el club nuevo no tiene partidos"); t+=(t?" · ":"")+viejo+" → "+E.club+" "+E.anio;
+      }));
+      return f.length?_dmal(f.length+" problema(s)",f):_dok(t||"sin club que cambiar");
+    }});
+  devDoctorRegistrar({id:"sin_club_no_juega", area:"interfaz", n:"Sin club no aparece «Jugar» ni la simulación rápida",
+    arreglo:"js/ui.js pintarDock() y render(): miran E.carrera.enParo y E.carrera.fin.",
+    fn:function(){
+      if(!E||!E.carrera||typeof pintarDock!=="function") return _dok("sin partida");
+      const f=[], mv=window.esMovil, enParo=E.carrera.enParo; window.esMovil=()=>true;
+      try{ E.carrera.enParo=true; pintarDock(); const d=document.getElementById("dock"); if(d&&!d.classList.contains("oculto")&&d.querySelector(".dock-avanza")) f.push("la barra de abajo ofrece «"+d.querySelector(".dock-avanza").textContent.trim()+"» estando sin club"); }
+      finally{ window.esMovil=mv; E.carrera.enParo=enParo; pintarDock(); }
+      return f.length?_dmal(f.length+" problema(s)",f):_dok("la barra se esconde hasta que asumes en otro club");
+    }});
+  devDoctorRegistrar({id:"ofertas_creibles", area:"motor", n:"Te llaman clubes a la altura de tu nombre, y son los mismos si recargas",
+    arreglo:"js/cambio-club.js ofertasDeTrabajo(), exigenciaDe() y clubTeVeta().",
+    fn:function(){
+      if(!E||!E.plantel) return _dok("sin partida");
+      return _enCopia(()=>{ const f=[], ids=l=>l.map(x=>x.id).join(); E.flags.cisma=false; E.titulos=[]; E.rep=repDeInicio();
+        const a=ofertasDeTrabajo(), r=ofertaDeRescate(); if(ids(a)!==ids(ofertasDeTrabajo())||ids(r)!==ids(ofertaDeRescate())) f.push("las ofertas cambian cada vez que se dibuja la pantalla");
+        if(a.length+r.length<2) f.push("solo "+(a.length+r.length)+" club(es) para elegir"); if(a.length>3) f.push(a.length+" ofertas: es una lista, no un llamado");
+        if(a.concat(r).some(o=>o.id===E.club)) f.push("te ofrecen el club que te acaba de echar"); if(a.some(o=>esClasico({rivalId:o.id}))) f.push("te llama el clásico rival");
+        const mia=_fuerzaClubId(E.club); a.filter(o=>_fuerzaClubId(o.id)-mia>16).forEach(o=>f.push("te echan de un club de "+mia+" y te llama "+o.n+", de "+_fuerzaClubId(o.id)));
+        const L=ligasDelMundo(), todos=L.reduce((x,l)=>x.concat(l.ids),[]); a.concat(r).forEach(o=>{ if(todos.indexOf(o.id)<0) f.push(o.id+" no existe en este mundo"); });
+        E.rep={publica:15,credibilidad:15,prensa:20,dureza:40}; const b=ofertasDeTrabajo(); if(b.length&&b[0].exigencia>16) f.push("con el nombre por el suelo igual te llama "+b[0].n);
+        E.carrera.clubes=(E.carrera.clubes||[]).concat((r.length?[r[0]]:[]).map(o=>({club:o.id,desde:E.anio-2,hasta:E.anio-1,titulos:[]}))); if(r.length&&ofertaDeRescate().some(o=>o.id===r[0].id)) f.push("vuelve a llamarte el club que te echó hace un año");
+        return f.length?_dmal(f.length+" problema(s)",f):_dok(a.length+" llamados y "+r.length+" desde abajo: "+a.concat(r).map(o=>o.id).join(", ")); });
+    }});
+}
 
 ;
 /* ==== js/dev-partido.js ==== */
@@ -61330,6 +61571,93 @@ function panelLibresPrestamos(){
   const envolver=(nom,fn)=>{ const o=window[nom]; if(typeof o!=="function"||o["_eco"]) return; const w=fn(o); Object.keys(o).forEach(k=>w[k]=o[k]); w._eco=true; window[nom]=w; };
   envolver("vistaMercado",o=>function(){ const r=o.apply(this,arguments); try{ const v=document.getElementById("vista"); if(v&&E) v.appendChild(panelLibresPrestamos()); }catch(e){} return r; });
   envolver("nuevaPartida",o=>function(){ const r=o.apply(this,arguments); try{ actualizarValores(); }catch(e){} return r; });
+})();
+
+;
+/* ==== js/caja-anual.js ==== */
+"use strict";
+
+
+
+
+
+
+
+
+
+
+var CAJA_COLCHON=1.5;    
+var REPARTO_LEY=0.3;     
+function _montoR(x){ const a=Math.abs(x); return a>=10?Math.round(x):(a>=1?Math.round(x*10)/10:Math.round(x*100)/100); }
+function pesoEra(){ return Math.min(1,_infl()); }
+function montoEra(x){ return _montoR(x*pesoEra()); }
+function escalaMontos(){ if(!E||!E.plantel) return 1; const e=pesoEra(); return e*Math.max(0.35,Math.min(1,planillaAnual()/(1000*e))); }
+
+function aEscala(ef,real){
+  if(!ef||real||(!ef.plata&&!ef.deuda)) return ef;
+  const k=escalaMontos(); if(k>0.97) return ef;
+  const c=Object.assign({},ef); if(c.plata) c.plata=_montoR(c.plata*k); if(c.deuda) c.deuda=_montoR(c.deuda*k); return c;
+}
+function premioLiga(pos){ const d=(typeof miDivision==="function")?miDivision():1; return montoEra(([0,420,260,180,120][Math.min(4,pos)]||70)*(d===1?1:(d===2?0.5:0.25))); }
+
+function esSociedadAbierta(){
+  if(!E||!E.estatutos) return false; const p=E.estatutos.propiedad;
+  if(p==="sa_deportiva") return true;
+  
+  return (E.anio||0)>=2009&&["CC","UCH","UC"].indexOf(E.club)>=0&&typeof ESTATUTO_INICIAL!=="undefined"&&ESTATUTO_INICIAL[E.club]&&ESTATUTO_INICIAL[E.club].propiedad===p;
+}
+function utilidadDelAnio(){ const i=E.flags?E.flags.cajaInicio:null; return typeof i==="number"?Math.max(0,E.plata-i):0; }
+function cajaQueSobra(){ return Math.max(0,(E.plata||0)-planillaAnual()*CAJA_COLCHON); }
+function repartoQuePiden(util){ const pl=planillaAnual()||1, m=Math.max(util*REPARTO_LEY,cajaQueSobra()*0.5); return m<pl*0.12?0:_montoR(m); }
+function decisionReparto(util){
+  const M=repartoQuePiden(util); if(!M||!E.decPend) return null;
+  const sa=esSociedadAbierta(), ley=_montoR(Math.min(M,Math.max(util*REPARTO_LEY,M*0.6))), id="reparto_"+E.anio, club=E.clubNombre||"el club";
+  const ya=(txt,ef,gr)=>({txt:txt,ef:ef||{},grupos:gr||{}});
+  const op=sa?[
+    {t:"Que repartan "+plata(M),d:"Los accionistas contentos. La galería, no.",dif:15,real:true,ayu:1,ef:{plata:-M},grupos:{directorio:8,socios:-6,hinchada:-4},
+      bien:ya("Se pagó el dividendo. En la junta te aplaudieron de pie; en la galería apareció un lienzo."),mitad:ya("Se pagó el dividendo. Nadie en la junta preguntó por el plantel."),mal:ya("Se pagó el dividendo y la prensa sacó la cuenta de cuántos juveniles se financiaban con eso.",{hinchada:-2})},
+    {t:"Solo lo que manda la ley: "+plata(ley),d:"El mínimo y ni un peso más.",dif:35,real:true,ayu:3,ef:{plata:-ley},grupos:{directorio:-5,hinchada:3},
+      bien:ya("Se repartió el mínimo. El resto se queda en el fútbol."),mitad:ya("Se repartió el mínimo, con caras largas en la mesa."),mal:ya("Se repartió el mínimo. Un director dejó dicho que se va a acordar.",{},{directorio:-4})},
+    {t:"Que se gaste adentro: cantera y estadio",d:"La misma plata, pero se queda en el club.",dif:55,real:true,ayu:1,ef:{plata:-M,cantera:3,estadio:3},grupos:{directorio:-9,hinchada:5,socios:4},
+      bien:ya("Convenciste a la junta. Camarines nuevos para los cadetes y techo donde llovía."),mitad:ya("Lo aprobaron por un voto. Hay obras, y hay gente contando los días."),mal:ya("Lo aprobaron y al mes cuestionaron cada boleta.",{},{directorio:-5})}
+  ]:[
+    {t:"Para la sede y las otras ramas: "+plata(M),d:"El club es más que el primer equipo.",dif:15,real:true,ayu:1,ef:{plata:-M},grupos:{socios:9,comunidad:6,directorio:4,camarin:-3},
+      bien:ya("El básquet femenino tiene gimnasio y la sede dejó de lloverse."),mitad:ya("Se arregló la sede. Lo demás quedó en actas."),mal:ya("Se gastó y no se nota mucho en qué.",{},{socios:-4})},
+    {t:"Cantera y estadio",d:"Queda en el fútbol, pero no en tu mercado.",dif:30,real:true,ayu:3,ef:{plata:-M,cantera:4,estadio:4},grupos:{hinchada:4,socios:2},
+      bien:ya("Canchas nuevas para los cadetes y butacas donde había tablones."),mitad:ya("Se avanzó la mitad de lo prometido."),mal:ya("La obra salió más cara y quedó a medias.")},
+    {t:"Guardarla para el plantel",d:"La plata no se mueve. Los que esperaban algo, sí.",dif:45,real:true,ayu:1,ef:{},grupos:{socios:-9,directorio:-7,camarin:3},
+      bien:ya("La caja quedó llena. Ahora hay que demostrar para qué."),mitad:ya("La caja quedó llena y la asamblea duró hasta la una de la mañana."),mal:ya("La caja quedó llena. A la semana había tres representantes en la puerta.",{},{directorio:-3})}
+  ];
+  E.decProc=E.decProc||{};
+  E.decProc[id]={id:id,buzon:"finanzas",peso:"alto",posturas:{},reparto:M,t:sa?"Los accionistas quieren su parte":"La asamblea mira la caja",
+    d:sa?(club+" cerró el año con "+plata(E.plata)+" en caja. La sociedad quiere retirar "+plata(M)+". La ley la obliga a repartir al menos el 30 % de la utilidad.")
+        :(club+" cerró el año con "+plata(E.plata)+" en caja. Los socios preguntan para qué se junta tanta plata y piden usar "+plata(M)+"."),op:op};
+  if(!E.decPend.some(x=>x.id===id)) E.decPend.unshift({id:id,clave:id+"_"+E.anio,peso:"alto"});
+  return E.decProc[id];
+}
+
+function reajustePorCaja(){
+  const pl=planillaAnual(); if(!(pl>0)) return 0;
+  const s=Math.max(0,Math.min(0.15,(E.plata/pl-CAJA_COLCHON)*0.06)); if(s<0.02) return 0;
+  E.plantel.forEach(j=>{ if(!j.vendido&&!j.cedido&&!j.prestamo) j.sueldo=Math.round((j.sueldo||1)*(1+s)*10)/10; });
+  notificar({t:"La planilla sube "+Math.round(s*100)+" %",tipo:"malo",bandeja:false,d:"Los representantes leyeron el balance: con "+plata(E.plata)+" en caja, nadie firma por lo mismo. Ahora son "+plata(planillaAnual())+" al año."});
+  return s;
+}
+
+function avisarCajaLlena(){
+  if(!E||E._bulkSim||!E.flags||E.flags.avisoCaja===E.anio||(E.idx||0)<Math.floor((E.calendario||[]).length*0.65)) return false;
+  E.flags.avisoCaja=E.anio; const m=repartoQuePiden(utilidadDelAnio()); if(!m) return false;
+  notificar({t:"En enero van a pedir "+plata(m),tipo:"neutro",d:"Hay "+plata(E.plata)+" en caja. "+(esSociedadAbierta()?"Los accionistas ya sacaron la cuenta.":"La asamblea ya sacó la cuenta.")+" Si la quieres para el plantel, úsala antes."});
+  return true;
+}
+(function(){
+  const envolver=(nom,fn)=>{ const o=window[nom]; if(typeof o!=="function"||o._caja) return; const w=fn(o); Object.keys(o).forEach(k=>w[k]=o[k]); w._caja=true; w._orig=o; window[nom]=w; };
+  envolver("nuevaPartida",o=>function(){ const r=o.apply(this,arguments); if(E&&E.flags){ E.flags.cajaInicio=E.plata; E.nacio=VERSION; } return r; });
+  envolver("nuevoAnio",o=>function(){
+    const util=(E&&E.flags)?utilidadDelAnio():0, r=o.apply(this,arguments);
+    try{ const d=decisionReparto(util); reajustePorCaja(); E.flags.cajaInicio=E.plata-(d?d.reparto:0); }catch(e){ console.error("caja:",e); }
+    return r; });
+  envolver("tickSemana",o=>function(){ const r=o.apply(this,arguments); try{ avisarCajaLlena(); }catch(e){} return r; });
 })();
 
 ;
@@ -68563,8 +68891,8 @@ function resumenSimulacion(desde){
   envolver("nuevoAnio",o=>function(){ try{ archivoCerrar(); }catch(e){ console.error("archivo:",e); }
     const r=o.apply(this,arguments); try{ if(E&&E.archivo) E.archivo.actual=null; archivoActual(true); }catch(e){} return r; });
   
-  envolver("aceptarClub",o=>function(){ let A=null; try{ archivoCerrar(); A=E&&E.archivo; }catch(e){}
-    const r=o.apply(this,arguments); try{ if(E&&A){ A.actual=null; E.archivo=A; archivoActual(true); } }catch(e){} return r; });
+  envolver("aceptarClub",o=>function(){ const A=E&&E.archivo, club=E&&E.club;   
+    const r=o.apply(this,arguments); try{ if(E&&A&&E.club!==club){ A.actual=null; E.archivo=A; archivoActual(true); } }catch(e){} return r; });
   envolver("nuevaPartida",o=>function(){ const r=o.apply(this,arguments); try{ if(E){ E.archivo={temps:[],actual:null}; archivoActual(true); } }catch(e){} return r; });
   
   envolver("vistaCalendario",o=>function(){ const r=o.apply(this,arguments);
@@ -73251,7 +73579,8 @@ function puntajeAyudante(op,est){
   const ef={}, rep={}, gr={};
   _ayudanteSuma(ef,op.ef,1); _ayudanteSuma(rep,op.rep,1); _ayudanteSuma(gr,op.grupos,1);
   [["bien",pBien],["mitad",pMitad],["mal",pMal]].forEach(([k,pr])=>{ const r=op[k]; if(!r) return; _ayudanteSuma(ef,r.ef,pr); _ayudanteSuma(rep,r.rep,pr); _ayudanteSuma(gr,r.grupos,pr); });
-  const esc=escalaCajaClub(est||E), num=v=>Number(v)||0;
+  if(typeof op.ayu==="number") return op.ayu;   
+  const esc=op.real?Math.max(0.05,escalaMontos()):1, num=v=>Number(v)||0;   
   let s=0;
   s-=Math.max(0,num(ef.riesgo))*3; s+=Math.max(0,-num(ef.riesgo))*1;
   const pl=num(ef.plata)+num(op.plata)-num(op.costo);
@@ -74656,4 +74985,4 @@ function plegarVista(){
 
 ;
 ;self.__papaOK=1;
-self.JUEGO_ARCHIVOS=["js/util.js","js/iconos8.js","js/fondo8.js","js/explica.js","js/donar.js","js/idiomas.js","js/data-liga.js","js/data-escudos.js","js/data-plantel.js","js/data-grok.js","js/data-historia.js","js/data-periodistas.js","js/data-grupos.js","js/data-storylines.js","js/data-decisiones.js","js/data-decisiones-plus.js","js/data-eventos.js","js/data-proc.js","js/motor.js","js/partidas.js","js/data-estadios.js","js/data-clubes2026.js","js/data-grok-plus.js","js/data-b2026.js","js/data-segunda2026.js","js/temporadas.js","js/temporada-2027.js","js/data-clubes-meta.js","js/liga-registrar.js","js/data-argentina2026.js","js/data-2006.js","js/data-1925.js","js/data-1991-plus.js","js/partido.js","js/carrera.js","js/mercado.js","js/negociacion.js","js/data-dorsales.js","js/camisetas.js","js/ia.js","js/data-copas2026.js","js/redes.js","js/reputacion.js","js/retrato.js","js/casino.js","js/bolsa.js","js/memoria.js","js/barra.js","js/logros.js","js/storylines.js","js/nube.js","js/servidor.js","js/ui-partido.js","js/data-kits.js","js/cancha.js","js/gritos.js","js/momentos.js","js/data-proximamente.js","js/ui.js","js/ventanas.js","js/multi.js","js/data-voz.js","js/data-tuits.js","js/data-tuits-76.js","js/plop-motor.js","js/data-grok-beta.js","js/data-32.js","js/data-35.js","js/data-36.js","js/data-historico.js","js/data-superprompt-83.js","js/data-formato2026.js","js/mundo.js","js/pulido.js","js/data-voz-76.js","js/data-epocas-78.js","js/federacion.js","js/federacion-poder.js","js/epoca-intro.js","js/data-tarea-e.js","js/data-huecos-87.js","js/data-planteles.js","js/data-caza-97.js","js/data-caza-98.js","js/data-plop-equipo.js","js/data-planteles-epoca.js","js/data-rigor-801.js","js/data-cacique.js","js/data-996.js","js/data-998.js","js/data-999.js","js/dev-esquema.js","js/dev-auditor.js","js/dev-editor.js","js/dev-clonar.js","js/dev-cobertura.js","js/dev-doctor.js","js/data-fixture2026.js","js/dev-decisiones.js","js/dev-banco.js","js/dev-3d.js","js/dev-orden.js","js/dev-temporada.js","js/dev-firme.js","js/dev-mesa.js","js/dev-camisetas.js","js/dev-partido.js","js/dev-diseno.js","js/data-afa-rigor.js","js/data-alma-9012.js","js/data-alma-9013.js","js/data-alma-9014.js","js/ui-jornada.js","js/data-preguntas-92.js","js/mundo-vivo.js","js/data-alma-arg.js","js/data-epocas-alma.js","js/copas-vivas.js","js/copas-epocas.js","js/mundo-epoca.js","js/offline.js","js/papa-armar.js","js/papa.js","js/vida-ui.js","js/calendario-real.js","js/noticias-relevantes.js","js/estadio-dibujo.js","js/plop-mejoras.js","js/economia-real.js","js/vida-real.js","js/amistosos.js","js/conmebol-ko.js","js/calendario-sofa.js","js/data-respuestas.js","js/prensa-real.js","js/historia-carrera.js","js/ajustes-real.js","js/arco3d.js","js/interfaz-aero.js","js/data-alma-9077.js","js/data-nuevos-2027.js","js/data-historia-clubes.js","js/poder-sombra.js","js/vida-hoy.js","js/metas-real.js","js/temporadas-archivo.js","js/data-ranuras.js","js/aero7.js","js/plop-perfil.js","js/data-plop-banco.js","js/plop-vivo.js","js/pizarra-auto.js","js/arco-realismo.js","js/arco-gl.js","js/red3d.js","js/cancha3d.js","js/entrada3d.js","js/data-estadios3d.js","js/estadio3d.js","js/modelo3d.js","js/bp3d.js","js/arranque-justo.js","js/extranjeros.js","js/rendimiento.js","js/ayudante.js","js/estrellas.js","js/sonido.js","js/correo.js","js/escritorio-vista.js","js/plegar.js"];
+self.JUEGO_ARCHIVOS=["js/util.js","js/iconos8.js","js/fondo8.js","js/explica.js","js/donar.js","js/idiomas.js","js/data-liga.js","js/data-escudos.js","js/data-plantel.js","js/data-grok.js","js/data-historia.js","js/data-periodistas.js","js/data-grupos.js","js/data-storylines.js","js/data-decisiones.js","js/data-decisiones-plus.js","js/data-eventos.js","js/data-proc.js","js/motor.js","js/partidas.js","js/data-estadios.js","js/data-clubes2026.js","js/data-grok-plus.js","js/data-b2026.js","js/data-segunda2026.js","js/temporadas.js","js/temporada-2027.js","js/data-clubes-meta.js","js/liga-registrar.js","js/data-argentina2026.js","js/data-2006.js","js/data-1925.js","js/data-1991-plus.js","js/partido.js","js/carrera.js","js/cambio-club.js","js/mercado.js","js/negociacion.js","js/data-dorsales.js","js/camisetas.js","js/ia.js","js/data-copas2026.js","js/redes.js","js/reputacion.js","js/retrato.js","js/casino.js","js/bolsa.js","js/memoria.js","js/barra.js","js/logros.js","js/storylines.js","js/nube.js","js/servidor.js","js/ui-partido.js","js/data-kits.js","js/cancha.js","js/gritos.js","js/momentos.js","js/data-proximamente.js","js/ui.js","js/ventanas.js","js/multi.js","js/data-voz.js","js/data-tuits.js","js/data-tuits-76.js","js/plop-motor.js","js/data-grok-beta.js","js/data-32.js","js/data-35.js","js/data-36.js","js/data-historico.js","js/data-superprompt-83.js","js/data-formato2026.js","js/mundo.js","js/pulido.js","js/data-voz-76.js","js/data-epocas-78.js","js/federacion.js","js/federacion-poder.js","js/epoca-intro.js","js/data-tarea-e.js","js/data-huecos-87.js","js/data-planteles.js","js/data-caza-97.js","js/data-caza-98.js","js/data-plop-equipo.js","js/data-planteles-epoca.js","js/data-rigor-801.js","js/data-cacique.js","js/data-996.js","js/data-998.js","js/data-999.js","js/dev-esquema.js","js/dev-auditor.js","js/dev-editor.js","js/dev-clonar.js","js/dev-cobertura.js","js/dev-doctor.js","js/data-fixture2026.js","js/dev-decisiones.js","js/dev-banco.js","js/dev-3d.js","js/dev-orden.js","js/dev-temporada.js","js/dev-firme.js","js/dev-mesa.js","js/dev-camisetas.js","js/dev-carrera.js","js/dev-partido.js","js/dev-diseno.js","js/data-afa-rigor.js","js/data-alma-9012.js","js/data-alma-9013.js","js/data-alma-9014.js","js/ui-jornada.js","js/data-preguntas-92.js","js/mundo-vivo.js","js/data-alma-arg.js","js/data-epocas-alma.js","js/copas-vivas.js","js/copas-epocas.js","js/mundo-epoca.js","js/offline.js","js/papa-armar.js","js/papa.js","js/vida-ui.js","js/calendario-real.js","js/noticias-relevantes.js","js/estadio-dibujo.js","js/plop-mejoras.js","js/economia-real.js","js/caja-anual.js","js/vida-real.js","js/amistosos.js","js/conmebol-ko.js","js/calendario-sofa.js","js/data-respuestas.js","js/prensa-real.js","js/historia-carrera.js","js/ajustes-real.js","js/arco3d.js","js/interfaz-aero.js","js/data-alma-9077.js","js/data-nuevos-2027.js","js/data-historia-clubes.js","js/poder-sombra.js","js/vida-hoy.js","js/metas-real.js","js/temporadas-archivo.js","js/data-ranuras.js","js/aero7.js","js/plop-perfil.js","js/data-plop-banco.js","js/plop-vivo.js","js/pizarra-auto.js","js/arco-realismo.js","js/arco-gl.js","js/red3d.js","js/cancha3d.js","js/entrada3d.js","js/data-estadios3d.js","js/estadio3d.js","js/modelo3d.js","js/bp3d.js","js/arranque-justo.js","js/extranjeros.js","js/rendimiento.js","js/ayudante.js","js/estrellas.js","js/sonido.js","js/correo.js","js/escritorio-vista.js","js/plegar.js"];

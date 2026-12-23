@@ -237,7 +237,7 @@ function aplicarPost(texto, ev){
   aplicarRep({publica:Math.round(s*0.05)});
   aplicarGrupos({prensa:Math.round(s*0.06), hinchada:Math.round(s*0.05), camarin:Math.round(s*0.04)});
   /* las frases predefinidas pueden traer efectos a medida */
-  if(ev.ef) aplicarEfectos(ev.ef);
+  if(ev.ef) aplicarEfectos(aEscala(ev.ef));
   if(ev.grupos) aplicarGrupos(ev.grupos);
   if(ev.rep) aplicarRep(ev.rep);
   if(ev.promesa && ev.promesa.hay) registrarPromesa(ev.promesa);

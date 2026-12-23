@@ -3106,3 +3106,9 @@ propia (REN, LSC = Lota Schwager, LIN). El doctor `paridad_clubes` cuenta lo que
 - Quién va con qué se le pregunta a `kitsPartido(part)` o a `kitsDeCruce(local,visita)`. No elijan colores a mano.
 - El número de un jugador es `dorsalDe(j)`. Los reales van en `DORSALES_2026`.
 - **Encargo para Grok:** faltan con fuente los uniformes de Segunda (hoy es el par de colores del club; solo Santiago Morning está revisado) y los de visita de Argentina.
+
+**7.9161 (Claude) · La plata tiene escala. LEER si escriben decisiones, eventos o premios:**
+- Escriban los montos como si fueran para un grande de hoy (`plata:-200`). El juego los lleva a la escala del club y de la época con `aEscala()`. No los achiquen a mano.
+- Si un monto ya es el exacto (sale de la caja o de la planilla), marquen la opción con `real:true`. Un número suelto en código pasa por `montoEra(x)`.
+- `ayu:3` en una opción le dice al ayudante cuánto le conviene, cuando los efectos no lo cuentan bien.
+- Cambiar de club ya no llama a `nuevaPartida`: pasa por `js/cambio-club.js` y el mundo sigue. Si guardan algo nuevo que es del mundo (no del club ni tuyo), agréguenlo a `DEL_MUNDO`.

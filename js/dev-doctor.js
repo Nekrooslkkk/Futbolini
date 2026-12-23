@@ -554,7 +554,9 @@ function _calNuevo(n, difs){
   if(!E||typeof iniciarPartido!=="function") return null;
   var st={n:n, difs:difs, out:[], esc:[], i:0, j:0, hechos:0, total:n*difs.length*2, snap:clonarPartida(E), mathR:Math.random, rnd:null};
   if(typeof azarFijo==="function"&&typeof semilla==="function") st.rnd=azarFijo(semilla("calibrar|"+(E.club||"")+"|"+n+"|"+difs.join(",")));
-  st.molde=(E.calendario||[]).filter(function(p){ return p.tipo==="liga"; })[0];
+  /* 7.9161 · todo el calendario, no un partido: con un solo molde Limache jugaba 200 veces contra Colo-Colo con viento y salía «castigado».
+     El ánimo va en neutro: que un club deprimido rinda menos está bien; acá se mide el motor, no tu camarín. */
+  st.moldes=(E.calendario||[]).filter(function(p){ return p.tipo==="liga"; }); if(E.ind) E.ind.moral=60;
   E._bulkSim=true;
   var fz=fuerzaEquipo(onceIdeal()); st.mio=(fz.ataque+fz.orden)/2;
   difs.forEach(function(d){ [true,false].forEach(function(local){ st.esc.push({d:d,local:local,w:0,e:0,l:0,wi:0,ei:0,li:0}); }); });
@@ -569,7 +571,7 @@ function _calPaso(st, cuantos){
       /* 7.9093 · el árbitro sale de la fecha: con un solo molde los 200 partidos tenían EL MISMO árbitro, y si
          tocaba uno casero la brecha salía -0,37 (Segunda: TRA, CNA) sin que el motor tuviera nada. Ahora rota
          como en una temporada real (1 de cada 5 es casero, a favor o en contra según la localía). */
-      var part=Object.assign({},st.molde,{local:local, fuerzaRival:Math.round(st.mio-d), jugado:false, tipo:"liga", fecha:"cal"+st.j});
+      var part=Object.assign({},st.moldes[st.j%st.moldes.length],{local:local, fuerzaRival:Math.round(st.mio-d), jugado:false, tipo:"liga", fecha:"cal"+st.j});
       var P=iniciarPartido(part,"simular"); correrHasta(P,90);
       var gm=local?P.gl:P.gv, gr=local?P.gv:P.gl;
       if(gm>gr) s.w++; else if(gm===gr) s.e++; else s.l++;

@@ -206,52 +206,7 @@ function destituir(motivo){
   E.carrera.motivo=motivo;
   guardar();
 }
-/* Ofertas de otros clubes según tu imagen pública */
-function ofertasDeTrabajo(){
-  const rep=E.rep.publica, cred=E.rep.credibilidad;
-  const puntaje=rep*0.7+cred*0.3+(E.titulos.length*4);
-  const posibles=[];
-  Object.keys(CLUB_INFO).forEach(id=>{
-    if(id===E.club) return;
-    const base=IND_BASE[id].prestigio;
-    /* los clubes grandes solo llaman si tu nombre pesa */
-    if(puntaje>=base*0.95) posibles.push({id:id,n:CLUB_INFO[id].n,exigencia:base});
-  });
-  if(E.flags.cisma) return [];
-  return posibles;
-}
-/* 7.9110 · lo que es TUYO y no del club: viaja contigo al cambiar de club. Antes el DT rejuvenecía (la edad salía
-   de nuevo), perdía pareja, hijos, patrimonio, logros y la sombra (cambiar de club lavaba el pasado), y la partida
-   perdía su ranura (quedaba duplicada en Mis partidas). */
-const PERSONALES=["perfil","personal","logros","sombra","records","dinastia","config","_slot","plopLikes","plopVerif"];
-function aceptarClub(id, anioForz){
-  const prev=E.rep, carrera=E.carrera, titulos=E.titulos, cronica=E.cronica;
-  const histo=E.historialAnual;
-  const anio=anioForz||E.anio, modo=E.modo;
-  const tuyo={}; PERSONALES.forEach(k=>{ if(E[k]!==undefined) tuyo[k]=E[k]; });
-  nuevaPartida(id,anio,modo);
-  Object.keys(tuyo).forEach(k=>{ E[k]=tuyo[k]; });
-  if(E.sombra){ E.sombra.ultEvento=-99; E.sombra.ultFavor=-99; }   /* se miden en fechas del año (idx), que vuelve a 0 */
-  if(typeof normalizarEstado==="function") normalizarEstado();
-  E.rep=prev; E.carrera=carrera; E.carrera.club=id; E.carrera.desde=E.anio;
-  E.carrera.enParo=false; E.carrera.malos=0;
-  E.titulos=titulos; E.cronica=cronica;
-  if(Array.isArray(histo)) E.historialAnual=histo;
-  aplicarGrupos({directorio:10,prensa:5});
-  guardar();
-}
-/* 7.59 · nunca game over: la división MÁS BAJA que exista siempre te da una
-   oportunidad para reconstruirte (hoy la Segunda; si se agrega una 4ª, esa). */
-function divisionMasBaja(){
-  if(typeof LIGA_C_2026!=="undefined" && LIGA_C_2026.length) return LIGA_C_2026;
-  if(typeof LIGA_B_2026!=="undefined" && LIGA_B_2026.length) return LIGA_B_2026;
-  return (typeof LIGA_2026!=="undefined")?LIGA_2026:[];
-}
-function ofertaDeRescate(){
-  const pool=divisionMasBaja().filter(function(c){ return c.id!==E.club; });
-  const barajado=(typeof mezcla==="function")?mezcla(pool):pool.slice();
-  return barajado.slice(0,3);
-}
+/* 7.9161 · ofertas de trabajo, rescate y aceptarClub(): js/cambio-club.js */
 function finDeCarrera(motivo){
   E.carrera.fin=true; E.carrera.motivoFin=motivo;
   guardar();

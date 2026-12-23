@@ -37,6 +37,7 @@ js/data-1925.js
 js/data-1991-plus.js
 js/partido.js
 js/carrera.js
+js/cambio-club.js
 js/mercado.js
 js/negociacion.js
 js/data-dorsales.js
@@ -108,6 +109,7 @@ js/dev-temporada.js
 js/dev-firme.js
 js/dev-mesa.js
 js/dev-camisetas.js
+js/dev-carrera.js
 js/dev-partido.js
 js/dev-diseno.js
 js/data-afa-rigor.js
@@ -131,6 +133,7 @@ js/noticias-relevantes.js
 js/estadio-dibujo.js
 js/plop-mejoras.js
 js/economia-real.js
+js/caja-anual.js
 js/vida-real.js
 js/amistosos.js
 js/conmebol-ko.js

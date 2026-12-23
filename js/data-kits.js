@@ -102,7 +102,8 @@ const KITS={
   CBS:{local:["#f36c21","#111111","#f36c21"], visita:["#111111","#f36c21","#f36c21"], franja:null},
   /* Cobresal en 1991 y 2006. En 2026 el mismo club es el id COB. Mismo par. */
 
-  /* ---- Argentina · CLUB_META_ARG (js/data-planteles.js, Wikipedia) salvo la línea que corrige ---- */
+  /* ---- Argentina · 7.9161: uniforme titular y alternativo según el artículo de cada club en es.wikipedia (leídos el
+     22 dic 2026). Sin texto de uniforme (quedan como estaban): BAN, BEL, BOC, IND, RAC, RIV, TAL, TIG, UNI. ---- */
   RIV:{local:["#ffffff","#111111","#ffffff"], visita:["#e31837","#ffffff","#e31837"], franja:"banda", franjaColor:"#e31837"},
   /* River: blanca con banda roja, short negro, medias blancas (Wikipedia). La alternativa roja va lisa: la faja es del blanco. */
   BOC:{local:["#003da5","#003da5","#003da5"], visita:["#ffd100","#003da5","#ffd100"], franja:"horizontal", franjaColor:"#ffd100", franjaVisita:"horizontal", franjaColorVisita:"#003da5"},
@@ -111,50 +112,57 @@ const KITS={
   /* Racing: celeste y blanco a rayas verticales, short negro. */
   IND:{local:["#e31837","#e31837","#e31837"], visita:["#ffffff","#e31837","#ffffff"], franja:null},
   /* Independiente, liso. El Rojo. */
-  VEL:{local:["#ffffff","#003da5","#ffffff"], visita:["#003da5","#ffffff","#003da5"], franja:"ve", franjaColor:"#003da5", franjaVisita:"ve", franjaColorVisita:"#ffffff"},
-  /* Vélez: blanco y azul (Wikipedia). CLUB_META_ARG pone negro como segundo hex; el short es azul. */
-  SLO:{local:["#003da5","#003da5","#003da5"], visita:["#ffffff","#003da5","#ffffff"], franja:"vertical", franjaColor:"#e31837", franjaVisita:"vertical", franjaColorVisita:"#e31837"},
-  /* San Lorenzo, azulgrana a rayas verticales. */
-  ELP:{local:["#e31837","#111111","#e31837"], visita:["#ffffff","#111111","#ffffff"], franja:"vertical", franjaColor:"#ffffff", franjaVisita:"vertical", franjaColorVisita:"#e31837"},
-  /* Estudiantes LP: rojo y blanco a rayas, short negro. */
-  ROS:{local:["#003da5","#003da5","#003da5"], visita:["#ffd100","#003da5","#ffd100"], franja:"vertical", franjaColor:"#ffd100", franjaVisita:"vertical", franjaColorVisita:"#003da5"},
-  /* Rosario Central: azul y amarillo a rayas verticales. */
+  VEL:{local:["#ffffff","#ffffff","#ffffff"], visita:["#003da5","#ffffff","#ffffff"], franja:"ve", franjaColor:"#003da5", franjaVisita:"ve", franjaColorVisita:"#ffffff"},
+  /* Vélez: blanca con la V azul; alternativa azul con la V blanca. */
+  SLO:{local:["#003da5","#003da5","#003da5"], visita:["#ffffff","#ffffff","#ffffff"], franja:"vertical", franjaColor:"#e31837"},
+  /* San Lorenzo: azul y roja a bastones; alternativa blanca. */
+  ELP:{local:["#e31837","#111111","#111111"], visita:["#111111","#ffffff","#ffffff"], franja:"vertical", franjaColor:"#ffffff"},
+  /* Estudiantes LP: roja y blanca a bastones, short y medias negras; alternativa negra. */
+  ROS:{local:["#ffd100","#003da5","#003da5"], visita:["#ffffff","#ffffff","#ffffff"], franja:"vertical", franjaColor:"#003da5"},
+  /* Rosario Central: amarilla y azul a bastones, short y medias azules; alternativa blanca. */
   TAL:{local:["#003da5","#ffffff","#003da5"], visita:["#ffffff","#003da5","#ffffff"], franja:"vertical", franjaColor:"#ffffff", franjaVisita:"vertical", franjaColorVisita:"#003da5"},
   /* Talleres: azul y blanco a rayas verticales. */
-  HUR:{local:["#ffffff","#ffffff","#ffffff"], visita:["#e31837","#ffffff","#e31837"], franja:null},
-  /* Huracán: camiseta blanca. El globo es el escudo, no una franja. El rojo de CLUB_META_ARG no es el short. */
-  LAN:{local:["#6b2d3c","#6b2d3c","#ffffff"], visita:["#ffffff","#6b2d3c","#ffffff"], franja:null},
-  /* Lanús, granate liso. CLUB_META_ARG. */
-  ARG:{local:["#e31837","#e31837","#e31837"], visita:["#ffffff","#e31837","#ffffff"], franja:null},
-  NEW:{local:["#e31837","#111111","#e31837"], visita:["#111111","#e31837","#111111"], franja:"vertical", franjaColor:"#111111", franjaVisita:"vertical", franjaColorVisita:"#e31837"},
-  /* Newell's: rojo y negro a rayas verticales. */
+  HUR:{local:["#ffffff","#ffffff","#ffffff"], visita:["#e31837","#e31837","#e31837"], franja:null},
+  /* Huracán: toda blanca; alternativa roja. El globo es el escudo, no una franja. */
+  LAN:{local:["#6b2d3c","#6b2d3c","#6b2d3c"], visita:["#ffffff","#ffffff","#ffffff"], franja:null},
+  /* Lanús: toda granate; alternativa toda blanca. */
+  ARG:{local:["#e31837","#e31837","#e31837"], visita:["#003da5","#003da5","#003da5"], franja:"banda", franjaColor:"#ffffff"},
+  /* Argentinos: roja con banda blanca cruzada; alternativa azul. */
+  NEW:{local:["#e31837","#111111","#111111"], visita:["#ffffff","#ffffff","#ffffff"], franja:"mitad", franjaColor:"#111111"},
+  /* Newell's: mitad roja y mitad negra, short y medias negras; alternativa blanca. */
   BEL:{local:["#7ec8e3","#ffffff","#7ec8e3"], visita:["#ffffff","#7ec8e3","#ffffff"], franja:null},
   /* Belgrano: celeste (Wikipedia). CLUB_META_ARG trae #003da5, que no es ese celeste. Sin raya. */
-  DYJ:{local:["#ffd100","#007a33","#ffd100"], visita:["#007a33","#ffd100","#007a33"], franja:null},
-  INS:{local:["#e31837","#ffffff","#e31837"], visita:["#ffffff","#e31837","#ffffff"], franja:"vertical", franjaColor:"#ffffff", franjaVisita:"vertical", franjaColorVisita:"#e31837"},
-  /* Instituto: rojo y blanco a rayas verticales. */
+  DYJ:{local:["#ffd100","#007a33","#ffd100"], visita:["#ffffff","#007a33","#ffffff"], franja:null, franjaVisita:"vertical", franjaColorVisita:"#ffd100", franjaColor2Visita:"#007a33"},
+  /* Defensa y Justicia: amarilla y verde; alternativa blanca con bastones amarillos y verdes. */
+  INS:{local:["#e31837","#e31837","#ffffff"], visita:["#111111","#111111","#111111"], franja:"vertical", franjaColor:"#ffffff"},
+  /* Instituto: roja y blanca a bastones, short rojo; alternativa negra. */
   UNI:{local:["#e31837","#ffffff","#e31837"], visita:["#ffffff","#e31837","#ffffff"], franja:"vertical", franjaColor:"#ffffff", franjaVisita:"vertical", franjaColorVisita:"#e31837"},
   /* Unión de Santa Fe: rojo y blanco a rayas verticales. */
-  GLP:{local:["#ffffff","#003da5","#ffffff"], visita:["#003da5","#ffffff","#003da5"], franja:null},
-  TUC:{local:["#7ec8e3","#ffffff","#7ec8e3"], visita:["#ffffff","#7ec8e3","#ffffff"], franja:"vertical", franjaColor:"#ffffff", franjaVisita:"vertical", franjaColorVisita:"#7ec8e3"},
-  /* Atlético Tucumán: celeste y blanco a rayas. CLUB_META_ARG ya trae #7ec8e3. */
+  GLP:{local:["#ffffff","#14235a","#ffffff"], visita:["#14235a","#ffffff","#14235a"], franja:"horizontal", franjaColor:"#14235a", franjaVisita:"horizontal", franjaColorVisita:"#ffffff"},
+  /* Gimnasia LP: blanca con banda azul marino al pecho; alternativa al revés. */
+  TUC:{local:["#7ec8e3","#ffffff","#ffffff"], visita:["#003da5","#003da5","#003da5"], franja:"vertical", franjaColor:"#ffffff"},
+  /* Atlético Tucumán: celeste y blanca a bastones, short y medias blancas; alternativa azul. */
   TIG:{local:["#003da5","#003da5","#003da5"], visita:["#ffffff","#003da5","#ffffff"], franja:"vertical", franjaColor:"#e31837", franjaVisita:"vertical", franjaColorVisita:"#e31837"},
   /* Tigre: azul y rojo a rayas verticales. */
   BAN:{local:["#007a33","#ffffff","#007a33"], visita:["#ffffff","#007a33","#ffffff"], franja:"vertical", franjaColor:"#ffffff", franjaVisita:"vertical", franjaColorVisita:"#007a33"},
   /* Banfield: verde y blanco a rayas verticales. */
-  PLA:{local:["#ffffff","#5c4033","#ffffff"], visita:["#5c4033","#ffffff","#5c4033"], franja:"horizontal", franjaColor:"#5c4033", franjaVisita:"horizontal", franjaColorVisita:"#ffffff"},
-  /* Platense: blanco con faja marrón. CLUB_META_ARG #5c4033. */
-  CCO:{local:["#ffffff","#111111","#ffffff"], visita:["#111111","#ffffff","#111111"], franja:"vertical", franjaColor:"#111111", franjaVisita:"vertical", franjaColorVisita:"#ffffff"},
-  /* Central Córdoba (SdE): blanco y negro a rayas verticales. */
-  IRV:{local:["#003da5","#ffffff","#003da5"], visita:["#ffffff","#003da5","#ffffff"], franja:null},
-  SAR:{local:["#007a33","#ffffff","#007a33"], visita:["#ffffff","#007a33","#ffffff"], franja:null},
-  ALD:{local:["#007a33","#ffd100","#007a33"], visita:["#ffd100","#007a33","#ffd100"], franja:null},
-  GME:{local:["#ffffff","#003da5","#ffffff"], visita:["#003da5","#ffffff","#003da5"], franja:null},
+  PLA:{local:["#ffffff","#ffffff","#ffffff"], visita:["#5c4033","#5c4033","#5c4033"], franja:"horizontal", franjaColor:"#5c4033", franjaVisita:"horizontal", franjaColorVisita:"#ffffff"},
+  /* Platense: blanca con banda marrón al pecho; alternativa al revés. */
+  CCO:{local:["#ffffff","#111111","#ffffff"], visita:["#6b2d3c","#6b2d3c","#6b2d3c"], franja:"vertical", franjaColor:"#111111"},
+  /* Central Córdoba (SdE): blanca y negra a bastones, short negro; alternativa granate. */
+  IRV:{local:["#003da5","#003da5","#003da5"], visita:["#ffffff","#ffffff","#ffffff"], franja:null},
+  /* Independiente Rivadavia: toda azul; alternativa toda blanca. */
+  SAR:{local:["#007a33","#ffffff","#007a33"], visita:["#ffffff","#ffffff","#ffffff"], franja:null},
+  /* Sarmiento: verde con short blanco; alternativa blanca. */
+  ALD:{local:["#ffd100","#007a33","#007a33"], visita:["#007a33","#007a33","#007a33"], franja:"vertical", franjaColor:"#007a33"},
+  /* Aldosivi: amarilla con bastones verdes, short y medias verdes. */
+  GME:{local:["#ffffff","#111111","#111111"], visita:["#e31837","#e31837","#e31837"], franja:"vertical", franjaColor:"#111111"},
+  /* Gimnasia de Mendoza: blanca y negra a bastones; alternativa roja. */
   RIE:{local:["#111111","#ffffff","#111111"], visita:["#ffffff","#111111","#ffffff"], franja:null},
   ERC:{local:["#1d4fa0","#111111","#ffffff"], visita:["#ffffff","#1d4fa0","#ffffff"], franja:null},
   /* Estudiantes RC: footballkitarchive, local 2026 (22 ene 2026), liso, azul/negro/blanco. CLUB_META_ARG rojo no es ese kit. */
-  BAR:{local:["#ffffff","#111111","#c8102e"], visita:["#111111","#111111","#111111"], franja:"vertical", franjaColor:"#c8102e"}
-  /* Barracas: Wikipedia, uniforme titular, blanca con franjas verticales rojas y medias rojas. Short negro: footballkitarchive 2026 lista negro entre los tres colores. Alternativa toda negra (Wikipedia). */
+  BAR:{local:["#ffffff","#e31837","#e31837"], visita:["#111111","#111111","#111111"], franja:"vertical", franjaColor:"#e31837"}
+  /* Barracas: blanca con bastones rojos, short y medias rojas; alternativa toda negra. */
 };
 
 /* El mismo id fue otro club antes: COB era Cobreloa en 1991 y 2006, no Cobresal. */
