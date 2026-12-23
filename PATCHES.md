@@ -6465,3 +6465,5 @@ Pedido del autor: un modo para elegir y otro donde el juego simula, con paneles 
 
 **Doctor:** `palco` revisa los textos, que cada caso tenga consecuencias, que no se cobre dos veces y que la plata no se dispare. `var_y_corner` acusa los córners largos. **Prueba nueva:** `test/palco.sh`, el modo
 usado con el mouse y con el dedo; va dentro de `test/todo.sh`.
+
+**Estado:** `test/todo.sh` ✅ 18 de 18 · doctor sano en los 32 clubes · banco de 3 temporadas 301 de 302 (la misma de antes: Colo-Colo 2006 junta demasiada caja).
