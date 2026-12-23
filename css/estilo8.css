@@ -279,7 +279,7 @@ html body:not(#e8) .modal.ajustes-ventana{ display:flex !important; flex-directi
   /* PLOP se lee de corrido: una caja con scroll propio dentro de la página que también se mueve era la mitad del "scroll buggeado" */
   html body:not(#e8) #plopFeed{ max-height:none !important; overflow:visible !important }
   html body:not(#e8) .plopt-acc{ gap:4px !important }
-  html body:not(#e8) .plopt-acc > .btn-aqua{ flex:1 1 auto; min-width:0 !important; padding:2px 5px !important; font-size:11px !important; white-space:nowrap }
+  html body:not(#e8) .plopt-acc > .btn-aqua{ flex:1 1 auto; min-width:34px !important; min-height:34px !important; padding:2px 5px !important; font-size:11px !important; white-space:nowrap }
   /* el reloj y el "guardado" viven en Ajustes ▸ Partidas ▸ Más opciones: en el celu la franja tapaba lo que ibas leyendo. Si algo NO se guardó, aparece igual */
   html body:not(#e8).con-dock #guardadoTxt:not(.guardado-mal){ display:none !important }
   /* las seis pestañas del calendario en dos filas de tres */

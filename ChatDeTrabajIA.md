@@ -3085,3 +3085,11 @@ propia (REN, LSC = Lota Schwager, LIN). El doctor `paridad_clubes` cuenta lo que
 - La partida recuerda con qué temporada empezó en `E.tempBase`. Los datos del año se ponen en `activarLiga()` y se devuelven solos (`temporadaPoner`): nunca escriban encima de `CLUB_INFO_2026`.
 - Para recorrer clubes de todas las divisiones usen `clubMapaTodos()`: ya incluye los nuevos (`CLUBES_NUEVOS`).
 - Un partido nuevo en el calendario entra con `_insertarYOrdenar()`: ahí se evita que caiga encima de otro.
+
+**7.9158 (Claude) · Seguridad y partidas. LEER si tocan guardado, partido o servidores:**
+- Quien cambie de partida (`E=null` o `E=otra`) desde un botón llama antes a `soltarLoAbierto()`. Quien pinte o mueva el partido pregunta antes `partidoEnEspera(P)`.
+- Campo nuevo en la partida: agréguenlo a `FORMA_OBJETOS` o `FORMA_LISTAS` (`js/motor.js`). Ojo con ponerlo en la lista equivocada: abrir la partida lo borraría; el chequeo
+  `abrir_no_cambia` lo acusa. Si algo recién vale al reabrir, le falta a `nuevaPartida()`.
+- Archivo o carpeta nueva que el juego pida por red: va en `server/archivos.js`, o el servidor propio contesta 404.
+- Antes de subir: `bash test/todo.sh`. Ahora trae el robot (`mono`) con una semilla distinta cada vez. Si cae, el resumen dice la semilla: `SEMILLA=n bash test/mono.sh` la repite, y
+  `FOTOS=carpeta` deja la foto de cada falla.

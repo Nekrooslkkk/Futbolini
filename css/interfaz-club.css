@@ -161,6 +161,9 @@ body.en-partido #guardadoTxt{
 .vd-win.vd-moviendo{opacity:.94;transition:none}
 .vd-win.vd-max{left:var(--vd-izq,0px) !important;top:var(--vd-arriba,56px) !important;width:auto !important;right:8px;bottom:8px;max-height:none}
 .vd-win.vd-min{display:none !important}
+/* 7.9158 · la previa y el partido se pintan sobre el escritorio sin pasar por render(): una ventana abierta quedaba ENCIMA y en el
+   celular (ocupa toda la pantalla) tapaba el partido entero. Se guardan y vuelven al volver al escritorio */
+body:is(.en-partido,.en-previa) :is(.vd-win,#vd-tareas){display:none !important}
 .vd-win.vd-entra{animation:vdEntra .18s ease-out}
 .vd-win.vd-sale{animation:vdSale .14s ease-in forwards;pointer-events:none}
 @keyframes vdEntra{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
@@ -234,6 +237,7 @@ body.en-partido #guardadoTxt{
   .vd-lateral{padding:8px 6px}
   .vd-win,.vd-win.window{left:0 !important;top:0 !important;right:0;bottom:var(--vd-abajo,0px);width:auto !important;max-height:none;min-width:0;border-radius:0;z-index:60}
   .vd-win.vd-max{left:0 !important;top:0 !important}
+  body:has(#partidoHold:not([hidden])) .vd-win{top:var(--hold-fin,104px) !important}   /* con un partido en pausa, la barra «Vuelve al partido» no se pisa con el título */
   #vd-tareas{display:none}
   .wm{height:auto;flex:1}
   .wm-lay{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
@@ -266,7 +270,7 @@ body.en-partido #guardadoTxt{
   .ventana-so .so-btn.cerrar{min-width:54px}
   .obj-chev{min-width:34px; min-height:34px}
   .plop-conv-link{min-height:34px; padding-top:8px; padding-bottom:8px}
-  .plop-ie-x{min-height:30px}
+  .plop-ie-x{min-height:30px; min-width:34px}
   .cs-tab{min-height:36px}
   /* el reloj de la sesión: una tira pegada al borde de arriba del dock (antes era una cajita flotando sobre el texto) */
   body.con-dock #guardadoTxt:not(.guardado-mal){left:0; right:0; bottom:var(--dock-alto,118px); max-width:none; border-radius:0; border:0;

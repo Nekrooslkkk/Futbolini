@@ -7,10 +7,11 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 D="${1:-/tmp/futbolini_pruebas}"; mkdir -p "$D"; rm -f "$D"/*.txt
 corre(){ local n=$1; shift; local t0=$(date +%s); "$@" > "$D/$n.txt" 2>&1; local ex=$?; echo "$ex $n $(( $(date +%s)-t0 ))" >> "$D/_res.txt"; }
-rapidas(){ corre core timeout 600 bash test/correr.sh; corre saves timeout 600 bash test/saves.sh; corre doctor timeout 900 bash test/doctor.sh; HILOS=2 corre banco timeout 1500 bash test/banco.sh; }
+rapidas(){ corre core timeout 600 bash test/correr.sh; corre saves timeout 600 bash test/saves.sh; corre rotas timeout 400 bash test/rotas.sh; corre doctor timeout 900 bash test/doctor.sh; HILOS=2 corre banco timeout 1500 bash test/banco.sh; }
 tresd(){ for c in "$@"; do CASO=$c corre cancha3d_$c timeout 600 node test/cancha3d.mjs; done; }
 navegador(){ corre partidas timeout 600 bash test/partidas.sh; corre escritorio timeout 600 bash test/escritorio.sh; corre servidores timeout 300 node test/servidores.js; SOLO_PAGINA=1 corre dev timeout 900 bash test/correr_dev.sh; corre duelo timeout 600 bash test/duelo.sh; }
-rapidas & navegador & { tresd 0 celu gol; } & { corre papa timeout 900 bash test/papa.sh; tresd 2 1; } &
+mono(){ SEG=${MONO_SEG:-25} SEMILLA=${SEMILLA:-$(( $(date +%s) % 9999 ))} corre mono timeout 400 bash test/mono.sh; }   # 7.9158 · otra semilla cada vez: si falla, el resumen dice cuál para repetirla
+rapidas & navegador & { tresd 0 celu gol; } & { corre papa timeout 900 bash test/papa.sh; tresd 2 1; mono; } &
 wait
 FALLA=0
 while read -r ex n seg; do

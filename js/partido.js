@@ -646,6 +646,8 @@ function aplicarBonoRasgos(P){
   P.rasgoBono={vel:vel,aereo:aer,gol:gol,cont:con};
 }
 var MOTOR_AJUSTE={c:5,s:0.5}; /* medido con devCalibrarMotor: brecha ≈ 0 en CC, UCH, AUD, LIM */
+/* 7.9158 · cada partida guardada tiene su número: un partido a medias solo vale en la partida donde empezó */
+function partidaId(){ if(!E) return null; if(!E._pid) E._pid=Date.now().toString(36)+Math.floor(Math.random()*1e9).toString(36); return E._pid; }
 function iniciarPartido(part,modo){
   const once=onceIdeal();
   const lista=listaIdeal(once);
@@ -674,6 +676,7 @@ function iniciarPartido(part,modo){
     recup:(pr.recup||0)+(me.recup||0)+(bl.recup||0), expo:(pr.expo||0)+(me.expo||0)+(bl.expo||0),
     precClima:cl.precision||1, arb:arb,
     lineas:[], goleadores:[], tarjetas:[], lesionados:[], ticker:[], terminado:false,
+    _pid:partidaId(),   /* 7.9158 · de qué partida es (ver partidoEnCurso) */
     momentos:momentosPartido(part), momentoIdx:0, fase:"equilibrio",
     clasico:esClasico(part), var:((E&&E.anio)||0)>=2016,
     iner:{cor:0,ataj:0,falta:0}, _varHold:false, _skipVar:false,

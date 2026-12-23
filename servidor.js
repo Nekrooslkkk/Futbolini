@@ -7,18 +7,9 @@
 const http=require("http");
 const fs=require("fs");
 const path=require("path");
+const {servirArchivo}=require("./server/archivos.js");   /* 7.9158 · solo sale lo que está en su lista */
 const ROOT=__dirname;
 const PORT=parseInt(process.argv[2],10)||8787;
-const MIME={
-  ".html":"text/html; charset=utf-8",
-  ".js":"text/javascript; charset=utf-8",
-  ".css":"text/css; charset=utf-8",
-  ".json":"application/json; charset=utf-8",
-  ".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",
-  ".gif":"image/gif",".svg":"image/svg+xml",".ico":"image/x-icon",
-  ".mp3":"audio/mpeg",".ogg":"audio/ogg",".wav":"audio/wav",
-  ".txt":"text/plain; charset=utf-8",".md":"text/plain; charset=utf-8"
-};
 function versionDelJuego(){
   try{
     const fuente=fs.readFileSync(path.join(ROOT,"js","util.js"),"utf8");
@@ -87,29 +78,14 @@ function api(req,res){
   }
   return false;
 }
-/* 7.9116 · qué NO se sirve: archivos ocultos (.git, .env), los datos del servidor (usuarios, partidas) y el código
-   del servidor. Y la carpeta tiene que ser la del juego de verdad: "/Futbolini-otro" empezaba con "/Futbolini". */
-function safe(p){
-  const full=path.normalize(path.join(ROOT,p));
-  if(full!==ROOT && !full.startsWith(ROOT+path.sep)) return null;
-  const rel=path.relative(ROOT,full).split(path.sep);
-  if(rel.some(x=>x.startsWith("."))) return null;
-  if(rel[0]==="server" || rel[0]==="node_modules") return null;
-  return full;
-}
 const server=http.createServer((req,res)=>{
   /* 7.9116 · una URL mal formada (/%E0) tiraba el servidor entero: decodeURIComponent lanza y nadie lo atrapaba */
-  let u;
-  try{ u=decodeURIComponent((req.url||"/").split("?")[0]); }catch(e){ send(res,400,"url inválida"); return; }
+  try{ decodeURIComponent((req.url||"/").split("?")[0]); }catch(e){ send(res,400,"url inválida"); return; }
   if(api(req,res)) return;
-  let rel=u==="/"? "/index.html":u;
-  const file=safe(rel);
-  if(!file){ send(res,403,"forbidden"); return; }
-  fs.readFile(file,(err,data)=>{
-    if(err){ send(res,404,"no encontrado: "+rel); return; }
-    send(res,200,data,MIME[path.extname(file)]||"application/octet-stream");
-  });
+  if((req.method==="GET"||req.method==="HEAD")&&servirArchivo(ROOT,req,res)) return;
+  send(res,404,"no encontrado");
 });
+server.requestTimeout=30000; server.headersTimeout=15000;
 server.listen(PORT,()=>{
   console.log("Futbolini "+versionDelJuego()+" → http://localhost:"+PORT+"/");
   console.log("API: /api/health  (mismo servidor para el 1.0)");

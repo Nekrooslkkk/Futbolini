@@ -43,8 +43,9 @@ function _amPartido(rivalId, opts){
   const riv=m[rivalId]||(typeof clubMundo==="function"&&clubMundo(rivalId))||{n:rivalId,fuerza:55};
   const yoEst=((typeof CLUB_POR_ID!=="undefined"&&CLUB_POR_ID[E.club])||{}).est||"tu estadio";
   const prox=proximoPartido(), fm=(prox&&prox.f)||{m:1,d:20};
+  opts=Object.assign({},opts); if(!opts.sede) delete opts.sede;   /* 7.9158 · la invitación de local venía con la sede vacía y decía «De local en undefined» */
   return Object.assign({ tipo:"amistoso", amistoso:true, rivalId:rivalId, rivalNombre:riv.n||riv.c||rivalId, fuerzaRival:riv.fuerza||55,
-    local:true, sede:yoEst, f:{m:fm.m,d:Math.max(1,(fm.d||15)-3)}, clima:"despejado", jugado:false, torneo:"Amistoso" }, opts||{});
+    local:true, sede:yoEst, f:{m:fm.m,d:Math.max(1,(fm.d||15)-3)}, clima:"despejado", jugado:false, torneo:"Amistoso" }, opts);
 }
 function jugarPretemporada(rivalId){
   const A=_amE();

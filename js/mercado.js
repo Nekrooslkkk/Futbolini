@@ -111,6 +111,7 @@ function generarOfertasSemana(){
 /* ---------- venta flash / panic sell ---------- */
 function ventaFlash(j){
   if(!j || j.vendido) return;
+  if(plantelDisponible()<=PLANTEL_MIN_VENTA){ aviso("Te quedan "+plantelDisponible()+" jugadores: si vendes otro no armas la lista. Ficha primero.",5000); return; }
   const pct=rnd(0.40,0.55);
   const monto=Math.round(j.valor*pct);
   j.vendido=true; E.plata+=monto;
@@ -202,6 +203,10 @@ function responderOferta(notif, modo){
   /* --- aceptar / rechazar (cierra la oferta) --- */
   if(notif.acc) notif.acc.resuelta=true;
   E.ofertasPend=E.ofertasPend.filter(o=>o.id!==of.id);
+  if(aceptar && j && !of._forzado && plantelDisponible()<=PLANTEL_MIN_VENTA){
+    E.ofertasPend.push(of); if(notif.acc) notif.acc.resuelta=false;
+    aviso("Te quedan "+plantelDisponible()+" jugadores: si vendes otro no armas la lista. Ficha primero.",5000); return;
+  }
   if(aceptar && j){
     const q=(typeof jugadorQuiereSalir==="function")?jugadorQuiereSalir(j,of):{quiere:true,obligatorio:true};
     if(!q.obligatorio && !q.quiere && !of._forzado){

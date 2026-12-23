@@ -390,7 +390,7 @@ if(typeof document!=="undefined"&&!document.getElementById("css-partido-orden"))
     /* el chat en vivo se repinta cada rato: el anclaje de scroll de Chrome lo seguía y mandaba la página al fondo */
     "html:has(body.en-partido),html body.en-partido,html body.en-partido #vista{overflow-anchor:none !important}"+
     "html body .mv-compacto .cab{display:flex;align-items:center;gap:6px}"+
-    "html body .mv-compacto .mv-ir-chat{margin-left:auto;font:600 11.5px system-ui;padding:3px 8px;border-radius:999px;border:1px solid rgba(40,90,160,.35);background:rgba(255,255,255,.75);color:#0d2c4d;cursor:pointer;white-space:nowrap}"+
+    "html body .mv-compacto .mv-ir-chat{margin-left:auto;font:600 11.5px system-ui;min-height:30px;padding:5px 10px;border-radius:999px;border:1px solid rgba(40,90,160,.35);background:rgba(255,255,255,.75);color:#0d2c4d;cursor:pointer;white-space:nowrap}"+
     "html body .mv-compacto .cuerpo{padding:8px 10px !important}"+
     "html body .mv-compacto .cuerpo > p{margin:0 0 6px !important;font-size:13px !important;line-height:1.35}"+
     "html body .mv-compacto .ops-part{display:grid !important;grid-template-columns:1fr 1fr !important;gap:5px !important}"+

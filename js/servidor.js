@@ -19,7 +19,11 @@ function srvSesion() { try { const v = localStorage.getItem(SRV_LLAVE); return v
 function srvGuardarSesion(s) { try { if (s) localStorage.setItem(SRV_LLAVE, JSON.stringify(s)); else localStorage.removeItem(SRV_LLAVE); } catch (e) {} }
 function servidorLogueado() { const s = srvSesion(); return !!(s && s.token); }
 function servidorEmail() { const s = srvSesion(); return (s && s.email) || ""; }
-function servidorSalir() { srvGuardarSesion(null); }
+/* 7.9158 · avisa al servidor para que ese token deje de servir; si no hay red, igual sales acá */
+function servidorSalir() {
+  if (servidorActivo() && servidorLogueado()) srvFetch("/api/salir", { method: "POST", headers: srvHeaders(true) }).catch(function () {});
+  srvGuardarSesion(null);
+}
 
 function srvHeaders(conAuth) {
   const h = { "Content-Type": "application/json" };

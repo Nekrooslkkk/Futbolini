@@ -294,12 +294,11 @@ body.perf .escena-3d .e3d-stage{ perspective:none; }
 
 /* 7.9007 · partido en pausa (no se borra al tocar otra sección) + overlay de 40 temporadas */
 #partidoHold{
-  position:sticky; top:0; z-index:80;
-  display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+  position:sticky; top:var(--barra-h,0px); z-index:49;   /* 7.9158 · debajo de la barra de arriba, no encima: se pisaban los textos */
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
   margin:0 auto; max-width:1240px;
   padding:8px 14px;
-  background:linear-gradient(180deg, rgba(180,230,255,.5), rgba(140,200,240,.32));
-  backdrop-filter:blur(12px);
+  background:linear-gradient(180deg,#e6f5ff,#bfe0f6);
   border:1px solid rgba(255,255,255,.45);
   border-radius:0 0 12px 12px;
   color:#07324a;
@@ -308,7 +307,8 @@ body.perf .escena-3d .e3d-stage{ perspective:none; }
 #partidoHold.oculto, #partidoHold[hidden]{ display:none !important; }
 #partidoHold .hold-t{ font-weight:800; font-size:14px; }
 #partidoHold .hold-d{ font-size:12px; opacity:.9; margin-top:2px; }
-#partidoHold .hold-btn{ margin:0; white-space:nowrap; }
+#partidoHold .hold-btn{ margin:0; white-space:nowrap; flex:none; }
+@media (max-width:760px){ #partidoHold{ padding:5px 8px 5px 12px; } #partidoHold .hold-d{ display:none; } #partidoHold .hold-t{ font-size:13px; line-height:1.25; } #partidoHold .hold-btn{ min-height:40px; } }
 body[data-tema="negro"] #partidoHold{ background:linear-gradient(180deg,#22354b,#162536); color:#eaf6ff; border-color:rgba(255,255,255,.12); }
 body[data-tema="claro"] #partidoHold{ background:#eef4fa; color:#12222f; border-color:rgba(20,50,80,.16); }
 body[data-tema="insano"] #partidoHold{ background:linear-gradient(90deg,#2a0a3a,#0a2a3a); color:#f4fbff; }

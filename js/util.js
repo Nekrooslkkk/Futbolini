@@ -5,7 +5,7 @@
    ============================================================ */
 
 /* Versión única del juego (una sola fuente de verdad). */
-const VERSION="7.9157";
+const VERSION="7.9158";
 try{ if(typeof document!=="undefined") document.title="Futbolini "+VERSION+" — Conducción de clubes chilenos"; }catch(e){}
 const $=(s,c)=>(c||document).querySelector(s);
 const $$=(s,c)=>Array.from((c||document).querySelectorAll(s));
@@ -182,6 +182,14 @@ function aviso(txt,ms){
   const s=String(txt==null?"":txt);
   const explicito=arguments.length>=2 && ms!=null && ms!=="";
   const dura=explicito?Math.max(0, Math.round(+ms)||0):(s.length>90?7000:4500);
+  /* 7.9158 · el mismo aviso dos veces seguidas es uno solo. Y en el celular van de a uno, en fila: tres apilados tapaban los botones del partido */
+  const ult=cont.lastElementChild;
+  if(ult&&ult.textContent===s&&!ult.classList.contains("aviso-sale")){ _avisoReloj(ult,dura); return; }
+  if(_avisoAngosto()&&cont.children.length){
+    if(_avisoCola.some(x=>x[0]===s)) return;
+    _avisoCola.push([s,dura]); if(_avisoCola.length>4) _avisoCola.shift();
+    const a=cont.firstElementChild, ya=Date.now()-(a._avisoDesde||0); _avisoReloj(a,Math.max(0,1600-ya)); return;
+  }
   while(cont.children.length>=3){
     const viejo=cont.firstElementChild;
     if(!viejo) break;
@@ -191,10 +199,17 @@ function aviso(txt,ms){
   const n=el("div","aviso");
   n.textContent=s;
   n.setAttribute("data-dura", String(dura));
+  n._avisoDesde=Date.now(); n.onclick=function(){ _avisoReloj(n,0); };   /* se toca y se va */
   cont.appendChild(n);
+  _avisoReloj(n,dura);
+}
+const _avisoCola=[];
+function _avisoAngosto(){ return typeof innerWidth==="number"&&innerWidth>0&&innerWidth<=700; }
+function _avisoReloj(n,dura){
+  if(n._avisoT) clearTimeout(n._avisoT);
   n._avisoT=setTimeout(function(){
     n.classList.add("aviso-sale");
-    n._avisoT=setTimeout(function(){ if(n.parentNode) n.remove(); }, 420);
+    n._avisoT=setTimeout(function(){ if(n.parentNode) n.remove(); const s=_avisoCola.shift(); if(s) aviso(s[0],s[1]); }, _avisoCola.length?160:420);
   }, dura);
 }
 /* ---------- modal ---------- */

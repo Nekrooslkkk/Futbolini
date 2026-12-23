@@ -1,5 +1,5 @@
 "use strict";
-/* Futbolini · 7.9157 · 163 archivos en uno, armado por scripts/juntar.js (mismo código que js/papa-armar.js). NO SE EDITA A MANO: se editan los archivos de js/orden.txt y se corre node scripts/juntar.js */
+/* Futbolini · 7.9158 · 164 archivos en uno, armado por scripts/juntar.js (mismo código que js/papa-armar.js). NO SE EDITA A MANO: se editan los archivos de js/orden.txt y se corre node scripts/juntar.js */
 
 /* ==== js/util.js ==== */
 "use strict";
@@ -9,7 +9,7 @@
 
 
 
-var VERSION="7.9157";
+var VERSION="7.9158";
 try{ if(typeof document!=="undefined") document.title="Futbolini "+VERSION+" — Conducción de clubes chilenos"; }catch(e){}
 var $=(s,c)=>(c||document).querySelector(s);
 var $$=(s,c)=>Array.from((c||document).querySelectorAll(s));
@@ -186,6 +186,14 @@ function aviso(txt,ms){
   const s=String(txt==null?"":txt);
   const explicito=arguments.length>=2 && ms!=null && ms!=="";
   const dura=explicito?Math.max(0, Math.round(+ms)||0):(s.length>90?7000:4500);
+  
+  const ult=cont.lastElementChild;
+  if(ult&&ult.textContent===s&&!ult.classList.contains("aviso-sale")){ _avisoReloj(ult,dura); return; }
+  if(_avisoAngosto()&&cont.children.length){
+    if(_avisoCola.some(x=>x[0]===s)) return;
+    _avisoCola.push([s,dura]); if(_avisoCola.length>4) _avisoCola.shift();
+    const a=cont.firstElementChild, ya=Date.now()-(a._avisoDesde||0); _avisoReloj(a,Math.max(0,1600-ya)); return;
+  }
   while(cont.children.length>=3){
     const viejo=cont.firstElementChild;
     if(!viejo) break;
@@ -195,10 +203,17 @@ function aviso(txt,ms){
   const n=el("div","aviso");
   n.textContent=s;
   n.setAttribute("data-dura", String(dura));
+  n._avisoDesde=Date.now(); n.onclick=function(){ _avisoReloj(n,0); };   
   cont.appendChild(n);
+  _avisoReloj(n,dura);
+}
+var _avisoCola=[];
+function _avisoAngosto(){ return typeof innerWidth==="number"&&innerWidth>0&&innerWidth<=700; }
+function _avisoReloj(n,dura){
+  if(n._avisoT) clearTimeout(n._avisoT);
   n._avisoT=setTimeout(function(){
     n.classList.add("aviso-sale");
-    n._avisoT=setTimeout(function(){ if(n.parentNode) n.remove(); }, 420);
+    n._avisoT=setTimeout(function(){ if(n.parentNode) n.remove(); const s=_avisoCola.shift(); if(s) aviso(s[0],s[1]); }, _avisoCola.length?160:420);
   }, dura);
 }
 
@@ -6785,7 +6800,7 @@ function restaurarPartida(snap){
   try{
     E=JSON.parse(JSON.stringify(snap));
     if(typeof saneaEstado==="function") saneaEstado(E);
-    if(E){ delete E._bulkSim; delete E._bulkCancel; delete E._simSal; }
+    if(E){ delete E._bulkSim; delete E._bulkCancel; delete E._simSal; delete E._simTk; }
     if(typeof initLigaMod==="function") initLigaMod();
     if(typeof activarLiga==="function") activarLiga(E.eraBase);
     return true;
@@ -6901,7 +6916,7 @@ function nuevaPartida(clubId,anio,modo,extra){
   
 
 
-  if(typeof E!=="undefined" && E) E.ligaMod=null;
+  if(typeof E!=="undefined" && E) E.ligaMod=null;   
   let base=baseEra(anio);
   if(extra&&extra.epoca&&extra.epoca.liga) base=extra.epoca.liga;
   if(extra&&extra.categoria==="B") base="2026b";
@@ -6945,16 +6960,16 @@ function nuevaPartida(clubId,anio,modo,extra){
     ind:Object.assign({},D.ind[clubId]),
     plata:D.caja[clubId].plata, deuda:D.caja[clubId].deuda,
     capital:45,
-    rep:{publica:52,credibilidad:50,prensa:50,dureza:40},
+    rep:repDeInicio(),
     grupos:{}, estatutos:Object.assign({},ESTATUTO_INICIAL[clubId]),
     mods:[], flags:{}, plantel:[], calendario:[], idx:0,
     tabla:{}, decPend:[], decHechas:{}, bandeja:[], cronica:[], titulos:[],
     pendientesEncadenadas:[], notifs:[], ofertasPend:[], mercadoLog:{rechazadas:{},vendidos:[]},
     redes:[], promesas:[], historialAnual:[], ultimaFecha:[], prensaAuto:false,
     timeline:[], seguidores:Math.round((D.ind[clubId].hinchada+D.ind[clubId].prestigio)*280),
-    tactica:{form:"4-4-2",estilo:"Equilibrado",presion:"Media",mentalidad:"Equilibrado",bloque:"Medio",ritmo:"Normal",bancaManual:null},
+    tactica:tacticaDeInicio(),
     precioEntrada:1, presupuesto:null, temporada:{pj:0,pg:0,pe:0,pp:0,gf:0,gc:0,pts:0,sinGanar:0},
-    carrera:{club:clubId,desde:anio,despidos:0,clubes:[],evaluacion:null,fin:false},
+    carrera:carreraDeInicio(clubId,anio),
     divergencias:[], coincidencias:[], staff:{deportivo:62,tesorero:60,prensa:58,cm:false}
   };
   if(dT!=null){
@@ -6963,11 +6978,7 @@ function nuevaPartida(clubId,anio,modo,extra){
     if(T.sud.indexOf(clubId)>=0) E.flags.cupoSud=true;
     if(T.supercopa&&T.supercopa.semis.some(s=>s.indexOf(clubId)>=0)) E.flags.superCopaCupo=true;
   }
-  GRUPOS.forEach(g=>{
-    const poder=(PODER_CLUB[clubId]||{})[g.id]||45;
-    const ap=((APROB_INICIAL[clubId]||{})[g.id])||0;
-    E.grupos[g.id]={poder:poder,aprob:ap};
-  });
+  E.grupos=gruposDeInicio(clubId);
   E.plantel=armarPlantel(clubId,anio,D.ind[clubId].plantel);
   
   if(extra&&extra.epoca){
@@ -6990,6 +7001,7 @@ function nuevaPartida(clubId,anio,modo,extra){
   E._fuerzaV=2;
   calibrarPlantelALaTabla();
   ajustarSueldosAlMercado();
+  if(typeof aplicarEstatutosMod==="function") aplicarEstatutosMod();   
   
   if(typeof sueldoContratoDT==="function"&&E.personal){ delete E.contratoDT; E.personal.bolsillo=Math.round(sueldoContratoDT()*5*10)/10; }
   guardar();
@@ -7111,6 +7123,52 @@ function aplicarGuerraFed(){
 
 
 var SAVE_VER=1;
+
+function tacticaDeInicio(){ return {form:"4-4-2",estilo:"Equilibrado",presion:"Media",mentalidad:"Equilibrado",bloque:"Medio",ritmo:"Normal",bancaManual:null}; }
+function repDeInicio(){ return {publica:52,credibilidad:50,prensa:50,dureza:40}; }
+function carreraDeInicio(club,anio){ return {club:club,desde:anio,despidos:0,clubes:[],evaluacion:null,fin:false}; }
+function gruposDeInicio(club){
+  const g={}; GRUPOS.forEach(x=>{ g[x.id]={poder:(PODER_CLUB[club]||{})[x.id]||45, aprob:((APROB_INICIAL[club]||{})[x.id])||0}; }); return g;
+}
+
+
+var FORMA_OBJETOS=["ind","rep","grupos","estatutos","flags","tabla","decHechas","decProc","mercadoLog","tactica","temporada","carrera","staff","precios","perfil","dinastia","personal","config","bolsa","finanzas","barra","plopVerif"];
+var FORMA_LISTAS=["mods","plantel","calendario","decPend","bandeja","cronica","titulos","redes","promesas","historialAnual","ultimaFecha","timeline","notifs","ofertasPend","pendientesEncadenadas","divergencias","coincidencias","objetivos","memoria","plopLikes"];
+var FORMA_ADENTRO=[["tactica","pizarra",1],["tactica","pizQuimica",1],["tactica","roles",0],["perfil","vidaSocial",0],["perfil","tinder",0],["perfil","pareja",0],["perfil","hijos",1],["personal","propiedades",1],["personal","autos",1],["dinastia","historial",1],["mercadoLog","vendidos",1],["mercadoLog","rechazadas",0]];   
+function esObjetoPlano(x){ return !!x&&typeof x==="object"&&!Array.isArray(x); }
+
+function sacarLoRoto(s){
+  const rotas=[];
+  
+  if(!(typeof s.anio==="number"&&s.anio%1===0&&s.anio>=1900&&s.anio<=2600)){ const a=parseInt(s.anio,10); s.anio=a>=1900&&a<=2600?a:(typeof s.eraBase==="number"?s.eraBase:2026); rotas.push("anio"); }
+  FORMA_OBJETOS.forEach(k=>{ if(s[k]!=null&&!esObjetoPlano(s[k])) rotas.push(k); });
+  FORMA_LISTAS.forEach(k=>{ if(s[k]!=null&&!Array.isArray(s[k])) rotas.push(k); });
+  rotas.forEach(k=>{ delete s[k]; });
+  
+  FORMA_LISTAS.forEach(k=>{ if(s[k]&&s[k].some(x=>x==null)){ s[k]=s[k].filter(x=>x!=null); rotas.push(k+" (hueco)"); } });
+  const filtra=(k,ok)=>{ if(s[k]&&!s[k].every(ok)){ s[k]=s[k].filter(ok); rotas.push(k+" (hueco)"); } };
+  filtra("plantel",j=>esObjetoPlano(j)&&typeof j.n==="string"&&!!j.n); filtra("calendario",p=>esObjetoPlano(p)&&!!p.tipo);
+  FORMA_ADENTRO.forEach(([a,b,lista])=>{ const x=s[a]; if(x&&x[b]!=null&&!(lista?Array.isArray(x[b]):esObjetoPlano(x[b]))){ delete x[b]; rotas.push(a+"."+b); } });
+  if(s.ligaMod!=null&&!(esObjetoPlano(s.ligaMod)&&Object.keys(s.ligaMod).every(k=>Array.isArray(s.ligaMod[k])))){ delete s.ligaMod; rotas.push("ligaMod"); }
+  if(s.tabla) Object.keys(s.tabla).forEach(k=>{ if(!esObjetoPlano(s.tabla[k])){ s.tabla[k]={pj:0,pg:0,pe:0,pp:0,gf:0,gc:0,pts:0}; rotas.push("tabla."+k); } });
+  return rotas;
+}
+
+function rearmarLoQueFalta(s){
+  const D=datosEra(s.eraBase), hechas=[], num=(k,v)=>{ if(typeof s[k]!=="number"||!isFinite(s[k])){ s[k]=v; hechas.push(k); } };
+  const completar=(k,base)=>{ if(!s[k]){ s[k]=base; hechas.push(k); return; }
+    Object.keys(base).forEach(q=>{ const b=base[q], v=s[k][q]; if(v===undefined||(Array.isArray(b)&&!Array.isArray(v))||(esObjetoPlano(b)&&!esObjetoPlano(v))||(typeof b==="number"&&typeof v!=="number")) s[k][q]=b; }); };
+  completar("ind",Object.assign({},D.ind[s.club]||{plantel:60,hinchada:50,prestigio:50}));
+  completar("rep",repDeInicio()); completar("grupos",gruposDeInicio(s.club)); completar("tactica",tacticaDeInicio()); completar("carrera",carreraDeInicio(s.club,s.anio));
+  ["mods","decPend","bandeja","cronica","titulos","divergencias","coincidencias"].forEach(k=>{ if(!s[k]) s[k]=[]; });
+  if(!s.decHechas) s.decHechas={}; if(!s.estatutos) s.estatutos=Object.assign({},ESTATUTO_INICIAL[s.club]);
+  const caja=D.caja[s.club]||{plata:0,deuda:0}; num("plata",caja.plata); num("deuda",caja.deuda); num("capital",45); num("idx",0);
+  if(!s.plantel||!s.plantel.length){ s.plantel=armarPlantel(s.club,s.anio,s.ind.plantel); hechas.push("plantel"); }
+  if(!s.calendario||!s.calendario.length){ s.calendario=construirCalendario(s.club,s.anio,true); s.idx=0; hechas.push("calendario"); }
+  if(!s.tabla){ reiniciarTabla(); hechas.push("tabla"); }
+  LIGA_ACT.forEach(c=>{ if(!s.tabla[c.id]){ s.tabla[c.id]={pj:0,pg:0,pe:0,pp:0,gf:0,gc:0,pts:0}; hechas.push("tabla."+c.id); } });
+  return hechas;
+}
 function migrarSave(s){
   if(!s || typeof s!=="object") return s;
   let v=s.saveVer||0;
@@ -7122,9 +7180,13 @@ function migrarSave(s){
 function normalizarEstado(){
   if(!E) return;
   migrarSave(E);
+  const rotas=sacarLoRoto(E);
   if(!E.eraBase) E.eraBase=baseEra(E.anio);
   if(typeof initLigaMod==="function") initLigaMod();   
   if(typeof activarLiga==="function") activarLiga(E.eraBase);
+  const rearmadas=rearmarLoQueFalta(E);
+  if(rotas.length||rearmadas.length){ if(window.console) console.warn("partida reparada:",rotas.concat(rearmadas).join(", "));
+    if(rearmadas.some(k=>/^(plantel|calendario|tabla)$/.test(k))&&typeof aviso==="function") aviso("Esta partida venía dañada: se rearmó "+rearmadas.filter(k=>/^(plantel|calendario|tabla)$/.test(k)).join(" y ")+". Lo demás quedó como estaba.",7000); }
   if(typeof aplicarReformasAlTorneo==="function") aplicarReformasAlTorneo();
   if(!E.flags) E.flags={};
   if(!Array.isArray(E.pendientesEncadenadas)) E.pendientesEncadenadas=[];
@@ -7213,7 +7275,7 @@ function normalizarEstado(){
     if(E.tactica.xiManual===undefined) E.tactica.xiManual=null;
     if(E.tactica.bancaManual===undefined) E.tactica.bancaManual=null;
     if(!E.tactica.roles) E.tactica.roles={}; }
-  if(typeof rellenarPlantelLista==="function") rellenarPlantelLista();
+  if(typeof rellenarPlantelLista==="function") rellenarPlantelLista(PLANTEL_MIN_ABRIR);
   
 
 
@@ -7276,6 +7338,7 @@ function notificar(n){
     if(!/CAMPEÓN|Destitu|sin club|descens|ascens|Balance /i.test(t)) return null;
   }
   if(!E.notifs) E.notifs=[];
+  if(/\{[A-Z_]{3,}\}/.test((n.t||"")+(n.d||""))) n=Object.assign({},n,{t:resolverTokens(n.t,E),d:resolverTokens(n.d,E)});   
   const part=proximoPartido();
   const item={
     id:"n"+(E._nid=(E._nid||0)+1),
@@ -8091,7 +8154,7 @@ function tirarEvento(){
   if(ev.rep) aplicarRep(ev.rep);
   let extra=ev.accion?ejecutarAccion(ev.accion,ev):"";
   const txt=resolverTokens(ev.d,E).replace("{JUGADOR}",(elige(E.plantel.filter(j=>!j.vendido))||{n:"un jugador"}).n);
-  const item=notificar({t:ev.t,d:txt,extra:extra,tipo:ev.tipo});
+  const item=notificar({t:resolverTokens(ev.t,E),d:txt,extra:extra,tipo:ev.tipo});   
   return {tipo:"aviso",item:item};
 }
 function crisisActiva(){
@@ -8208,9 +8271,13 @@ function _nombresLista(ids){
   return ns.slice(0,-1).join(", ")+" y "+ns[ns.length-1];
 }
 
-function rellenarPlantelLista(){
+
+
+var PLANTEL_MIN_VENTA=16, PLANTEL_MIN_ABRIR=14;
+function plantelDisponible(){ return (E&&E.plantel||[]).filter(j=>j&&!j.vendido&&!j.cedido).length; }
+function rellenarPlantelLista(minimo){
   if(!E || !Array.isArray(E.plantel) || typeof generarJugador!=="function") return;
-  const minN=(typeof listaMaxEra==="function"?listaMaxEra(E.anio):18)+5;
+  const minN=minimo||((typeof listaMaxEra==="function"?listaMaxEra(E.anio):18)+5);
   const posCiclo=["ARQ","DEF","DEF","VOL","VOL","DEL","DEF","VOL"];
   let guard=0;
   while(E.plantel.filter(j=>j&&!j.vendido&&!j.cedido).length<minN && guard++<16){
@@ -13164,6 +13231,8 @@ function aplicarBonoRasgos(P){
   P.rasgoBono={vel:vel,aereo:aer,gol:gol,cont:con};
 }
 var MOTOR_AJUSTE={c:5,s:0.5}; 
+
+function partidaId(){ if(!E) return null; if(!E._pid) E._pid=Date.now().toString(36)+Math.floor(Math.random()*1e9).toString(36); return E._pid; }
 function iniciarPartido(part,modo){
   const once=onceIdeal();
   const lista=listaIdeal(once);
@@ -13192,6 +13261,7 @@ function iniciarPartido(part,modo){
     recup:(pr.recup||0)+(me.recup||0)+(bl.recup||0), expo:(pr.expo||0)+(me.expo||0)+(bl.expo||0),
     precClima:cl.precision||1, arb:arb,
     lineas:[], goleadores:[], tarjetas:[], lesionados:[], ticker:[], terminado:false,
+    _pid:partidaId(),   
     momentos:momentosPartido(part), momentoIdx:0, fase:"equilibrio",
     clasico:esClasico(part), var:((E&&E.anio)||0)>=2016,
     iner:{cor:0,ataj:0,falta:0}, _varHold:false, _skipVar:false,
@@ -15042,6 +15112,7 @@ function generarOfertasSemana(){
 
 function ventaFlash(j){
   if(!j || j.vendido) return;
+  if(plantelDisponible()<=PLANTEL_MIN_VENTA){ aviso("Te quedan "+plantelDisponible()+" jugadores: si vendes otro no armas la lista. Ficha primero.",5000); return; }
   const pct=rnd(0.40,0.55);
   const monto=Math.round(j.valor*pct);
   j.vendido=true; E.plata+=monto;
@@ -15133,6 +15204,10 @@ function responderOferta(notif, modo){
   
   if(notif.acc) notif.acc.resuelta=true;
   E.ofertasPend=E.ofertasPend.filter(o=>o.id!==of.id);
+  if(aceptar && j && !of._forzado && plantelDisponible()<=PLANTEL_MIN_VENTA){
+    E.ofertasPend.push(of); if(notif.acc) notif.acc.resuelta=false;
+    aviso("Te quedan "+plantelDisponible()+" jugadores: si vendes otro no armas la lista. Ficha primero.",5000); return;
+  }
   if(aceptar && j){
     const q=(typeof jugadorQuiereSalir==="function")?jugadorQuiereSalir(j,of):{quiere:true,obligatorio:true};
     if(!q.obligatorio && !q.quiere && !of._forzado){
@@ -17953,7 +18028,10 @@ function ingresoPersonalSemanal(){
   const base=sueldoContratoDT();
   const tit=E.titulos?E.titulos.length:0, gen=E.dinastia?E.dinastia.generacion:1;
   const extra=base*(0.06*tit+0.03*(gen-1));
-  return Math.max(0.3, Math.round((base+extra)*10)/10);
+  
+  const pl=(typeof planillaAnualClub==="function")?planillaAnualClub(E):0, v=base+extra;
+  if(pl>0&&v<1) return Math.max(0.2, Math.round(Math.min(v,pl*0.33/52)*100)/100);
+  return Math.max(0.3, Math.round(v*10)/10);
 }
 
 function factorVida(){
@@ -20344,7 +20422,11 @@ function srvSesion() { try { const v = localStorage.getItem(SRV_LLAVE); return v
 function srvGuardarSesion(s) { try { if (s) localStorage.setItem(SRV_LLAVE, JSON.stringify(s)); else localStorage.removeItem(SRV_LLAVE); } catch (e) {} }
 function servidorLogueado() { const s = srvSesion(); return !!(s && s.token); }
 function servidorEmail() { const s = srvSesion(); return (s && s.email) || ""; }
-function servidorSalir() { srvGuardarSesion(null); }
+
+function servidorSalir() {
+  if (servidorActivo() && servidorLogueado()) srvFetch("/api/salir", { method: "POST", headers: srvHeaders(true) }).catch(function () {});
+  srvGuardarSesion(null);
+}
 
 function srvHeaders(conAuth) {
   const h = { "Content-Type": "application/json" };
@@ -21187,7 +21269,19 @@ function arrancarPartido(part,modo){
 }
 
 function partidoEnCurso(){
-  return !!(typeof P_ACTUAL!=="undefined" && P_ACTUAL && !P_ACTUAL.terminado && !P_ACTUAL.cerrado);
+  return !!(typeof P_ACTUAL!=="undefined" && P_ACTUAL && !P_ACTUAL.terminado && !P_ACTUAL.cerrado && partidoEsDeAca(P_ACTUAL));
+}
+
+function partidoEsDeAca(P){ return !!E && (!P._pid || P._pid===E._pid); }
+
+function soltarLoAbierto(){
+  try{ clearInterval(TIMER); }catch(e){} TIMER=null; P_ACTUAL=null; PAUSADO=false; MOMENTO_OPS=[];
+  if(typeof quitarHoldBar==="function") quitarHoldBar();
+  if(typeof detenerCancha3D==="function") detenerCancha3D(); if(typeof detenerCancha==="function") detenerCancha();
+  document.body.classList.remove("en-partido","hay-momento","en-previa","cancha-cine");
+  document.querySelectorAll(".gol-cel,.gol-toast,.var-lt").forEach(x=>x.remove());
+  if(typeof cerrarSimOverlay==="function") cerrarSimOverlay();
+  if(typeof cerrarModal==="function") cerrarModal();
 }
 function pintarHoldBar(){
   let bar=document.getElementById("partidoHold");
@@ -21216,11 +21310,16 @@ function pintarHoldBar(){
   b.textContent=Tfn("hold_btn","Vuelve al partido");
   b.onclick=function(){ volverAlPartido(); };
   bar.appendChild(b);
+  const cab=document.getElementById("barra"), raiz=document.documentElement.style, h=cab?cab.offsetHeight:0;
+  raiz.setProperty("--barra-h",h+"px"); raiz.setProperty("--hold-fin",(h+bar.offsetHeight)+"px");
 }
 function quitarHoldBar(){
   const bar=document.getElementById("partidoHold");
   if(bar){ bar.classList.add("oculto"); bar.setAttribute("hidden",""); bar.innerHTML=""; }
 }
+
+
+function partidoEnEspera(P,kind,ev){ if(!P||!P._holdUI) return false; if(kind){ P._holdUI.kind=kind; P._holdUI.ev=ev||null; } return true; }
 function pausarPartidoHold(){
   if(!partidoEnCurso()) return;
   const P=P_ACTUAL;
@@ -21236,6 +21335,7 @@ function pausarPartidoHold(){
   const varEl=document.querySelector(".var-lt");
   if(varEl&&varEl.parentNode) varEl.parentNode.removeChild(varEl);
   document.body.classList.remove("en-partido","hay-momento","en-previa");
+  document.querySelectorAll(".gol-cel,.gol-toast").forEach(x=>x.remove());   
   pintarHoldBar();
 }
 function volverAlPartido(){
@@ -21458,6 +21558,7 @@ function varDuracionMs(){
 }
 function mostrarVar(P, ev){
   if(!P||!ev) return;
+  if(partidoEnEspera(P,"var",ev)) return;
   P._holdKind="var"; P._holdEv=ev;
   P._varHold=true;
   if(typeof TIMER!=="undefined" && TIMER) clearInterval(TIMER);
@@ -21559,7 +21660,7 @@ function aplicarVarValidado(P, ev){
 
 
 function pintarPartido(){
-  const P=P_ACTUAL; if(!P) return;
+  const P=P_ACTUAL; if(!P||partidoEnEspera(P)) return;
   
 
   if(typeof cvGolSinVer==="function"&&document.querySelector("#vista[data-sec=partido] .marcador-vivo")&&cvGolSinVer(P,function(){ if(P_ACTUAL===P) pintarPartido(); })){
@@ -21603,7 +21704,8 @@ function _pintarPartidoCuerpo(P){
   document.body.classList.remove("con-dock","hay-momento");
   if(typeof pintarDock==="function") pintarDock();
   const [yo,otro]=miMarcador(P);
-  const liveTit=P.part.tipo==="copa"
+  const liveTit=P.part.tipo==="amistoso" ? "Amistoso"   
+    : P.part.tipo==="copa"
     ? ((P.part.torneo||"Copa")+" · "+P.part.ronda)
     : ((typeof nombreTorneo==="function"?nombreTorneo(P.part):"Campeonato")+" · fecha "+P.part.fecha);
   const p=panel(liveTit,"🎙️",P.part.tipo==="copa"?"agua":"");
@@ -21937,12 +22039,13 @@ function actualizarPartidoVivo(P){
 
 
 function correrEnVivo(){
-  clearInterval(TIMER);
+  clearInterval(TIMER); if(partidoEnEspera(P_ACTUAL)) return;
+  if(P_ACTUAL&&!MOMENTO_OPS.length){ P_ACTUAL._holdKind=null; P_ACTUAL._holdEv=null; }   
   TIMER=setInterval(pasoEnVivo, VEL_PARTIDO);
 }
 function pasoEnVivo(){
   if(PAUSADO) return;
-  const P=P_ACTUAL; if(!P){ clearInterval(TIMER); return; }
+  const P=P_ACTUAL; if(!P||!partidoEsDeAca(P)||partidoEnEspera(P)){ clearInterval(TIMER); return; }
   if(P._varHold || (P._celHasta && Date.now()<P._celHasta)) return;
   if(typeof BP3D!=="undefined" && BP3D.activo) return;   
   if(P.tanda && !P.tanda.done) return;
@@ -22014,6 +22117,7 @@ function registrarTandaKick(P, aFavor, gol, pateador){
 }
 function pasoTandaVivo(P){
   P=P||P_ACTUAL;
+  if(partidoEnEspera(P,"tanda")) return;
   if(P){ P._holdKind="tanda"; P._holdEv=null; }
   if(!P||!P.tanda){ if(P) cerrarPartido(); return; }
   if(P.tanda.done){ pintarPartido(); cerrarPartido(); return; }
@@ -22096,6 +22200,7 @@ function modalPlanVivo(){
 
 function modalEntretiempo(){
   const P=P_ACTUAL; if(!P) return;
+  if(partidoEnEspera(P,"ht")) return;
   P._holdKind="ht"; P._holdEv=null;
   PAUSADO=true; clearInterval(TIMER);
   const [yo,otro]=typeof miMarcador==="function"?miMarcador(P):[P.gl,P.gv];
@@ -22202,7 +22307,7 @@ function avanzarMomento(P){
   correrEnVivo();
 }
 function mostrarMomento(){
-  const P=P_ACTUAL;
+  const P=P_ACTUAL; if(partidoEnEspera(P,"momento")) return;
   document.querySelectorAll(".momento-vivo").forEach(function(n){ n.remove(); });
   if(P){ P._holdKind="momento"; P._holdEv=null; }
   
@@ -22527,8 +22632,8 @@ function _arcoOcultarMira(svg){
   if(tray) tray.setAttribute("opacity","0");
 }
 
-function _arcoBotonTiro(txt){
-  const b=el("button","btn-aqua ancho verde",_tt("arco_apunta","Toca el arco para apuntar"));
+function _arcoBotonTiro(txt,pide){
+  const b=el("button","btn-aqua ancho verde",pide||_tt("arco_apunta","Toca el arco para apuntar"));
   b.disabled=true;
   b._listo=function(){ if(b.disabled){ b.disabled=false; b.textContent=txt; } };
   return b;
@@ -22902,7 +23007,7 @@ function minijuegoCorner(P){
     svg.addEventListener("pointerdown",e=>{ e.preventDefault(); marcar(aSVG(e)); });
     svg.addEventListener("pointermove",e=>{ if(e.buttons||e.pressure){ e.preventDefault(); marcar(aSVG(e)); } });
     const pie=(typeof montarPieSO==="function")?montarPieSO(box):c;
-    const bpat=_arcoBotonTiro("¡Cobrar!");
+    const bpat=_arcoBotonTiro("¡Cobrar!","Toca dónde va el centro");
     const bcorto=el("button","btn-aqua chico gris","En corto");
     bcorto.onclick=function(){ if(tirado) return; tirado=true; _cornerSalida(P,box,"Córner en corto. Rearman sin apuro."); };
     
@@ -23002,7 +23107,7 @@ function centroTiroLibre(P){
   else linea(P,P.min,"Despeja la defensa rival de cabeza.");
 }
 function mostrarAccion(ev){
-  const P=P_ACTUAL;
+  const P=P_ACTUAL; if(partidoEnEspera(P,"accion",ev)) return;
   document.querySelectorAll(".momento-vivo").forEach(function(n){ n.remove(); });
   if(P){ P._holdKind="accion"; P._holdEv=ev; }
   let titulo="", opciones=[];
@@ -23115,6 +23220,7 @@ function bloqueDominio(P){
 }
 function cerrarPartido(){
   const P=P_ACTUAL; if(!P||P.cerrado) return;
+  if(!partidoEsDeAca(P)){ soltarLoAbierto(); return; }
   P.cerrado=true; clearInterval(TIMER); MOMENTO_OPS=[];
   P._holdUI=null; P._holdKind=null; P._holdEv=null;
   if(typeof quitarHoldBar==="function") quitarHoldBar();
@@ -25603,7 +25709,10 @@ function render(){
   
 
   const tk=render._tk=(render._tk||0)+1;   
-  const v=$("#vista"), misma=!!(E&&render._sec===SEC&&v), y=misma?(window.scrollY||0):0;
+  
+  const v=$("#vista"), dePartido=document.body.classList.contains("en-partido")||document.body.classList.contains("en-previa");
+  if(dePartido) try{ window.scrollTo(0,0); }catch(e){}
+  const misma=!!(E&&!dePartido&&render._sec===SEC&&v), y=misma?(window.scrollY||0):0;
   if(v&&!render._ro&&typeof ResizeObserver==="function"){ try{ render._ro=new ResizeObserver(function(es){ const r=es[es.length-1]; if(r) render._alto=r.target.offsetHeight||r.contentRect.height; }); render._ro.observe(v); }catch(e){ render._ro=null; } }
   const alto=misma?((render._ro&&render._alto)||v.offsetHeight):0;
   
@@ -26078,7 +26187,7 @@ function elegirEpoca(id){
           const ai=argsInicio(id, sel, modo, corte), anio=ai.anio;
           nuevaPartida(ai.id, ai.anio, ai.modo, ai.extra);
           if(!E || !E.club) throw new Error("nuevaPartida no dejó estado E");
-          cerrarModal(); SEC="escritorio"; render();
+          soltarLoAbierto(); SEC="escritorio"; render();
           aviso(sel.tipo==="gloria"?("Reviviste: "+sel.ep.etq):("Empieza la temporada "+anio));
         }catch(err){
           console.error("Error al empezar partida:", err);
@@ -27013,7 +27122,7 @@ function vistaFinanzas(){
     dl.appendChild(b);
     
     if(typeof TESORERO_RIESGO==="object"){
-      const rk=E.finanzas.riesgo||"medio";
+      const rk=TESORERO_RIESGO[E.finanzas.riesgo]?E.finanzas.riesgo:"medio";
       const f=el("div","fichas"); f.style.marginTop="6px";
       Object.keys(TESORERO_RIESGO).forEach(k=>{
         const c=el("button","ficha"+(rk===k?" on":""),TESORERO_RIESGO[k].n);
@@ -28766,6 +28875,7 @@ function descargarPartida(){
 
 function adoptarPartidaExterna(nuevo){
   nuevo._slot=(E&&E.club&&typeof E._slot==="string"&&E._slot)?E._slot:nuevoSlotId();
+  delete nuevo._pid;
   return nuevo;
 }
 function cargarPartidaArchivo(f){
@@ -28779,7 +28889,7 @@ function cargarPartidaArchivo(f){
     if(!nuevo){ aviso("El archivo no es una partida de Futbolini"); return; }
     if(dato&&typeof dato.saveVer==="number"&&(!nuevo.saveVer||dato.saveVer>nuevo.saveVer)) nuevo.saveVer=dato.saveVer;
     if(E&&E.club && !confirm("Esto reemplaza tu partida actual por la del archivo. ¿Seguir?")) return;
-    E=adoptarPartidaExterna(nuevo); normalizarEstado(); if(typeof aplicarEstatutosMod==="function") aplicarEstatutosMod();
+    soltarLoAbierto(); E=adoptarPartidaExterna(nuevo); normalizarEstado(); if(typeof aplicarEstatutosMod==="function") aplicarEstatutosMod();
     await guardar(); aviso("Partida cargada"); SEC="escritorio"; render();
   };
   lector.onerror=()=>aviso("No se pudo leer el archivo");
@@ -28795,7 +28905,7 @@ async function _soltarPartidaActual(){
 }
 async function cambiarDeClub(){
   if(!(await _soltarPartidaActual())) return;   
-  E=null; SEC="escritorio"; render();       
+  soltarLoAbierto(); E=null; SEC="escritorio"; render();       
   aviso("Elige el club de tu nueva partida");
 }
 
@@ -28817,13 +28927,14 @@ async function continuarPartida(id){
   if(E&&E._slot===id){ aviso("Ya estás en esa partida"); return; }
   if(!(await _soltarPartidaActual())) return;
   const ok=await abrirPartidaDeLista(id);
+  if(ok) soltarLoAbierto();
   if(ok){ SEC="escritorio"; render(); aviso("Partida cargada"); } else render();
 }
 async function borrarPartidaUI(id,nombre){
   if(!confirm("¿Borrar la partida de "+(nombre||"este club")+"? No se puede deshacer.")) return;
   const eraActual=(E&&E._slot===id);
   await borrarPartida(id);
-  if(eraActual){ E=null; SEC="escritorio"; }
+  if(eraActual){ soltarLoAbierto(); E=null; SEC="escritorio"; }
   
   const y=window.scrollY||0, st=(typeof _ajVentana!=="undefined"&&_ajVentana)?_ajVentana.scrollTop:0;
   render(); aviso("Partida borrada");
@@ -28853,7 +28964,7 @@ function panelMisPartidas(v){
   bTodas.onclick=async()=>{
     if(!confirm("¿Borrar todas las partidas guardadas? No se puede deshacer.")) return;
     if(typeof borrarTodasLasPartidas==="function") await borrarTodasLasPartidas();
-    E=null; SEC="escritorio"; render();
+    soltarLoAbierto(); E=null; SEC="escritorio"; render();
     aviso("Se borraron todas las partidas");
   };
   masC.appendChild(bTodas); pm.cuerpo.appendChild(mas);
@@ -28895,8 +29006,7 @@ function fechaCorta(ts){
 function panelEnLinea(v){
   const p=panel("En este momento","🟢","agua");
   const linea=el("div","presencia-linea");
-  const btn=el("button","presencia-vivo");
-  btn.type="button"; btn.id="presenciaVivo";
+  const btn=el("span","presencia-vivo"); btn.id="presenciaVivo"; btn.setAttribute("role","img");   
   btn.setAttribute("aria-label","Jugadores en línea");
   btn.title="En línea";
   const txt=el("span","presencia-txt");
@@ -28928,7 +29038,7 @@ function pintarSesionNube(cc, opts){
     if(!r.ok){ aviso(r.msg); return; }
     if(!r.estado||typeof r.estado!=="object"||!r.estado.club){ aviso("Lo que hay en la nube no es una partida válida"); return; }
     if(E&&E.club && !confirm("Esto reemplaza tu partida actual por la de la nube. ¿Seguir?")) return;
-    E=adoptarPartidaExterna(r.estado); normalizarEstado(); if(typeof aplicarEstatutosMod==="function") aplicarEstatutosMod();
+    soltarLoAbierto(); E=adoptarPartidaExterna(r.estado); normalizarEstado(); if(typeof aplicarEstatutosMod==="function") aplicarEstatutosMod();
     await guardar(); if(opts.cerrar&&typeof cerrarModal==="function") cerrarModal();
     aviso("Partida bajada de la nube"); SEC="escritorio"; render();
   };
@@ -28953,7 +29063,7 @@ function pintarFormularioCuenta(cc, opts){
   const wrapClave=el("div","nube-clave");
   wrapClave.appendChild(el("label","lb","Clave"));
   const wrap=el("div","clave-wrap");
-  const iPass=el("input"); iPass.type="password"; iPass.placeholder="mínimo 6 caracteres"; iPass.autocomplete="current-password"; iPass.style.cssText=estilo; iPass.style.paddingRight="72px";
+  const iPass=el("input"); iPass.type="password"; iPass.placeholder="8 caracteres o más"; iPass.autocomplete="current-password"; iPass.style.cssText=estilo; iPass.style.paddingRight="72px";
   const tog=el("button","clave-ver"); tog.type="button"; tog.textContent="ver"; tog.setAttribute("aria-label","Mostrar clave");
   tog.onclick=()=>{ const on=iPass.type==="password"; iPass.type=on?"text":"password"; tog.textContent=on?"ocultar":"ver"; };
   wrap.appendChild(iPass); wrap.appendChild(tog); wrapClave.appendChild(wrap);
@@ -28991,7 +29101,7 @@ function pintarFormularioCuenta(cc, opts){
         const mail=(iMail.value||"").trim(), pass=iPass.value||"";
         if(typeof mailOk==="function" && !mailOk(mail)){ setErr("Ese correo no se ve válido"); return; }
         if(!mail||!pass){ setErr("Completa correo y clave"); return; }
-        if(pass.length<6){ setErr("La clave necesita al menos 6 caracteres"); return; }
+        if(pass.length<8){ setErr("La clave necesita al menos 8 caracteres"); return; }
         bReg.disabled=true; setErr("");
         const r=await nubeRegistrar(mail,pass); bReg.disabled=false;
         if(!r.ok){ setErr(r.msg||"No se pudo crear"); return; }
@@ -29215,8 +29325,8 @@ function vistaAjustes(host){
     [[false,"🗺️ Cenital 2D"],[true,"🎥 3D cámara FIFA · beta"]].forEach(([on,n])=>{
       const b=el("button","ficha",n);
       b.setAttribute("aria-pressed",c3On===on?"true":"false");
-      b.onclick=()=>{ if(!E.config) E.config={}; E.config.cancha3d=on; if(on&&typeof cargarThree==="function") cargarThree(); guardar(); render();
-        if(typeof aviso==="function") aviso(on?"🎥 Cancha 3D activada (beta): cámara estilo FIFA. La estamos puliendo — contame qué fai.":"🗺️ Cancha cenital 2D de vuelta.",4500); };
+      b.onclick=()=>{ if(!E) return aviso("Primero entra a una partida: esto se guarda en ella."); if(!E.config) E.config={}; E.config.cancha3d=on; if(on&&typeof cargarThree==="function") cargarThree(); guardar(); render();
+        if(typeof aviso==="function") aviso(on?"🎥 Cancha 3D activada (beta): cámara estilo FIFA. La estamos puliendo: cuéntame qué ves.":"🗺️ Cancha cenital 2D de vuelta.",4500); };
       fc.appendChild(b);
     });
     p.cuerpo.appendChild(fc);
@@ -29246,7 +29356,7 @@ function vistaAjustes(host){
         b.onclick=()=>{ const antes=E.config.c3dJugadores||"realistas"; E.config.c3dJugadores=k; guardar();
           if(typeof C3D!=="undefined"&&C3D.est){ if(k==="clasicos") _c3dSacarModelo(C3D.est);
             else { if(antes!==k) _c3dSacarModelo(C3D.est); C3D.est.m3dLento=false; _c3dIntentarModelo(C3D.est); } }
-          render(); aviso(k==="realistas"?"🧑 Jugadores realistas: cara, pelo y piel de verdad, con el uniforme de tu club. Es la primera versión: contame qué ves.":
+          render(); aviso(k==="realistas"?"🧑 Jugadores realistas: cara, pelo y piel de verdad, con el uniforme de tu club. Es la primera versión: cuéntame qué ves.":
             (k==="modelo"?"🧍 Maniquí: cuerpo entero que se dobla sin cortes y anda con animaciones de verdad.":"🧱 Jugadores clásicos: más livianos para equipos lentos."),3500); };
         fj.appendChild(b);
       });
@@ -29276,7 +29386,7 @@ function vistaAjustes(host){
     const fco=el("div","fichas"), coOn=E.config&&E.config.cornerMini===false?false:true;
     [[true,"🚩 Los cobro yo (minijuego)"],[false,"⏩ Que se jueguen solos"]].forEach(([on,n])=>{
       const b=el("button","ficha",n); b.setAttribute("aria-pressed",coOn===on?"true":"false");
-      b.onclick=()=>{ if(!E.config) E.config={}; E.config.cornerMini=on; guardar(); render(); aviso(on?"🚩 Vuelves a cobrar los córners":"⏩ Los córners se juegan solos: el partido no se detiene",4000); };
+      b.onclick=()=>{ if(!E) return aviso("Primero entra a una partida: esto se guarda en ella."); if(!E.config) E.config={}; E.config.cornerMini=on; guardar(); render(); aviso(on?"🚩 Vuelves a cobrar los córners":"⏩ Los córners se juegan solos: el partido no se detiene",4000); };
       fco.appendChild(b);
     });
     p.cuerpo.appendChild(fco);
@@ -29318,7 +29428,7 @@ function vistaAjustes(host){
       else if(confirm("¿Borrar la partida guardada?")){
         if(typeof borrarTodasLasPartidas==="function") await borrarTodasLasPartidas();
         else await Store.del(LLAVE);
-        E=null; render();
+        soltarLoAbierto(); E=null; render();
       }
     };
     p.cuerpo.appendChild(b1); p.cuerpo.appendChild(b2);
@@ -29896,9 +30006,12 @@ function avanzarRapidoLote(onProgreso, onListo, opts){
   let fechas=0, partidos=0, ganados=0;
   const reg=[], sal={delegadas:[],crisis:null,freno:null};
   const LOTE=4;
+  
+  const tk=E._simTk||(E._simTk=_simSello());
   const listo=fr=>onListo({fechas:fechas,partidos:partidos,ganados:ganados,reg:reg,crisis:sal.crisis,delegadas:sal.delegadas,freno:fr||sal.freno||null});
   function paso(){
-    if(!E||E._bulkCancel){ listo(); return; }
+    if(!E||E._simTk!==tk){ if(typeof cerrarSimOverlay==="function") cerrarSimOverlay(); return; }
+    if(E._bulkCancel){ listo(); return; }
     let enLote=0;
     while(enLote<LOTE){
       if(E.carrera.fin||E.carrera.enParo) return listo();
@@ -29979,6 +30092,7 @@ function simularTemporadasSync(nTemps){
   }
   return {temps:temps, freno:freno, anio:E&&E.anio};
 }
+var _simN=0; function _simSello(){ return Date.now().toString(36)+"-"+(++_simN); }
 function pintarSimOverlay(tit, sub, cancelable){
   let o=document.getElementById("simOverlay");
   if(!o){
@@ -30007,7 +30121,7 @@ function simularTemporadasAsync(nTemps){
   const tope=Math.max(1,Math.min(nTemps||1,60));
   const snap=(typeof clonarPartida==="function")?clonarPartida(E):null;
   const anio0=E.anio;
-  E._bulkSim=true; E._bulkCancel=false;
+  E._bulkSim=true; E._bulkCancel=false; const tk=E._simTk=_simSello();
   E._simSal=String(Date.now())+"-"+Math.floor(Math.random()*1e9);
   let temps=0, freno=null, cancelado=false, ultimoCampeon=null;
   const Tfn=typeof T==="function"?T:function(k,d){ return d; };
@@ -30029,7 +30143,8 @@ function simularTemporadasAsync(nTemps){
     );
   }
   function pasoTemporada(){
-    if(!E||E._bulkCancel){
+    if(!E||E._simTk!==tk){ cerrarSimOverlay(); return; }   
+    if(E._bulkCancel){
       cancelado=true;
       freno="cancelaste";
       return fin();
@@ -30082,7 +30197,7 @@ function simularTemporadasAsync(nTemps){
     if(cancelado && snap && typeof restaurarPartida==="function"){
       restaurarPartida(snap);
     }
-    if(E){ E._bulkSim=false; E._bulkCancel=false; delete E._simSal; }
+    if(E){ E._bulkSim=false; E._bulkCancel=false; delete E._simSal; delete E._simTk; }
     cerrarSimOverlay();
     if(typeof mundoInit==="function"){ try{ mundoInit(); }catch(e){} }
     if(typeof render==="function"){ SEC="escritorio"; render(); }
@@ -30146,7 +30261,7 @@ function simEtiquetaPartido(x){
 }
 
 function simMostrar(r,seguir){
-  r=r||{};
+  r=r||{}; if(!E) return;
   if((r.reg&&r.reg.length)||r.crisis) modalResumenSim(r.reg||[],{freno:r.freno||(proximoPartido()?null:"Temporada completa: aprieta Avanzar para el cierre."),crisis:r.crisis,delegadas:r.delegadas,seguir:seguir});
   else aviso("⏩ "+(r.freno||"nada que simular"),4500);
 }
@@ -30156,13 +30271,13 @@ function simLote(titulo,opts){
   const otraVez=()=>simLote(titulo,opts);
   if(typeof pintarSimOverlay!=="function"||typeof avanzarRapidoLote!=="function"){ simMostrar(avanzarRapido(true,opts),otraVez); return; }
   pintarSimOverlay(titulo,"El club sigue. No se trabó.",false);
-  E._bulkSim=true;
+  E._bulkSim=true; E._simTk=_simSello();
   avanzarRapidoLote(function(p){
     const d=document.querySelector("#simOverlay .sim-d");
     const u=p.ultimo;
     if(d) d.textContent="Fecha "+p.fechas+" · "+p.partidos+" partidos · "+p.ganados+" ganados"+(u?" · último: "+u.yo+"-"+u.otro+" "+(u.local?"vs ":"en ")+u.rival:"");
   }, function(r){
-    if(E) E._bulkSim=false;
+    if(E){ E._bulkSim=false; delete E._simTk; }
     if(typeof cerrarSimOverlay==="function") cerrarSimOverlay();
     if(typeof render==="function"){ SEC="escritorio"; render(); }
     if(typeof guardar==="function") guardar();
@@ -49905,7 +50020,7 @@ devDoctorRegistrar({id:"cupo_extranjeros", area:"motor", n:"Cupo de extranjeros:
 }});
 
 
-var VOSEO_RX=/(?:^|[^\wáéíóúñ])(vos|sos|podés|tenés|querés|sabés|hacés|decís|venís|quedás|perdés|seguís|ganás|jugás|dormís|pagá|vendé|cedé|bajá|subí la|cerrá|mirá|pensá|jugá|tomá|hacé|tené|andá|fijate|reunite|arreglate|(?:resolv|mov|pon|vend|ced|eleg|ped|cerr|pens|mostr|entend|defend|volv|sub|escrib)[aeí]?(?:el[ao]s?|al[ao]s?|il[ao]s?)|podís|tenís|querís|sabís|jugái|negociái|dejái|firmái)(?![\wáéíóúñ])/i;
+var VOSEO_RX=/(?:^|[^\wáéíóúñ])(vos|sos|podés|tenés|querés|sabés|hacés|decís|venís|quedás|perdés|seguís|ganás|jugás|dormís|pagá|vendé|cedé|bajá|subí la|cerrá|mirá|pensá|jugá|tomá|hacé|tené|andá|fijate|cont[aá](?:me|nos)|mand[aá](?:me|nos)|av[ií]s[aá](?:me|nos)|acord[aá]te|reunite|arreglate|(?:resolv|mov|pon|vend|ced|eleg|ped|cerr|pens|mostr|entend|defend|volv|sub|escrib)[aeí]?(?:el[ao]s?|al[ao]s?|il[ao]s?)|podís|tenís|querís|sabís|jugái|negociái|dejái|firmái)(?![\wáéíóúñ])/i;
 function devVoseo(){
   var out=[], vistos={};
   function mira(donde,txt){ if(!txt||out.length>=12) return; var m=String(txt).match(VOSEO_RX); if(m){ var k=donde+m[1]; if(vistos[k]) return; vistos[k]=1;
@@ -50578,7 +50693,7 @@ devDoctorRegistrar({id:"avisos_vista", area:"interfaz",
   fn:function(){
     var cont=document.getElementById("avisos");
     if(!cont||typeof aviso!=="function") return _dmal("no hay aviso() o #avisos");
-    var f=[];
+    var f=[], ang=_avisoAngosto; _avisoAngosto=function(){ return false; };   
     try{
       [].slice.call(cont.children).forEach(function(n){ if(n._avisoT) clearTimeout(n._avisoT); n.remove(); });
       aviso("uno"); aviso("dos"); aviso("tres largo ".repeat(10)); aviso("cuatro");
@@ -50617,6 +50732,7 @@ devDoctorRegistrar({id:"avisos_vista", area:"interfaz",
       });
     }catch(e){ f.push("explotó: "+(e&&e.message||e)); }
     finally{
+      _avisoAngosto=ang; _avisoCola.length=0;
       [].slice.call(cont.children).forEach(function(n){ if(n._avisoT) clearTimeout(n._avisoT); n.remove(); });
     }
     return f.length?_dmal(f.join(" · "),f):_dok("3 a la vista · ≥ 4,5 s (7 s si es largo) · no tapa Avanzar");
@@ -54325,6 +54441,118 @@ if(typeof devDoctorRegistrar==="function"){
       T=leerTemporada(a,temporadaTexto(a)+"\n[TECNICOS]\nColo Colito: Nadie"); const n=(temporadaTexto(a)+"\n[TECNICOS]\nColo Colito: Nadie").split("\n").length; if(!T.errores.some(x=>x.linea===n&&/Colo Colito/.test(x.t))) f.push("un club mal escrito no se avisa con su línea");
       const m=temporadaMolde(a+1), M=leerTemporada(a+1,m); if(M.errores.length) f.push("el molde de un año nuevo trae errores: "+M.errores[0].t);
       return f.length?_dmal(f[0],f):_dok("formularios, errores con línea y molde del año siguiente");
+    }});
+}
+
+;
+/* ==== js/dev-firme.js ==== */
+"use strict";
+
+
+
+
+
+
+
+function _firmeCasos(base,hondo){
+  const L=[], malos=[["borrado",e=>undefined],["null",()=>null],["texto",()=>"x"],["número",()=>-1],["lista",()=>[]],["objeto",()=>({})]];
+  Object.keys(base).forEach(k=>{ if(/^(club|anio)$/.test(k)) return;
+    malos.forEach(m=>L.push([k,m[0],e=>{ const v=m[1](); if(v===undefined) delete e[k]; else e[k]=v; }]));
+    const x=base[k]; if(!hondo||!x||typeof x!=="object") return;
+    if(Array.isArray(x)) [null,"x"].concat([{}]).forEach(v=>L.push([k,"lista con "+JSON.stringify(v),e=>{ e[k].unshift(v&&typeof v==="object"?{}:v); }]));
+    else Object.keys(x).forEach(q=>{ L.push([k+"."+q,"borrado",e=>{ delete e[k][q]; }]); L.push([k+"."+q,"null",e=>{ e[k][q]=null; }]); L.push([k+"."+q,"texto",e=>{ e[k][q]="x"; }]); });
+  });
+  return L;
+}
+function probarPartidasRotas(o){
+  o=o||{}; const sE=E, sSec=SEC, g0=guardar, c0=console.warn, e0=console.error, av=aviso, base=JSON.stringify(E), casos=_firmeCasos(JSON.parse(base),!!o.hondo), malas={}; let n=0;
+  const salto=o.salto||1, t0=Date.now(), tope=o.tope||60000;
+  guardar=function(){ return Promise.resolve(true); }; aviso=function(){}; console.warn=function(){}; console.error=function(){};
+  try{
+    for(let i=(o.desde||0)%salto;i<casos.length;i+=salto){ if(Date.now()-t0>tope) break;
+      const c=casos[i]; let mal=""; E=JSON.parse(base); try{ c[2](E); normalizarEstado(); }catch(e){ mal="no abre: "+e.message; }
+      if(!mal&&o.pintar) for(const s of o.pintar){ try{ SEC=s; render(); }catch(e){ mal=s+": "+e.message; break; } }
+      if(!mal&&(!E.plantel||!E.plantel.length||!E.calendario||!E.calendario.length||!E.tabla||!E.tabla[E.club]||typeof E.plata!=="number")) mal="abre, pero sin plantel, fixture, tabla o caja";
+      n++; if(mal){ const k=c[0].replace(/\d+/g,"#")+" · "+mal.slice(0,90); (malas[k]=malas[k]||[]).push(c[1]); } }
+  } finally{ guardar=g0; aviso=av; console.warn=c0; console.error=e0; E=sE; SEC=sSec; if(E&&typeof activarLiga==="function") activarLiga(E.eraBase); if(o.pintar) try{ render(); }catch(e){} }
+  return {casos:casos.length, probados:n, ms:Date.now()-t0, malas:Object.keys(malas).map(k=>k+" ← "+malas[k].join(", "))};
+}
+if(typeof devDoctorRegistrar==="function"){
+  devDoctorRegistrar({id:"partida_danada", area:"guardado", n:"Una partida dañada igual abre: la pieza rota se rearma y lo demás queda como estaba",
+    arreglo:"js/motor.js sacarLoRoto() (saca lo que no tiene la forma que toca) y rearmarLoQueFalta(). Campo nuevo de la partida: agrégalo a FORMA_OBJETOS o FORMA_LISTAS.",
+    fn:function(){
+      if(!E||!E.club) return _dok("sin partida");
+      const r=probarPartidasRotas({salto:7,desde:(E.idx||0)%7,tope:6000}); let f=r.malas.slice(0,8);
+      const sE=E, g0=guardar, av=aviso, w=console.warn; guardar=function(){ return Promise.resolve(true); }; let dicho=""; aviso=function(t){ dicho=String(t); }; console.warn=function(){};
+      try{ E=JSON.parse(JSON.stringify(sE)); const plata0=E.plata, n0=E.plantel.length; delete E.calendario; normalizarEstado(); if(!E.calendario||!E.calendario.length) f.push("sin fixture no se arma otro"); if(E.plata!==plata0||E.plantel.length!==n0) f.push("al reparar el fixture cambió la caja o el plantel"); if(!/dañada/.test(dicho)) f.push("se rearmó el fixture y no se le avisa al jugador"); }
+      finally{ guardar=g0; aviso=av; console.warn=w; E=sE; activarLiga(E.eraBase); }
+      return f.length?_dmal(f.length+" forma(s) de dañar la partida la dejan sin abrir",f):_dok(r.probados+" daños distintos probados: todas abren con plantel, fixture, tabla y caja");
+    }});
+  devDoctorRegistrar({id:"abrir_no_cambia", area:"guardado", n:"Cerrar y volver a abrir la partida la deja igual: ni jugadores, ni plata, ni recuerdos de regalo o perdidos",
+    arreglo:"js/motor.js normalizarEstado(): completa lo que falta, no agrega. Si algo recién vale al reabrir, le falta a nuevaPartida().",
+    fn:function(){
+      if(!E||!E.club) return _dok("sin partida");
+      const sE=E, f=[], av=aviso, w=console.warn; aviso=function(){}; console.warn=function(){};
+      const foto=e=>({ "la caja":e.plata, "la deuda":e.deuda, "los jugadores":(e.plantel||[]).map(j=>j.n).join("|"), "los recuerdos":(e.memoria||[]).length, "el correo":(e.bandeja||[]).length, "las decisiones":(e.decPend||[]).length, "los efectos activos":(e.mods||[]).map(m=>m.id).sort().join("|"), "la tabla":JSON.stringify(e.tabla), "el fixture":(e.calendario||[]).length+"/"+e.idx, "los objetivos":(e.objetivos||[]).length });
+      try{ const s=JSON.stringify(sE), r=sacarLoRoto(JSON.parse(s)); if(r.length) f.push("a una partida sana se le saca: "+r.join(", "));
+        E=JSON.parse(s); const a=foto(E); normalizarEstado(); aplicarEstatutosMod(); const b=foto(E); Object.keys(a).forEach(k=>{ if(a[k]!==b[k]) f.push("al reabrir cambia(n) "+k); }); }
+      finally{ E=sE; aviso=av; console.warn=w; activarLiga(E.eraBase); }
+      return f.length?_dmal(f[0],f):_dok("caja, plantel, recuerdos, correo, tabla y efectos quedan iguales");
+    }});
+  devDoctorRegistrar({id:"partida_no_se_cruza", area:"guardado", n:"Al cambiar de partida se suelta lo de la anterior: el partido a medias, la simulación y las ventanas",
+    arreglo:"js/ui-partido.js soltarLoAbierto() y partidoEsDeAca(). Quien ponga E=null o cambie E desde un botón, llama antes a soltarLoAbierto().",
+    fn:function(){
+      if(!E||!E.club) return _dok("sin partida");
+      const f=[], P0=P_ACTUAL, pid=E._pid;
+      try{ E._pid="esta"; P_ACTUAL={_pid:"otra",part:{},gl:0,gv:0}; if(partidoEnCurso()) f.push("un partido de OTRA partida cuenta como en curso: su resultado se le anotaría a este club");
+        P_ACTUAL={_pid:"esta",part:{},gl:0,gv:0}; if(!partidoEnCurso()) f.push("el partido de esta misma partida no se reconoce"); }
+      finally{ P_ACTUAL=P0; if(pid===undefined) delete E._pid; else E._pid=pid; }
+      const sE=JSON.stringify(E); try{ const p=proximoPartido()||E.calendario[0]; if(p&&iniciarPartido(p,"simular")._pid!==E._pid) f.push("iniciarPartido no marca de qué partida es"); }finally{ E=JSON.parse(sE); activarLiga(E.eraBase); }
+      [["cambiarDeClub",cambiarDeClub],["continuarPartida",continuarPartida],["borrarPartidaUI",borrarPartidaUI],["cargarPartidaArchivo",cargarPartidaArchivo]].forEach(x=>{ if(!/soltarLoAbierto\(\)/.test(_docFuente(x[1]))) f.push(x[0]+" cambia de partida sin soltar lo abierto"); });
+      if(!/_simTk/.test(_docFuente(simularTemporadasAsync))) f.push("la simulación larga no tiene sello: seguiría corriendo sobre otra partida");
+      return f.length?_dmal(f[0],f):_dok("un partido o una simulación solo valen en la partida donde empezaron");
+    }});
+  devDoctorRegistrar({id:"partido_en_espera", area:"interfaz", n:"Con el partido en espera nada lo vuelve a dibujar encima del escritorio, y al volver no se repite lo que ya se jugó",
+    arreglo:"js/ui-partido.js partidoEnEspera(): la llaman pintarPartido, correrEnVivo, mostrarMomento, mostrarAccion, mostrarVar, pasoTandaVivo y modalEntretiempo.",
+    fn:function(){
+      if(!E||!E.club||partidoEnCurso()) return _dok(partidoEnCurso()?"hay un partido abierto: se mira en otra corrida":"sin partida");
+      const f=[], P0=P_ACTUAL, T0=TIMER, ops=MOMENTO_OPS, pa=PAUSADO, v=document.getElementById("vista"), antes=v?v.innerHTML.length:0;
+      try{ const P=P_ACTUAL={_pid:E._pid,part:{local:true,rivalNombre:"x"},gl:0,gv:0,min:30,lineas:[],momentos:[],modo:"dirigir",_holdUI:{kind:"vivo"}}; MOMENTO_OPS=[];
+        const cae=(n,fn)=>{ try{ fn(); }catch(e){ f.push(n+" sigue andando con el partido en espera"); } };
+        cae("pintarPartido",()=>pintarPartido()); TIMER=null; cae("correrEnVivo",()=>correrEnVivo()); if(TIMER){ clearInterval(TIMER); f.push("el reloj del partido vuelve a andar estando en espera"); }
+        cae("mostrarMomento",()=>mostrarMomento()); if(P._holdUI.kind!=="momento") f.push("la pregunta que iba a salir se pierde");
+        cae("mostrarAccion",()=>mostrarAccion({tipo:"penal"})); if(P._holdUI.kind!=="accion"||!P._holdUI.ev) f.push("el penal que iba a salir se pierde");
+        if(v&&v.innerHTML.length!==antes) f.push("el partido se dibujó encima de la pantalla");
+        P._holdUI=null; P._holdKind="ht"; correrEnVivo(); clearInterval(TIMER); if(P._holdKind) f.push("al volver se abre otra vez la charla del entretiempo"); }
+      finally{ P_ACTUAL=P0; TIMER=T0; MOMENTO_OPS=ops; PAUSADO=pa; }
+      return f.length?_dmal(f[0],f):_dok("en espera nadie lo pinta ni lo mueve; lo pendiente aparece al volver");
+    }});
+  devDoctorRegistrar({id:"titulos_sin_token", area:"contenido", n:"Ningún aviso ni evento muestra una marca sin llenar ({IDOLO}, {CLUB})",
+    arreglo:"js/motor.js tirarEvento() y notificar() pasan título y texto por resolverTokens(). Marca nueva: agrégala en js/data-plantel.js resolverTokens().",
+    fn:function(){
+      if(!E||!E.club||typeof EVENTOS==="undefined") return _dok("sin partida");
+      const f=[]; let n=0; EVENTOS.forEach(ev=>{ if(ev.op) return; ["t","d"].forEach(k=>{ const s=resolverTokens(String(ev[k]||""),E).replace("{JUGADOR}","x"), m=s.match(/\{[A-ZÁÉÍÓÚÑ_]{2,}\}/); n++; if(m) f.push(m[0]+" queda a la vista en «"+String(ev[k]).slice(0,50)+"»"); }); });
+      if(typeof _amPartido==="function"){ const p=_amPartido((LIGA_ACT.find(x=>x.id!==E.club)||{}).id,{local:true,sede:undefined}); if(!p.sede) f.push("un amistoso de local sale sin estadio («De local en undefined»)"); }
+      if(!/resolverTokens\(ev\.t/.test(_docFuente(tirarEvento))) f.push("tirarEvento no llena las marcas del título");
+      return f.length?_dmal(f.length+" texto(s) con la marca a la vista",f):_dok(n+" títulos y textos de eventos, todos llenos");
+    }});
+  devDoctorRegistrar({id:"avisos_en_fila", area:"interfaz", n:"En el celular los avisos salen de a uno y no se repiten (tres apilados tapaban los botones)",
+    arreglo:"js/util.js aviso(): _avisoCola y _avisoAngosto().",
+    fn:function(){
+      const c=document.getElementById("avisos"); if(!c) return _dok("sin caja de avisos");
+      const ang=_avisoAngosto, cola=_avisoCola.slice(), habia=[].slice.call(c.children), f=[]; habia.forEach(x=>x.remove()); _avisoCola.length=0;
+      try{ _avisoAngosto=function(){ return true; }; aviso("doctor uno"); aviso("doctor uno"); aviso("doctor dos"); aviso("doctor tres"); if(c.children.length!==1) f.push("en pantalla angosta quedan "+c.children.length+" avisos a la vez"); if(_avisoCola.length!==2) f.push("la fila de avisos tiene "+_avisoCola.length+" y debían ser 2");
+        [].slice.call(c.children).forEach(x=>{ clearTimeout(x._avisoT); x.remove(); }); _avisoCola.length=0; _avisoAngosto=function(){ return false; }; aviso("doctor uno"); aviso("doctor dos"); aviso("doctor dos"); if(c.children.length!==2) f.push("en PC quedan "+c.children.length+" y debían ser 2 (el repetido no cuenta)"); }
+      finally{ _avisoAngosto=ang; [].slice.call(c.children).forEach(x=>{ clearTimeout(x._avisoT); x.remove(); }); _avisoCola.length=0; cola.forEach(x=>_avisoCola.push(x)); habia.forEach(x=>c.appendChild(x)); }
+      return f.length?_dmal(f[0],f):_dok("uno a la vez en el celular, hasta tres en PC, sin repetidos");
+    }});
+  devDoctorRegistrar({id:"nada_tapa_partido", area:"interfaz", n:"Durante el partido no queda ninguna ventana del escritorio encima",
+    arreglo:"css/interfaz-club.css: body.en-partido y body.en-previa esconden .vd-win y #vd-tareas.",
+    fn:function(){
+      const f=[], b=document.body, tenia={p:b.classList.contains("en-partido"),v:b.classList.contains("en-previa")}, w=document.createElement("div"); w.className="vd-win ventana-so window"; w.style.visibility="hidden"; b.appendChild(w);
+      try{ ["en-partido","en-previa"].forEach(c=>{ b.classList.remove("en-partido","en-previa"); b.classList.add(c); if(getComputedStyle(w).display!=="none") f.push("con «"+c+"» una ventana del escritorio sigue encima (en el celular tapa el partido entero)"); }); }
+      finally{ w.remove(); b.classList.toggle("en-partido",tenia.p); b.classList.toggle("en-previa",tenia.v); }
+      return f.length?_dmal(f[0],f):_dok("previa y partido quedan libres");
     }});
 }
 
@@ -61212,8 +61440,9 @@ function _amPartido(rivalId, opts){
   const riv=m[rivalId]||(typeof clubMundo==="function"&&clubMundo(rivalId))||{n:rivalId,fuerza:55};
   const yoEst=((typeof CLUB_POR_ID!=="undefined"&&CLUB_POR_ID[E.club])||{}).est||"tu estadio";
   const prox=proximoPartido(), fm=(prox&&prox.f)||{m:1,d:20};
+  opts=Object.assign({},opts); if(!opts.sede) delete opts.sede;   
   return Object.assign({ tipo:"amistoso", amistoso:true, rivalId:rivalId, rivalNombre:riv.n||riv.c||rivalId, fuerzaRival:riv.fuerza||55,
-    local:true, sede:yoEst, f:{m:fm.m,d:Math.max(1,(fm.d||15)-3)}, clima:"despejado", jugado:false, torneo:"Amistoso" }, opts||{});
+    local:true, sede:yoEst, f:{m:fm.m,d:Math.max(1,(fm.d||15)-3)}, clima:"despejado", jugado:false, torneo:"Amistoso" }, opts);
 }
 function jugarPretemporada(rivalId){
   const A=_amE();
@@ -64249,7 +64478,7 @@ if(typeof document!=="undefined"&&!document.getElementById("css-partido-orden"))
     
     "html:has(body.en-partido),html body.en-partido,html body.en-partido #vista{overflow-anchor:none !important}"+
     "html body .mv-compacto .cab{display:flex;align-items:center;gap:6px}"+
-    "html body .mv-compacto .mv-ir-chat{margin-left:auto;font:600 11.5px system-ui;padding:3px 8px;border-radius:999px;border:1px solid rgba(40,90,160,.35);background:rgba(255,255,255,.75);color:#0d2c4d;cursor:pointer;white-space:nowrap}"+
+    "html body .mv-compacto .mv-ir-chat{margin-left:auto;font:600 11.5px system-ui;min-height:30px;padding:5px 10px;border-radius:999px;border:1px solid rgba(40,90,160,.35);background:rgba(255,255,255,.75);color:#0d2c4d;cursor:pointer;white-space:nowrap}"+
     "html body .mv-compacto .cuerpo{padding:8px 10px !important}"+
     "html body .mv-compacto .cuerpo > p{margin:0 0 6px !important;font-size:13px !important;line-height:1.35}"+
     "html body .mv-compacto .ops-part{display:grid !important;grid-template-columns:1fr 1fr !important;gap:5px !important}"+
@@ -73804,4 +74033,4 @@ function plegarVista(){
 
 ;
 ;self.__papaOK=1;
-self.JUEGO_ARCHIVOS=["js/util.js","js/iconos8.js","js/fondo8.js","js/explica.js","js/donar.js","js/idiomas.js","js/data-liga.js","js/data-escudos.js","js/data-plantel.js","js/data-grok.js","js/data-historia.js","js/data-periodistas.js","js/data-grupos.js","js/data-storylines.js","js/data-decisiones.js","js/data-decisiones-plus.js","js/data-eventos.js","js/data-proc.js","js/motor.js","js/partidas.js","js/data-estadios.js","js/data-clubes2026.js","js/data-grok-plus.js","js/data-b2026.js","js/data-segunda2026.js","js/temporadas.js","js/temporada-2027.js","js/data-clubes-meta.js","js/liga-registrar.js","js/data-argentina2026.js","js/data-2006.js","js/data-1925.js","js/data-1991-plus.js","js/partido.js","js/carrera.js","js/mercado.js","js/ia.js","js/data-copas2026.js","js/redes.js","js/reputacion.js","js/retrato.js","js/casino.js","js/bolsa.js","js/memoria.js","js/barra.js","js/logros.js","js/storylines.js","js/nube.js","js/servidor.js","js/ui-partido.js","js/data-kits.js","js/cancha.js","js/gritos.js","js/momentos.js","js/data-proximamente.js","js/ui.js","js/ventanas.js","js/multi.js","js/data-voz.js","js/data-tuits.js","js/data-tuits-76.js","js/plop-motor.js","js/data-grok-beta.js","js/data-32.js","js/data-35.js","js/data-36.js","js/data-historico.js","js/data-superprompt-83.js","js/data-formato2026.js","js/mundo.js","js/pulido.js","js/data-voz-76.js","js/data-epocas-78.js","js/federacion.js","js/federacion-poder.js","js/epoca-intro.js","js/data-tarea-e.js","js/data-huecos-87.js","js/data-planteles.js","js/data-caza-97.js","js/data-caza-98.js","js/data-plop-equipo.js","js/data-planteles-epoca.js","js/data-rigor-801.js","js/data-996.js","js/data-998.js","js/data-999.js","js/dev-esquema.js","js/dev-auditor.js","js/dev-editor.js","js/dev-clonar.js","js/dev-cobertura.js","js/dev-doctor.js","js/data-fixture2026.js","js/dev-decisiones.js","js/dev-banco.js","js/dev-3d.js","js/dev-orden.js","js/dev-temporada.js","js/dev-partido.js","js/dev-diseno.js","js/data-afa-rigor.js","js/data-alma-9012.js","js/data-alma-9013.js","js/data-alma-9014.js","js/ui-jornada.js","js/data-preguntas-92.js","js/mundo-vivo.js","js/data-alma-arg.js","js/data-epocas-alma.js","js/copas-vivas.js","js/copas-epocas.js","js/mundo-epoca.js","js/offline.js","js/papa-armar.js","js/papa.js","js/vida-ui.js","js/calendario-real.js","js/noticias-relevantes.js","js/estadio-dibujo.js","js/plop-mejoras.js","js/economia-real.js","js/vida-real.js","js/amistosos.js","js/conmebol-ko.js","js/calendario-sofa.js","js/data-respuestas.js","js/prensa-real.js","js/historia-carrera.js","js/ajustes-real.js","js/arco3d.js","js/interfaz-aero.js","js/data-alma-9077.js","js/data-nuevos-2027.js","js/data-historia-clubes.js","js/poder-sombra.js","js/vida-hoy.js","js/metas-real.js","js/temporadas-archivo.js","js/data-ranuras.js","js/aero7.js","js/plop-perfil.js","js/data-plop-banco.js","js/plop-vivo.js","js/pizarra-auto.js","js/arco-realismo.js","js/arco-gl.js","js/red3d.js","js/cancha3d.js","js/entrada3d.js","js/data-estadios3d.js","js/estadio3d.js","js/modelo3d.js","js/bp3d.js","js/arranque-justo.js","js/extranjeros.js","js/rendimiento.js","js/ayudante.js","js/estrellas.js","js/sonido.js","js/correo.js","js/escritorio-vista.js","js/plegar.js"];
+self.JUEGO_ARCHIVOS=["js/util.js","js/iconos8.js","js/fondo8.js","js/explica.js","js/donar.js","js/idiomas.js","js/data-liga.js","js/data-escudos.js","js/data-plantel.js","js/data-grok.js","js/data-historia.js","js/data-periodistas.js","js/data-grupos.js","js/data-storylines.js","js/data-decisiones.js","js/data-decisiones-plus.js","js/data-eventos.js","js/data-proc.js","js/motor.js","js/partidas.js","js/data-estadios.js","js/data-clubes2026.js","js/data-grok-plus.js","js/data-b2026.js","js/data-segunda2026.js","js/temporadas.js","js/temporada-2027.js","js/data-clubes-meta.js","js/liga-registrar.js","js/data-argentina2026.js","js/data-2006.js","js/data-1925.js","js/data-1991-plus.js","js/partido.js","js/carrera.js","js/mercado.js","js/ia.js","js/data-copas2026.js","js/redes.js","js/reputacion.js","js/retrato.js","js/casino.js","js/bolsa.js","js/memoria.js","js/barra.js","js/logros.js","js/storylines.js","js/nube.js","js/servidor.js","js/ui-partido.js","js/data-kits.js","js/cancha.js","js/gritos.js","js/momentos.js","js/data-proximamente.js","js/ui.js","js/ventanas.js","js/multi.js","js/data-voz.js","js/data-tuits.js","js/data-tuits-76.js","js/plop-motor.js","js/data-grok-beta.js","js/data-32.js","js/data-35.js","js/data-36.js","js/data-historico.js","js/data-superprompt-83.js","js/data-formato2026.js","js/mundo.js","js/pulido.js","js/data-voz-76.js","js/data-epocas-78.js","js/federacion.js","js/federacion-poder.js","js/epoca-intro.js","js/data-tarea-e.js","js/data-huecos-87.js","js/data-planteles.js","js/data-caza-97.js","js/data-caza-98.js","js/data-plop-equipo.js","js/data-planteles-epoca.js","js/data-rigor-801.js","js/data-996.js","js/data-998.js","js/data-999.js","js/dev-esquema.js","js/dev-auditor.js","js/dev-editor.js","js/dev-clonar.js","js/dev-cobertura.js","js/dev-doctor.js","js/data-fixture2026.js","js/dev-decisiones.js","js/dev-banco.js","js/dev-3d.js","js/dev-orden.js","js/dev-temporada.js","js/dev-firme.js","js/dev-partido.js","js/dev-diseno.js","js/data-afa-rigor.js","js/data-alma-9012.js","js/data-alma-9013.js","js/data-alma-9014.js","js/ui-jornada.js","js/data-preguntas-92.js","js/mundo-vivo.js","js/data-alma-arg.js","js/data-epocas-alma.js","js/copas-vivas.js","js/copas-epocas.js","js/mundo-epoca.js","js/offline.js","js/papa-armar.js","js/papa.js","js/vida-ui.js","js/calendario-real.js","js/noticias-relevantes.js","js/estadio-dibujo.js","js/plop-mejoras.js","js/economia-real.js","js/vida-real.js","js/amistosos.js","js/conmebol-ko.js","js/calendario-sofa.js","js/data-respuestas.js","js/prensa-real.js","js/historia-carrera.js","js/ajustes-real.js","js/arco3d.js","js/interfaz-aero.js","js/data-alma-9077.js","js/data-nuevos-2027.js","js/data-historia-clubes.js","js/poder-sombra.js","js/vida-hoy.js","js/metas-real.js","js/temporadas-archivo.js","js/data-ranuras.js","js/aero7.js","js/plop-perfil.js","js/data-plop-banco.js","js/plop-vivo.js","js/pizarra-auto.js","js/arco-realismo.js","js/arco-gl.js","js/red3d.js","js/cancha3d.js","js/entrada3d.js","js/data-estadios3d.js","js/estadio3d.js","js/modelo3d.js","js/bp3d.js","js/arranque-justo.js","js/extranjeros.js","js/rendimiento.js","js/ayudante.js","js/estrellas.js","js/sonido.js","js/correo.js","js/escritorio-vista.js","js/plegar.js"];

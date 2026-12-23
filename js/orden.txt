@@ -101,6 +101,7 @@ js/dev-banco.js
 js/dev-3d.js
 js/dev-orden.js
 js/dev-temporada.js
+js/dev-firme.js
 js/dev-partido.js
 js/dev-diseno.js
 js/data-afa-rigor.js

@@ -19,7 +19,7 @@ function restaurarPartida(snap){
   try{
     E=JSON.parse(JSON.stringify(snap));
     if(typeof saneaEstado==="function") saneaEstado(E);
-    if(E){ delete E._bulkSim; delete E._bulkCancel; delete E._simSal; }
+    if(E){ delete E._bulkSim; delete E._bulkCancel; delete E._simSal; delete E._simTk; }
     if(typeof initLigaMod==="function") initLigaMod();
     if(typeof activarLiga==="function") activarLiga(E.eraBase);
     return true;
@@ -135,7 +135,7 @@ function nuevaPartida(clubId,anio,modo,extra){
   /* 7.54 · no arrastrar la liga custom (ascenso/descenso) del save anterior:
      activarLiga corre ANTES de rehacer E, y si el E viejo traía ligaMod con el
      club anterior descendido, armaba un CLUB_POR_ID sin el club nuevo → crash. */
-  if(typeof E!=="undefined" && E) E.ligaMod=null;
+  if(typeof E!=="undefined" && E) E.ligaMod=null;   /* la partida nueva nace sin _pid: un partido a medias de la anterior ya no cuenta */
   let base=baseEra(anio);
   if(extra&&extra.epoca&&extra.epoca.liga) base=extra.epoca.liga;
   if(extra&&extra.categoria==="B") base="2026b";
@@ -179,16 +179,16 @@ function nuevaPartida(clubId,anio,modo,extra){
     ind:Object.assign({},D.ind[clubId]),
     plata:D.caja[clubId].plata, deuda:D.caja[clubId].deuda,
     capital:45,
-    rep:{publica:52,credibilidad:50,prensa:50,dureza:40},
+    rep:repDeInicio(),
     grupos:{}, estatutos:Object.assign({},ESTATUTO_INICIAL[clubId]),
     mods:[], flags:{}, plantel:[], calendario:[], idx:0,
     tabla:{}, decPend:[], decHechas:{}, bandeja:[], cronica:[], titulos:[],
     pendientesEncadenadas:[], notifs:[], ofertasPend:[], mercadoLog:{rechazadas:{},vendidos:[]},
     redes:[], promesas:[], historialAnual:[], ultimaFecha:[], prensaAuto:false,
     timeline:[], seguidores:Math.round((D.ind[clubId].hinchada+D.ind[clubId].prestigio)*280),
-    tactica:{form:"4-4-2",estilo:"Equilibrado",presion:"Media",mentalidad:"Equilibrado",bloque:"Medio",ritmo:"Normal",bancaManual:null},
+    tactica:tacticaDeInicio(),
     precioEntrada:1, presupuesto:null, temporada:{pj:0,pg:0,pe:0,pp:0,gf:0,gc:0,pts:0,sinGanar:0},
-    carrera:{club:clubId,desde:anio,despidos:0,clubes:[],evaluacion:null,fin:false},
+    carrera:carreraDeInicio(clubId,anio),
     divergencias:[], coincidencias:[], staff:{deportivo:62,tesorero:60,prensa:58,cm:false}
   };
   if(dT!=null){
@@ -197,11 +197,7 @@ function nuevaPartida(clubId,anio,modo,extra){
     if(T.sud.indexOf(clubId)>=0) E.flags.cupoSud=true;
     if(T.supercopa&&T.supercopa.semis.some(s=>s.indexOf(clubId)>=0)) E.flags.superCopaCupo=true;
   }
-  GRUPOS.forEach(g=>{
-    const poder=(PODER_CLUB[clubId]||{})[g.id]||45;
-    const ap=((APROB_INICIAL[clubId]||{})[g.id])||0;
-    E.grupos[g.id]={poder:poder,aprob:ap};
-  });
+  E.grupos=gruposDeInicio(clubId);
   E.plantel=armarPlantel(clubId,anio,D.ind[clubId].plantel);
   /* 7.00 · época histórica de gloria (leyendas): sobrescribe identidad/indicadores/caja */
   if(extra&&extra.epoca){
@@ -224,6 +220,7 @@ function nuevaPartida(clubId,anio,modo,extra){
   E._fuerzaV=2;
   calibrarPlantelALaTabla();
   ajustarSueldosAlMercado();
+  if(typeof aplicarEstatutosMod==="function") aplicarEstatutosMod();   /* 7.9158 · los estatutos (TV, sponsors, planilla, intereses) recién valían después de recargar la página */
   /* 7.9111 · ahorros de arranque: unas cinco semanas del sueldo de este club (no 50 M para todos) */
   if(typeof sueldoContratoDT==="function"&&E.personal){ delete E.contratoDT; E.personal.bolsillo=Math.round(sueldoContratoDT()*5*10)/10; }
   guardar();
@@ -345,6 +342,52 @@ function aplicarGuerraFed(){
 /* 7.10 · versión del formato de save. Subir SOLO cuando cambie la estructura de E;
    migrarSave() debe traer los saves viejos al día antes de que el juego los use. */
 const SAVE_VER=1;
+/* 7.9158 · con qué nace cada parte de la partida (lo usan nuevaPartida y repararForma) */
+function tacticaDeInicio(){ return {form:"4-4-2",estilo:"Equilibrado",presion:"Media",mentalidad:"Equilibrado",bloque:"Medio",ritmo:"Normal",bancaManual:null}; }
+function repDeInicio(){ return {publica:52,credibilidad:50,prensa:50,dureza:40}; }
+function carreraDeInicio(club,anio){ return {club:club,desde:anio,despidos:0,clubes:[],evaluacion:null,fin:false}; }
+function gruposDeInicio(club){
+  const g={}; GRUPOS.forEach(x=>{ g[x.id]={poder:(PODER_CLUB[club]||{})[x.id]||45, aprob:((APROB_INICIAL[club]||{})[x.id])||0}; }); return g;
+}
+/* 7.9158 · una partida dañada (guardado cortado, archivo tocado a mano, versión muy vieja) no abría: pantalla en blanco y adiós.
+   Ahora la pieza que viene rota se saca y se arma de nuevo; el resto de la partida queda como estaba. */
+const FORMA_OBJETOS=["ind","rep","grupos","estatutos","flags","tabla","decHechas","decProc","mercadoLog","tactica","temporada","carrera","staff","precios","perfil","dinastia","personal","config","bolsa","finanzas","barra","plopVerif"];
+const FORMA_LISTAS=["mods","plantel","calendario","decPend","bandeja","cronica","titulos","redes","promesas","historialAnual","ultimaFecha","timeline","notifs","ofertasPend","pendientesEncadenadas","divergencias","coincidencias","objetivos","memoria","plopLikes"];
+const FORMA_ADENTRO=[["tactica","pizarra",1],["tactica","pizQuimica",1],["tactica","roles",0],["perfil","vidaSocial",0],["perfil","tinder",0],["perfil","pareja",0],["perfil","hijos",1],["personal","propiedades",1],["personal","autos",1],["dinastia","historial",1],["mercadoLog","vendidos",1],["mercadoLog","rechazadas",0]];   /* [parte, campo, ¿es lista?] */
+function esObjetoPlano(x){ return !!x&&typeof x==="object"&&!Array.isArray(x); }
+/* 1 · antes de tocar la liga: afuera lo que no tiene la forma que toca (lo que falta lo llena normalizarEstado o el paso 2) */
+function sacarLoRoto(s){
+  const rotas=[];
+  /* un año imposible (texto, 99999) dejaba la liga dando vueltas sin fin */
+  if(!(typeof s.anio==="number"&&s.anio%1===0&&s.anio>=1900&&s.anio<=2600)){ const a=parseInt(s.anio,10); s.anio=a>=1900&&a<=2600?a:(typeof s.eraBase==="number"?s.eraBase:2026); rotas.push("anio"); }
+  FORMA_OBJETOS.forEach(k=>{ if(s[k]!=null&&!esObjetoPlano(s[k])) rotas.push(k); });
+  FORMA_LISTAS.forEach(k=>{ if(s[k]!=null&&!Array.isArray(s[k])) rotas.push(k); });
+  rotas.forEach(k=>{ delete s[k]; });
+  /* huecos dentro de las listas, y las partes de adentro que se leen sin preguntar */
+  FORMA_LISTAS.forEach(k=>{ if(s[k]&&s[k].some(x=>x==null)){ s[k]=s[k].filter(x=>x!=null); rotas.push(k+" (hueco)"); } });
+  const filtra=(k,ok)=>{ if(s[k]&&!s[k].every(ok)){ s[k]=s[k].filter(ok); rotas.push(k+" (hueco)"); } };
+  filtra("plantel",j=>esObjetoPlano(j)&&typeof j.n==="string"&&!!j.n); filtra("calendario",p=>esObjetoPlano(p)&&!!p.tipo);
+  FORMA_ADENTRO.forEach(([a,b,lista])=>{ const x=s[a]; if(x&&x[b]!=null&&!(lista?Array.isArray(x[b]):esObjetoPlano(x[b]))){ delete x[b]; rotas.push(a+"."+b); } });
+  if(s.ligaMod!=null&&!(esObjetoPlano(s.ligaMod)&&Object.keys(s.ligaMod).every(k=>Array.isArray(s.ligaMod[k])))){ delete s.ligaMod; rotas.push("ligaMod"); }
+  if(s.tabla) Object.keys(s.tabla).forEach(k=>{ if(!esObjetoPlano(s.tabla[k])){ s.tabla[k]={pj:0,pg:0,pe:0,pp:0,gf:0,gc:0,pts:0}; rotas.push("tabla."+k); } });
+  return rotas;
+}
+/* 2 · con la liga ya activa: lo indispensable que falte se arma como en una partida nueva */
+function rearmarLoQueFalta(s){
+  const D=datosEra(s.eraBase), hechas=[], num=(k,v)=>{ if(typeof s[k]!=="number"||!isFinite(s[k])){ s[k]=v; hechas.push(k); } };
+  const completar=(k,base)=>{ if(!s[k]){ s[k]=base; hechas.push(k); return; }
+    Object.keys(base).forEach(q=>{ const b=base[q], v=s[k][q]; if(v===undefined||(Array.isArray(b)&&!Array.isArray(v))||(esObjetoPlano(b)&&!esObjetoPlano(v))||(typeof b==="number"&&typeof v!=="number")) s[k][q]=b; }); };
+  completar("ind",Object.assign({},D.ind[s.club]||{plantel:60,hinchada:50,prestigio:50}));
+  completar("rep",repDeInicio()); completar("grupos",gruposDeInicio(s.club)); completar("tactica",tacticaDeInicio()); completar("carrera",carreraDeInicio(s.club,s.anio));
+  ["mods","decPend","bandeja","cronica","titulos","divergencias","coincidencias"].forEach(k=>{ if(!s[k]) s[k]=[]; });
+  if(!s.decHechas) s.decHechas={}; if(!s.estatutos) s.estatutos=Object.assign({},ESTATUTO_INICIAL[s.club]);
+  const caja=D.caja[s.club]||{plata:0,deuda:0}; num("plata",caja.plata); num("deuda",caja.deuda); num("capital",45); num("idx",0);
+  if(!s.plantel||!s.plantel.length){ s.plantel=armarPlantel(s.club,s.anio,s.ind.plantel); hechas.push("plantel"); }
+  if(!s.calendario||!s.calendario.length){ s.calendario=construirCalendario(s.club,s.anio,true); s.idx=0; hechas.push("calendario"); }
+  if(!s.tabla){ reiniciarTabla(); hechas.push("tabla"); }
+  LIGA_ACT.forEach(c=>{ if(!s.tabla[c.id]){ s.tabla[c.id]={pj:0,pg:0,pe:0,pp:0,gf:0,gc:0,pts:0}; hechas.push("tabla."+c.id); } });
+  return hechas;
+}
 function migrarSave(s){
   if(!s || typeof s!=="object") return s;
   let v=s.saveVer||0;
@@ -356,9 +399,13 @@ function migrarSave(s){
 function normalizarEstado(){
   if(!E) return;
   migrarSave(E);
+  const rotas=sacarLoRoto(E);
   if(!E.eraBase) E.eraBase=baseEra(E.anio);
   if(typeof initLigaMod==="function") initLigaMod();   /* ascenso/descenso: rosters por-save */
   if(typeof activarLiga==="function") activarLiga(E.eraBase);
+  const rearmadas=rearmarLoQueFalta(E);
+  if(rotas.length||rearmadas.length){ if(window.console) console.warn("partida reparada:",rotas.concat(rearmadas).join(", "));
+    if(rearmadas.some(k=>/^(plantel|calendario|tabla)$/.test(k))&&typeof aviso==="function") aviso("Esta partida venía dañada: se rearmó "+rearmadas.filter(k=>/^(plantel|calendario|tabla)$/.test(k)).join(" y ")+". Lo demás quedó como estaba.",7000); }
   if(typeof aplicarReformasAlTorneo==="function") aplicarReformasAlTorneo();
   if(!E.flags) E.flags={};
   if(!Array.isArray(E.pendientesEncadenadas)) E.pendientesEncadenadas=[];
@@ -447,7 +494,7 @@ function normalizarEstado(){
     if(E.tactica.xiManual===undefined) E.tactica.xiManual=null;
     if(E.tactica.bancaManual===undefined) E.tactica.bancaManual=null;
     if(!E.tactica.roles) E.tactica.roles={}; }
-  if(typeof rellenarPlantelLista==="function") rellenarPlantelLista();
+  if(typeof rellenarPlantelLista==="function") rellenarPlantelLista(PLANTEL_MIN_ABRIR);
   /* seguridad: sanear texto de usuario en la CARGA (frontera de confianza). saneaEstado
      (de Grok, en util.js) es idempotente y también corre en guardar(); acá lo llamo para
      que un slot que se dibuja antes de re-guardar (continuarPartida) tampoco inyecte HTML.
@@ -510,6 +557,7 @@ function notificar(n){
     if(!/CAMPEÓN|Destitu|sin club|descens|ascens|Balance /i.test(t)) return null;
   }
   if(!E.notifs) E.notifs=[];
+  if(/\{[A-Z_]{3,}\}/.test((n.t||"")+(n.d||""))) n=Object.assign({},n,{t:resolverTokens(n.t,E),d:resolverTokens(n.d,E)});   /* red: ningún aviso sale con {ASÍ} */
   const part=proximoPartido();
   const item={
     id:"n"+(E._nid=(E._nid||0)+1),
@@ -1325,7 +1373,7 @@ function tirarEvento(){
   if(ev.rep) aplicarRep(ev.rep);
   let extra=ev.accion?ejecutarAccion(ev.accion,ev):"";
   const txt=resolverTokens(ev.d,E).replace("{JUGADOR}",(elige(E.plantel.filter(j=>!j.vendido))||{n:"un jugador"}).n);
-  const item=notificar({t:ev.t,d:txt,extra:extra,tipo:ev.tipo});
+  const item=notificar({t:resolverTokens(ev.t,E),d:txt,extra:extra,tipo:ev.tipo});   /* 7.9158 · el título también trae {IDOLO} */
   return {tipo:"aviso",item:item};
 }
 function crisisActiva(){
@@ -1442,9 +1490,13 @@ function _nombresLista(ids){
   return ns.slice(0,-1).join(", ")+" y "+ns[ns.length-1];
 }
 /* 7.999 · el plantel tiene que alcanzar para cortar gente de la lista (nomina 16/18/23). */
-function rellenarPlantelLista(){
+/* 7.9158 · `minimo`: al ABRIR una partida solo se completa si no alcanza para jugar. Antes se completaba siempre hasta 28: vendías
+   tres, recargabas la página y te regalaban otros tres para vender */
+const PLANTEL_MIN_VENTA=16, PLANTEL_MIN_ABRIR=14;
+function plantelDisponible(){ return (E&&E.plantel||[]).filter(j=>j&&!j.vendido&&!j.cedido).length; }
+function rellenarPlantelLista(minimo){
   if(!E || !Array.isArray(E.plantel) || typeof generarJugador!=="function") return;
-  const minN=(typeof listaMaxEra==="function"?listaMaxEra(E.anio):18)+5;
+  const minN=minimo||((typeof listaMaxEra==="function"?listaMaxEra(E.anio):18)+5);
   const posCiclo=["ARQ","DEF","DEF","VOL","VOL","DEL","DEF","VOL"];
   let guard=0;
   while(E.plantel.filter(j=>j&&!j.vendido&&!j.cedido).length<minN && guard++<16){

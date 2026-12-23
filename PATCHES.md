@@ -6265,3 +6265,38 @@ Pedido del autor (22 dic 2026): "la temporada 2027 súper fácil, editar los cam
 
 **Estado:** `test/todo.sh` ✅ completo · doctor sano en 32 clubes y además en QUU, LAU, CBL y SLQ partiendo en 2027 (197 chequeos) · visto en navegador a 390×844 y 1366×800.
 No probado en un teléfono real.
+
+### 7.9158 — Que no se rompa: seguridad, partidas y un robot que toca todo
+
+Pedido del autor: sacar los bugs y los problemas de seguridad. Se atacó el juego de tres formas: un programa que intenta robarle datos a los servidores, un robot que toca
+botones al azar en 7 partidas (celular y PC) y miles de partidas dañadas a propósito. Lo que cayó:
+
+**Seguridad (solo para quien levante los servidores; el juego publicado en GitHub Pages no los usa):**
+- Con una dirección como `//server/datos/usuarios.json` cualquiera bajaba los correos y las claves cifradas del servidor de cuentas. Ahora los dos servidores entregan
+  **solo lo que está en una lista** (`server/archivos.js`: js, css, img, fonts, data y los sueltos del juego); 19 direcciones tramposas probadas en `test/servidores.js`.
+- Cuentas: clave de 8 a 200 letras, 20 intentos cada 10 min por cuenta, hasta 5 sesiones, cerrar sesión de verdad, y un `usuarios.json` dañado ya no se toma por vacío (borraba
+  todas las cuentas al primer registro).
+- Se envenenaron los 11.088 textos de una partida con código: ninguno llegó a ejecutarse en las 13 secciones ni en la previa.
+
+**Partidas:**
+- **El resultado se le anotaba a otro club.** Dejabas un partido a medias, abrías otra partida y "Jugar" volvía al partido viejo. Cada partido sabe ahora de qué partida es (`_pid`) y
+  al cambiar se suelta todo (`soltarLoAbierto()`); lo mismo con las simulaciones largas (`_simTk`).
+- **Plata infinita:** vendías tres jugadores, recargabas y te regalaban otros tres. Al abrir ya no se rellena el plantel, y no puedes vender si te quedan 16.
+- **Los estatutos no hacían nada hasta recargar la página** (TV, sponsors, planilla, intereses). Ahora valen desde el primer día.
+- **Una partida dañada abre igual:** la pieza rota se rearma y lo demás queda como estaba (`sacarLoRoto`, `rearmarLoQueFalta` en `js/motor.js`). Antes, 89 formas de daño dejaban la
+  pantalla en blanco. `bash test/rotas.sh` las prueba (`SALTO=1` para todas).
+
+**Partido y pantallas:**
+- **El partido se dibujaba encima del escritorio** medio segundo después de salir, y la charla del entretiempo volvía a salir en el 70'. En espera ya nadie lo pinta ni lo mueve
+  (`partidoEnEspera`). La barra "Partido en pausa" va bajo la de arriba: tapaba el menú en PC y se pisaba con los textos en celular. Al salir apareces arriba, no a media página.
+- Una ventana del escritorio abierta tapaba el partido entero en el celular.
+- Avisos en el celular de a uno y sin repetirse (tres apilados tapaban los botones); se tocan y se van.
+- "Portada para {IDOLO}", "De local en undefined" y "Amistoso · fecha undefined": corregidos. Botones de menos de 30 px en Redes con los temas Claro e Insano: agrandados.
+- Un botón que no hacía nada (el punto verde de "en línea") dejó de ser botón. Revisados 2.347 botones: no hay otro.
+- En los años amateur el DT podía cobrar más de un tercio de la planilla.
+
+**Doctor (`js/dev-firme.js`):** `partida_danada`, `abrir_no_cambia`, `partida_no_se_cruza`, `partido_en_espera`, `titulos_sin_token`, `avisos_en_fila`, `nada_tapa_partido`. Todos probados al revés.
+**Pruebas nuevas:** 🐒 `bash test/mono.sh` (robot; `SEMILLA=número` repite la misma corrida) y 💥 `bash test/rotas.sh`. Las dos van dentro de `test/todo.sh`.
+
+**Estado:** `test/todo.sh` ✅ completo · doctor sano en 32 clubes · banco de 302 partidas × 3 temporadas sin fallas · robot: más de 20.000 toques, las últimas semillas en verde. No probado en un
+teléfono real. El robot toca al azar: que pase en verde no prueba que no quede ningún bug.

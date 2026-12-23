@@ -20,6 +20,8 @@ const http = require("http");
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
+const util = require("util");
+const { servirArchivo } = require("./archivos.js");   /* 7.9158 · solo sale lo que está en su lista */
 
 const PORT = parseInt(process.env.PORT || "8080", 10);
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "datos");
@@ -53,16 +55,6 @@ function limitar(clave, max, ventanaMs) {
 }
 setInterval(function () { const ahora = Date.now(); _rl.forEach(function (v, k) { if (ahora > v.reset) _rl.delete(k); }); }, 60000);
 const PUBLIC = path.join(__dirname, "..");
-const MIME = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
-  ".gif": "image/gif", ".svg": "image/svg+xml", ".ico": "image/x-icon",
-  ".txt": "text/plain; charset=utf-8", ".md": "text/plain; charset=utf-8"
-};
-
 function versionDelJuego() {
   try {
     const fuente = fs.readFileSync(path.join(PUBLIC, "js", "util.js"), "utf8");
@@ -75,20 +67,35 @@ fs.mkdirSync(path.join(DATA_DIR, "saves"), { recursive: true });
 
 function rutaUsuarios() { return path.join(DATA_DIR, "usuarios.json"); }
 function leerJSON(f, def) { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { return def; } }
-function escribirJSON(f, obj) { fs.writeFileSync(f, JSON.stringify(obj)); }
-function cargarUsuarios() { return leerJSON(rutaUsuarios(), {}); }
-function guardarUsuarios(u) { escribirJSON(rutaUsuarios(), u); }
-
-function hashPass(pass, salt) {
-  salt = salt || crypto.randomBytes(16).toString("hex");
-  const h = crypto.scryptSync(pass, salt, 64).toString("hex");
-  return salt + ":" + h;
+/* 7.9158 · se escribe al lado y se cambia de un golpe: un corte de luz a medio guardar dejaba el archivo cortado. Solo lo lee el dueño (0600) */
+function escribirJSON(f, obj) {
+  const tmp = f + "." + process.pid + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(obj), { mode: 0o600 });
+  fs.renameSync(tmp, f);
 }
-function verificarPass(pass, guardado) {
+/* 7.9158 · si usuarios.json existe y está roto NO se hace como que no hay nadie: el próximo registro borraba todas las cuentas */
+function cargarUsuarios() {
+  let txt;
+  try { txt = fs.readFileSync(rutaUsuarios(), "utf8"); } catch (e) { if (e.code === "ENOENT") return Object.create(null); throw e; }
+  return Object.assign(Object.create(null), JSON.parse(txt));
+}
+function guardarUsuarios(u) { escribirJSON(rutaUsuarios(), u); }
+/* un cambio a la vez: con la clave calculándose aparte, dos registros juntos se pisaban */
+let _fila = Promise.resolve();
+function enFila(fn) { const r = _fila.then(fn); _fila = r.catch(function () {}); return r; }
+
+/* 7.9158 · scrypt fuera del hilo principal: cada intento de entrar congelaba el servidor para todos */
+const scrypt = util.promisify(crypto.scrypt);
+async function hashPass(pass, salt) {
+  salt = salt || crypto.randomBytes(16).toString("hex");
+  return salt + ":" + (await scrypt(pass, salt, 64)).toString("hex");
+}
+const NADIE = "0".repeat(32) + ":" + "0".repeat(128);   /* clave de mentira: un correo que no existe tarda lo mismo que uno que sí */
+async function verificarPass(pass, guardado) {
   const [salt, h] = String(guardado).split(":");
   if (!salt || !h) return false;
-  const nuevo = crypto.scryptSync(pass, salt, 64).toString("hex");
-  return crypto.timingSafeEqual(Buffer.from(h, "hex"), Buffer.from(nuevo, "hex"));
+  const nuevo = await scrypt(pass, salt, 64), viejo = Buffer.from(h, "hex");
+  return viejo.length === nuevo.length && crypto.timingSafeEqual(viejo, nuevo);
 }
 function nuevoToken() { return crypto.randomBytes(24).toString("hex"); }
 /* 7.9116 · el token de sesión se guarda como hash: si alguien lee usuarios.json no puede entrar como otro */
@@ -127,28 +134,25 @@ function usuarioDeToken(req) {
   const h = hashToken(tok), us = cargarUsuarios();
   for (const email in us) {
     const u = us[email];
-    const calza = u.tokenHash ? igualSeguro(u.tokenHash, h) : (u.token ? igualSeguro(u.token, tok) : false);   /* u.token: sesiones viejas */
-    if (calza && u.tokenExp > Date.now()) return { email, u };
+    if (sesionesDe(u).some(function (s) { return igualSeguro(s.h, h) && s.exp > Date.now(); })) return { email, u, h };
   }
   return null;
 }
-function emailValido(e) { return typeof e === "string" && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && e.length <= 120; }
-
-function servirEstatico(url, res) {
-  let rel = url === "/" ? "/index.html" : url;
-  if (rel.startsWith("/server") || rel.includes("..")) return false;
-  const full = path.normalize(path.join(PUBLIC, rel));
-  const base = path.normalize(PUBLIC);
-  if (full !== base && !full.startsWith(base + path.sep)) return false;
-  /* 7.9116 · nada de archivos ocultos (.git, .env) */
-  if (path.relative(base, full).split(path.sep).some(function (x) { return x.startsWith("."); })) return false;
-  if (!fs.existsSync(full) || !fs.statSync(full).isFile()) return false;
-  /* 7.9118 · nadie mete el juego en un iframe ajeno para hacerte clickear cosas (clickjacking); el tipo no se adivina */
-  res.writeHead(200, { "Content-Type": MIME[path.extname(full)] || "application/octet-stream", "X-Content-Type-Options": "nosniff",
-    "X-Frame-Options": "SAMEORIGIN", "Content-Security-Policy": "frame-ancestors 'self'", "Referrer-Policy": "strict-origin-when-cross-origin" });
-  res.end(fs.readFileSync(full));
-  return true;
+/* 7.9158 · hasta 5 aparatos a la vez: entrar desde el celular te botaba del PC. Lee también la sesión única de antes */
+const MAX_SESIONES = 5;
+function sesionesDe(u) {
+  if (Array.isArray(u.sesiones)) return u.sesiones;
+  if (u.tokenHash) return [{ h: u.tokenHash, exp: u.tokenExp }];
+  return u.token ? [{ h: hashToken(u.token), exp: u.tokenExp }] : [];
 }
+function abrirSesion(u) {
+  const token = nuevoToken(), ahora = Date.now();
+  u.sesiones = sesionesDe(u).filter(function (s) { return s.exp > ahora; }).slice(-(MAX_SESIONES - 1)).concat([{ h: hashToken(token), exp: ahora + TOKEN_TTL }]);
+  delete u.token; delete u.tokenHash; delete u.tokenExp;
+  return token;
+}
+function claveValida(p) { return p.length >= 8 && p.length <= 200; }
+function emailValido(e) { return typeof e === "string" && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && e.length <= 120; }
 
 const rutas = {
   "GET /api/salud": async (req, res) => responder(res, 200, { ok: true, servicio: "futbolini", version: versionDelJuego(), hora: new Date().toISOString() }),
@@ -158,37 +162,56 @@ const rutas = {
     const email = String(b.email || "").toLowerCase().trim();
     const pass = String(b.pass || "");
     if (!emailValido(email)) return responder(res, 400, { ok: false, msg: "Correo inválido." });
-    if (pass.length < 6) return responder(res, 400, { ok: false, msg: "La clave debe tener al menos 6 caracteres." });
-    const us = cargarUsuarios();
-    if (us[email]) return responder(res, 409, { ok: false, msg: "Ese correo ya está registrado. Entra en vez de crear." });
-    const token = nuevoToken();
-    us[email] = { pass: hashPass(pass), tokenHash: hashToken(token), tokenExp: Date.now() + TOKEN_TTL, creado: Date.now() };
-    guardarUsuarios(us);
-    responder(res, 200, { ok: true, token, email });
+    if (!claveValida(pass)) return responder(res, 400, { ok: false, msg: "La clave debe tener entre 8 y 200 caracteres." });
+    const clave = await hashPass(pass);
+    await enFila(function () {
+      const us = cargarUsuarios();
+      if (us[email]) return responder(res, 409, { ok: false, msg: "Ese correo ya está registrado. Entra en vez de crear." });
+      us[email] = { pass: clave, creado: Date.now() };
+      const token = abrirSesion(us[email]);
+      guardarUsuarios(us);
+      responder(res, 200, { ok: true, token, email });
+    });
   },
 
   "POST /api/entrar": async (req, res) => {
     const b = await leerCuerpo(req);
     const email = String(b.email || "").toLowerCase().trim();
     const pass = String(b.pass || "");
-    const us = cargarUsuarios();
-    const u = us[email];
-    if (!u || !verificarPass(pass, u.pass)) return responder(res, 401, { ok: false, msg: "Correo o clave incorrectos." });
-    const token = nuevoToken();
-    delete u.token; u.tokenHash = hashToken(token); u.tokenExp = Date.now() + TOKEN_TTL;
-    guardarUsuarios(us);
-    responder(res, 200, { ok: true, token, email });
+    if (!emailValido(email) || !pass || pass.length > 200) return responder(res, 401, { ok: false, msg: "Correo o clave incorrectos." });
+    /* 7.9158 · y por cuenta: con muchas direcciones distintas se podían probar claves sin tope */
+    if (limitar("cuenta:" + email, 20, 600000)) return responder(res, 429, { ok: false, msg: "Demasiados intentos con ese correo. Espera unos minutos." });
+    const antes = cargarUsuarios()[email], bien = await verificarPass(pass, antes ? antes.pass : NADIE);
+    if (!antes || !bien) return responder(res, 401, { ok: false, msg: "Correo o clave incorrectos." });
+    await enFila(function () {
+      const us = cargarUsuarios(), u = us[email];
+      if (!u) return responder(res, 401, { ok: false, msg: "Correo o clave incorrectos." });
+      const token = abrirSesion(u);
+      guardarUsuarios(us);
+      responder(res, 200, { ok: true, token, email });
+    });
+  },
+
+  /* 7.9158 · salir apagaba la sesión solo en el navegador: el token seguía sirviendo 30 días */
+  "POST /api/salir": async (req, res) => {
+    const sesion = usuarioDeToken(req);
+    if (sesion) await enFila(function () {
+      const us = cargarUsuarios(), u = us[sesion.email]; if (!u) return;
+      u.sesiones = sesionesDe(u).filter(function (s) { return !igualSeguro(s.h, sesion.h); }); delete u.token; delete u.tokenHash; delete u.tokenExp;
+      guardarUsuarios(us);
+    });
+    responder(res, 200, { ok: true });
   },
 
   "POST /api/subir": async (req, res) => {
     const sesion = usuarioDeToken(req);
     if (!sesion) return responder(res, 401, { ok: false, msg: "Entra a tu cuenta primero." });
     const b = await leerCuerpo(req);
-    if (!b || typeof b.estado !== "object" || Array.isArray(b.estado)) return responder(res, 400, { ok: false, msg: "Falta el estado de la partida." });
+    if (!b || !b.estado || typeof b.estado !== "object" || Array.isArray(b.estado)) return responder(res, 400, { ok: false, msg: "Falta el estado de la partida." });
     const serial = JSON.stringify(b.estado);
     if (serial.length > SAVE_MAX) return responder(res, 413, { ok: false, msg: "La partida es demasiado grande para guardar en la nube." });
     const id = crypto.createHash("sha1").update(sesion.email).digest("hex");
-    fs.writeFileSync(path.join(DATA_DIR, "saves", id + ".json"), JSON.stringify({ estado: b.estado, updated: Date.now() }));
+    escribirJSON(path.join(DATA_DIR, "saves", id + ".json"), { estado: b.estado, updated: Date.now() });
     responder(res, 200, { ok: true });
   },
 
@@ -209,7 +232,7 @@ const rutas = {
   "POST /api/datos": async (req, res) => {
     if (!ADMIN_KEY || !igualSeguro(req.headers["x-admin-key"] || "", ADMIN_KEY)) return responder(res, 403, { ok: false, msg: "No autorizado." });
     const b = await leerCuerpo(req);
-    if (!b || typeof b.datos !== "object") return responder(res, 400, { ok: false, msg: "Falta 'datos'." });
+    if (!b || !b.datos || typeof b.datos !== "object" || Array.isArray(b.datos)) return responder(res, 400, { ok: false, msg: "Falta 'datos'." });
     b.datos.version = (b.datos.version || 0);
     escribirJSON(path.join(DATA_DIR, "datos.json"), b.datos);
     responder(res, 200, { ok: true, version: b.datos.version });
@@ -219,7 +242,7 @@ const rutas = {
 const server = http.createServer(async (req, res) => {
   cors(res, req.headers.origin);
   if (req.method === "OPTIONS") { res.writeHead(204); return res.end(); }
-  const url = (req.url || "/").split("?")[0].replace(/\/+$/, "") || "/";
+  const url = (req.url || "/").split("?")[0].replace(/\/{1,64}$/, "") || "/";
   const clave = req.method + " " + url;
   /* rate limiting solo en la API (los estáticos van libres). Login/registro más
      estricto para frenar fuerza bruta. */
@@ -230,13 +253,14 @@ const server = http.createServer(async (req, res) => {
     if (limitar("api:" + ip, 120, 60000))
       return responder(res, 429, { ok: false, msg: "Demasiadas peticiones. Espera un momento." });
   }
-  const handler = rutas[clave];
+  const handler = Object.prototype.hasOwnProperty.call(rutas, clave) ? rutas[clave] : null;
   if (handler) {
     try { await handler(req, res); }
-    catch (e) { responder(res, 400, { ok: false, msg: "Error procesando la petición." }); }
+    catch (e) { if (!res.headersSent && !res.destroyed) responder(res, e && e.message === "too big" ? 413 : 400, { ok: false, msg: "Error procesando la petición." }); }
     return;
   }
-  if (req.method === "GET" && servirEstatico(url, res)) return;
-  responder(res, 404, { ok: false, msg: "Ruta no encontrada: " + clave });
+  if ((req.method === "GET" || req.method === "HEAD") && url.indexOf("/api/") !== 0 && servirArchivo(PUBLIC, req, res)) return;
+  responder(res, 404, { ok: false, msg: "Ruta no encontrada." });
 });
+server.requestTimeout = 30000; server.headersTimeout = 15000;   /* 7.9158 · conexiones que mandan de a una letra para ocuparlo todo */
 server.listen(PORT, () => console.log("Futbolini server escuchando en :" + PORT + " (datos en " + DATA_DIR + ")"));

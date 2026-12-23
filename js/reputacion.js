@@ -43,7 +43,10 @@ function ingresoPersonalSemanal(){
   const base=sueldoContratoDT();
   const tit=E.titulos?E.titulos.length:0, gen=E.dinastia?E.dinastia.generacion:1;
   const extra=base*(0.06*tit+0.03*(gen-1));
-  return Math.max(0.3, Math.round((base+extra)*10)/10);
+  /* 7.9158 · en los años amateur (planilla de 67 M) un par de títulos y el redondeo dejaban al DT cobrando más de un tercio del plantel */
+  const pl=(typeof planillaAnualClub==="function")?planillaAnualClub(E):0, v=base+extra;
+  if(pl>0&&v<1) return Math.max(0.2, Math.round(Math.min(v,pl*0.33/52)*100)/100);
+  return Math.max(0.3, Math.round(v*10)/10);
 }
 /* lo que cuesta vivir, a la escala de tu sueldo (un DT de Segunda no paga cenas de 30 M) */
 function factorVida(){

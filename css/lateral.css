@@ -73,6 +73,7 @@
   body.nav-lateral.con-juego #vista{ margin-left:var(--lat-w); margin-right:auto;
     padding-left:16px; padding-right:16px; }
   body.nav-lateral.con-juego #pie{ margin-left:var(--lat-w); }
+  body.nav-lateral.con-juego #partidoHold{ margin-left:var(--lat-w); margin-right:0; max-width:none; border-radius:0; }   /* 7.9158 · la barra de «Partido en pausa» tapaba el botón Escritorio del menú */
   /* sin partida (inicio/ajustes) el menú se esconde y no hay que dejar hueco */
   body.nav-lateral:not(.con-juego) #menu{ display:none; }
 

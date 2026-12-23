@@ -782,7 +782,19 @@ function arrancarPartido(part,modo){
 }
 /* 7.9007 · el partido NO se borra si tocás otra sección: se pausa y vuelve con las decisiones. */
 function partidoEnCurso(){
-  return !!(typeof P_ACTUAL!=="undefined" && P_ACTUAL && !P_ACTUAL.terminado && !P_ACTUAL.cerrado);
+  return !!(typeof P_ACTUAL!=="undefined" && P_ACTUAL && !P_ACTUAL.terminado && !P_ACTUAL.cerrado && partidoEsDeAca(P_ACTUAL));
+}
+/* 7.9158 · dejabas un partido a medias, abrías OTRA partida y «Jugar» volvía al partido viejo: el resultado se le anotaba al club nuevo */
+function partidoEsDeAca(P){ return !!E && (!P._pid || P._pid===E._pid); }
+/* al cambiar de partida: se suelta el partido, la simulación y las ventanas de la anterior */
+function soltarLoAbierto(){
+  try{ clearInterval(TIMER); }catch(e){} TIMER=null; P_ACTUAL=null; PAUSADO=false; MOMENTO_OPS=[];
+  if(typeof quitarHoldBar==="function") quitarHoldBar();
+  if(typeof detenerCancha3D==="function") detenerCancha3D(); if(typeof detenerCancha==="function") detenerCancha();
+  document.body.classList.remove("en-partido","hay-momento","en-previa","cancha-cine");
+  document.querySelectorAll(".gol-cel,.gol-toast,.var-lt").forEach(x=>x.remove());
+  if(typeof cerrarSimOverlay==="function") cerrarSimOverlay();
+  if(typeof cerrarModal==="function") cerrarModal();
 }
 function pintarHoldBar(){
   let bar=document.getElementById("partidoHold");
@@ -811,11 +823,16 @@ function pintarHoldBar(){
   b.textContent=Tfn("hold_btn","Vuelve al partido");
   b.onclick=function(){ volverAlPartido(); };
   bar.appendChild(b);
+  const cab=document.getElementById("barra"), raiz=document.documentElement.style, h=cab?cab.offsetHeight:0;
+  raiz.setProperty("--barra-h",h+"px"); raiz.setProperty("--hold-fin",(h+bar.offsetHeight)+"px");
 }
 function quitarHoldBar(){
   const bar=document.getElementById("partidoHold");
   if(bar){ bar.classList.add("oculto"); bar.setAttribute("hidden",""); bar.innerHTML=""; }
 }
+/* 7.9158 · con el partido en espera (saliste al escritorio) nadie lo dibuja ni lo mueve. Lo que quedó andando (la cancha terminando una
+   jugada, un temporizador) lo volvía a pintar ENCIMA del escritorio medio segundo después. Lo que iba a aparecer queda anotado para la vuelta */
+function partidoEnEspera(P,kind,ev){ if(!P||!P._holdUI) return false; if(kind){ P._holdUI.kind=kind; P._holdUI.ev=ev||null; } return true; }
 function pausarPartidoHold(){
   if(!partidoEnCurso()) return;
   const P=P_ACTUAL;
@@ -831,6 +848,7 @@ function pausarPartidoHold(){
   const varEl=document.querySelector(".var-lt");
   if(varEl&&varEl.parentNode) varEl.parentNode.removeChild(varEl);
   document.body.classList.remove("en-partido","hay-momento","en-previa");
+  document.querySelectorAll(".gol-cel,.gol-toast").forEach(x=>x.remove());   /* la fiesta del gol no te sigue al escritorio */
   pintarHoldBar();
 }
 function volverAlPartido(){
@@ -1053,6 +1071,7 @@ function varDuracionMs(){
 }
 function mostrarVar(P, ev){
   if(!P||!ev) return;
+  if(partidoEnEspera(P,"var",ev)) return;
   P._holdKind="var"; P._holdEv=ev;
   P._varHold=true;
   if(typeof TIMER!=="undefined" && TIMER) clearInterval(TIMER);
@@ -1154,7 +1173,7 @@ function aplicarVarValidado(P, ev){
    pantalla desde cero; al vaciarla la página se achicaba y el scroll (y el del relato) volvía a 0.
    Se sostiene el alto mientras se repinta y se vuelve exactamente a donde estabas. */
 function pintarPartido(){
-  const P=P_ACTUAL; if(!P) return;
+  const P=P_ACTUAL; if(!P||partidoEnEspera(P)) return;
   /* 7.9150 · la cancha todavía está jugando lo que el motor ya decidió (gol o remate): la pantalla no se repinta hasta que
      se vea (si no, el marcador y el relato lo cuentan antes). Solo se pone al día el botón de pausa */
   if(typeof cvGolSinVer==="function"&&document.querySelector("#vista[data-sec=partido] .marcador-vivo")&&cvGolSinVer(P,function(){ if(P_ACTUAL===P) pintarPartido(); })){
@@ -1198,7 +1217,8 @@ function _pintarPartidoCuerpo(P){
   document.body.classList.remove("con-dock","hay-momento");
   if(typeof pintarDock==="function") pintarDock();
   const [yo,otro]=miMarcador(P);
-  const liveTit=P.part.tipo==="copa"
+  const liveTit=P.part.tipo==="amistoso" ? "Amistoso"   /* 7.9158 · decía "Amistoso · fecha undefined" */
+    : P.part.tipo==="copa"
     ? ((P.part.torneo||"Copa")+" · "+P.part.ronda)
     : ((typeof nombreTorneo==="function"?nombreTorneo(P.part):"Campeonato")+" · fecha "+P.part.fecha);
   const p=panel(liveTit,"🎙️",P.part.tipo==="copa"?"agua":"");
@@ -1532,12 +1552,13 @@ function actualizarPartidoVivo(P){
 /* Loop fluido: el reloj corre y se auto-pausa SOLO cuando hay una jugada de
    peligro que decidir (penal, tiro libre, lesión) o un momento táctico. */
 function correrEnVivo(){
-  clearInterval(TIMER);
+  clearInterval(TIMER); if(partidoEnEspera(P_ACTUAL)) return;
+  if(P_ACTUAL&&!MOMENTO_OPS.length){ P_ACTUAL._holdKind=null; P_ACTUAL._holdEv=null; }   /* ya se jugó: si sales y vuelves en el 70', no se abre otra vez la charla del entretiempo */
   TIMER=setInterval(pasoEnVivo, VEL_PARTIDO);
 }
 function pasoEnVivo(){
   if(PAUSADO) return;
-  const P=P_ACTUAL; if(!P){ clearInterval(TIMER); return; }
+  const P=P_ACTUAL; if(!P||!partidoEsDeAca(P)||partidoEnEspera(P)){ clearInterval(TIMER); return; }
   if(P._varHold || (P._celHasta && Date.now()<P._celHasta)) return;
   if(typeof BP3D!=="undefined" && BP3D.activo) return;   /* 7.9127 · balón parado en la cancha 3D: el reloj espera */
   if(P.tanda && !P.tanda.done) return;
@@ -1609,6 +1630,7 @@ function registrarTandaKick(P, aFavor, gol, pateador){
 }
 function pasoTandaVivo(P){
   P=P||P_ACTUAL;
+  if(partidoEnEspera(P,"tanda")) return;
   if(P){ P._holdKind="tanda"; P._holdEv=null; }
   if(!P||!P.tanda){ if(P) cerrarPartido(); return; }
   if(P.tanda.done){ pintarPartido(); cerrarPartido(); return; }
@@ -1691,6 +1713,7 @@ function modalPlanVivo(){
 /* 7.99952 · charla de entretiempo: pep talk + opción de cambiar el plan. */
 function modalEntretiempo(){
   const P=P_ACTUAL; if(!P) return;
+  if(partidoEnEspera(P,"ht")) return;
   P._holdKind="ht"; P._holdEv=null;
   PAUSADO=true; clearInterval(TIMER);
   const [yo,otro]=typeof miMarcador==="function"?miMarcador(P):[P.gl,P.gv];
@@ -1797,7 +1820,7 @@ function avanzarMomento(P){
   correrEnVivo();
 }
 function mostrarMomento(){
-  const P=P_ACTUAL;
+  const P=P_ACTUAL; if(partidoEnEspera(P,"momento")) return;
   document.querySelectorAll(".momento-vivo").forEach(function(n){ n.remove(); });
   if(P){ P._holdKind="momento"; P._holdEv=null; }
   /* 7.9156 · si la pregunta de este momento ya estaba abierta (volver a pintar, arrepentirse del "preparado"), es la misma */
@@ -2122,8 +2145,8 @@ function _arcoOcultarMira(svg){
   if(tray) tray.setAttribute("opacity","0");
 }
 /* ¡Patear! apagado dice por qué: primero se apunta */
-function _arcoBotonTiro(txt){
-  const b=el("button","btn-aqua ancho verde",_tt("arco_apunta","Toca el arco para apuntar"));
+function _arcoBotonTiro(txt,pide){
+  const b=el("button","btn-aqua ancho verde",pide||_tt("arco_apunta","Toca el arco para apuntar"));
   b.disabled=true;
   b._listo=function(){ if(b.disabled){ b.disabled=false; b.textContent=txt; } };
   return b;
@@ -2497,7 +2520,7 @@ function minijuegoCorner(P){
     svg.addEventListener("pointerdown",e=>{ e.preventDefault(); marcar(aSVG(e)); });
     svg.addEventListener("pointermove",e=>{ if(e.buttons||e.pressure){ e.preventDefault(); marcar(aSVG(e)); } });
     const pie=(typeof montarPieSO==="function")?montarPieSO(box):c;
-    const bpat=_arcoBotonTiro("¡Cobrar!");
+    const bpat=_arcoBotonTiro("¡Cobrar!","Toca dónde va el centro");
     const bcorto=el("button","btn-aqua chico gris","En corto");
     bcorto.onclick=function(){ if(tirado) return; tirado=true; _cornerSalida(P,box,"Córner en corto. Rearman sin apuro."); };
     /* ✕ siempre funciona, incluso con la pelota en el aire */
@@ -2597,7 +2620,7 @@ function centroTiroLibre(P){
   else linea(P,P.min,"Despeja la defensa rival de cabeza.");
 }
 function mostrarAccion(ev){
-  const P=P_ACTUAL;
+  const P=P_ACTUAL; if(partidoEnEspera(P,"accion",ev)) return;
   document.querySelectorAll(".momento-vivo").forEach(function(n){ n.remove(); });
   if(P){ P._holdKind="accion"; P._holdEv=ev; }
   let titulo="", opciones=[];
@@ -2710,6 +2733,7 @@ function bloqueDominio(P){
 }
 function cerrarPartido(){
   const P=P_ACTUAL; if(!P||P.cerrado) return;
+  if(!partidoEsDeAca(P)){ soltarLoAbierto(); return; }
   P.cerrado=true; clearInterval(TIMER); MOMENTO_OPS=[];
   P._holdUI=null; P._holdKind=null; P._holdEv=null;
   if(typeof quitarHoldBar==="function") quitarHoldBar();

@@ -2030,7 +2030,7 @@ devDoctorRegistrar({id:"cupo_extranjeros", area:"motor", n:"Cupo de extranjeros:
 }});
 /* 7.9096 · la voz del juego es de TÚ (CLAUDE.md, GUIA_HUMANO §4): voseo solo en personajes argentinos o en el
    idioma Chilensis. Se escanean los datos en memoria y lo que se pinta en cada sección (idioma neutro). */
-var VOSEO_RX=/(?:^|[^\wáéíóúñ])(vos|sos|podés|tenés|querés|sabés|hacés|decís|venís|quedás|perdés|seguís|ganás|jugás|dormís|pagá|vendé|cedé|bajá|subí la|cerrá|mirá|pensá|jugá|tomá|hacé|tené|andá|fijate|reunite|arreglate|(?:resolv|mov|pon|vend|ced|eleg|ped|cerr|pens|mostr|entend|defend|volv|sub|escrib)[aeí]?(?:el[ao]s?|al[ao]s?|il[ao]s?)|podís|tenís|querís|sabís|jugái|negociái|dejái|firmái)(?![\wáéíóúñ])/i;
+var VOSEO_RX=/(?:^|[^\wáéíóúñ])(vos|sos|podés|tenés|querés|sabés|hacés|decís|venís|quedás|perdés|seguís|ganás|jugás|dormís|pagá|vendé|cedé|bajá|subí la|cerrá|mirá|pensá|jugá|tomá|hacé|tené|andá|fijate|cont[aá](?:me|nos)|mand[aá](?:me|nos)|av[ií]s[aá](?:me|nos)|acord[aá]te|reunite|arreglate|(?:resolv|mov|pon|vend|ced|eleg|ped|cerr|pens|mostr|entend|defend|volv|sub|escrib)[aeí]?(?:el[ao]s?|al[ao]s?|il[ao]s?)|podís|tenís|querís|sabís|jugái|negociái|dejái|firmái)(?![\wáéíóúñ])/i;
 function devVoseo(){
   var out=[], vistos={};
   function mira(donde,txt){ if(!txt||out.length>=12) return; var m=String(txt).match(VOSEO_RX); if(m){ var k=donde+m[1]; if(vistos[k]) return; vistos[k]=1;
@@ -2703,7 +2703,7 @@ devDoctorRegistrar({id:"avisos_vista", area:"interfaz",
   fn:function(){
     var cont=document.getElementById("avisos");
     if(!cont||typeof aviso!=="function") return _dmal("no hay aviso() o #avisos");
-    var f=[];
+    var f=[], ang=_avisoAngosto; _avisoAngosto=function(){ return false; };   /* 7.9158 · esto mide la pila de PC; la fila del celular la mira avisos_en_fila */
     try{
       [].slice.call(cont.children).forEach(function(n){ if(n._avisoT) clearTimeout(n._avisoT); n.remove(); });
       aviso("uno"); aviso("dos"); aviso("tres largo ".repeat(10)); aviso("cuatro");
@@ -2742,6 +2742,7 @@ devDoctorRegistrar({id:"avisos_vista", area:"interfaz",
       });
     }catch(e){ f.push("explotó: "+(e&&e.message||e)); }
     finally{
+      _avisoAngosto=ang; _avisoCola.length=0;
       [].slice.call(cont.children).forEach(function(n){ if(n._avisoT) clearTimeout(n._avisoT); n.remove(); });
     }
     return f.length?_dmal(f.join(" · "),f):_dok("3 a la vista · ≥ 4,5 s (7 s si es largo) · no tapa Avanzar");

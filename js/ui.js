@@ -218,7 +218,10 @@ function render(){
   /* 7.9103 · el alto sale de un ResizeObserver (llega después de cada layout, sin forzar uno): leer offsetHeight en
      cada clic dentro de la misma sección era un layout entero extra (52 % del repintado de Mercado) */
   const tk=render._tk=(render._tk||0)+1;   /* un repintado nuevo anula lo que dejó pendiente el anterior */
-  const v=$("#vista"), misma=!!(E&&render._sec===SEC&&v), y=misma?(window.scrollY||0):0;
+  /* 7.9158 · salir del partido es cambiar de pantalla: el scroll del partido no sirve en el escritorio (aparecías a media página) */
+  const v=$("#vista"), dePartido=document.body.classList.contains("en-partido")||document.body.classList.contains("en-previa");
+  if(dePartido) try{ window.scrollTo(0,0); }catch(e){}
+  const misma=!!(E&&!dePartido&&render._sec===SEC&&v), y=misma?(window.scrollY||0):0;
   if(v&&!render._ro&&typeof ResizeObserver==="function"){ try{ render._ro=new ResizeObserver(function(es){ const r=es[es.length-1]; if(r) render._alto=r.target.offsetHeight||r.contentRect.height; }); render._ro.observe(v); }catch(e){ render._ro=null; } }
   const alto=misma?((render._ro&&render._alto)||v.offsetHeight):0;
   /* 7.9103 · en el celu el scroll vive DENTRO de la ventana Aero (.so-cuerpo), no en la página: cada repintado la
@@ -693,7 +696,7 @@ function elegirEpoca(id){
           const ai=argsInicio(id, sel, modo, corte), anio=ai.anio;
           nuevaPartida(ai.id, ai.anio, ai.modo, ai.extra);
           if(!E || !E.club) throw new Error("nuevaPartida no dejó estado E");
-          cerrarModal(); SEC="escritorio"; render();
+          soltarLoAbierto(); SEC="escritorio"; render();
           aviso(sel.tipo==="gloria"?("Reviviste: "+sel.ep.etq):("Empieza la temporada "+anio));
         }catch(err){
           console.error("Error al empezar partida:", err);
@@ -1628,7 +1631,7 @@ function vistaFinanzas(){
     dl.appendChild(b);
     /* 7.9040 · cuánto arriesga el Tesorero (y qué hizo la última semana) */
     if(typeof TESORERO_RIESGO==="object"){
-      const rk=E.finanzas.riesgo||"medio";
+      const rk=TESORERO_RIESGO[E.finanzas.riesgo]?E.finanzas.riesgo:"medio";
       const f=el("div","fichas"); f.style.marginTop="6px";
       Object.keys(TESORERO_RIESGO).forEach(k=>{
         const c=el("button","ficha"+(rk===k?" on":""),TESORERO_RIESGO[k].n);
@@ -3381,6 +3384,7 @@ function descargarPartida(){
    aviso) o una nueva si no había ninguna abierta. */
 function adoptarPartidaExterna(nuevo){
   nuevo._slot=(E&&E.club&&typeof E._slot==="string"&&E._slot)?E._slot:nuevoSlotId();
+  delete nuevo._pid;
   return nuevo;
 }
 function cargarPartidaArchivo(f){
@@ -3394,7 +3398,7 @@ function cargarPartidaArchivo(f){
     if(!nuevo){ aviso("El archivo no es una partida de Futbolini"); return; }
     if(dato&&typeof dato.saveVer==="number"&&(!nuevo.saveVer||dato.saveVer>nuevo.saveVer)) nuevo.saveVer=dato.saveVer;
     if(E&&E.club && !confirm("Esto reemplaza tu partida actual por la del archivo. ¿Seguir?")) return;
-    E=adoptarPartidaExterna(nuevo); normalizarEstado(); if(typeof aplicarEstatutosMod==="function") aplicarEstatutosMod();
+    soltarLoAbierto(); E=adoptarPartidaExterna(nuevo); normalizarEstado(); if(typeof aplicarEstatutosMod==="function") aplicarEstatutosMod();
     await guardar(); aviso("Partida cargada"); SEC="escritorio"; render();
   };
   lector.onerror=()=>aviso("No se pudo leer el archivo");
@@ -3410,7 +3414,7 @@ async function _soltarPartidaActual(){
 }
 async function cambiarDeClub(){
   if(!(await _soltarPartidaActual())) return;   /* guarda la actual en su slot antes de salir */
-  E=null; SEC="escritorio"; render();       /* render con E=null → pantallaInicio (elegir club) */
+  soltarLoAbierto(); E=null; SEC="escritorio"; render();       /* render con E=null → pantallaInicio (elegir club) */
   aviso("Elige el club de tu nueva partida");
 }
 /* abre una partida de la lista y dice la verdad si no se puede (sin datos, o datos que no abren) */
@@ -3432,13 +3436,14 @@ async function continuarPartida(id){
   if(E&&E._slot===id){ aviso("Ya estás en esa partida"); return; }
   if(!(await _soltarPartidaActual())) return;
   const ok=await abrirPartidaDeLista(id);
+  if(ok) soltarLoAbierto();
   if(ok){ SEC="escritorio"; render(); aviso("Partida cargada"); } else render();
 }
 async function borrarPartidaUI(id,nombre){
   if(!confirm("¿Borrar la partida de "+(nombre||"este club")+"? No se puede deshacer.")) return;
   const eraActual=(E&&E._slot===id);
   await borrarPartida(id);
-  if(eraActual){ E=null; SEC="escritorio"; }
+  if(eraActual){ soltarLoAbierto(); E=null; SEC="escritorio"; }
   /* 7.9038 · borrar una partida en Ajustes te mandaba arriba (la lista se recarga async) */
   const y=window.scrollY||0, st=(typeof _ajVentana!=="undefined"&&_ajVentana)?_ajVentana.scrollTop:0;
   render(); aviso("Partida borrada");
@@ -3468,7 +3473,7 @@ function panelMisPartidas(v){
   bTodas.onclick=async()=>{
     if(!confirm("¿Borrar todas las partidas guardadas? No se puede deshacer.")) return;
     if(typeof borrarTodasLasPartidas==="function") await borrarTodasLasPartidas();
-    E=null; SEC="escritorio"; render();
+    soltarLoAbierto(); E=null; SEC="escritorio"; render();
     aviso("Se borraron todas las partidas");
   };
   masC.appendChild(bTodas); pm.cuerpo.appendChild(mas);
@@ -3510,8 +3515,7 @@ function fechaCorta(ts){
 function panelEnLinea(v){
   const p=panel("En este momento","🟢","agua");
   const linea=el("div","presencia-linea");
-  const btn=el("button","presencia-vivo");
-  btn.type="button"; btn.id="presenciaVivo";
+  const btn=el("span","presencia-vivo"); btn.id="presenciaVivo"; btn.setAttribute("role","img");   /* 7.9158 · era un botón que no hacía nada */
   btn.setAttribute("aria-label","Jugadores en línea");
   btn.title="En línea";
   const txt=el("span","presencia-txt");
@@ -3543,7 +3547,7 @@ function pintarSesionNube(cc, opts){
     if(!r.ok){ aviso(r.msg); return; }
     if(!r.estado||typeof r.estado!=="object"||!r.estado.club){ aviso("Lo que hay en la nube no es una partida válida"); return; }
     if(E&&E.club && !confirm("Esto reemplaza tu partida actual por la de la nube. ¿Seguir?")) return;
-    E=adoptarPartidaExterna(r.estado); normalizarEstado(); if(typeof aplicarEstatutosMod==="function") aplicarEstatutosMod();
+    soltarLoAbierto(); E=adoptarPartidaExterna(r.estado); normalizarEstado(); if(typeof aplicarEstatutosMod==="function") aplicarEstatutosMod();
     await guardar(); if(opts.cerrar&&typeof cerrarModal==="function") cerrarModal();
     aviso("Partida bajada de la nube"); SEC="escritorio"; render();
   };
@@ -3568,7 +3572,7 @@ function pintarFormularioCuenta(cc, opts){
   const wrapClave=el("div","nube-clave");
   wrapClave.appendChild(el("label","lb","Clave"));
   const wrap=el("div","clave-wrap");
-  const iPass=el("input"); iPass.type="password"; iPass.placeholder="mínimo 6 caracteres"; iPass.autocomplete="current-password"; iPass.style.cssText=estilo; iPass.style.paddingRight="72px";
+  const iPass=el("input"); iPass.type="password"; iPass.placeholder="8 caracteres o más"; iPass.autocomplete="current-password"; iPass.style.cssText=estilo; iPass.style.paddingRight="72px";
   const tog=el("button","clave-ver"); tog.type="button"; tog.textContent="ver"; tog.setAttribute("aria-label","Mostrar clave");
   tog.onclick=()=>{ const on=iPass.type==="password"; iPass.type=on?"text":"password"; tog.textContent=on?"ocultar":"ver"; };
   wrap.appendChild(iPass); wrap.appendChild(tog); wrapClave.appendChild(wrap);
@@ -3606,7 +3610,7 @@ function pintarFormularioCuenta(cc, opts){
         const mail=(iMail.value||"").trim(), pass=iPass.value||"";
         if(typeof mailOk==="function" && !mailOk(mail)){ setErr("Ese correo no se ve válido"); return; }
         if(!mail||!pass){ setErr("Completa correo y clave"); return; }
-        if(pass.length<6){ setErr("La clave necesita al menos 6 caracteres"); return; }
+        if(pass.length<8){ setErr("La clave necesita al menos 8 caracteres"); return; }
         bReg.disabled=true; setErr("");
         const r=await nubeRegistrar(mail,pass); bReg.disabled=false;
         if(!r.ok){ setErr(r.msg||"No se pudo crear"); return; }
@@ -3830,8 +3834,8 @@ function vistaAjustes(host){
     [[false,"🗺️ Cenital 2D"],[true,"🎥 3D cámara FIFA · beta"]].forEach(([on,n])=>{
       const b=el("button","ficha",n);
       b.setAttribute("aria-pressed",c3On===on?"true":"false");
-      b.onclick=()=>{ if(!E.config) E.config={}; E.config.cancha3d=on; if(on&&typeof cargarThree==="function") cargarThree(); guardar(); render();
-        if(typeof aviso==="function") aviso(on?"🎥 Cancha 3D activada (beta): cámara estilo FIFA. La estamos puliendo — contame qué fai.":"🗺️ Cancha cenital 2D de vuelta.",4500); };
+      b.onclick=()=>{ if(!E) return aviso("Primero entra a una partida: esto se guarda en ella."); if(!E.config) E.config={}; E.config.cancha3d=on; if(on&&typeof cargarThree==="function") cargarThree(); guardar(); render();
+        if(typeof aviso==="function") aviso(on?"🎥 Cancha 3D activada (beta): cámara estilo FIFA. La estamos puliendo: cuéntame qué ves.":"🗺️ Cancha cenital 2D de vuelta.",4500); };
       fc.appendChild(b);
     });
     p.cuerpo.appendChild(fc);
@@ -3861,7 +3865,7 @@ function vistaAjustes(host){
         b.onclick=()=>{ const antes=E.config.c3dJugadores||"realistas"; E.config.c3dJugadores=k; guardar();
           if(typeof C3D!=="undefined"&&C3D.est){ if(k==="clasicos") _c3dSacarModelo(C3D.est);
             else { if(antes!==k) _c3dSacarModelo(C3D.est); C3D.est.m3dLento=false; _c3dIntentarModelo(C3D.est); } }
-          render(); aviso(k==="realistas"?"🧑 Jugadores realistas: cara, pelo y piel de verdad, con el uniforme de tu club. Es la primera versión: contame qué ves.":
+          render(); aviso(k==="realistas"?"🧑 Jugadores realistas: cara, pelo y piel de verdad, con el uniforme de tu club. Es la primera versión: cuéntame qué ves.":
             (k==="modelo"?"🧍 Maniquí: cuerpo entero que se dobla sin cortes y anda con animaciones de verdad.":"🧱 Jugadores clásicos: más livianos para equipos lentos."),3500); };
         fj.appendChild(b);
       });
@@ -3891,7 +3895,7 @@ function vistaAjustes(host){
     const fco=el("div","fichas"), coOn=E.config&&E.config.cornerMini===false?false:true;
     [[true,"🚩 Los cobro yo (minijuego)"],[false,"⏩ Que se jueguen solos"]].forEach(([on,n])=>{
       const b=el("button","ficha",n); b.setAttribute("aria-pressed",coOn===on?"true":"false");
-      b.onclick=()=>{ if(!E.config) E.config={}; E.config.cornerMini=on; guardar(); render(); aviso(on?"🚩 Vuelves a cobrar los córners":"⏩ Los córners se juegan solos: el partido no se detiene",4000); };
+      b.onclick=()=>{ if(!E) return aviso("Primero entra a una partida: esto se guarda en ella."); if(!E.config) E.config={}; E.config.cornerMini=on; guardar(); render(); aviso(on?"🚩 Vuelves a cobrar los córners":"⏩ Los córners se juegan solos: el partido no se detiene",4000); };
       fco.appendChild(b);
     });
     p.cuerpo.appendChild(fco);
@@ -3933,7 +3937,7 @@ function vistaAjustes(host){
       else if(confirm("¿Borrar la partida guardada?")){
         if(typeof borrarTodasLasPartidas==="function") await borrarTodasLasPartidas();
         else await Store.del(LLAVE);
-        E=null; render();
+        soltarLoAbierto(); E=null; render();
       }
     };
     p.cuerpo.appendChild(b1); p.cuerpo.appendChild(b2);
@@ -4511,9 +4515,12 @@ function avanzarRapidoLote(onProgreso, onListo, opts){
   let fechas=0, partidos=0, ganados=0;
   const reg=[], sal={delegadas:[],crisis:null,freno:null};
   const LOTE=4;
+  /* 7.9158 · el sello: si abres otra partida a media simulación, el lote seguía jugando fechas en la NUEVA */
+  const tk=E._simTk||(E._simTk=_simSello());
   const listo=fr=>onListo({fechas:fechas,partidos:partidos,ganados:ganados,reg:reg,crisis:sal.crisis,delegadas:sal.delegadas,freno:fr||sal.freno||null});
   function paso(){
-    if(!E||E._bulkCancel){ listo(); return; }
+    if(!E||E._simTk!==tk){ if(typeof cerrarSimOverlay==="function") cerrarSimOverlay(); return; }
+    if(E._bulkCancel){ listo(); return; }
     let enLote=0;
     while(enLote<LOTE){
       if(E.carrera.fin||E.carrera.enParo) return listo();
@@ -4594,6 +4601,7 @@ function simularTemporadasSync(nTemps){
   }
   return {temps:temps, freno:freno, anio:E&&E.anio};
 }
+let _simN=0; function _simSello(){ return Date.now().toString(36)+"-"+(++_simN); }
 function pintarSimOverlay(tit, sub, cancelable){
   let o=document.getElementById("simOverlay");
   if(!o){
@@ -4622,7 +4630,7 @@ function simularTemporadasAsync(nTemps){
   const tope=Math.max(1,Math.min(nTemps||1,60));
   const snap=(typeof clonarPartida==="function")?clonarPartida(E):null;
   const anio0=E.anio;
-  E._bulkSim=true; E._bulkCancel=false;
+  E._bulkSim=true; E._bulkCancel=false; const tk=E._simTk=_simSello();
   E._simSal=String(Date.now())+"-"+Math.floor(Math.random()*1e9);
   let temps=0, freno=null, cancelado=false, ultimoCampeon=null;
   const Tfn=typeof T==="function"?T:function(k,d){ return d; };
@@ -4644,7 +4652,8 @@ function simularTemporadasAsync(nTemps){
     );
   }
   function pasoTemporada(){
-    if(!E||E._bulkCancel){
+    if(!E||E._simTk!==tk){ cerrarSimOverlay(); return; }   /* 7.9158 · se abrió otra partida: acá no se toca nada (cancelar ahí la reemplazaba por la vieja) */
+    if(E._bulkCancel){
       cancelado=true;
       freno="cancelaste";
       return fin();
@@ -4697,7 +4706,7 @@ function simularTemporadasAsync(nTemps){
     if(cancelado && snap && typeof restaurarPartida==="function"){
       restaurarPartida(snap);
     }
-    if(E){ E._bulkSim=false; E._bulkCancel=false; delete E._simSal; }
+    if(E){ E._bulkSim=false; E._bulkCancel=false; delete E._simSal; delete E._simTk; }
     cerrarSimOverlay();
     if(typeof mundoInit==="function"){ try{ mundoInit(); }catch(e){} }
     if(typeof render==="function"){ SEC="escritorio"; render(); }
@@ -4761,7 +4770,7 @@ function simEtiquetaPartido(x){
 }
 /* el resumen de lo simulado; si se paró por una crisis, ahí mismo eliges: la resuelvo yo o que la delegue y siga */
 function simMostrar(r,seguir){
-  r=r||{};
+  r=r||{}; if(!E) return;
   if((r.reg&&r.reg.length)||r.crisis) modalResumenSim(r.reg||[],{freno:r.freno||(proximoPartido()?null:"Temporada completa: aprieta Avanzar para el cierre."),crisis:r.crisis,delegadas:r.delegadas,seguir:seguir});
   else aviso("⏩ "+(r.freno||"nada que simular"),4500);
 }
@@ -4771,13 +4780,13 @@ function simLote(titulo,opts){
   const otraVez=()=>simLote(titulo,opts);
   if(typeof pintarSimOverlay!=="function"||typeof avanzarRapidoLote!=="function"){ simMostrar(avanzarRapido(true,opts),otraVez); return; }
   pintarSimOverlay(titulo,"El club sigue. No se trabó.",false);
-  E._bulkSim=true;
+  E._bulkSim=true; E._simTk=_simSello();
   avanzarRapidoLote(function(p){
     const d=document.querySelector("#simOverlay .sim-d");
     const u=p.ultimo;
     if(d) d.textContent="Fecha "+p.fechas+" · "+p.partidos+" partidos · "+p.ganados+" ganados"+(u?" · último: "+u.yo+"-"+u.otro+" "+(u.local?"vs ":"en ")+u.rival:"");
   }, function(r){
-    if(E) E._bulkSim=false;
+    if(E){ E._bulkSim=false; delete E._simTk; }
     if(typeof cerrarSimOverlay==="function") cerrarSimOverlay();
     if(typeof render==="function"){ SEC="escritorio"; render(); }
     if(typeof guardar==="function") guardar();
