@@ -3136,3 +3136,10 @@ propia (REN, LSC = Lota Schwager, LIN). El doctor `paridad_clubes` cuenta lo que
 - Escriban la frase con sus tildes y sin abreviar. La abreviación la pone `js/chilensis.js` según la cuenta y el año.
 - **Sonnet:** el encargo es `PROMPT_SONNET_TEXTOS.md ▸ BLOQUE 6`. Parte con `node scripts/chilensis.js`.
 - Garabato: `f:true`, y jamás junto a un nombre. Para hablarle a quien juega: «presi».
+
+**7.9167 (Claude) · La ropa y el balón. LEER si tocan los jugadores 3D:**
+- El uniforme ya no se infla con la normal: lo cose `js/ropa3d.js` sobre el modelo en reposo. Para cambiar el largo de una manga o de un short se toca `ROPA_CORTE`, no el sombreador. El atributo `ropa` dice qué es cada punto (0 cuerpo, 1 torso, 2 manga, 3 short).
+- Los materiales de tela comparten los pedazos `ROPA_GLSL_*`. Si agregan uno, cambien la `customProgramCacheKey`.
+- Una pelota que parte de un saque tiene que partir DENTRO de la cancha. `partido_pegado` lo revisa.
+- Los gestos de `js/data-movimientos.js` los escribe el programa. No se editan a mano y jamás se sube un video al repositorio, que es público.
+- **7.9168:** cada jugador tiene su cara (`js/cara3d.js`, sale del nombre, inventada). Si el banco sale con muchos despidos, antes de tocar el balance: `SEMILLA=a VERBOSO=1 bash test/banco.sh` en las dos versiones. Si la salida es idéntica, fue suerte.

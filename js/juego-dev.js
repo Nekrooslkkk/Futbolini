@@ -1,5 +1,5 @@
 "use strict";
-/* Futbolini · 7.9166 · 18 archivos en uno, armado por scripts/juntar.js (mismo código que js/papa-armar.js). NO SE EDITA A MANO: se editan los archivos de js/orden.txt y se corre node scripts/juntar.js */
+/* Futbolini · 7.9168 · 19 archivos en uno, armado por scripts/juntar.js (mismo código que js/papa-armar.js). NO SE EDITA A MANO: se editan los archivos de js/orden.txt y se corre node scripts/juntar.js */
 
 /* ==== js/dev-esquema.js ==== */
 "use strict";
@@ -8068,6 +8068,19 @@ function devPalco(){
 devDoctorRegistrar({id:"palco", area:"partido", pesado:true, n:"Desde el palco: casos completos, el partido se juega solo, se cobra una vez y no rompe la economía", arreglo:"js/data-palco.js (textos) · js/palco.js (palcoMinuto, palcoAyudante, palcoCierre) · js/palco-vista.js",
   fn:function(){ if(!E||!E.club) return _dok("sin partida"); return _dazar(function(){ const r=devPalco(); return r.f.length?_dmal(r.f.length+" problema(s)",r.f.concat(r.det)):_dok(PALCO_CASOS.length+" casos y "+PALCO_MSJ.length+" mensajes · "+r.det.join(" · ")); }); }});
 
+
+function devPartidoPegado(nT){
+  const o=_cvPasar, r={n:nT||40,hueco:0,cadena:0,pegados:0,pases:0,ej:""}; let t=0, ult=0, n=0;
+  _cvPasar=function(){ ult=t; n++; return o.apply(this,arguments); };
+  try{ for(let q=0;q<r.n;q++){ const st=_cvNuevoEstado(null), dt=1/30; let era=null, cad=0, peg=false; t=ult=0; let ant=null, quieto=0;
+      for(let i=0;i<3600;i++){ t=i*dt; const u0=ult; _cvStep(null,dt,st); if(ult!==u0||st.own>=0) cad=0; if(st.saque&&st.saque!==era){ cad++; if(cad>r.cadena){ r.cadena=cad; r.ej=st.saque.tipo; } } era=st.saque||null; if(t-ult>r.hueco) r.hueco=t-ult; if(t-ult>25) peg=true; }
+      if(peg) r.pegados++; } } finally { _cvPasar=o; }
+  r.pases=n/r.n; return r;
+}
+devDoctorRegistrar({id:"partido_pegado", area:"motor", pesado:true, n:"El partido no se queda pegado: los saques no se encadenan sin que nadie juegue y no pasan 25 s sin un pase", arreglo:"js/pelota-parada.js _cvLateral (la pelota parte dentro de la cancha) · js/cancha.js _cvSalida · devPartidoPegado()",
+  fn:()=>{ if(typeof _cvLateral!=="function") return _dmal("falta el balón parado"); const r=devPartidoPegado(40), f=[]; if(r.cadena>=4) f.push(r.cadena+" saques seguidos sin que nadie la juegue ("+r.ej+")"); if(r.pegados>1) f.push(r.pegados+" de "+r.n+" tramos con más de 25 s sin un pase (el peor, "+r.hueco.toFixed(0)+" s)"); if(r.pases<28) f.push("solo "+r.pases.toFixed(0)+" pases en dos minutos");
+    return f.length?_dmal(f.join(" · ")):_dok(r.pases.toFixed(0)+" pases cada 2 min · lo más largo sin pase: "+r.hueco.toFixed(0)+" s · saques seguidos: "+r.cadena); }});
+
 ;
 /* ==== js/dev-pulso.js ==== */
 "use strict";
@@ -8149,6 +8162,20 @@ if(typeof devDoctorRegistrar==="function"){
     fn:async function(){ if(!E||!E.club||typeof document==="undefined"||!document.body||!window.innerWidth) return _dok("sin pantalla"); if(document.body.classList.contains("en-partido")) return _dok("hay un partido en juego: no se toca la pantalla"); const pinta=await new Promise(z=>{ requestAnimationFrame(()=>z(true)); setTimeout(()=>z(false),400); }); if(!pinta) return _dok("la pantalla no está dibujando cuadros"); const r=await devRepintarNoSalta(["institucion","mercado","estadio"]); return r.f.length?_dmal(r.f.length+" sección(es) saltan",r.f):_dok(r.n+" secciones repintadas sin moverse"); }});
 }
 
+async function devScrollMano(){
+  const f=[], prev=SEC, y0=window.scrollY||0, lim=()=>document.documentElement.scrollHeight-window.innerHeight; let n=0, sin=0;
+  
+  const cuadro=()=>new Promise(z=>{ const t=setTimeout(()=>{ sin++; z(); },1500); requestAnimationFrame(()=>requestAnimationFrame(()=>{ clearTimeout(t); z(); })); });
+  try{ irA("institucion"); await cuadro(); if(lim()<260) return {f:f,n:0};
+    render(); window.dispatchEvent(new WheelEvent("wheel",{deltaY:200})); window.scrollTo({top:200,behavior:"instant"}); await cuadro(); await cuadro(); n++; if(Math.abs(window.scrollY-200)>4) f.push("bajaste a 200 px y la página te dejó en "+Math.round(window.scrollY));
+    window.scrollTo({top:120,behavior:"instant"}); await cuadro(); render(); window.scrollTo({top:0,behavior:"instant"}); await cuadro(); await cuadro(); n++; if(Math.abs(window.scrollY-120)>4) f.push("sin que nadie se moviera, el repintado dejó la página en "+Math.round(window.scrollY)+" y estaba en 120"); }
+  finally{ irA(prev); window.scrollTo({top:y0,behavior:"instant"}); }
+  return sin?{f:[],n:0,sin:true}:{f:f,n:n};
+}
+if(typeof devDoctorRegistrar==="function") devDoctorRegistrar({id:"scroll_de_la_mano", area:"interfaz", asinc:true, n:"Repintar no te quita el scroll de las manos", arreglo:"js/ui.js render(): _manoScroll cuenta rueda, dedo y teclado; el «volver a donde estabas» solo corre si no te moviste.",
+  fn:async function(){ if(!E||!E.club||typeof document==="undefined"||!document.body||!window.innerWidth) return _dok("sin pantalla"); if(document.body.classList.contains("en-partido")||document.body.classList.contains("con-modal")) return _dok("hay un partido o una ventana abierta: no se toca la pantalla"); const pinta=await new Promise(z=>{ requestAnimationFrame(()=>z(true)); setTimeout(()=>z(false),400); }); if(!pinta) return _dok("la pantalla no está dibujando cuadros");
+    const r=await devScrollMano(); return r.f.length?_dmal(r.f.join(" · "),r.f):_dok(r.sin?"la pantalla dejó de dibujar cuadros: no se pudo mirar":r.n?"te deja donde quedaste":"la sección es corta: no hay scroll"); }});
+
 function devLibro(){
   const f=[], det=[]; const base=clonarPartida(E), bulk=E._bulkSim;
   try{ E.libro=null; libroDe(); const ini=E.plata; let n=0, taq=0; for(let k=0;k<6;k++){ const pt=proximoPartido(); if(!pt) break; const P=iniciarPartido(pt,"simular"); E._bulkSim=true; correrHasta(P,90); terminarPartido(P); taq+=pt.caja||0; tickSemana(); n++; }
@@ -8201,6 +8228,55 @@ function devChilensis(){
 if(typeof devDoctorRegistrar==="function"){
   devDoctorRegistrar({id:"chilensis", area:"redes", n:"Cada cuenta escribe a su manera (fotolog 2008, 2014, hoy) sin romper @cuentas ni agregar insultos", arreglo:"js/chilensis.js: CH_CORTO, CH_FOTOLOG, comoEscribeCuenta().", fn:function(){ const r=devChilensis(); return r.f.length?_dmal(r.f[0],r.f.concat(r.det)):_dok(r.det.join(" · ")); }});
 }
+
+;
+/* ==== js/dev-ropa.js ==== */
+"use strict";
+
+
+
+
+
+function revisarRopa(D,geo,juntas,corte,fina){
+  const mal=[], R=_ropaCoser(D,geo,corte,fina); if(!R) return ["no se pudo tomar medidas"]; const T=R.T, M=R.M, n=T.pos.length/3, H=_ropaHuesos(D,geo,R,juntas);
+  if(T.pos.some(v=>!isFinite(v))) mal.push("puntos rotos");
+  for(let v=0;v<n;v++){ let s=0; for(let k=0;k<4;k++){ s+=H.w[v*4+k]; if(H.w[v*4+k]>0&&H.i[v*4+k]>=juntas.length){ mal.push("hueso que no existe"); v=n; break; } } if(v<n&&Math.abs(s-1)>0.01){ mal.push("peso "+s.toFixed(2)+" en un punto"); break; } }
+  const caja=(tipo,fn)=>{ const c={x:0,z0:9,z1:-9,y0:9,y1:-9,n:0}; for(let v=0;v<n;v++) if(Math.floor(T.ropa[v*3])===tipo&&(!fn||fn(T.pos[v*3],T.pos[v*3+1],T.ropa[v*3]%1))){ c.n++; c.x=Math.max(c.x,Math.abs(T.pos[v*3])); c.y0=Math.min(c.y0,T.pos[v*3+1]); c.y1=Math.max(c.y1,T.pos[v*3+1]); c.z0=Math.min(c.z0,T.pos[v*3+2]); c.z1=Math.max(c.z1,T.pos[v*3+2]); } return c; };
+  
+  const pecho=caja(1,(x,y)=>Math.abs(y-R.Y(1.32))<0.05), cin=caja(1,(x,y)=>Math.abs(y-R.Y(1.12))<0.075), cam=caja(1), sh=caja(3);
+  if(cin.x<pecho.x*0.86) mal.push("la camiseta se mete en la cintura ("+(cin.x*200).toFixed(0)+" cm contra "+(pecho.x*200).toFixed(0)+")");
+  if(cam.y0>sh.y1-0.05) mal.push("la camiseta no alcanza a tapar el short");
+  
+  const P=geo.attributes.position.array, bra=_ropaCaja(_ropaBrazos(P,M),(x,y)=>Math.abs(Math.abs(x)-R.fin+0.02)<0.02&&y>M.hy-0.13), man=caja(2,(x,y,d)=>Math.abs(Math.abs(x)-R.fin)<0.004&&d<0.4), mus=_ropaCaja(P,(x,y)=>x>0.004&&x<0.3&&Math.abs(y-R.short)<0.02), bor=caja(3,(x,y,d)=>Math.abs(y-R.short)<0.012&&d<0.4);
+  if(man.n&&bra.n&&(man.y1<bra.y1||man.y0>bra.y0)) mal.push("el brazo se sale de la manga"); if(bor.n&&mus.n&&(bor.x<mus.x1||bor.z1<mus.z1||bor.z0>mus.z0)) mal.push("el muslo se sale del short");
+  return mal;
+}
+async function _ropaModelos(){ const L=[]; if(await modelo3dCargar()) L.push(["maniquí",MODELO3D.datos]); if(typeof modelo3dCargarReal==="function"&&await modelo3dCargarReal()) L.push(["realista",MODELO3D_REAL.datos]); return L; }
+async function devRopa(){
+  const o=[]; for(const [nom,D] of await _ropaModelos()){ const b=D.desnudo||{geo:D.geo,lod:D.lod&&D.lod.geo};
+    Object.keys(ROPA_CORTE).forEach(c=>{ const t=performance.now(), g=_ropaVestirGeo(D,b.geo,D.juntas,c,true), ms=performance.now()-t; o.push({modelo:nom,corte:c,ms:Math.round(ms),antes:g.userData.antes,ahora:g.userData.ahora,cosidos:g.userData.cosidos,mal:revisarRopa(D,b.geo,D.juntas,c,true).join(" · ")}); g.dispose(); }); }
+  if(console.table) console.table(o); return o;
+}
+if(typeof devDoctorRegistrar==="function") devDoctorRegistrar({id:"ropa_jugadores",area:"3D",n:"La ropa de los jugadores 3D: cuelga, tapa y no se sale nada (los dos modelos, las tres épocas)",arreglo:"js/ropa3d.js (_ropaCoser, _ropaHuesos, ROPA_CORTE)",pesado:true,asinc:true,
+  fn:async()=>{ if(typeof THREE==="undefined"&&typeof cargarThree==="function"){ try{ await cargarThree(); }catch(e){} } if(typeof THREE==="undefined") return _dok("sin 3D en este equipo");
+    const L=await _ropaModelos(); if(!L.length) return _dok("sin modelos que vestir (¿sin internet?)"); const mal=[]; let tri=[];
+    for(const [nom,D] of L){ const b=D.desnudo||{geo:D.geo,lod:D.lod&&D.lod.geo}; for(const c of Object.keys(ROPA_CORTE)){ revisarRopa(D,b.geo,D.juntas,c,true).forEach(x=>mal.push(nom+" "+c+": "+x)); if(D.lod) revisarRopa(D,b.lod,D.lod.juntas,c,false).forEach(x=>mal.push(nom+" liviano "+c+": "+x)); }
+      const g=_ropaVestirGeo(D,b.geo,D.juntas,"hoy",true), u=g.userData; tri.push(nom+" "+u.antes+"→"+u.ahora); if(u.ahora>u.antes*1.1) mal.push(nom+": vestido pesa "+Math.round((u.ahora/u.antes-1)*100)+" % más que desnudo"); if(u.tapados<400) mal.push(nom+": casi no se sacó cuerpo tapado ("+u.tapados+")"); g.dispose(); }
+    for(let i=0;i<40;i++) if(ropaBotin("j"+i,1991)!=="#15161a"){ mal.push("botines de color en 1991"); break; } if(new Set(Array.from({length:60},(_,i)=>ropaBotin("j"+i,2026))).size<5) mal.push("todos con los mismos botines en 2026");
+    return mal.length?_dmal(mal.slice(0,6).join(" · ")):_dok("triángulos: "+tri.join(" · ")); }});
+
+if(typeof devDoctorRegistrar==="function") devDoctorRegistrar({id:"movimientos",area:"3D",n:"Los gestos sacados de un video calzan con el cuerpo y quedan puestos",arreglo:"js/data-movimientos.js · python scripts/video_a_movimiento.py video.mp4 --accion remate",
+  fn:()=>{ const mal=[], K=Object.keys(MOVIMIENTOS); K.forEach(k=>{ const e=movimientoMalo(MOVIMIENTOS[k]); if(!C3D_ACCIONES[k]) mal.push(k+": el juego no tiene ese gesto"); else if(e) mal.push(k+": "+e); else if(C3D_ACCIONES[k].length!==MOVIMIENTOS[k].claves.length) mal.push(k+": no quedó puesto"); });
+    if(!movimientoMalo({claves:[[0,{L0:{k:9}}],[1,{}]]})||!movimientoMalo({claves:[[0,{}]]})||!movimientoMalo(null)) mal.push("la revisión deja pasar un gesto imposible"); if(C3D_ACCIONES.centro!==C3D_ACCIONES.remate) mal.push("el centro y el remate dejaron de ser el mismo gesto");
+    Object.keys(C3D_ACCIONES).forEach(k=>{ const C=C3D_ACCIONES[k]; if(C[0][0]!==0||C[C.length-1][0]!==1) mal.push(k+" no parte en 0 y termina en 1"); });
+    return mal.length?_dmal(mal.join(" · ")):_dok(K.length?K.length+" de video ("+K.join(", ")+")":"ninguno de video todavía: "+Object.keys(C3D_ACCIONES).length+" dibujados a mano"); }});
+
+if(typeof devDoctorRegistrar==="function") devDoctorRegistrar({id:"caras",area:"3D",n:"Cada jugador 3D tiene su propia cara y el pelo de su época",arreglo:"js/cara3d.js (caraDe, peloDeEpoca, caraPoner) · js/cancha3d.js _c3dPintar",
+  fn:()=>{ const mal=[], N=(E.plantel||[]).map(j=>j.n), C=N.map(caraDe), d=(a,b)=>Math.sqrt(a.reduce((s,v,i)=>s+(v-b[i])*(v-b[i]),0)); let min=9, par="";
+    if(C.some(c=>c.length!==CARA_N||c.some(v=>!(v>=-1&&v<=1)))) mal.push("rasgos fuera de rango"); N.forEach((n,i)=>{ for(let k=i+1;k<N.length;k++){ if(N[k]===n) continue; const x=d(C[i],C[k]); if(x<min){ min=x; par=n+" y "+N[k]; } } }); if(N.length>3&&min<0.12) mal.push("casi gemelos: "+par);
+    if(N[0]&&String(caraDe(N[0]))!==String(C[0])) mal.push("la cara cambia entre un partido y otro"); const L=(y)=>{ let n=0; for(let i=0;i<300;i++) if(peloDeEpoca("j"+i,y)[0]>0) n++; return n/3; }; const a=L(1991), b=L(2026); if(!(a>25&&b<20&&a>b)) mal.push("melenas: "+a.toFixed(0)+" % en 1991 y "+b.toFixed(0)+" % hoy");
+    if(typeof _c3dPintar==="function"&&String(_c3dPintar).indexOf("caraDe(")<0) mal.push("la cancha no le pone la cara a nadie");
+    return mal.length?_dmal(mal.join(" · ")):_dok("la pareja más parecida se separa "+min.toFixed(2)+" · melenas: "+a.toFixed(0)+" % en 1991, "+b.toFixed(0)+" % hoy"); }});
 
 ;
 /* ==== js/dev-diseno.js ==== */
@@ -8304,4 +8380,4 @@ if(typeof devDoctorRegistrar==="function"){
 
 ;
 ;self.__papaOK=1;
-self.TALLER_ARCHIVOS=["js/dev-esquema.js","js/dev-auditor.js","js/dev-editor.js","js/dev-clonar.js","js/dev-cobertura.js","js/dev-doctor.js","js/dev-decisiones.js","js/dev-banco.js","js/dev-3d.js","js/dev-orden.js","js/dev-temporada.js","js/dev-firme.js","js/dev-mesa.js","js/dev-camisetas.js","js/dev-carrera.js","js/dev-partido.js","js/dev-pulso.js","js/dev-diseno.js"];
+self.TALLER_ARCHIVOS=["js/dev-esquema.js","js/dev-auditor.js","js/dev-editor.js","js/dev-clonar.js","js/dev-cobertura.js","js/dev-doctor.js","js/dev-decisiones.js","js/dev-banco.js","js/dev-3d.js","js/dev-orden.js","js/dev-temporada.js","js/dev-firme.js","js/dev-mesa.js","js/dev-camisetas.js","js/dev-carrera.js","js/dev-partido.js","js/dev-pulso.js","js/dev-ropa.js","js/dev-diseno.js"];

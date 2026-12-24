@@ -1,4 +1,4 @@
-# CHECKLIST 8.00 — el camino (actualizado 23 dic 2026, 7.9161)
+# CHECKLIST 8.00 — el camino (actualizado 24 dic 2026, 7.9168)
 
 ## ROAD TO 8.00 · dónde estamos
 **Sin maquillaje:** lo que pediste para la 8.00 está construido. Queda pulir, y queda la puerta que ninguna IA puede abrir: que tú y tus amigos lo jueguen.
@@ -24,14 +24,22 @@
 - [x] Economía a diez años: montos a la escala del club y la época, y alguien pide la caja que sobra (7.9161)
 - [x] Cambiar de club sin reiniciar el mundo, con tres ofertas a la altura de tu nombre (7.9161)
 - [x] Historia real, con fuente, de 35 clubes: toda la Primera, toda la B y cuatro de Segunda (`js/data-historia-clubes.js`)
+- [x] Voz por club en PLOP, U. de Concepción en su peor momento, sin botones repetidos (7.9162)
+- [x] La pelota solo se mueve si alguien la toca; el modo dev se baja aparte (7.9163)
+- [x] Partido desde el palco: se juega solo y tú decides lo de afuera (7.9164)
+- [x] El pulso de PLOP con olas reales y pagadas, la galería pide, el año en plata, plazo de la deuda (7.9165)
+- [x] Cada cuenta escribe a su manera y Chilensis listo para Sonnet (7.9166)
+- [x] Jugadores con ropa y botines de verdad, laterales que no se pegan, gestos desde un video, el juego en un .zip (7.9167)
+- [x] Una cara para cada jugador y pelo de época (7.9168)
 - ~~Tutorial de 5 pasos~~: descartado por el autor («es como un tutorial infinito»). En su lugar, menos texto y ayudas que se abren si las pides.
 
 ### Lo que falta, en orden
-1. **Voz por club en PLOP**: hoy la gente de Palestino y la de Cobreloa hablan parecido.
+1. **Chilensis**: faltan textos (`node scripts/chilensis.js` dice cuántos). Es de Sonnet.
 2. **Contraste por tema**: pasada completa en Claro e Insano (los botones ya están, 7.9160).
 3. **Puerta 3**: volver a medir el celu barato.
 4. **Resultados reales 2026**, fechas 24 a 30, cuando haya una segunda fuente que los confirme.
 5. **Puerta 4** → tú.
+6. La lista larga y las preguntas para el autor están en `IDEAS.md`.
 
 ### Reglas para que cuatro IA no se pisen
 - Cada una trabaja en su rama y **Opus mezcla a `main`** después de correr las 5 pruebas (doctor, núcleo, dev, banco,

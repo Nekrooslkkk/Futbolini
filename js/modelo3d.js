@@ -212,23 +212,23 @@ const M3D_GLSL_TELA_U="uniform float uTela;\nuniform sampler2D uNumTex;\nuniform
   "  return texture2D(uNumTex,vec2((floor(d+0.5)+clamp(u,0.02,0.98))/10.0,q.y)).r; }\n";
 const M3D_GLSL_TELA=
   "if(uTela>0.5){ vec3 tp=vReposo; float tx=abs(tp.x); float grano=0.965+0.07*m3dN(tp.xy*150.0+tp.z*90.0);\n"+
-  "  if(kz>0.5&&kz<1.5){ bool torso=tx<=uCorteA.x; float alto=clamp((tp.y-uCorteB.x)/max(0.05,uCorteA.z-uCorteB.x),0.0,1.0);\n"+
+  "  if(kz>0.5&&kz<1.5){ bool vest=uVestido>0.5; bool torso=(vest&&vRopa.x>0.5)?vRopa.x<1.9:tx<=uCorteA.x; float alto=clamp((tp.y-uCorteB.x)/max(0.05,uCorteA.z-uCorteB.x),0.0,1.0);\n"+
   "    float rc=length(vec2(tp.x,tp.z-uCuelloZ));\n"+
   "    float fr=clamp((tp.z-uCuelloZ)/0.1,0.0,1.0);\n"+
-  "    if(torso&&tp.y>uCorteA.z-0.085-0.03*fr&&rc<0.096+0.03*fr) kc=uVivo;\n"+                         /* ribete del cuello */
-  "    else if(!torso&&tx>uCorteA.y-0.03) kc=uVivo;\n"+                               /* puño de la manga */
+  "    if(torso&&(vest?vRopa.z>0.955:(tp.y>uCorteA.z-0.085-0.03*fr&&rc<0.096+0.03*fr))) kc=uVivo;\n"+                         /* ribete del cuello */
+  "    else if(!torso&&(vest?(vRopa.x>1.9&&vRopa.z<0.12&&puno):tx>uCorteA.y-0.03)) kc=uVivo;\n"+                               /* puño de la manga */
   "    else if(torso){ float yc=mix(uCorteB.x,uCorteA.z,0.55);\n"+
   "      if(tp.z<uCuelloZ-0.015) kc=mix(kc,uNumCol,m3dNumero(vec2(0.5-tp.x/0.25,(tp.y-yc)/0.25+0.5)));\n"+       /* la espalda */
-  "      else if(tp.z>uCuelloZ+0.02){ vec2 e=vec2(tp.x+0.075,tp.y-(uCorteA.z-0.13));\n"+                          /* el pecho: escudo a un lado, número chico al otro */
+  "      else if(tp.z>uCuelloZ+0.02){ vec2 e=vec2(tp.x+0.075,tp.y-(uCorteA.z-(vest?0.10:0.13)));\n"+                          /* el pecho: escudo a un lado, número chico al otro */
   "        float esc=max(abs(e.x)*1.15,abs(e.y+0.004)+max(0.0,-e.y)*0.9-0.004);\n"+
-  "        if(esc<0.027) kc=esc<0.019?uNumCol:uVivo;\n"+
+  "        if(vest){ float ew=0.026*sqrt(clamp((e.y+0.036)/0.046,0.0,1.0)); if(abs(e.x)<ew&&e.y<0.028) kc=(abs(e.x)>ew-0.0042||e.y>0.0238)?uNumCol:(e.y>0.011?mix(uNumCol,uKit[1],0.30):(abs(e.x)<0.0065?uNumCol:mix(uKit[1],uNumCol,0.18))); } else if(esc<0.027) kc=esc<0.019?uNumCol:uVivo;\n"+
   "        else kc=mix(kc,uNumCol,m3dNumero(vec2((tp.x-0.075)/0.085+0.5,(tp.y-(uCorteA.z-0.13))/0.085+0.5))); } }\n"+
   "    float pl=sin(tp.y*34.0+sin(tp.x*19.0+tp.z*11.0)*2.4)*0.5+0.5;\n"+              /* pliegues que caen en diagonal */
   "    float som=mix(0.80,1.05,smoothstep(0.0,0.75,alto))*(torso?mix(1.0,0.84,smoothstep(uCorteA.x-0.07,uCorteA.x,tx)):mix(0.9,1.0,pl));\n"+
-  "    kc*=som*(0.90+0.13*pl)*grano; }\n"+
+  "    kc*=vest?(0.93+0.09*vRopa.z)*grano:som*(0.90+0.13*pl)*grano; }\n"+
   "  else if(kz>1.5&&kz<2.5){ float pl=sin(tp.x*46.0+sin(tp.y*23.0)*1.8)*0.5+0.5;\n"+ /* short */
-  "    if(tp.y<uCorteB.y+0.02) kc=mix(kc,uVivo,0.85);\n"+
-  "    kc*=(0.89+0.13*pl)*mix(0.82,1.0,smoothstep(0.0,0.07,tx))*grano; }\n"+
+  "    if(uVestido>0.5?vRopa.z<0.045:tp.y<uCorteB.y+0.02) kc=mix(kc,uVivo,0.85);\n"+
+  "    kc*=(uVestido>0.5?0.98:0.89+0.13*pl)*mix(0.82,1.0,smoothstep(0.0,0.07,tx))*grano; }\n"+
   "  else if(kz>2.5&&kz<3.5){ float v=(uCorteB.z-tp.y)/0.016;\n"+                      /* medias: vuelta con dos rayas y canalé */
   "    if(v>0.0&&v<4.0&&fract(v*0.5)>0.5) kc=uVivo;\n"+
   "    kc*=(0.93+0.07*step(0.5,fract(tp.y*95.0)))*mix(0.88,1.0,smoothstep(0.0,0.2,tp.y)); }\n"+
@@ -271,25 +271,25 @@ function modelo3dMaterial(colores,D){
   if(D&&D.tex) return _m3dMaterialReal(colores,D);
   const m=new THREE.MeshLambertMaterial({color:0xffffff});
   const U=Object.assign({uKit:{value:[0,1,2,3,4,5,6,7].map(()=>new THREE.Color())}, uFranja:{value:0}, uFranjaCol:{value:new THREE.Color()}, uFranjaCol2:{value:new THREE.Color()}},
-    _m3dCortesU(D||MODELO3D.datos),_m3dTelaU());
+    _m3dCortesU(D||MODELO3D.datos),_m3dTelaU(),_ropaU(D||MODELO3D.datos));
   m.userData.u=U;
   m.onBeforeCompile=function(sh){
     Object.assign(sh.uniforms,U);
-    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute vec4 kitA;\nattribute vec4 kitB;\nvarying vec4 vKitA;\nvarying vec4 vKitB;\nvarying vec3 vReposo;")
-      .replace("#include <begin_vertex>","#include <begin_vertex>\nvKitA=kitA; vKitB=kitB; vReposo=position;");
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform vec3 uKit[8];\nuniform float uFranja;\nuniform vec3 uFranjaCol;\nuniform vec3 uFranjaCol2;\n"+M3D_GLSL_CORTES_U+M3D_GLSL_TELA_U+"varying vec4 vKitA;\nvarying vec4 vKitB;\nvarying vec3 vReposo;")
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute vec4 kitA;\nattribute vec4 kitB;\nvarying vec4 vKitA;\nvarying vec4 vKitB;\nvarying vec3 vReposo;\n"+ROPA_GLSL_V)
+      .replace("#include <begin_vertex>","#include <begin_vertex>\nvKitA=kitA; vKitB=kitB; vReposo=position;\n"+ROPA_GLSL_VUELO);
+    sh.fragmentShader=ropaFragmento(sh.fragmentShader).replace("#include <common>","#include <common>\nuniform vec3 uKit[8];\nuniform float uFranja;\nuniform vec3 uFranjaCol;\nuniform vec3 uFranjaCol2;\n"+M3D_GLSL_CORTES_U+M3D_GLSL_TELA_U+"varying vec4 vKitA;\nvarying vec4 vKitB;\nvarying vec3 vReposo;\n"+ROPA_GLSL_F)
       .replace("vec4 diffuseColor = vec4( diffuse, opacity );",
         /* la zona que más pesa en este punto (borde nítido entre camiseta y piel, sin mezclas raras) */
         "float kz=0.0; float km=vKitA.x;\n"+
         "if(vKitA.y>km){km=vKitA.y;kz=1.0;} if(vKitA.z>km){km=vKitA.z;kz=2.0;} if(vKitA.w>km){km=vKitA.w;kz=3.0;}\n"+
         "if(vKitB.x>km){km=vKitB.x;kz=4.0;} if(vKitB.y>km){km=vKitB.y;kz=5.0;} if(vKitB.z>km){km=vKitB.z;kz=6.0;} if(vKitB.w>km){km=vKitB.w;kz=7.0;}\n"+
-        M3D_GLSL_CORTES+
+        ropaGlslZona(M3D_GLSL_CORTES,false)+
         "vec3 kc=kz<0.5?uKit[0]:(kz<1.5?uKit[1]:(kz<2.5?uKit[2]:(kz<3.5?uKit[3]:(kz<4.5?uKit[4]:(kz<5.5?uKit[5]:(kz<6.5?uKit[6]:uKit[7]))))));\n"+
         "if(kz>0.5&&kz<1.5&&uFranja>0.5)\n"+M3D_GLSL_FRANJA+
-        M3D_GLSL_TELA+
+        M3D_GLSL_TELA+ROPA_GLSL_LUZ+
         "vec4 diffuseColor = vec4( diffuse*kc, opacity );");
   };
-  m.customProgramCacheKey=function(){ return "m3dkit4"; };
+  m.customProgramCacheKey=function(){ return "m3dkit6"; };
   if(colores) modelo3dPintar(m,colores);
   return m;
 }
@@ -304,21 +304,21 @@ function _m3dMaterialReal(colores,D){
     uPeinado:{value:1}, uBarba:{value:0}, uGuante:{value:0}, uOjo:{value:new THREE.Color(1,1,1)}, uOjoW:{value:0},
 
     uLumPelo:{value:(D.extra&&D.extra.lumPelo)||0.6}};
-  Object.assign(U,_m3dCortesU(D),_m3dTelaU());
+  Object.assign(U,_m3dCortesU(D),_m3dTelaU(),_ropaU(D),_caraU());
   m.userData.u=U; m.userData.ref=ref; m.userData.real=true;
   m.onBeforeCompile=function(sh){
     Object.assign(sh.uniforms,U);
-    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute vec4 kitA;\nattribute vec4 kitB;\nattribute vec2 uvR;\nattribute float peinado;\nuniform float uPeinado;\nuniform float uBarba;\nvarying vec4 vKitA;\nvarying vec4 vKitB;\nvarying vec3 vReposo;\nvarying vec2 vUvR;")
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute vec4 kitA;\nattribute vec4 kitB;\nattribute vec2 uvR;\nattribute float peinado;\nuniform float uPeinado;\nuniform float uBarba;\nvarying vec4 vKitA;\nvarying vec4 vKitB;\nvarying vec3 vReposo;\nvarying vec2 vUvR;\n"+ROPA_GLSL_V+CARA_GLSL_U)
       .replace("#include <begin_vertex>","#include <begin_vertex>\nvKitA=kitA; vKitB=kitB; vReposo=position; vUvR=uvR;\n"+
-        "transformed+=normal*(kitA.y*0.010+kitA.z*0.016);\n"+
+        "transformed+=normal*(kitA.y*0.010+kitA.z*0.016)*(1.0-uVestido);\n"+ROPA_GLSL_VUELO+CARA_GLSL+
         "float m3dOcu=0.0; if(peinado>0.5){ if(peinado<2.5){ if(abs(peinado-uPeinado)>0.5) m3dOcu=1.0; } else if(uBarba<0.5) m3dOcu=1.0; }")
       .replace("#include <project_vertex>","#include <project_vertex>\nif(m3dOcu>0.5) gl_Position=vec4(2.0,2.0,2.0,1.0);");
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform vec3 uKit[8];\nuniform float uFranja;\nuniform vec3 uFranjaCol;\nuniform vec3 uFranjaCol2;\nuniform sampler2D uAtlas;\nuniform vec3 uTinte;\nuniform vec3 uRef;\nuniform float uRefLum;\n"+M3D_GLSL_CORTES_U+M3D_GLSL_TELA_U+"uniform float uGuante;\nuniform float uLumPelo;\nuniform vec3 uOjo;\nuniform float uOjoW;\nvarying vec4 vKitA;\nvarying vec4 vKitB;\nvarying vec3 vReposo;\nvarying vec2 vUvR;")
+    sh.fragmentShader=ropaFragmento(sh.fragmentShader).replace("#include <common>","#include <common>\nuniform vec3 uKit[8];\nuniform float uFranja;\nuniform vec3 uFranjaCol;\nuniform vec3 uFranjaCol2;\nuniform sampler2D uAtlas;\nuniform vec3 uTinte;\nuniform vec3 uRef;\nuniform float uRefLum;\n"+M3D_GLSL_CORTES_U+M3D_GLSL_TELA_U+"uniform float uGuante;\nuniform float uLumPelo;\nuniform vec3 uOjo;\nuniform float uOjoW;\nvarying vec4 vKitA;\nvarying vec4 vKitB;\nvarying vec3 vReposo;\nvarying vec2 vUvR;\n"+ROPA_GLSL_F)
       .replace("vec4 diffuseColor = vec4( diffuse, opacity );",
         "float kz=0.0; float km=vKitA.x;\n"+
         "if(vKitA.y>km){km=vKitA.y;kz=1.0;} if(vKitA.z>km){km=vKitA.z;kz=2.0;} if(vKitA.w>km){km=vKitA.w;kz=3.0;}\n"+
         "if(vKitB.x>km){km=vKitB.x;kz=4.0;} if(vKitB.y>km){km=vKitB.y;kz=5.0;} if(vKitB.z>km){km=vKitB.z;kz=6.0;} if(vKitB.w>km){km=vKitB.w;kz=7.0;}\n"+
-        M3D_GLSL_CORTES+
+        ropaGlslZona(M3D_GLSL_CORTES,true)+
         "vec4 m3dTx=texture2D(uAtlas,vUvR); vec3 m3dLin=pow(m3dTx.rgb,vec3(2.2)); vec3 kc;\n"+
         /* la piel: el tono del jugador por la luz y sombra de la textura (luminancia), con un poco del matiz original (labios,
            mejillas). Multiplicar canal por canal blanqueaba las pieles claras: el azul de la textura es muy bajo */
@@ -326,23 +326,26 @@ function _m3dMaterialReal(colores,D){
            cámara de la tele; antes la cara era una mancha pareja */
         "float m3dL=dot(m3dLin,vec3(0.2126,0.7152,0.0722))/uRefLum; m3dL=uTela>0.5?clamp(1.0+(m3dL-1.0)*1.35,0.22,1.75):m3dL;\n"+
         "vec3 m3dPiel=0.85*uTinte*mix(vec3(m3dL),clamp(m3dLin/max(uRef,vec3(0.02)),0.5,1.5),0.15);\n"+
+        "m3dPiel=max(vec3(0.0),mix(vec3(dot(m3dPiel,vec3(0.2126,0.7152,0.0722))),m3dPiel,1.10))*0.93;\n"+   /* 7.9168 · con el sol las pieles claras quedaban color papel */
         "if(kz<0.5) kc=m3dPiel;\n"+
         /* 7.9140 · los ojos: el iris (lo oscuro de la textura) se cambia por el color de cada jugador con su mismo dibujo;
            lo blanco queda blanco. Café = la textura tal cual */
         "else if(kz>6.5){ float lo=dot(m3dTx.rgb,vec3(0.3333)); kc=mix(m3dLin,uOjo*clamp(lo/0.28,0.35,1.25),uOjoW*clamp((0.7-lo)*3.0,0.0,1.0)); }\n"+
         "else if(kz>5.5) kc=uGuante>0.5?uKit[6]:m3dPiel;\n"+
-        "else if(kz>4.5) kc=uKit[5]*clamp(dot(m3dTx.rgb,vec3(0.3333))/uLumPelo,0.45,1.5);\n"+
+        "else if(kz>4.5){ kc=uKit[5]*clamp(dot(m3dTx.rgb,vec3(0.3333))/uLumPelo,0.45,1.5);\n"+
+        /* las cejas nunca más claras que la piel (el que se tiñe el pelo no se tiñe las cejas) */
+        "  if(vReposo.y<1.728&&vReposo.y>1.69&&vReposo.z>0.055&&abs(vReposo.x)<0.064) kc=min(kc,m3dPiel*0.42); }\n"+
         "else { kc=kz<1.5?uKit[1]:(kz<2.5?uKit[2]:(kz<3.5?uKit[3]:uKit[4]));\n"+
         "  if(kz<1.5&&uFranja>0.5)\n"+M3D_GLSL_FRANJA+"}\n"+
-        M3D_GLSL_TELA+
+        M3D_GLSL_TELA+ROPA_GLSL_LUZ+
         "vec4 diffuseColor = vec4( diffuse*kc, opacity );");
   };
-  m.customProgramCacheKey=function(){ return "m3dreal4"; };
+  m.customProgramCacheKey=function(){ return "m3dreal9"; };
   if(colores) modelo3dPintar(m,colores);
   return m;
 }
 /* 7.9140 · color del iris: café (el de la textura), verde avellana, azul */
-const M3D_OJOS=["#5a3a22","#6e8a3c","#4f86c6"];
+const M3D_OJOS=["#5a3a22","#5c5f3c","#5b7590"];
 /* 7.9140 · "que no todos tengan la misma cara": cada realista con su cuerpo, sin modelos nuevos. Estatura (toda la
    figura), tamaño de cabeza y grosor de piernas (escala de huesos: las animaciones no tocan escalas, así que se queda) */
 function modelo3dCuerpo(I,c){
@@ -369,7 +372,7 @@ function modelo3dPintar(m,c){
   if(U.uTinte){ col(c.piel||"#e0ac7e",U.uTinte.value);   /* el tono del jugador (el shader le pone la luz y sombra de la textura) */
     U.uPeinado.value=c.peinado!=null?c.peinado:1; U.uBarba.value=c.barba?1:0;
     U.uGuante.value=(c.manos&&c.manos!==c.piel)?1:0;
-    col(M3D_OJOS[c.ojos||0]||M3D_OJOS[0],U.uOjo.value); U.uOjoW.value=c.ojos?1:0; }
+    col(M3D_OJOS[c.ojos||0]||M3D_OJOS[0],U.uOjo.value); U.uOjoW.value=c.ojos?1:0; caraPoner(U,c); }
 }
 
 /* ---------- caminar/trotar/piquear: pesos por velocidad y pasos sincronizados ---------- */

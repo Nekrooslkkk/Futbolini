@@ -18,7 +18,7 @@ try{
     try{
       const ctx=await b.newContext({viewport:{width:1366,height:800},serviceWorkers:"block"});   /* cada tanda, navegador limpio */
       const p=await ctx.newPage();
-      await p.goto("http://127.0.0.1:"+port+"/_banco_tmp.html?temps="+(temps||1)+"#"+T,{waitUntil:"load"});
+      await p.goto("http://127.0.0.1:"+port+"/_banco_tmp.html?temps="+(temps||1)+(process.env.SEMILLA?"&semilla="+encodeURIComponent(process.env.SEMILLA):"")+"#"+T,{waitUntil:"load"});
       await p.waitForFunction(()=>/BANCO_DONE:/.test((document.getElementById("out")||{}).textContent||""),null,{timeout:1500000,polling:1000});
       out=await p.evaluate(()=>document.getElementById("out").textContent);
       await ctx.close();

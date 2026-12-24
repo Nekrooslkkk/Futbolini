@@ -175,3 +175,16 @@ function devPalco(){
 }
 devDoctorRegistrar({id:"palco", area:"partido", pesado:true, n:"Desde el palco: casos completos, el partido se juega solo, se cobra una vez y no rompe la economía", arreglo:"js/data-palco.js (textos) · js/palco.js (palcoMinuto, palcoAyudante, palcoCierre) · js/palco-vista.js",
   fn:function(){ if(!E||!E.club) return _dok("sin partida"); return _dazar(function(){ const r=devPalco(); return r.f.length?_dmal(r.f.length+" problema(s)",r.f.concat(r.det)):_dok(PALCO_CASOS.length+" casos y "+PALCO_MSJ.length+" mensajes · "+r.det.join(" · ")); }); }});
+/* 7.9167 · ¿el partido se queda pegado? Tramos de dos minutos sin orden del motor: cuánto pasa entre un pase y otro y si los saques se
+   encadenan sin que nadie juegue (así se pillaron los laterales infinitos: 1 de cada 4 tramos se pegaba, hasta 82 segundos) */
+function devPartidoPegado(nT){
+  const o=_cvPasar, r={n:nT||40,hueco:0,cadena:0,pegados:0,pases:0,ej:""}; let t=0, ult=0, n=0;
+  _cvPasar=function(){ ult=t; n++; return o.apply(this,arguments); };
+  try{ for(let q=0;q<r.n;q++){ const st=_cvNuevoEstado(null), dt=1/30; let era=null, cad=0, peg=false; t=ult=0; let ant=null, quieto=0;
+      for(let i=0;i<3600;i++){ t=i*dt; const u0=ult; _cvStep(null,dt,st); if(ult!==u0||st.own>=0) cad=0; if(st.saque&&st.saque!==era){ cad++; if(cad>r.cadena){ r.cadena=cad; r.ej=st.saque.tipo; } } era=st.saque||null; if(t-ult>r.hueco) r.hueco=t-ult; if(t-ult>25) peg=true; }
+      if(peg) r.pegados++; } } finally { _cvPasar=o; }
+  r.pases=n/r.n; return r;
+}
+devDoctorRegistrar({id:"partido_pegado", area:"motor", pesado:true, n:"El partido no se queda pegado: los saques no se encadenan sin que nadie juegue y no pasan 25 s sin un pase", arreglo:"js/pelota-parada.js _cvLateral (la pelota parte dentro de la cancha) · js/cancha.js _cvSalida · devPartidoPegado()",
+  fn:()=>{ if(typeof _cvLateral!=="function") return _dmal("falta el balón parado"); const r=devPartidoPegado(40), f=[]; if(r.cadena>=4) f.push(r.cadena+" saques seguidos sin que nadie la juegue ("+r.ej+")"); if(r.pegados>1) f.push(r.pegados+" de "+r.n+" tramos con más de 25 s sin un pase (el peor, "+r.hueco.toFixed(0)+" s)"); if(r.pases<28) f.push("solo "+r.pases.toFixed(0)+" pases en dos minutos");
+    return f.length?_dmal(f.join(" · ")):_dok(r.pases.toFixed(0)+" pases cada 2 min · lo más largo sin pase: "+r.hueco.toFixed(0)+" s · saques seguidos: "+r.cadena); }});

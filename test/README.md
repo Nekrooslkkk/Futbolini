@@ -41,6 +41,7 @@ bash test/banco.sh                 # todos los clubes elegibles × cada época d
 TEMPS=3 bash test/banco.sh         # 3 temporadas seguidas por partida (barrido largo, ~1 min)
 bash test/banco.sh CC,UCH RIV      # solo esos (cada argumento = un navegador)
 VERBOSO=1 bash test/banco.sh COQ   # muestra también las que pasan (directorio, caja, deuda por temporada)
+SEMILLA=a VERBOSO=1 bash test/banco.sh   # azar y reloj fijos: compara dos versiones partida por partida (¿tocó la simulación o fue suerte?)
 ```
 Arranca cada partida por el mismo camino que el botón "Empezar" (`argsInicio`), revisa el arranque, juega la(s)
 temporada(s) y revisa cierre, archivo, fixture y año siguiente. Es LA prueba para "agregué un club, ¿funciona?".
@@ -59,3 +60,15 @@ inyectar un script que haga `nuevaPartida` + `avanzarRapido` y vuelque `E` en JS
   buzón de prueba en vez del de PeerJS) y juegan un duelo entero. Necesita python3.
 - `node test/servidores.js`: levanta `servidor.js` y `server/index.js` y los ataca (URL rota, archivos ocultos, POST
   gigantes, tokens en claro, fuerza bruta con IP inventada).
+
+## La batería completa (7.9153 en adelante)
+| Comando | Qué prueba |
+|---|---|
+| `bash test/todo.sh [carpeta]` | todo, en paralelo; no lances otra hasta que termine |
+| `bash test/doctor_todos.sh [IDS]` | el doctor en los 32 clubes de Primera y B |
+| `bash test/rotas.sh` | partidas dañadas a propósito: el juego no se cae |
+| `bash test/mono.sh` | un robot aprieta todos los botones |
+| `bash test/palco.sh` · `pulso.sh` | el modo palco · PLOP, la galería y Finanzas |
+| `bash test/paquete.sh` | el .zip se descomprime y se juega con doble clic y dentro de otra página |
+| `node scripts/chilensis.js --revisar` | los textos en chilensis |
+| `python scripts/video_a_movimiento.py v.mp4 --accion remate --probar` | mide un video sin escribir nada |

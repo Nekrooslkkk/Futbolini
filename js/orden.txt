@@ -156,9 +156,12 @@ js/arco-realismo.js
 js/arco-gl.js
 js/red3d.js
 js/cancha3d.js
+js/data-movimientos.js
 js/entrada3d.js
 js/data-estadios3d.js
 js/estadio3d.js
+js/ropa3d.js
+js/cara3d.js
 js/modelo3d.js
 js/bp3d.js
 js/arranque-justo.js
@@ -190,4 +193,5 @@ js/dev-camisetas.js
 js/dev-carrera.js
 js/dev-partido.js
 js/dev-pulso.js
+js/dev-ropa.js
 js/dev-diseno.js

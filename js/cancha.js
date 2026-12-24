@@ -1219,7 +1219,7 @@ function _cvArcoTop(ctx,C,lado,vib,t){
 /* piel y pelo: fijos por jugador (no cambian de un cuadro a otro). Es una apariencia inventada, no la de la persona real.
    7.9160 · la cuenta usaba >> con un número sin signo: en la mitad de los jugadores daba negativo y les tocaba pelo gris y hasta
    12 % menos de estatura. Ahora sale del nombre: tu jugador se ve igual en todos los partidos */
-const CV_PIEL=["#f1c9a5","#e0ac7e","#e0ac7e","#e0ac7e","#d29a6b","#d29a6b","#c68b5c","#c68b5c","#a86e42","#8a5634","#5e3a22"], CV_PELO=["#1b1410","#1b1410","#101010","#101010","#2e2016","#2e2016","#3a2a20","#4a3020","#6b4a2a","#c9a15a"];
+const CV_PIEL=["#eabb92","#e0ac7e","#e0ac7e","#e0ac7e","#d29a6b","#d29a6b","#c68b5c","#c68b5c","#a86e42","#8a5634","#5e3a22"], CV_PELO=["#1b1410","#1b1410","#101010","#101010","#2e2016","#2e2016","#3a2a20","#4a3020","#6b4a2a","#c9a15a"];
 /* 7.9139 · también el peinado (1 rapado, 2 partido) y la barba, que usa el jugador realista del 3D */
 function _cvLook(p,i){ if(p._look) return p._look;
   let h=2166136261; const t=String(p.nom||"jugador"+i*7919); for(let k=0;k<t.length;k++) h=Math.imul(h^t.charCodeAt(k),16777619);

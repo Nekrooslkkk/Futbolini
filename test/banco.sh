@@ -5,6 +5,8 @@
 #   bash test/banco.sh CC,UCH RIV → solo esos (cada argumento = un navegador)
 #   HILOS=8 bash test/banco.sh    → más procesos
 #   TEMPS=3 bash test/banco.sh    → 3 temporadas seguidas por partida (barrido largo)
+#   SEMILLA=a VERBOSO=1 bash test/banco.sh → azar y reloj fijos (7.9168): con la misma semilla, dos versiones que simulan igual dan la
+#                                   MISMA salida partida por partida. Sirve para saber si un cambio tocó la simulación o fue suerte
 # Es la prueba para "agregar un equipo y saber que funciona": si falla, dice club, época y qué se rompió.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -56,7 +58,14 @@ echo
 # balance (medido: 142/255 antes del arreglo, 24/255 después; los que quedan terminan abajo y fallan el mandato)
 if [ $TOT -gt 0 ]; then
   PCT=$((DESP*100/TOT)); echo "Despedidos en la primera temporada: $DESP de $TOT ($PCT%) · tope 25%"
-  [ $PCT -gt 25 ] && { echo "❌ demasiados despidos: revisar qué le baja el directorio (bash test/banco.sh CLUB con VERBOSO=1)"; FALLA=1; }
+  # 7.9168 · el promedio real es 22 % (11 rondas) y con 302 partidas la suerte mueve ±2,4 puntos: 1 de cada 10 rondas salía roja sin que
+  # nada cambiara. El tope no se sube: si se pasa, se juega otra ronda y se juzgan las dos juntas
+  if [ $PCT -gt 25 ] && [ -z "${SEMILLA:-}${RONDA2:-}" ] && [ $TOT -gt 200 ]; then
+    echo "↻ sobre el tope: otra ronda, para saber si es balance o suerte"; R2=$(RONDA2=1 VERBOSO= bash test/banco.sh "$@"); D2=$(echo "$R2" | sed -n 's/^Despedidos[^:]*: \([0-9]*\) de \([0-9]*\).*/\1 \2/p')
+    if [ -n "$D2" ]; then DESP=$((DESP+${D2% *})); TOT2=$((TOT+${D2#* })); PCT=$((DESP*100/TOT2)); echo "Las dos rondas juntas: $DESP de $TOT2 ($PCT%)"; else echo "❌ la segunda ronda no terminó"; FALLA=1; fi
+    echo "$R2" | grep "^❌ BANCO: [1-9]" && FALLA=1
+  fi
+  [ $PCT -gt 25 ] && [ -z "${RONDA2:-}" ] && { echo "❌ demasiados despidos: revisar qué le baja el directorio (bash test/banco.sh CLUB con VERBOSO=1)"; FALLA=1; }
 fi
 if [ $FALLA -eq 0 ]; then echo "✅ BANCO SANO: $TOT partida(s) × ${TEMPS:-1} temporada(s) sin fallas"; else echo "❌ BANCO: $MAL de $TOT partida(s) con fallas"; fi
 exit $FALLA

@@ -8,6 +8,14 @@
   var OUT=[], malos=0, n=0;
   var errsJS=[];
   var TEMPS=+((location.search.match(/temps=(\d+)/)||[])[1])||1;
+  /* 7.9168 · SEMILLA=a: cada partida parte con su propio azar fijo y el reloj quieto, así dos versiones se comparan partida por partida */
+  var SEM=decodeURIComponent((location.search.match(/semilla=([^&]+)/)||[])[1]||"");
+  function sembrar(clave){
+    if(!SEM) return;
+    var h=2166136261, k=SEM+"|"+clave, i; for(i=0;i<k.length;i++) h=Math.imul(h^k.charCodeAt(i),16777619);
+    Math.random=function(){ h=(h+0x6D2B79F5)|0; var t=Math.imul(h^(h>>>15),1|h); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; };
+    Date.now=function(){ return 1766600000000; }; performance.now=function(){ return 1000; };
+  }
   window.addEventListener("error",function(e){ errsJS.push((e.message||"error")+" @"+(e.filename||"").split("/").pop()+":"+(e.lineno||"?")); });
   function lista(){
     var h=decodeURIComponent((location.hash||"#TODOS/1/0").slice(1));
@@ -30,6 +38,7 @@
         ["historico","libre"].forEach(function(modo){
           if(modo==="libre"&&i>0) return;
           n++;
+          sembrar(id+"|"+pt.etq+"|"+modo);
           var r=bancoUno(id,pt,modo,TEMPS);
           if(r.fallas.length){ malos++; OUT.push("❌ "+id+" · "+pt.etq+" · "+modo); r.fallas.slice(0,8).forEach(function(f){ OUT.push("     · "+f); }); }
           else OUT.push("✓ "+id+" · "+pt.etq+" · "+modo+" · "+r.resumen);

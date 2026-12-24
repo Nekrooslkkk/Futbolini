@@ -208,6 +208,10 @@ function pintarMenu(){
    los paneles son nuevos y se olvidaba su alto: la página se corría hasta 1.400 px con cada botón. Ahora cada panel nuevo nace con el alto
    que tenía el anterior. Los altos los avisa un ResizeObserver, sin forzar otro layout. */
 const ALTOS_PANEL={}; let _altosRo=null;
+/* 7.9168 · «volver a donde estabas» corre en el cuadro siguiente al repintado. En un compu lento ese cuadro tarda 100 ms o más: si en ese
+   rato bajabas con la rueda, el dedo o el teclado, la página te devolvía arriba. Si te moviste tú, manda tu mano */
+let _manoScroll=0;
+if(typeof window!=="undefined"&&window.addEventListener) ["wheel","touchmove","keydown"].forEach(function(k){ window.addEventListener(k,function(){ _manoScroll++; },{capture:true,passive:true}); });
 function panelesLivianos(){ return document.body.classList.contains("perf")||document.documentElement.classList.contains("papa"); }
 function altosPoner(v){
   if(!v||!panelesLivianos()||typeof ResizeObserver!=="function") return;
@@ -221,7 +225,7 @@ function render(){
   /* 7.9093 · el alto se mide solo si hace falta (misma sección): medirlo siempre forzaba un layout extra */
   /* 7.9103 · el alto sale de un ResizeObserver (llega después de cada layout, sin forzar uno): leer offsetHeight en
      cada clic dentro de la misma sección era un layout entero extra (52 % del repintado de Mercado) */
-  const tk=render._tk=(render._tk||0)+1;   /* un repintado nuevo anula lo que dejó pendiente el anterior */
+  const mano=_manoScroll, tk=render._tk=(render._tk||0)+1;   /* un repintado nuevo anula lo que dejó pendiente el anterior */
   /* 7.9158 · salir del partido es cambiar de pantalla: el scroll del partido no sirve en el escritorio (aparecías a media página) */
   const v=$("#vista"), dePartido=document.body.classList.contains("en-partido")||document.body.classList.contains("en-previa");
   if(dePartido) try{ window.scrollTo(0,0); }catch(e){}
@@ -246,7 +250,7 @@ function render(){
        Con el alto sostenido hasta entonces el scroll no se mueve (la página nunca se achica). */
     if(v&&misma&&alto&&typeof requestAnimationFrame==="function"&&!render._sync){
       requestAnimationFrame(function(){ if(render._tk!==tk) return; v.style.minHeight="";
-        if(!document.body.classList.contains("con-modal") && Math.abs((window.scrollY||0)-y)>2){ try{ window.scrollTo(0,y); }catch(e){} } });
+        if(mano===_manoScroll && !document.body.classList.contains("con-modal") && Math.abs((window.scrollY||0)-y)>2){ try{ window.scrollTo(0,y); }catch(e){} } });
     } else {
       if(v) v.style.minHeight="";
       if(misma && !document.body.classList.contains("con-modal") && Math.abs((window.scrollY||0)-y)>2){ try{ window.scrollTo(0,y); }catch(e){} }

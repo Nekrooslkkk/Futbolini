@@ -120,6 +120,28 @@ function _c3dPastoCanvas(px){
   C3D.pastos[px]=c;
   return c;
 }
+/* 7.9167 · de cerca el pasto era un plástico liso. Una baldosa de hojas (256 px, se repite sin costura) se lee dos veces: chica = hojas,
+   grande = matas. De lejos la tarjeta la promedia sola: no titila, y en un celular cuesta casi nada */
+let _C3D_HOJAS=null;
+function _c3dTexHojas(){
+  if(_C3D_HOJAS) return _C3D_HOJAS; const n=256, c=document.createElement("canvas"); c.width=c.height=n; const x=c.getContext("2d"); let h=20261224; const r=()=>{ h=Math.imul(h^(h>>>15),2246822519); h=Math.imul(h^(h>>>13),3266489917); h^=h>>>16; return (h>>>0)/4294967296; };
+  x.fillStyle="rgb(118,118,118)"; x.fillRect(0,0,n,n); x.lineCap="round";
+  for(let i=0;i<3400;i++){ const a=r()*n, b=r()*n, l=5+r()*10, g=Math.PI*(0.5+(r()-0.5)*0.9), v=Math.round(50+r()*165), dx=Math.cos(g)*l, dy=Math.sin(g)*l; x.strokeStyle="rgba("+v+","+v+","+v+",.75)"; x.lineWidth=0.8+r()*1.1;
+    for(let q=-1;q<=1;q++) for(let w=-1;w<=1;w++){ const X=a+q*n, Y=b+w*n; if(X<-20||X>n+20||Y<-20||Y>n+20) continue; x.beginPath(); x.moveTo(X,Y); x.lineTo(X+dx,Y+dy); x.stroke(); } }
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return (_C3D_HOJAS=t);
+}
+function _c3dPastoHojas(m,perfil){
+  if(perfil.plano) return m;
+  const T=_c3dTexHojas(); T.anisotropy=perfil.sombras?8:4;
+  m.onBeforeCompile=function(sh){ sh.uniforms.uHojas={value:T};
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying vec2 vPasto;").replace("#include <begin_vertex>","#include <begin_vertex>\nvPasto=position.xy;");
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying vec2 vPasto;\nuniform sampler2D uHojas;")
+      .replace("#include <map_fragment>","#include <map_fragment>\n{ float hoja=texture2D(uHojas,vPasto*0.62).r-0.47, mata=texture2D(uHojas,vec2(vPasto.y+vPasto.x*0.3,vPasto.x)*0.045).r-0.47, blanca=smoothstep(0.42,0.62,diffuseColor.b);\n"+
+        "  diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(0.30,0.59,0.11))),diffuseColor.rgb,0.86)*(1.0+hoja*0.95*(1.0-blanca*0.6)+mata*0.34);\n"+
+        "  diffuseColor.rgb+=(1.0-blanca)*mata*vec3(0.030,0.018,-0.004); }"); };
+  m.customProgramCacheKey=function(){ return "c3dpasto2"; };
+  return m;
+}
 function _c3dCancha(scene,perfil){
   const g=new THREE.Group();
   const fondo=new THREE.Mesh(new THREE.PlaneGeometry(170,140),new THREE.MeshLambertMaterial({color:c3dCol(0x2f6e2a)}));
@@ -129,7 +151,7 @@ function _c3dCancha(scene,perfil){
   if(perfil.plano){ tex.magFilter=THREE.NearestFilter; tex.generateMipmaps=false; tex.minFilter=THREE.LinearFilter; }
   /* el canvas va con el largo en x: el plano se rota para que el largo quede en el eje Z del mundo */
   const LX=68+C3D_MARGEN*2, LZ=105+C3D_MARGEN*2;
-  const pasto=new THREE.Mesh(new THREE.PlaneGeometry(LZ,LX),new THREE.MeshLambertMaterial({map:tex}));
+  const pasto=new THREE.Mesh(new THREE.PlaneGeometry(LZ,LX),_c3dPastoHojas(new THREE.MeshLambertMaterial({map:tex}),perfil));
   pasto.rotation.x=-Math.PI/2; pasto.rotation.z=Math.PI/2; pasto.receiveShadow=!!perfil.sombras; g.add(pasto);
   [-1,1].forEach(sg=>_c3dArco(g,sg));
   scene.add(g);
@@ -288,9 +310,9 @@ function _c3dPintar(est){
     const fr=gk?null:(mio?col.franjaMio:col.franjaRiv), frc=gk?null:(mio?col.franjaColorMio:col.franjaColorRiv);
     const real=!!(I.D&&I.D.tex);   /* 7.9139 · el realista: el pelado igual tiene cejas (color de pelo) y cada uno su peinado */
     modelo3dPintar(I.malla.material,{piel:look.piel, camiseta:cam, short:gk?"#1b1d22":((mio?col.shortMio:col.shortRiv)||"#20242c"),
-      medias:gk?cam:((mio?col.mediasMio:col.mediasRiv)||cam), botines:gk?"#f2f2f2":"#15161a", pelo:(look.pelado&&!real)?look.piel:look.pelo,
+      medias:gk?cam:((mio?col.mediasMio:col.mediasRiv)||cam), botines:typeof ropaBotin==="function"?ropaBotin((p.n||"")+i,(E&&E.anio)||2026):"#15161a", pelo:(look.pelado&&!real)?look.piel:look.pelo,
       manos:gk?"#f3f6fa":look.piel, franja:fr&&frc?fr:null, franjaCol:frc, franjaCol2:mio?col.franjaColor2Mio:col.franjaColor2Riv,
-      peinado:look.pelado?0:(look.peinado||1), barba:!!look.barba, ojos:look.ojos||0, num:p.num===""?0:p.num||(i%11)+1});   /* 7.9151 · el dorsal */
+      peinado:look.pelado?0:(look.peinado||1), barba:!!look.barba, ojos:look.ojos||0, cara:typeof caraDe==="function"?caraDe(p.nom||p.n||"j"+i):null, melena:typeof peloDeEpoca==="function"&&!look.pelado?peloDeEpoca(p.nom||p.n||"j"+i,(E&&E.anio)||2026):null, num:p.num===""?0:p.num||(i%11)+1});   /* 7.9151 · el dorsal */
     /* 7.9140 · el realista además con su estatura, cabeza y piernas (el maniquí queda igual para todos) */
     if(real&&typeof modelo3dCuerpo==="function") modelo3dCuerpo(I,{talla:(look.talla||1)+(gk?0.03:0),cabeza:look.cabeza,grosor:look.grosor}); }
   Object.keys(P).forEach(n=>{ if(P[n].instanceColor) P[n].instanceColor.needsUpdate=true; });
@@ -521,7 +543,8 @@ function _c3dIntentarModelo(est){
 }
 function _c3dUsarModelo(est,D){
   if(est.rep) _c3dRepFin(est,false);   /* cambiar de cuerpo borra la grabación: primero termina la repetición */
-  D=D||MODELO3D.datos; est.m3d=[]; est.m3dReal=!!(D&&D.tex);
+  D=D||MODELO3D.datos; if(typeof modelo3dVestir==="function") modelo3dVestir(D,(typeof E!=="undefined"&&E&&E.anio)||2026);   /* 7.9167 · camiseta y short cosidos con el corte de la época */
+  est.m3d=[]; est.m3dReal=!!(D&&D.tex);
   for(let i=0;i<22;i++){ const I=modelo3dInstancia(modelo3dMaterial(null,D),D); I.malla.castShadow=!!est.perfil.sombras; est.scene.add(I.raiz); est.m3d.push(I); }
   Object.keys(est.piezas).forEach(k=>{ est.piezas[k].visible=false; });
   _c3dPintar(est);
@@ -562,6 +585,7 @@ function _c3dPoseModelo(est,i,o,v,dt,fase){
   }
   /* piernas y brazos: la animación del paquete según la velocidad; durante un gesto se va hacia "quieto" y manda el gesto */
   I.pesoLoco=1-(o.brazos?1:(o.wAcc||0));
+  { const U=I.malla.material.userData.u; if(U&&U.uAire) U.uAire.value.set(Math.min(1,(v||0)/7.5),I.tIdle||0,i*1.7); }
   const f=modelo3dAndar(I,v,dt,fase,cw>0?{n:o.clipN,t:o.clipT,w:cw}:null);
   if(o.brazos) modelo3dGesto(I,_c3dPoseBrazos(o),1-cw);
   else if(o.wAcc>0&&o.gAcc) modelo3dGesto(I,o.gAcc,o.wAcc);

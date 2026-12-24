@@ -76,6 +76,20 @@ if(typeof devDoctorRegistrar==="function"){
   devDoctorRegistrar({id:"repintar_no_salta", area:"interfaz", asinc:true, n:"Repintar una sección no corre la página (Modo liviano)", arreglo:"js/ui.js altosPoner(): los paneles nuevos nacen con el alto de los anteriores.",
     fn:async function(){ if(!E||!E.club||typeof document==="undefined"||!document.body||!window.innerWidth) return _dok("sin pantalla"); if(document.body.classList.contains("en-partido")) return _dok("hay un partido en juego: no se toca la pantalla"); const pinta=await new Promise(z=>{ requestAnimationFrame(()=>z(true)); setTimeout(()=>z(false),400); }); if(!pinta) return _dok("la pantalla no está dibujando cuadros"); const r=await devRepintarNoSalta(["institucion","mercado","estadio"]); return r.f.length?_dmal(r.f.length+" sección(es) saltan",r.f):_dok(r.n+" secciones repintadas sin moverse"); }});
 }
+/* 7.9168 · si bajas justo después de un repintado, la página no te devuelve; y si nadie tocó nada, sigue volviendo a su lugar */
+async function devScrollMano(){
+  const f=[], prev=SEC, y0=window.scrollY||0, lim=()=>document.documentElement.scrollHeight-window.innerHeight; let n=0, sin=0;
+  /* con plazo: si la ventana no se ve, el navegador deja de dibujar cuadros y esto se quedaba esperando para siempre */
+  const cuadro=()=>new Promise(z=>{ const t=setTimeout(()=>{ sin++; z(); },1500); requestAnimationFrame(()=>requestAnimationFrame(()=>{ clearTimeout(t); z(); })); });
+  try{ irA("institucion"); await cuadro(); if(lim()<260) return {f:f,n:0};
+    render(); window.dispatchEvent(new WheelEvent("wheel",{deltaY:200})); window.scrollTo({top:200,behavior:"instant"}); await cuadro(); await cuadro(); n++; if(Math.abs(window.scrollY-200)>4) f.push("bajaste a 200 px y la página te dejó en "+Math.round(window.scrollY));
+    window.scrollTo({top:120,behavior:"instant"}); await cuadro(); render(); window.scrollTo({top:0,behavior:"instant"}); await cuadro(); await cuadro(); n++; if(Math.abs(window.scrollY-120)>4) f.push("sin que nadie se moviera, el repintado dejó la página en "+Math.round(window.scrollY)+" y estaba en 120"); }
+  finally{ irA(prev); window.scrollTo({top:y0,behavior:"instant"}); }
+  return sin?{f:[],n:0,sin:true}:{f:f,n:n};
+}
+if(typeof devDoctorRegistrar==="function") devDoctorRegistrar({id:"scroll_de_la_mano", area:"interfaz", asinc:true, n:"Repintar no te quita el scroll de las manos", arreglo:"js/ui.js render(): _manoScroll cuenta rueda, dedo y teclado; el «volver a donde estabas» solo corre si no te moviste.",
+  fn:async function(){ if(!E||!E.club||typeof document==="undefined"||!document.body||!window.innerWidth) return _dok("sin pantalla"); if(document.body.classList.contains("en-partido")||document.body.classList.contains("con-modal")) return _dok("hay un partido o una ventana abierta: no se toca la pantalla"); const pinta=await new Promise(z=>{ requestAnimationFrame(()=>z(true)); setTimeout(()=>z(false),400); }); if(!pinta) return _dok("la pantalla no está dibujando cuadros");
+    const r=await devScrollMano(); return r.f.length?_dmal(r.f.join(" · "),r.f):_dok(r.sin?"la pantalla dejó de dibujar cuadros: no se pudo mirar":r.n?"te deja donde quedaste":"la sección es corta: no hay scroll"); }});
 /* 7.9165 · el libro cuadra con la caja, y casi todo tiene motivo */
 function devLibro(){
   const f=[], det=[]; const base=clonarPartida(E), bulk=E._bulkSim;

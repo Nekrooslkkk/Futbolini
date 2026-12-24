@@ -79,10 +79,12 @@ No es opcional ni hay que preguntarlo. Concretamente:
 5. **Banco por equipo y partidas viejas** (7.9110): `bash test/banco.sh` (todos los clubes × épocas × modos, una
    temporada; `TEMPS=3` para el barrido largo) y `bash test/saves.sh` (saves hechos con versiones viejas tienen que
    cargar y seguir). Si agregas un club, el banco es la prueba de que funciona.
+   ¿Dudas de si tocaste el balance? `SEMILLA=a VERBOSO=1 bash test/banco.sh` en las dos versiones: si no lo tocaste, la salida es idéntica.
    **🥔 Modo papa** (7.9120): `bash test/papa.sh` (va dentro de `correr_dev.sh`) corre el doctor dentro del juego
    juntado en un archivo. **💾 Partidas** (7.9125): `bash test/partidas.sh` (va dentro de `correr_dev.sh`) prueba con
    Playwright y tiempo real que guardar no mienta y que "Continuar" abra la última (IndexedDB). Todo `.js` nuevo: `"use strict"`, en `js/orden.txt` en su lugar (y `node scripts/juntar.js`), `const` de
    primer nivel sin sangría.
+   **Uno por uno:** `test/doctor_todos.sh` (doctor en los 32 clubes), `rotas.sh` (partidas dañadas), `mono.sh` (un robot que toca todo), `palco.sh`, `pulso.sh`, `paquete.sh` (el .zip se juega con doble clic y en itch.io).
 6. Commit con mensaje descriptivo + una línea en `PATCHES.md`. (git = el guardado permanente.)
 7. **Al subir `VERSION` (js/util.js), corre `node scripts/juntar.js`** (desde 7.9146): rearma `js/juego.js` y copia la
    versión a `index.html` (título, splash, todos los `?v=`) y a `js/boot-pintar.js`. Si no calzan, el navegador y el
@@ -91,6 +93,14 @@ No es opcional ni hay que preguntarlo. Concretamente:
 8. **Escritorio y correo** (7.9146): `bash test/escritorio.sh` (va dentro de `correr_dev.sh`) los usa de verdad en un
    navegador. Ventanas nuevas del escritorio: `vdAbrir(id)` en `js/escritorio-vista.js`, nunca con `role="dialog"`
    (7.css esconde `.window[role=dialog]`).
+
+## Dónde está cada cosa nueva (7.9162 a 7.9168)
+- **Plata:** `estadoPlata()` es la única cuenta del ritmo de caja · `js/libro-caja.js` (`LIBRO_DE`: todo lo que mueve caja lleva su motivo) · `plazoDeuda()`.
+- **PLOP:** `js/pulso.js` + `js/data-pulso.js` (conversaciones y olas) · `js/chilensis.js` + `js/data-chilensis.js` (cómo escribe cada cuenta) · el chat del partido entra solo por `tickerPon`.
+- **Partido:** `js/palco.js` + `js/data-palco.js` (modo palco) · `js/pelota-parada.js` (saques) · `cvCorte` para cambiar de escena.
+- **3D:** `js/ropa3d.js` (`ROPA_CORTE`: la ropa por época) · `js/cara3d.js` (caras y pelo) · `js/data-movimientos.js` (gestos sacados de un video con `scripts/video_a_movimiento.py`).
+- **Llevarlo afuera:** `node scripts/paquete.js` arma el .zip. El análisis de motores y tiendas está en `IDEAS.md`.
+- **Páginas que se repintan:** `altosPoner` guarda el alto para que la pantalla no salte.
 
 ## Temporadas (7.9157): 2027 en adelante se escriben, no se programan
 Un ascenso, técnico, fichaje, cupo o fixture es **una línea** en `js/temporada-AAAA.js` (formato arriba de `js/temporadas.js`). Revisar: `node scripts/temporada.js 2027`.

@@ -6509,3 +6509,35 @@ Pedido del autor: «escritura tipo fotolog 2008, 2014 y actual», con su diccion
 **Doctor:** `chilensis` (estilos, garabatos, fichas, épocas), probado al revés.
 
 **Estado:** `test/todo.sh` 17 de 19 a la primera; los dos rojos eran del muro con una lista dañada (arreglado en `js/motor.js`) y de la prueba del penal, que contaba un gol normal si la máquina iba lenta (arreglada). Repetidos: verdes, tres veces cada uno.
+
+### 7.9167 — Los jugadores se visten, y el partido deja de pegarse
+
+Pedido del autor: «quiero unos modelos que se vean realistas como los juegos de PS2, o tipo Mundial 2014, que vaya bien en cualquier aplicación», y saber si sirve mandar un video suyo para los movimientos.
+
+- **El sastre** (`js/ropa3d.js`): antes el uniforme estaba pintado sobre un cuerpo de superhéroe (pecho de 40 cm, cintura de 27). Ahora la camiseta, las mangas y el short son piezas propias, abiertas abajo, que cuelgan del pecho, se arrugan con relieve y flamean al correr.
+  El corte cambia con la época: short corto en los 80 y 90, bolsudo en los 2000, entallado hoy. El arquero va de manga larga. Sirve para el modelo realista, el maniquí y sus mallas livianas.
+  El cuerpo que queda tapado se saca, así que un jugador vestido pesa menos que antes: 17.483 → 16.129 triángulos. Coser cuesta entre 30 y 130 ms, una vez por partido, y no agrega archivos.
+- **Botines** con suela, cordones y franja: negros en los 90, blancos y rojos en los 2000, de colores hoy. Cada jugador usa siempre los suyos. **Cejas** más finas, un escudo con forma de escudo, número en el short y el **pasto** con hojas de cerca.
+- **Laterales infinitos (error real):** el que saca está parado afuera, la pelota partía al otro lado de la raya y al instante era lateral para el rival. Medido en 400 tramos de dos minutos: 96 pasaban más de 15 segundos sin un pase (el peor, 82). Ahora son 5. Venía de la 7.9163.
+- **De un video a un gesto** (`scripts/video_a_movimiento.py`, `js/data-movimientos.js`): mira un video y deja solo los ángulos de las articulaciones. El video no entra al juego ni al repositorio.
+  Se probó filmando al jugador del juego, cuyos ángulos se saben: desde la diagonal, por el lado de la pierna que patea, el envión sale con 2 grados de diferencia. Los brazos detrás de la cabeza no los capta.
+- **El juego en un .zip** (`node scripts/paquete.js`): 257 archivos, 15 MB. Se juega con doble clic y sin internet, o se sube a itch.io. `test/paquete.sh` lo descomprime y lo juega de las dos formas.
+
+**Doctor:** `ropa_jugadores`, `movimientos` y `partido_pegado`, probados al revés. Herramientas: `devRopa()`, `devPartidoPegado()`.
+
+**Estado:** `test/todo.sh` verde (19 de 19) sobre una copia con este parche; `test/paquete.sh` se sumó después y pasa. `test/doctor_todos.sh` se corrió con la 7.9166: 30 de 32 sanos. Limache no alcanzó a responder (la máquina estaba ocupada) y pasó sola con este parche; Calera acusaba pocos pases, que eran los laterales infinitos.
+
+### 7.9168 — Una cara para cada uno
+
+- **22 personas y no 22 gemelos** (`js/cara3d.js`): el modelo realista trae una sola cabeza. Ahora se mueven mandíbula, mentón, nariz, pómulos, cejas y largo de la cara dentro de la tarjeta de video: cero triángulos, archivos o memoria extra.
+  La cara sale del nombre, así que tu jugador se ve igual todos los partidos, y es inventada: no imita a la persona real.
+- **Pelo de época:** la chocopanda en los 80 y 90 (casi la mitad del plantel), algo en los 2000, rara hoy. También rulos.
+- Las pieles claras ya no quedan color papel con el sol, los ojos claros dejaron de ser fosforescentes y nadie tiene las cejas más claras que la piel.
+- **Pasto más barato:** las hojas ya no se calculan por píxel, salen de una baldosa de 256 px. El cuadro de tele cuesta lo mismo que antes de la ropa (160 contra 167 ms dibujando por procesador) con 17 % menos de triángulos.
+- **El banco dejó de dar rojos por mala suerte:** una corrida salió con 26 % de despidos (tope 25 %). Con la misma semilla, las 302 partidas salieron idénticas a las de la 7.9166: era azar. El promedio de 11 rondas es 22,4 %.
+  El tope sigue igual; si se pasa, `test/banco.sh` juega otra ronda y juzga las dos juntas. `SEMILLA=a` fija el azar para comparar versiones.
+- **La página ya no te quita el scroll:** si bajabas justo después de tocar algo, el repintado te devolvía arriba (hasta 570 px). Con un compu lento pasaba más, porque el ajuste corre en el cuadro siguiente. Ahora, si te moviste tú, manda tu mano.
+
+**Doctor:** `caras` y `scroll_de_la_mano`, probados al revés.
+
+**Estado:** `test/todo.sh` verde (20 de 20) sobre el código que se subió. En el camino salieron tres rojos: despidos del banco (azar, demostrado con semilla), el scroll que se devolvía (error real, arreglado) y un chequeo nuevo que esperaba para siempre (arreglado). Sin probar en un celular ni en una tarjeta de video de verdad.

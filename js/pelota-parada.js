@@ -230,7 +230,8 @@ function _cvSaqueA(st,p){
   return best>=0?best:_cvSegundo(st,p.mio,p.x,p.y,J.indexOf(p))>=0?_cvSegundo(st,p.mio,p.x,p.y,J.indexOf(p)):_cvMasCercano(st,p.mio,_cvX(p.mio,_cvA(p,p.x)+0.08),0.5,true);
 }
 function _cvLateral(st,q){
-  const b=st.ball, F=CV_FIS, p=st.jug[q.quien], r=st.jug[q.dest]; st.saque=null; st.ultToque=p.mio; if(!r||r===p){ st.own=q.quien; b.z=0; st.prox=0.4; return; }
+  const b=st.ball, F=CV_FIS, p=st.jug[q.quien], r=st.jug[q.dest]; st.saque=null; st.ultToque=p.mio; b.x=_cvCl(b.x,0.003,0.997); b.y=_cvCl(b.y,0.004,0.996);   /* 7.9167 · el que saca está parado AFUERA: la pelota partía al otro lado de la raya y al instante era lateral para el rival, y así hasta 80 segundos */
+  if(!r||r===p){ st.own=q.quien; b.z=0; st.prox=0.4; return; }
   const T0=_cvCl(_cvDistM(r,b)/12,0.55,1.7), x1=_cvCl(r.x+_cvCl((r.vx||0)*T0,-4,4)/F.L,0.01,0.99), y1=_cvCl(r.y+_cvCl((r.vy||0)*T0,-4,4)/F.A,0.02,0.98);
   const dx=(x1-b.x)*F.L, dy=(y1-b.y)*F.A, T=_cvCl(Math.hypot(dx,dy)/12,0.55,1.7), h=_cvRnd(0.2,1.2), z0=2.15;
   _cvPatear(st,dx/T,dy/T,(h-z0+0.5*F.g*T*T)/T); st.pase={x0:b.x,y0:b.y,x1:x1,y1:y1,t:0,dur:T,to:q.dest,elevado:true,sinAire:true,h:h,de:q.quien,lateral:true};

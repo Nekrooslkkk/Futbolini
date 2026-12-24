@@ -201,8 +201,15 @@ no se pueden usar (el juego no puede depender de algo que un club nos puede hace
 
 - [ ] **Diario de un DT (para promocionar):** juega una temporada y escribe 5 entradas cortas como si fueras el DT.
   Sirven para la página del juego y me muestran qué momentos te quedan en la memoria (esos hay que potenciar).
-- [ ] **Página en itch.io** (gratis, acepta propinas y juegos HTML). Yo preparo el .zip; tú haces la cuenta, subes los
-  pantallazos y escribes la descripción.
+- [ ] **Página en itch.io** (gratis, acepta propinas y juegos HTML). El .zip ya sale solo: `node scripts/paquete.js`. Tú haces la cuenta,
+  creas el proyecto como **HTML**, subes el .zip, marcas «This file will be played in the browser», pones 1280×720 con botón de pantalla
+  completa y activas «Mobile friendly». Guía oficial: https://itch.io/docs/creators/html5
+- [ ] **Grabarte pateando** (tus movimientos en el juego). El video no se sube a ninguna parte: solo entran los ángulos.
+  1. Celular quieto a la altura de la cintura, en **60 cuadros por segundo**, con harta luz.
+  2. **En diagonal de frente, por el lado de la pierna con que pateas.** Desde el otro lado el cuerpo la tapa.
+  3. Cuerpo entero, con pies y aire alrededor. Ropa ajustada, de un color distinto al fondo. Sin pantalla verde ni puntos.
+  4. Un gesto por video, de 2 o 3 segundos, repetido 3 veces: remate fuerte, pase corto, control, quite, salto a cabecear, trote y pique.
+  Me lo mandas por el chat, nunca al repositorio.
 - [ ] **Grabar 1 minuto de partido en vivo** con OBS (gratis). Sirve de tráiler y me muestra cómo se siente el ritmo.
 - [ ] **Lista de "momentos del fútbol chileno"** reales y públicos que el juego podría tener como eventos: una línea
   cada uno, con año y link a la noticia. Ejemplos del tipo: estadios clausurados, clubes que cambiaron de ciudad,
