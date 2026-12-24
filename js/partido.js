@@ -1877,7 +1877,7 @@ function terminarPartido(P){
   if(P.diosPerder){ if(P.part.local){ if(P.gv<=P.gl) P.gv=P.gl+1; } else { if(P.gl<=P.gv) P.gl=P.gv+1; } }
   const [yo,otro]=miMarcador(P);
   const posAntes=(part.tipo==="liga")?posicionEnTabla():null;
-  part.jugado=true; part.gf=yo; part.gc=otro;
+  part.jugado=true; part.gf=yo; part.gc=otro; if(P.expulsados&&P.expulsados.length) part.rojas=P.expulsados.length;
   part.goleadores=(P.goleadores||[]).slice();   /* 6.19 · para que los tuits citen al goleador real */
   persistirRepeticion(P,part);
   registrarJuntos(P.once);

@@ -76,7 +76,7 @@ function _palMensajeNuevo(P){
   const quiero=Math.random()<0.36?["critica","tesoro"]:["spam","troll","insulto","racismo","amenaza"], p2=pool.filter(x=>quiero.indexOf(x.tipo)>=0), x=elige(p2.length?p2:pool);
   let h=x.h; for(let n=0;n<6&&(!h||ch.ban.indexOf(h)>=0);n++) h=x.rival?((typeof cuentaRival==="function"&&cuentaRival(P.part))||"@hincha_rival_"+ri(10,99)):(/racismo|amenaza|insulto/.test(x.tipo)?"@sin_nombre_"+ri(100,999):hinchaAlAzar());
   const it={m:P.min||0,autor:h,texto:_palTexto(P,x.t),crudo:x.t,tono:x.tipo==="tesoro"?"bueno":"neutro",rival:!!x.rival,tipo:x.tipo};
-  P.ticker=P.ticker||[]; P.ticker.unshift(it); if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX; return it;
+  return tickerPon(P,it);
 }
 const PALCO_MALOS={spam:3,troll:2,insulto:4,racismo:9,amenaza:9};
 /* accion: borrar · ban · fijar. Devuelve la frase de lo que pasó */

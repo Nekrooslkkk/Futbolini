@@ -115,7 +115,9 @@ try{
           if(e){ e.golSeq=null; e.repPendiente=null; }   /* ni con una repetición a punto de arrancar */
           if(P_ACTUAL) P_ACTUAL._celHasta=0; }); await esperar(250);
         const a=await p.evaluate((tipo)=>{ clearInterval(TIMER); document.querySelectorAll(".momento-vivo").forEach(x=>x.remove()); MOMENTO_OPS=[];
-          PAUSADO=true; P_ACTUAL.modo="dirigir"; P_ACTUAL._bpCadena=2; E.config.cornerMinijuego=true; window._g0=P_ACTUAL.gl+P_ACTUAL.gv;
+          PAUSADO=true; P_ACTUAL.modo="dirigir"; P_ACTUAL._bpCadena=2; E.config.cornerMinijuego=true; window._g0=P_ACTUAL.gl+P_ACTUAL.gv; window._d0=(P_ACTUAL.golesDetalle||[]).length;
+          /* 7.9166 · al cerrarse la jugada el reloj vuelve solo: con la máquina cargada caía un gol normal antes de contar ("2 goles") */
+          if(!window._cev){ window._cev=window.correrEnVivo; window.correrEnVivo=function(){}; }
           window._lineas0=document.querySelectorAll(".relato *").length;
           mostrarAccion(tipo==="corner"?{tipo:"corner",aFavor:true}:{tipo:"penal"});
           const enCapa=!!document.querySelector(".bp3d-capa canvas.cancha3d");
@@ -128,10 +130,10 @@ try{
         await esperar(500); await p.keyboard.press("Enter");
         let cerro=false; for(let i=0;i<60&&!cerro;i++){ await esperar(400);
           cerro=await p.evaluate(()=>{ const b=document.querySelector(".c3d-rep.on .c3d-rep-saltar"); if(b) b.click(); return !BP3D.activo&&!document.querySelector(".bp3d-capa"); }); }
-        const z=await p.evaluate(()=>({vuelve:C3D.est&&C3D.est.canvas.parentNode===C3D.est.host&&C3D.est.canvas.isConnected, goles:P_ACTUAL.gl+P_ACTUAL.gv-window._g0}));
+        const z=await p.evaluate(()=>({vuelve:C3D.est&&C3D.est.canvas.parentNode===C3D.est.host&&C3D.est.canvas.isConnected, goles:P_ACTUAL.gl+P_ACTUAL.gv-window._g0, det:(P_ACTUAL.golesDetalle||[]).slice(window._d0).map(g=>(g.min||"")+"' "+(g.tipo||g.como||g.via||"")).join(", ")}));
         ok(cerro&&z.vuelve,tipo+" 3D: se patea, se cierra y la cancha vuelve a su lugar");
-        ok(z.goles<=1,tipo+" 3D: el resultado se anota una sola vez ("+z.goles+" gol/es)");
-        await p.evaluate(()=>{ PAUSADO=false; });
+        ok(z.goles<=1,tipo+" 3D: el resultado se anota una sola vez ("+z.goles+" gol/es"+(z.goles>1?": "+z.det:"")+")");
+        await p.evaluate(()=>{ if(window._cev){ window.correrEnVivo=window._cev; window._cev=null; } PAUSADO=false; });
       }
     }
     if(!caso.papa){

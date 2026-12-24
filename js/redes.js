@@ -39,13 +39,15 @@ function cuentaPrensa(){
   return {h:h, linea:(E.cuentas[h]&&E.cuentas[h].linea)||0};
 }
 
+/* 7.9165 · la misma frase con otro rival u otro marcador es la misma frase: «2-0 a Ñublense. la tabla nos empieza a sonreír» salía cinco veces en el muro */
+function firmaPost(t){ return String(t||"").replace(/\d+/g,"#").replace(/[A-ZÁÉÍÓÚÑ][\wáéíóúñü'’]*(?:[ -](?:de |del |la |las |los )?[A-ZÁÉÍÓÚÑ][\wáéíóúñü'’]*)*/g,"@").replace(/\s+/g," ").trim(); }
 function uidPost(){ return "p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 function postProc(autor,tipo,texto,tono,extra){
   E.timeline=E.timeline||[];
   autor=(typeof textoLimpio==="function")?textoLimpio(autor,48):String(autor||"").slice(0,48);
   texto=(typeof textoLimpio==="function")?textoLimpio(texto,280):String(texto||"").replace(/<[^>]*>/g,"").slice(0,280);
   /* 7.9055 · el feed no repite: un texto ajeno igual a uno reciente no se vuelve a publicar */
-  if(tipo!=="dt"&&tipo!=="club"){ const ya=E.timeline.slice(0,40).find(x=>x&&x.texto===texto); if(ya) return ya; }
+  if(tipo!=="dt"&&tipo!=="club"){ const f=firmaPost(texto), ya=E.timeline.slice(0,40).find(x=>x&&(x.texto===texto||(!(extra&&extra.ola)&&x.tipo===tipo&&firmaPost(x.texto)===f))); if(ya) return ya; }
   const part=typeof proximoPartido==="function"?proximoPartido():null;
   const likesBase=tipo==="prensa"?ri(80,2800):tipo==="club"?ri(200,4500):tipo==="rival"?ri(40,900):ri(5,1800);
   const item={
@@ -70,7 +72,7 @@ function persistirTicker(P, res){
     const vistos={};
     const elegidos=(P.ticker||[]).filter(function(t){
       if(!t||!t.texto||vistos[t.texto]) return false; vistos[t.texto]=true; return true;
-    }).slice(0,5);
+    }).slice(0,2);   /* 7.9165 · eran cinco: el muro hablaba solo de resultados */
     elegidos.reverse().forEach(function(t){
       postProc(t.autor||"@hincha", "hincha", t.texto, t.tono||"neutro", {fecha:fechaLbl, postPartido:true});
     });
@@ -397,7 +399,7 @@ function botPost(){
 /* ---------- reacciones con contexto ---------- */
 function redesReaccion(tipo,data){
   if(!E) return;
-  data=data||{};
+  data=data||{}; pulsoHecho(tipo,data);
 
   if(tipo==="partido"){
     const dif=(data.yo||0)-(data.otro||0);
@@ -702,8 +704,7 @@ function tickerPost(P, ev){
     default: return;
   }
   if(!texto) return;
-  P.ticker.unshift({m:m, autor:autor, texto:texto, tono:tono});
-  if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX;
+  tickerPon(P,{m:m, autor:autor, texto:texto, tono:tono, tipo:/^gol/.test(ev.tipo)?"gol":undefined});
 }
 /* 6.36 · tuits que reaccionan al MOMENTO (marcador, tensión, tiempo), no a la jugada.
    Se llaman de a ratos desde el loop: hacen sentir FutbolGram vivo. */
@@ -719,12 +720,11 @@ function tickerAnalisis(P){
   const [yo,otro]=(typeof miMarcador==="function")?miMarcador(P):[P.gl,P.gv];
   const lectura=dv>0.15?"el partido es tuyo, falta la puntada":(dv<-0.15?"te están llevando por delante":"está parejo, lo gana el que se equivoque menos");
   const txt="📊 "+m+"': posesión "+pos+"% · remates "+(s.remMio||0)+"-"+(s.remRiv||0)+" · al arco "+(s.arcMio||0)+"-"+(s.arcRiv||0)+". Lectura: "+lectura+".";
-  P.ticker.unshift({m:m, autor:"@datofutbol_cl", texto:txt, tono:"neutro"});
+  tickerPon(P,{m:m, autor:"@datofutbol_cl", texto:txt, tono:"neutro", tipo:"dato"});
   const dif=yo-otro;
   const preg=dif<0?"¿Cambio ofensivo YA?":(dif>0?"¿Cerrar el partido o ir por otro?":"¿Arriesgar o esperar el error?");
   const si=Math.round(clamp(50+(dif<0?18:(dif>0?-12:0))+(dv<0?8:-4)+ri(-6,6),20,85));
-  P.ticker.unshift({m:m, autor:hinchaAlAzar(), texto:"🗳 Encuesta: "+preg+" Sí "+si+"% · No "+(100-si)+"%", tono:"neutro"});
-  if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX;
+  tickerPon(P,{m:m, autor:hinchaAlAzar(), texto:"🗳 Encuesta: "+preg+" Sí "+si+"% · No "+(100-si)+"%", tono:"neutro"});
   return true;
 }
 function tickerAmbiente(P){
@@ -744,8 +744,7 @@ function tickerAmbiente(P){
   } else return;
   /* 7.9056 · cada mensaje lleva hacia dónde empuja (el panel de decisiones marca los últimos del chat) */
   const dir=dif<0?"ataque":((dif>0&&m>=70)?"aguantar":"equilibrio");
-  P.ticker.unshift({m:m, autor:hinchaAlAzar(), texto:elige(ops), tono:dif>0?"bueno":(dif<0?"malo":"neutro"), dir:dir});
-  if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX;
+  tickerPon(P,{m:m, autor:hinchaAlAzar(), texto:elige(ops), tono:dif>0?"bueno":(dif<0?"malo":"neutro"), dir:dir});
 }
 /* 7.9071 · el chat en vivo guarda todo el partido (antes se cortaba a 18) */
 const TICKER_MAX=150;
@@ -773,13 +772,13 @@ function tickerCharla(P){
     {a:"hincha",t:"El carrito del maní pasó tres veces y todavía no pasa nada en la cancha",tono:"neutro"}
   ];
   if(cl) pool.push({a:"hincha",t:({lluvia:"Llueve a cántaros y la pelota no corre",calor:"Qué calor, los jugadores no dan más",frio:"Un frío de cagarse en la galería",viento:"Con este viento, cada centro es una lotería",despejado:"Tarde linda para ganar"})[P.part.clima]||"",tono:"neutro"});
+  const ch=tocaChilensis()?fraseChilensis(yo>otro?["cancha","cancha+"]:(yo<otro?["cancha","cancha-"]:"cancha")):null; if(ch){ const it={m:m,autor:hinchaChilensis(),texto:ch,tono:yo>otro?"bueno":(yo<otro?"malo":"neutro"),chil:true}; tickerPon(P,it); P._ultChat=m; return it; }   /* 7.9166 */
   const usados=P.ticker.slice(0,20).map(x=>x.texto);
   const libres=pool.filter(x=>x.t&&usados.indexOf(x.t)<0);
   const x=elige(libres.length?libres:pool);
   const autor=x.a==="prensa"?elige(HANDLES_PRENSA):(x.a==="rival"?cuentaRival(P.part)||"@hincha_"+String(riv).toLowerCase().replace(/[^a-z]/g,"").slice(0,10)+"_"+(10+(m%80)):hinchaAlAzar());
   const it={m:m, autor:autor, texto:x.t, tono:x.tono, rival:x.a==="rival"};
-  P.ticker.unshift(it);
-  if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX;
+  tickerPon(P,it);
   P._ultChat=m;
   return it;
 }
@@ -797,9 +796,9 @@ function tickerPista(P,dir){
   const pool=PISTAS_CHAT[dir]||PISTAS_CHAT.equilibrio;
   const usados=P.ticker.map(x=>x.texto);
   const libres=pool.filter(t=>usados.every(u=>u.indexOf(t)<0));
-  const it={m:P.min||0, autor:hinchaAlAzar(), texto:elige(libres.length?libres:pool)+", "+(P.min||0)+"'", tono:"neutro", dir:dir};
-  P.ticker.unshift(it);
-  if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX;
+  const tarde=(P.min||0)>60, cabe=libres.filter(t=>!(tarde&&/reci[eé]n empieza|todav[ií]a/i.test(t)));   /* «el partido recién empieza» salía en el minuto 84 */
+  const it={m:P.min||0, autor:hinchaAlAzar(), texto:elige(cabe.length?cabe:(libres.length?libres:pool)), tono:"neutro", dir:dir};
+  tickerPon(P,it);
   return it;
 }
 /* los últimos 3 del chat que dicen qué hacer: 2 con lo que pide la mayoría y 1 que disiente */

@@ -44,9 +44,15 @@ js/data-dorsales.js
 js/camisetas.js
 js/ia.js
 js/data-copas2026.js
+js/data-pulso.js
+js/pulso.js
+js/pulso-vista.js
+js/galeria.js
 js/redes.js
 js/data-gente.js
 js/gente.js
+js/data-chilensis.js
+js/chilensis.js
 js/reputacion.js
 js/retrato.js
 js/casino.js
@@ -164,6 +170,7 @@ js/sonido.js
 js/correo.js
 js/escritorio-vista.js
 js/plegar.js
+js/libro-caja.js
 js/taller.js
 # 7.9163 · de acá para abajo: el taller (js/juego-dev.js). Solo lo baja quien abre el modo desarrollador
 js/dev-esquema.js
@@ -182,4 +189,5 @@ js/dev-mesa.js
 js/dev-camisetas.js
 js/dev-carrera.js
 js/dev-partido.js
+js/dev-pulso.js
 js/dev-diseno.js

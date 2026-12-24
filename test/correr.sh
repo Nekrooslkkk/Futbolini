@@ -17,6 +17,7 @@ echo "  sintaxis OK ($(ls js/*.js | wc -l | tr -d ' ') archivos js)"
 
 # 1b) 7.9146 · el juego entra en UN archivo (js/juego.js): tiene que estar armado con los js/ de hoy
 echo "· node scripts/juntar.js --revisar"
+node scripts/chilensis.js --revisar || exit 1   # 7.9166: garabatos, fichas y épocas de lo que se escribe en Chilensis
 node scripts/juntar.js --revisar
 node --expose-internals scripts/juntar.js --arbol   # 7.9155 · el paquete va sin comentarios: el código tiene que ser el mismo
 

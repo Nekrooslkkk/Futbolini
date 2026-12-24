@@ -424,9 +424,7 @@ function ctxDeEvento(P, ev){
 }
 function empujarTicker(P, autor, texto, tono, m){
   if(!P) return;
-  P.ticker=P.ticker||[];
-  P.ticker.unshift({m:m||P.min||0, autor:autor, texto:texto, tono:tono||"neutro"});
-  if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX;
+  tickerPon(P,{m:m||P.min||0, autor:autor, texto:texto, tono:tono||"neutro"});
 }
 
 /* ---------- merge + wrap (se corre al cargar el script) ---------- */

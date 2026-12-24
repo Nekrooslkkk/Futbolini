@@ -1,0 +1,40 @@
+/* FUTBOLINI · test/pulso.mjs (7.9165) — «El pulso» de PLOP y lo que pide la galería, usados de verdad: clics en PC y toques en celular. */
+import { spawn } from "child_process";
+let pw; try{ pw=await import("playwright"); }catch(e){ pw=await import("/opt/node22/lib/node_modules/playwright/index.mjs"); }
+const port=20000+Math.floor(Math.random()*12000);
+const srv=spawn("python3",["-m","http.server",String(port),"--bind","127.0.0.1"],{stdio:"ignore"}); process.on("exit",()=>srv.kill());
+let malos=0; const ok=(c,t)=>{ console.log((c?"  ✅ ":"  ❌ ")+t); if(!c) malos++; }; const esperar=ms=>new Promise(r=>setTimeout(r,ms));
+let b;
+/* contraste real: color de la letra contra el fondo de atrás */
+const CONTRASTE=sel=>{ const lum=c=>{ const a=c.slice(0,3).map(v=>{ v/=255; return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4); }); return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2]; }, num=s=>(String(s).match(/[\d.]+/g)||[]).map(Number);
+  return [...document.querySelectorAll(sel)].filter(x=>x.offsetHeight&&x.textContent.trim()).map(x=>{ let f=null, e=x; while(e&&!f){ const s=getComputedStyle(e), c=num(s.backgroundColor); if(c.length&&(c[3]===undefined||c[3]>0.6)) f=c; else if(/gradient/.test(s.backgroundImage)){ const m=s.backgroundImage.match(/rgba?\([^)]+\)/g); const g=m&&num(m[0]); if(g&&(g[3]===undefined||g[3]>0.5)) f=g; } e=e.parentElement; } const a=lum(num(getComputedStyle(x).color)), z=lum(f||[255,255,255]); return {t:x.textContent.trim().slice(0,30),r:(Math.max(a,z)+0.05)/(Math.min(a,z)+0.05)}; }).filter(x=>x.r<4.2).map(x=>x.t+" "+x.r.toFixed(1)); };
+async function corre(nombre,op,toca,tema){
+  console.log("· "+nombre); const p=await (await b.newContext(Object.assign({serviceWorkers:"block"},op))).newPage(), errs=[]; p.on("pageerror",e=>errs.push(e.message));
+  const pulsa=s=>toca?p.locator(s).first().tap({timeout:6000}):p.locator(s).first().click({timeout:6000});
+  await p.goto("http://127.0.0.1:"+port+"/index.html",{waitUntil:"load"}); await p.waitForFunction(()=>typeof nuevaPartida==="function"&&document.getElementById("arranque"),null,{timeout:60000});
+  await p.evaluate(tema=>{ document.getElementById("arranque").remove(); window.guardar=function(){}; window.notificar=function(){}; window.aviso=function(){}; nuevaPartida("CC",2026,"historico"); E.config=Object.assign(E.config||{},{cancha3d:false}); if(tema){ E.config.tema=tema; document.body.dataset.tema=tema; } for(let i=0;i<8;i++) pulsoPublicar(3); pulsoNuevaOla("renuncia",false); irA("redes"); },tema);
+  ok(!/EN VIVO/.test(await p.locator("#vista").innerText()),"el muro no grita EN VIVO"); await pulsa('.plopt :is(button,a):has-text("El pulso")'); await p.waitForSelector("#pulsoCaja",{timeout:6000});
+  const n=await p.locator(".pul-tema").count(); ok(n>=5,"se ve de qué se habla ("+n+" temas)"); ok(await p.locator(".pul-se").count()===4,"la ola muestra sus cuatro señales");
+  const flojo=await p.evaluate(CONTRASTE,".pul-n,.pul-pct,.pul-chip,.pul-cita,.pul-se span,.pul-se b,.pul-ops .t,.pul-ops .d,#pulsoCaja .cab span:not(.ic)"); ok(!flojo.length,"todo se puede leer"+(flojo.length?": "+flojo.slice(0,4).join(" · "):""));
+  const arriba=()=>p.evaluate(()=>Math.round(document.querySelectorAll(".pul-tema")[2].getBoundingClientRect().top)); await p.evaluate(()=>document.querySelectorAll(".pul-tema")[2].scrollIntoView({block:"center"})); await esperar(250); const y0=await arriba(); await pulsa(".pul-tema:nth-child(5) .pul-cab"); ok(await p.locator(".pul-tema.abierto .pul-acc button").count()>=1,"un tema se abre y dice dónde se arregla"); await esperar(150); const y1=await arriba(); ok(Math.abs(y1-y0)<60,"abrir un tema no te manda a otra parte (se movió "+Math.abs(y1-y0)+" px)");
+  const c0=await p.evaluate(()=>E.rep.credibilidad); await pulsa('.pul-ops .op:has-text("Dar la cara")'); ok(await p.evaluate(c=>!pulsoDe().ola&&E.rep.credibilidad>c&&/contestaste/i.test(document.getElementById("pulsoCaja").textContent),c0),"dar la cara tiene respuesta y consecuencia");
+  await pulsa(".pul-chip.q-prensa"); ok(await p.evaluate(()=>REDES_TAB==="inicio"&&PULSO_FILTRO.quien==="prensa"&&document.querySelectorAll(".plop-card").length>0),"tocar «Prensa» te lleva al muro ya filtrado"); await pulsa('.pul-filtro .pul-chip:has-text("Todo")'); ok(await p.evaluate(()=>!pulsoFiltrando()),"y «Todo» lo suelta");
+  const med=await p.evaluate(()=>{ const c=[...document.querySelectorAll(".plop-fila")].filter(x=>x.offsetHeight).slice(0,8), w=innerWidth; return {partidas:c.filter(f=>new Set([...f.children].map(x=>Math.round(x.getBoundingClientRect().top))).size>1).length,fuera:[...document.querySelectorAll(".plop-fila button,.pul-filtro")].filter(x=>x.offsetHeight&&x.getBoundingClientRect().right>w+1).length,sobra:document.documentElement.scrollWidth-w,vistas:document.querySelectorAll(".plop-card").length}; });
+  ok(!med.partidas&&!med.fuera&&med.sobra<=0,"los botones de cada mensaje caben en una fila"); if(await p.locator(".plop-mas").count()){ await pulsa(".plop-mas"); ok(await p.locator(".plop-card").count()>med.vistas,"«Ver más» trae más"); }
+  /* finanzas: el año en plata, la cuota a la vista y el plazo que se elige */
+  await p.evaluate(()=>{ E.deuda=1600; E.plazoDeuda=16; recotarDeuda(); aplicarEfectos({plata:-30}); irA("finanzas"); }); ok(await p.locator(".lib-panel .lib-f").count()>=1&&/Cuota de la deuda/.test(await p.locator("#vista").textContent()),"Finanzas dice de dónde salió la plata y muestra la cuota de la deuda");
+  const q0=await p.evaluate(()=>{ document.querySelectorAll(".panel.plegado").forEach(x=>x.classList.remove("plegado")); return cuotaDeuda(); }); await pulsa('.fin-fila button:has-text("48 semanas")'); ok(await p.evaluate(q=>cuotaDeuda()<q*0.5&&/33 M/.test(document.querySelector(".fin-cuota").textContent),q0),"estirar el plazo baja la cuota, y se ve");
+  /* el partido: lo que pide la galería, marcado en el control de siempre */
+  await p.evaluate(()=>{ E.config.autoPausa=false; const pt=E.calendario.find(x=>x.local&&x.tipo==="liga"); arrancarPartido(pt,"dirigir"); clearInterval(TIMER); PAUSADO=true; const P=P_ACTUAL; P.min=66; P.gl=0; P.gv=1; P.momentoIdx=99; P.amar={}; P._galFalla=false; for(let i=0;i<6;i++) tickerCharla(P); galeriaMinuto(P); pintarPartido(); });
+  ok(await p.locator(".gal-f").count()>=1&&await p.locator(".chat-lista > *:visible").count()<=2,"el chat muestra lo que piden y solo los dos últimos mensajes"); ok(/%/.test(await p.locator(".hot-b .gal-marca").first().innerText()),"el pedido se marca en el botón que ya existe");
+  const fl=await p.evaluate(CONTRASTE,".gal-t,.gal-f span,.gal-f b,.gal-marca,.chat-mas"); ok(!fl.length,"y se lee"+(fl.length?": "+fl.join(" · "):""));
+  const a0=await p.evaluate(()=>P_ACTUAL._palAnimo||0); await pulsa('.hot-b:has-text("Ataque")'); ok(await p.evaluate(a=>(P_ACTUAL._palAnimo||0)>a&&!P_ACTUAL._pide.some(q=>q.id==="ata")&&/carajo|arriba/i.test(P_ACTUAL.ticker[0].texto),a0),"hacerles caso levanta al estadio, y lo dicen");
+  await pulsa(".chat-mas"); ok(await p.evaluate(()=>[...document.querySelectorAll(".chat-lista > *")].filter(x=>x.offsetHeight).length===P_ACTUAL.ticker.length),"«Ver todo» abre el chat entero"); ok(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=0,"nada se sale de la pantalla");
+  ok(!errs.length,"sin errores"+(errs.length?": "+errs.slice(0,3).join(" | "):"")); await p.context().close();
+}
+try{ await esperar(900); const o={args:["--no-sandbox"]}; if(process.env.CHROME) o.executablePath=process.env.CHROME; try{ b=await pw.chromium.launch(o); }catch(e){ o.executablePath="/opt/pw-browsers/chromium"; b=await pw.chromium.launch(o); }
+  const PC={viewport:{width:1366,height:860}}, CEL={viewport:{width:390,height:844},isMobile:true,hasTouch:true};
+  await corre("PC, con el mouse",PC,false,""); await corre("celular, con el dedo",CEL,true,""); await corre("PC, tema negro",PC,false,"negro");
+}catch(e){ ok(false,"error: "+e.message.slice(0,1500)); }
+finally{ if(b) await b.close(); srv.kill(); }
+console.log(malos?"❌ PULSO con fallas":"✅ PULSO: se lee, se filtra, se responde, y la galería pide cosas que sirven"); process.exit(malos?1:0);

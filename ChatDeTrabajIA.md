@@ -3124,3 +3124,15 @@ propia (REN, LSC = Lota Schwager, LIN). El doctor `paridad_clubes` cuenta lo que
 - Cada caso necesita 2 o 3 opciones, lo que pasa con cada una (`si`) y lo que pasa si nadie contesta (`nada`). La plata va como parte de la taquilla (`plata:0.03` es 3 %), nunca más de 0.10. El doctor `palco` lo revisa.
 - `desde` y `hasta` son años. Nada de redes antes de 2008: para eso está la mesa `chat` con `hasta:2007`, que ahí es la radio.
 - Los controles del partido se arman en `controlesPartido(P)`. No los pinten en otro lado.
+
+**7.9165 (Claude) · El pulso, la galería y el libro de caja. LEER si escriben PLOP o mueven plata:**
+- Los textos de la conversación viven en `js/data-pulso.js` (formato arriba). Una ola necesita 4 frases de gente de verdad, cada una distinta, y 3 pagadas casi calcadas: esa es la pista. Quien paga va por cargo. El doctor `pulso` mide las dos cosas.
+- Quien juega puede ser hombre, mujer u otra cosa. Para hablar del jugador no usen «él», «presidente» ni «trabajador».
+- Todo mensaje del chat del partido entra por `tickerPon(P,it)`. No hagan `P.ticker.unshift`: ahí se sacan los repetidos.
+- Una función nueva que mueva la caja se anota en `LIBRO_DE` (`js/libro-caja.js`) con su motivo. Si no, sale como «Lo demás» y el doctor `libro_caja` avisa.
+- El ritmo de la caja se le pregunta a `estadoPlata()`. No lo calculen de nuevo con `ingresoSemanal()-costoSemanal()`: faltan las entradas y la cuota.
+
+**7.9166 (Claude) · Chilensis. LEER si escriben en boca de hinchas:**
+- Escriban la frase con sus tildes y sin abreviar. La abreviación la pone `js/chilensis.js` según la cuenta y el año.
+- **Sonnet:** el encargo es `PROMPT_SONNET_TEXTOS.md ▸ BLOQUE 6`. Parte con `node scripts/chilensis.js`.
+- Garabato: `f:true`, y jamás junto a un nombre. Para hablarle a quien juega: «presi».

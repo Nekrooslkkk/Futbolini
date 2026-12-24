@@ -431,7 +431,7 @@ function normalizarEstado(){
   if(!Array.isArray(E.historialAnual)) E.historialAnual=[];
   if(!Array.isArray(E.ultimaFecha)) E.ultimaFecha=[];
   if(E.prensaAuto===undefined) E.prensaAuto=false;
-  if(!Array.isArray(E.timeline)) E.timeline=[];
+  E.timeline=Array.isArray(E.timeline)?E.timeline.filter(t=>t&&typeof t==="object"&&typeof t.texto==="string"):[];   /* 7.9166 · una lista con basura botaba el muro */
   if(E.seguidores===undefined) E.seguidores=Math.round((E.ind.hinchada+E.ind.prestigio)*280);
   /* 5.0 · Bloque 1 — perfil, vida social, dinastía y patrimonio personal */
   if(!E.perfil) E.perfil={nombre:"DT",nacimiento:((E.anio||2026)-38)+"-05-12",avatar:"retrato",orientacion:"Libre",vidaSocial:{publica:true,agenda:[]}};
@@ -1204,12 +1204,19 @@ function refinanciarDeuda(){
   return {ok:true, costo:costo};
 }
 /* 7.18 · deuda en cuotas (se reinyecta sobre el motor 7.30 de GitHub) */
+/* 7.9165 · el plazo lo eliges tú: antes eran 16 semanas fijas y ni siquiera se mostraba cuánto te sacaban */
+const PLAZOS_DEUDA=[16,32,48];
+function plazoDeuda(){ return PLAZOS_DEUDA.indexOf(E&&E.plazoDeuda)>=0?E.plazoDeuda:16; }
+function interesTotal(n){ return Math.round((E.deuda||0)*tasaInteresAnual()/40*(n+1)/2); }
+function cambiarPlazoDeuda(n){ if(PLAZOS_DEUDA.indexOf(n)<0||n===plazoDeuda()) return false; if(n>plazoDeuda()) aplicarGrupos({directorio:-2}); E.plazoDeuda=n; recotarDeuda(); return true; }
+/* lo que dejan las entradas, repartido entre todas las semanas que quedan (de local y de visita) */
+function taquillaSemanal(){ const c=(E.calendario||[]).slice(E.idx||0).filter(p=>p&&!p.jugado); if(!c.length) return 0; try{ return Math.round(taquilla({tipo:"liga",local:true}).ingreso*c.filter(p=>p.local&&!p.amistoso).length/c.length*10)/10; }catch(e){ return 0; } }
 function recotarDeuda(){
   if(!E) return;
   const d=Math.max(0,Math.round(E.deuda||0));
   if(d<=0){ E.deudaPlan=null; return; }
   const prev=E.deudaPlan||{};
-  E.deudaPlan={cuota:Math.max(15,Math.round(d/16)),semanas:16,pagadas:prev.pagadas||0,atrasos:prev.atrasos||0};
+  const n=plazoDeuda(); E.deudaPlan={cuota:Math.max(15,Math.round(d/n)),semanas:n,pagadas:prev.pagadas||0,atrasos:prev.atrasos||0};
 }
 function cuotaDeuda(){
   if(!E||!(E.deuda>0)) return 0;
@@ -1338,6 +1345,7 @@ function tickSemana(){
   if(typeof tickCuotaDeuda==="function") tickCuotaDeuda();
   pagarCuotas(); revisarPromesasRol(); avisarContratos();   /* 7.9159 · lo que firmaste en la mesa */
   if(typeof prensaFiltra==="function") prensaFiltra();
+  pulsoSemana();   /* 7.9165 · de qué se habla (js/pulso.js) */
   avanzarObras();
   if(typeof actualizarBolsa==="function") actualizarBolsa();
   if(typeof gestionTesorero==="function") gestionTesorero();

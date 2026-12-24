@@ -6467,3 +6467,45 @@ Pedido del autor: un modo para elegir y otro donde el juego simula, con paneles 
 usado con el mouse y con el dedo; va dentro de `test/todo.sh`.
 
 **Estado:** `test/todo.sh` ✅ 18 de 18 · doctor sano en los 32 clubes · banco de 3 temporadas 301 de 302 (la misma de antes: Colo-Colo 2006 junta demasiada caja).
+
+### 7.9165 — El pulso, la galería y el año en plata
+
+Pedido del autor: ver la conversación «como si fuera un análisis de propaganda», poder filtrarla, que los mensajes sirvan para algo, y ordenar las finanzas.
+
+**El pulso** (pestaña de PLOP que reemplaza a Tendencias · `js/pulso.js`, `js/pulso-vista.js`, textos en `js/data-pulso.js`):
+- De qué se habla esta semana, en porcentaje, con el ánimo y cuánto cambió. Sale de la partida: el puesto, la deuda, el precio de las entradas, a quién vendiste. Cada tema se abre, muestra quién lo dijo y te lleva a donde se arregla.
+- Quién habla: hinchada, prensa, rivales y cuentas raras. Se toca cualquiera y el muro queda filtrado. También se filtra por ánimo y por tema.
+- **Olas:** un tema que explota. Algunas son gente enojada de verdad y otras las paga alguien (siempre por cargo, nunca un nombre). Hay cuatro señales para distinguirlas y una puede engañar. Fuente de las señales:
+  DFRLab, «Twelve Ways to Spot a Bot». Puedes dar la cara, acusar, averiguar o dejarla pasar. Tratar de máquina a un socio de 31 años se paga.
+- **La mano que mueve:** también puedes comprar cuentas tú. En Chile no es delito (CIPER, 24 sep 2026). Si se filtra la factura, duele igual.
+- El muro: la misma frase con otro rival o marcador ya no se repite (salía cinco veces), una sola fila de botones por mensaje (se cortaban), 12 mensajes y «Ver más». En el celular pasó de 6.700 px de alto a unos 3.200.
+
+**Lo que pide la galería** (`js/galeria.js`): el chat de «Dirigir» repetía el mismo mensaje hasta tres veces y no servía para decidir. Ahora pide cosas que salen de la cancha: que salga el fundido, el que tiene amarilla, que ataquen,
+que cierren, que entre un cabro. Cada pedido dice qué porcentaje lo pide y se marca en el botón que ya existe. Hacerle caso levanta al estadio. A veces se equivoca. El chat entero sigue en «Ver todo».
+
+**El año en plata** (`js/libro-caja.js`): cada peso que entra o sale queda anotado con su motivo, por año, y siempre cuadra con la caja. Gracias al libro salieron dos cosas:
+- La deuda se pagaba entera en 16 semanas con una cuota que **no se mostraba en ninguna parte**: en Colo-Colo 2026 se lleva $188 M por semana, más que los sueldos. Ahora se ve, y el plazo lo eliges tú (16, 32 o 48 semanas).
+- El «resultado de la semana» no contaba ni las entradas ni la cuota. Ahora calza con lo que pasa (la UC: dice −56, pasan −65; la U 2006: 16 contra 14).
+- Colo-Colo 2006 junta plata porque vende a sus cracks. Eso está bien: la prueba ahora mira la caja sin contar las ventas.
+
+**La página que saltaba:** en Modo liviano, cada botón que repintaba la pantalla la corría hasta 1.436 px (Institución) o 928 (Mercado). Los paneles nuevos nacían «midiendo» 320 px. Ahora cada uno recuerda su alto (`altosPoner` en `js/ui.js`). Sin costo de tiempo.
+
+**Doctor:** `pulso`, `galeria`, `libro_caja`, `ritmo_caja` y `repintar_no_salta`, probados al revés. **Prueba nueva:** `test/pulso.sh` (PC, celular y tema negro, con contraste medido); va en `test/todo.sh`.
+
+**Estado:** va junto con la 7.9166.
+
+### 7.9166 — Cada uno escribe como escribe
+
+Pedido del autor: «escritura tipo fotolog 2008, 2014 y actual», con su diccionario (hrmno, calado, meo corte, dale tu caca, ponte vio…), sin poner mayúsculas siempre y sin cambiar todo por q o k.
+
+- **Cada cuenta tiene su mano** (`js/chilensis.js`): una escribe con mayúscula y punto, otra sin tildes, otra abrevia, y hasta 2011 aparece el fotolog. La misma cuenta escribe siempre igual. Se aplica al mostrar: el texto guardado no cambia.
+  La prensa, los clubes y tú escriben normal. Las cuentas pagadas van tal cual, porque escribir calcado es la pista.
+- **Frases con el diccionario del autor** (`js/data-chilensis.js`): 48 de muestra, en el muro y en el chat del partido, según la época y cómo te está yendo. Las que llevan garabato salen solo si elegiste Chilensis en Ajustes, y nunca junto al nombre de un jugador.
+- **Listo para Sonnet:** `PROMPT_SONNET_TEXTOS.md ▸ BLOQUE 6` trae el diccionario, las tres épocas, la dosis y los límites. `node scripts/chilensis.js` dice cuánto falta (hoy el modo Chilensis tiene 45 de 272 textos escritos)
+  y `--faltan 60` los imprime listos para pegar. `test/correr.sh` revisa los errores.
+- **PLOP en el celular:** el texto usaba 191 de los 390 px por tanto marco dentro de marco. Ahora usa 290 y la página es 400 px más corta.
+- Una partida guardada con el libro de caja dañado ya no bota Finanzas (lo encontró `test/rotas.sh`, que ahora también revisa Redes).
+
+**Doctor:** `chilensis` (estilos, garabatos, fichas, épocas), probado al revés.
+
+**Estado:** `test/todo.sh` 17 de 19 a la primera; los dos rojos eran del muro con una lista dañada (arreglado en `js/motor.js`) y de la prueba del penal, que contaba un gol normal si la máquina iba lenta (arreglada). Repetidos: verdes, tres veces cada uno.

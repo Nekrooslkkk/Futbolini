@@ -36,7 +36,7 @@ devDoctorRegistrar({id:"finanzas_orden", area:"economia", n:"Finanzas: un solo d
       casos++; E.plata=c[0]; E.deuda=c[1]; irA("escritorio"); irA("finanzas");
       var v=document.getElementById("vista"), x=estadoPlata(), como=v.querySelectorAll(".fin-como");
       if(como.length!==1){ f.push(c[2]+": hay "+como.length+" paneles de diagnóstico"); return; }
-      if(x.neto!==ingresoSemanal()-costoSemanal()) f.push(c[2]+": el resultado semanal no es entra menos sale");
+      if(Math.abs(x.neto-(ingresoSemanal()+taquillaSemanal()-costoSemanal()-Math.min(cuotaDeuda(),E.deuda)))>0.3) f.push(c[2]+": el resultado semanal no es entra menos sale"); if(E.deuda>0&&!/Cuota de la deuda/.test(v.textContent)) f.push(c[2]+": la cuota de la deuda no se muestra");
       if((x.nivel==="verde")!==!!como[0].querySelector(".resul.bien")) f.push(c[2]+": el color no calza con el estado ("+x.nivel+")");
       var pasos=como[0].querySelectorAll(".fin-paso"); if(!pasos.length||pasos.length>3) f.push(c[2]+": "+pasos.length+" pasos (van 1 a 3)");
       [].forEach.call(pasos,function(p){ if(!p.querySelector("button")||!p.querySelector("button").onclick) f.push(c[2]+": un paso sin botón: "+p.textContent.slice(0,40)); });

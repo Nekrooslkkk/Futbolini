@@ -71,6 +71,7 @@ function fraseGente(que,id,d){
 }
 /* publica una frase de la gente; si el club no tiene voz, publica lo de siempre (respaldo) */
 function publicarGente(que,d,tono,respaldo,extra){
+  const c=tocaChilensis()?fraseChilensis(que,d):null; if(c) return postProc(hinchaChilensis(),"hincha",c,tono,extra);   /* 7.9166 */
   const f=(Math.random()<0.75||!respaldo)?fraseGente(que,E.club,d):null;
   if(f) return postProc(f.h,"hincha",f.txt,tono,extra);
   return respaldo?postProc(hinchaAlAzar(),"hincha",respaldo,tono,extra):null;

@@ -112,7 +112,7 @@ const PLOP_CONV={t:null, lista:null, esc:null};
 function _plopFilaRespuesta(h,nueva){
   const f=el("div","plop-conv-fila"+(nueva?" nueva":"")+(h.mia?" mia":""));
   f.innerHTML=(typeof _plopAvatar==="function"?_plopAvatar(String(h.autor||"").replace(/^@/,"")):"")+
-    '<div class="plop-conv-c"><b>'+escHtml(h.autor||"")+'</b> <span class="mini">· '+escHtml(h.fecha||"ahora")+'</span><div>'+escHtml(h.texto||"")+'</div></div>';
+    '<div class="plop-conv-c"><b>'+escHtml(h.autor||"")+'</b> <span class="mini">· '+escHtml(h.fecha||"ahora")+'</span><div>'+escHtml(comoEscribe(h))+'</div></div>';
   return f;
 }
 function _plopConvAgregar(h,nueva){ if(!PLOP_CONV.lista||!PLOP_CONV.lista.isConnected) return; PLOP_CONV.lista.appendChild(_plopFilaRespuesta(h,nueva)); PLOP_CONV.lista.scrollTop=PLOP_CONV.lista.scrollHeight; }
@@ -125,7 +125,7 @@ function plopAbrirConversacion(t){
       :(function(){ box.appendChild(el("div","cab",'<span class="ic">💬</span><span>Conversación</span>')); const c=el("div","cuerpo"); box.appendChild(c); return c; })();
     cu.classList.add("plop-conv");
     const o=el("div","plop-conv-orig");
-    o.innerHTML=(typeof _plopAvatar==="function"?_plopAvatar(String(t.autor||"").replace(/^@/,"")):"")+'<div><b>'+escHtml(t.autor||"")+'</b><div class="plop-conv-txt">'+escHtml(t.texto||"")+
+    o.innerHTML=(typeof _plopAvatar==="function"?_plopAvatar(String(t.autor||"").replace(/^@/,"")):"")+'<div><b>'+escHtml(t.autor||"")+'</b><div class="plop-conv-txt">'+escHtml(comoEscribe(t))+
       '</div><div class="mini">'+escHtml((t.fecha||"hoy")+" "+(t.anio||""))+" · ♡ "+(t.likes||0).toLocaleString("es-CL")+(t.rts?" · RT "+t.rts:"")+"</div></div>";
     cu.appendChild(o);
     const lista=el("div","plop-conv-lista"); (t.hilo||[]).forEach(h=>lista.appendChild(_plopFilaRespuesta(h,false)));
@@ -184,11 +184,10 @@ function plopAbrirConversacion(t){
         if(typeof SEC!=="undefined"&&SEC==="redes"){
           d.querySelectorAll(".hilo-linea").forEach(x=>x.remove());
           [].slice.call(d.querySelectorAll("button")).forEach(b=>{ if(/^(Ver hilo|Cerrar hilo)/.test(b.textContent)) b.remove(); });
-          const n=(t.hilo||[]).length, p=(t.hiloPend||[]).length;
-          const c=el("button","plop-conv-link",(n?"💬 "+n+" respuesta"+(n>1?"s":""):"💬 Responder")+(p?" · ✍️ escribiendo…":"")+" · ver conversación");
-          c.type="button"; c.onclick=function(ev){ if(ev) ev.stopPropagation(); plopAbrirConversacion(t); };
+          /* 7.9165 · una sola fila (js/pulso-vista.js): se van la línea de números y los cuatro botones, que en el celular salían cortados */
           const acc=[].slice.call(d.children).find(x=>x.tagName==="DIV"&&x.querySelector(":scope > .btn-aqua")&&!x.classList.contains("plop-cab"));
-          d.insertBefore(c,acc||null);
+          const num=[].slice.call(d.children).find(x=>x.classList.contains("mini")&&/^♡/.test(x.textContent)); if(num) num.remove();
+          const fila=plopFilaAcciones(t); if(acc) acc.replaceWith(fila); else d.appendChild(fila);
           if(typeof plopCardAntiguo==="function") plopCardAntiguo(d);
         }
       }catch(e){}
@@ -206,7 +205,7 @@ function plopAbrirConversacion(t){
         if(!E||SEC!=="redes"||REDES_TAB!=="inicio"){ detenerPlopBots(); return; }
         const capa=$("#capa-modal"); if(capa&&capa.children.length) return;
         if(typeof botPost!=="function") return;
-        const item=botPost(); if(!item) return;
+        const item=botPost(); if(!item||(item._nodo&&item._nodo.isConnected)||PLOP_COLA.indexOf(item)>=0||!pulsoPasa(item)) return;
         PLOP_COLA.push(item); plopBarraNuevos();
       },5000);
     };

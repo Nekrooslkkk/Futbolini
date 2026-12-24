@@ -1,0 +1,59 @@
+/* FUTBOLINI · css/pulso.css (7.9165) — «El pulso», el filtro del muro y la fila de cada mensaje */
+.pul-todo{ display:block }
+.pul-lead{ margin:0 0 10px; font-size:14px; line-height:1.45 }
+.pul-barra{ display:flex; gap:2px; height:12px; border-radius:6px; overflow:hidden }
+.pul-barra i{ display:block; min-width:4px }
+i.q-gente{ background:#2f8f4e } i.q-prensa{ background:#2a6fb8 } i.q-rival{ background:#c4761a } i.q-raras{ background:#b32f57 }
+.pul-ley,.pul-filtro{ display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 12px }
+.plopt .pul-chip,.pul-chip{ display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:4px 11px; border:1px solid rgba(60,110,160,.38); border-radius:17px; background:rgba(255,255,255,.72); color:#12314f; font-family:inherit; font-size:12.5px; font-weight:600; line-height:1.2; cursor:pointer }
+.pul-chip i{ width:10px; height:10px; border-radius:3px; flex:none }
+.plopt .pul-chip.on,.pul-chip.on{ background:#14507f; border-color:#14507f; color:#fff }
+.pul-tema{ border-top:1px solid rgba(100,140,180,.28) }
+.pul-cab{ display:grid; grid-template-columns:26px minmax(0,1fr) auto; gap:3px 8px; align-items:center; width:100%; min-height:52px; padding:8px 4px; border:0; background:none; color:inherit; font-family:inherit; font-size:14px; line-height:1.25; text-align:left; cursor:pointer }
+.pul-cab:hover{ background:rgba(60,130,200,.08) }
+.pul-ic{ font-size:17px } .pul-n{ font-weight:700 } .pul-pct{ font-weight:700; font-variant-numeric:tabular-nums } .pul-pct em{ font-style:normal; font-weight:400; font-size:12px; opacity:.75 }
+.pul-med{ grid-column:2; display:block; height:7px; border-radius:4px; background:rgba(110,140,170,.24); overflow:hidden } .pul-med i{ display:block; height:100%; border-radius:4px; background:#8a6d1a }
+.pul-tema.bien .pul-med i{ background:#2f8f4e } .pul-tema.mal .pul-med i{ background:#c03a2f }
+.pul-an{ font-size:12px; text-align:right } .pul-tema.bien .pul-an{ color:#1d6b38 } .pul-tema.mal .pul-an{ color:#a32a20 }
+.pul-det{ padding:2px 4px 12px 38px } .pul-cita{ margin:0 0 6px; font-size:13.5px; line-height:1.4 } .pul-cita b{ font-weight:700 }
+.pul-acc{ display:flex; flex-wrap:wrap; gap:6px; margin-top:8px }
+.pul-citas{ margin:0 0 12px; padding-left:12px; border-left:3px solid rgba(100,140,180,.45) }
+.pul-sen{ display:grid; grid-template-columns:1fr 1fr; gap:10px 18px; margin:0 0 10px }
+.pul-se{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; font-size:13px; line-height:1.3; align-items:end } .pul-se .pul-med{ grid-column:1 / -1 } .pul-se b{ font-variant-numeric:tabular-nums }
+.pul-se.alto .pul-med i{ background:#b32f57 } .pul-se.bajo .pul-med i{ background:#2f8f4e }
+.pul-ops{ display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:8px; margin-top:10px } .pul-ops .op{ margin:0; width:100%; min-height:52px }
+.plop-fila{ display:flex; gap:2px; margin:4px 0 0 -8px }
+.plopt .plop-fila button,.plop-fila button{ display:inline-flex; align-items:center; gap:5px; min-width:52px; min-height:34px; margin:0; padding:2px 8px; border:0; border-radius:17px; background:none; color:#4d6478; font-family:inherit; font-size:12.5px; line-height:1; cursor:pointer }
+.plop-fila button b{ white-space:nowrap; font-weight:400; font-variant-numeric:tabular-nums } .plop-fila button:hover{ background:rgba(40,120,190,.12) }
+.plopt .plop-fila .on,.plop-fila .on{ color:#a8650a; font-weight:700 } .plop-fila .pf-rep{ margin-left:auto; opacity:.6 }
+.plop-mas{ display:block; margin:10px auto 4px }
+@media (max-width:560px){
+  .plop-fila button{ min-height:42px; min-width:56px } .pul-chip{ min-height:40px !important }
+  .pul-filtro{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-inline:-6px; padding-inline:6px } .pul-filtro .pul-chip{ flex:none } .pul-sen{ grid-template-columns:1fr } .pul-ops{ grid-template-columns:1fr }
+  /* 7.9166 · en el celular el texto usaba 191 de 390 px: marco dentro de marco dentro de marco. Un solo marco y se lee casi el doble de ancho */
+  html body:not(#e8) #vista[data-sec=redes]{ padding-left:4px !important; padding-right:4px !important } html body:not(#e8) .plop-ie{ padding-left:2px !important; padding-right:2px !important }
+  html body:not(#e8) .plop-ie .plopt{ padding-left:0 !important; padding-right:0 !important } html body:not(#e8) .plop-ie .plopt-main{ padding-left:5px !important; padding-right:5px !important } html body:not(#e8) .plopt-main > .panel > .cuerpo{ padding-left:7px !important; padding-right:7px !important }
+  html body:not(#e8) .plopt .plop-card.plopt-tw{ padding-left:48px !important; padding-right:0 !important } .plopt .plopt-tw .plopt-av{ width:38px !important; height:38px !important; left:1px !important; font-size:12.5px !important } html body:not(#e8) #plopFeed{ padding-right:0 !important }
+}
+html body:not(#e8) .plopt .panel.pul-todo{ padding:0 !important; border:0 !important; background:none !important; box-shadow:none !important }
+/* PLOP es una página blanca en todos los temas: sus letras no cambian con el tema */
+html body:not(#e8) .plopt :is(.pul-ops,.pul-ola) .op .t{ color:#12314f !important } html body:not(#e8) .plopt .pul-ops .op .d{ color:#44566a !important } html body:not(#e8) .plopt .panel:is(.plopt-sec,.plopt-caja) > .cab > span:not(.ic){ color:#12314f !important; text-shadow:none !important }
+html body:not(#e8) .plopt .panel > .cuerpo .plop-card.plopt-tw{ background:transparent !important; border-left:0 !important }
+.pul-n small{ display:block; font-size:12px; font-weight:400; opacity:.75 }
+@media (max-width:560px){ .plopp-sesiones{ flex-wrap:nowrap !important } .plopp-sesiones > .mini{ display:none } .plopt .plopp-sesion{ flex:1 1 0; min-width:0; padding:3px 8px 3px 3px !important } .plopp-sesion span:last-child{ min-width:0; overflow:hidden } .plopp-sesion :is(b,small){ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap } }
+/* ---------- 7.9165 · lo que pide la galería (js/galeria.js) ---------- */
+.gal-pide{ padding:9px 11px 10px; border-bottom:1px solid rgba(80,140,210,.3) }
+.gal-t{ font-size:13px; font-weight:700; margin-bottom:5px; color:#0d2c4d }
+.gal-f{ position:relative; display:flex; justify-content:space-between; gap:10px; padding:5px 0 8px; font-size:14px; line-height:1.3; color:#10263d } .gal-f b{ white-space:nowrap; font-variant-numeric:tabular-nums }
+.gal-f i{ position:absolute; left:0; bottom:2px; height:4px; border-radius:2px; background:#d08a12; max-width:100% } .gal-f.nada{ opacity:.75 }
+.chat-cab .chat-mas{ margin:-4px 0; min-height:34px; padding:0 8px; border:0; background:none; color:inherit; font:inherit; font-size:13px; font-weight:700; text-decoration:underline; cursor:pointer }
+.chat-vivo{ flex:none } html body .chat-vivo.corto .chat-lista.ticker{ max-height:none !important; overflow:hidden } .chat-vivo.corto .chat-lista > :nth-child(n+3){ display:none }
+.gal-marca{ display:inline-block; margin-left:6px; padding:1px 6px; border-radius:9px; background:#ffd35c; color:#3b2700; font-size:12px; font-weight:700; line-height:1.4; white-space:nowrap; text-shadow:none }
+body:is([data-tema=negro],[data-tema=aero]) :is(.gal-t,.gal-f){ color:#e3f0ff }
+@media (max-width:560px){ .chat-cab .chat-mas{ min-height:42px } .hot-swap .gal-marca{ display:block; margin:2px 0 0; padding:0 4px } }
+/* ---------- 7.9165 · «El año en plata» (js/libro-caja.js) ---------- */
+.lib-lead{ margin:0 0 10px; font-size:15px; line-height:1.45 } .lib-anios{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px }
+.lib-filas{ display:grid; gap:9px } .lib-f{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 10px; font-size:14px; line-height:1.3 } .lib-f strong{ font-variant-numeric:tabular-nums; white-space:nowrap }
+.lib-f i{ grid-column:1 / -1; height:8px; border-radius:2px; background:rgba(120,140,165,.22); overflow:hidden } .lib-f i b{ display:block; height:100%; border-radius:2px; background:#2f8f4e } .lib-f.menos i b{ background:#c23a2b }
+@media (min-width:900px){ .lib-filas{ grid-template-columns:1fr 1fr; gap:10px 26px } }
+#vista[data-sec=finanzas] .resul > .btn-aqua{ display:block; margin-top:8px } .fin-cuota{ margin:12px 0 0; font-size:14px }

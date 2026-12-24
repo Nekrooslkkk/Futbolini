@@ -12,7 +12,7 @@ await Promise.all(casos.map(async c => {
   const [club, anio] = c.split(","), x = await b.newContext({ serviceWorkers: "block" }), p = await x.newPage();
   await p.goto("http://127.0.0.1:" + port + "/index.html"); await p.waitForFunction(() => typeof nuevaPartida === "function");
   const r = await p.evaluate(([club, anio, salto]) => { nuevaPartida(club, +anio, "historico"); avanzarRapido(true, { delegarCrisis: true }); cerrarModal();
-    return probarPartidasRotas({ hondo: true, salto: salto, tope: 240000, pintar: ["escritorio", "plantel", "finanzas", "carrera", "vida", "institucion"] }); }, [club, anio, salto]);
+    return probarPartidasRotas({ hondo: true, salto: salto, tope: 240000, pintar: ["escritorio", "plantel", "finanzas", "carrera", "vida", "institucion", "redes"] }); }, [club, anio, salto]);
   if (r.malas.length || r.probados < 300) mal++;
   console.log((r.malas.length ? "❌ " : "✅ ") + c + ": " + r.probados + " de " + r.casos + " daños en " + Math.round(r.ms / 1000) + " s, " + r.malas.length + " no abren"); r.malas.slice(0, 20).forEach(m => console.log("   ❌ " + m));
 }));

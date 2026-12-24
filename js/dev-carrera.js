@@ -10,7 +10,8 @@ function economiaProblemas(){
   if(!E.nacio) return [];   /* partida anterior a 7.9161: la caja y los cracks que ya tenías se respetan */
   const f=[], F=fuerzaTablaPropia(), m=mediaPlantel(), pl=planillaAnual()||1;
   if(F!=null&&m-F>ECO_SOBRE&&!(E.flags&&E.flags.dios)) f.push("el plantel promedia "+Math.round(m)+" y el club es de "+F+" (subió solo)");
-  if(E.plata>pl*ECO_CAJA&&E.plata>montoEra(3000)) f.push("la caja tiene "+Math.round(E.plata)+" M, "+Math.round(E.plata/pl)+" planillas anuales");
+  const sinVentas=E.plata-(typeof libroVentas==="function"?libroVentas():0);   /* 7.9165 · vender a tres cracks llena la caja de verdad (Colo-Colo 2006): lo raro es llenarla sin vender a nadie */
+  if(sinVentas>pl*ECO_CAJA&&sinVentas>montoEra(3000)) f.push("la caja tiene "+Math.round(E.plata)+" M, "+Math.round(E.plata/pl)+" planillas anuales");
   const crio=E.plantel.filter(j=>!j.real&&j.edad<=19&&j.nivel>84)[0]; if(crio) f.push(crio.n+" tiene "+crio.edad+" años y nivel "+crio.nivel);
   const caro=E.plantel.filter(j=>!j.vendido&&(j.valor||0)>ECO_VENTA*(j.real?1.4:1)*_infl()/INFL_2026)[0]; if(caro) f.push(caro.n+" vale "+Math.round(caro.valor)+" M (tope creíble "+ECO_VENTA+")");
   return f;

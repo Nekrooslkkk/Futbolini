@@ -24,7 +24,7 @@ function aplicarHotSwap(id, Popt){
   E.tactica.bloque=hs.bloque;
   E.tactica.presion=hs.presion;
   if(typeof reaplicarPlan==="function") reaplicarPlan(P);
-  P._hotSwap=id;
+  P._hotSwap=id; galeriaCaso(P,{id:id});
   if(typeof linea==="function") linea(P,P.min,"Cambio en caliente: "+hs.n+". El equipo lo siente YA.","cambio");
   if(typeof guardar==="function") guardar();
   /* NO se pausa, NO se corta el intervalo: el siguiente tick ya usa el plan nuevo. */
@@ -1187,7 +1187,7 @@ function controlesPartido(P){
   const camLabel=quedanV!=null
     ?('🔄 <span class="ctrl-full">Cambio </span>'+(P.cambios||0)+"/"+maxC+' <span class="mini">· '+(typeof bancaPartido==="function"?bancaPartido(P).length:0)+' banca</span>')
     :('🔄 <span class="ctrl-full">Cambio (</span>'+(P.cambios||0)+"/"+maxC+'<span class="ctrl-full">)</span>');
-  const bcam=el("button","btn-aqua chico",camLabel);
+  const bcam=el("button","btn-aqua chico ctrl-cambio",camLabel);
   bcam.setAttribute("aria-label","Cambio de jugadores. Quedan "+quedanC);
   bcam.title=quedanV!=null
     ?("IFAB: "+maxC+" cambios en "+maxV+" paradas (el entretiempo no cuenta). Banca de la lista: "+((typeof bancaPartido==="function")?bancaPartido(P).length:0)+". Quedan "+quedanC+" cambios y "+quedanV+" paradas.")
@@ -1234,7 +1234,7 @@ function pintarPartido(){
   const rel0=v0&&v0.querySelector(".relato"), relTop=rel0?rel0.scrollTop:0;
   /* ancla: si el relato estaba en pantalla, queda en el mismo lugar aunque arriba cambie algo (cancha ON/OFF) */
   const r0=rel0&&rel0.getBoundingClientRect(), ancla=(r0&&r0.top<innerHeight&&r0.bottom>0)?r0.top:null;
-  try{ _pintarPartidoCuerpo(P); }
+  try{ _pintarPartidoCuerpo(P); galeriaMarcas(P); }
   finally{
     const v=$("#vista"); if(v) v.style.minHeight="";
     if(eraPartido){
@@ -1428,8 +1428,9 @@ function _pintarPartidoCuerpo(P){
   /* 7.9071 · chat en vivo completo (pedido del autor): todos los mensajes del partido, con su propio
      scroll que no salta al llegar uno nuevo. Las 3 pistas de cada decisión se marcan ACÁ, sutil. */
   if(P.modo!=="simular" && !palco && P.ticker && P.ticker.length){
-    const box=el("div","chat-vivo");
-    box.appendChild(el("div","chat-cab",'<span class="chat-punto"></span>'+(redesDisponibles()?"<b>Plop!</b> · chat en vivo":"<b>La radio</b> · lo que se dice del partido")+' <span class="mini">'+P.ticker.length+' mensajes</span>'));
+    const box=el("div","chat-vivo"+(chatLargo()?"":" corto"));
+    if(!P.terminado) box.appendChild(galeriaCaja(P));   /* 7.9165 · primero lo que sirve (js/galeria.js) */
+    box.appendChild(chatCabecera(P,box));
     const tk=el("div","ticker chat-lista");
     P.ticker.forEach(t=>tk.appendChild(burbujaChat(t)));
     box.appendChild(tk);
@@ -1460,7 +1461,7 @@ function burbujaChat(t){
   const d=el("div","tk chat-b "+(t.tono==="bueno"?"bien":(t.tono==="malo"?"mal":""))+(t.pista?" pista":"")+(t.rival?" rival":""));
   d.innerHTML='<span class="chat-av" style="background:'+cols[h%cols.length]+'">'+escHtml(ini)+'</span>'+
     '<div class="chat-c"><div class="chat-h"><b>'+escHtml(t.autor||"")+'</b>'+(prensa?' <span class="chat-v" title="verificado">✔</span>':'')+' <span class="mini">'+(t.m!=null?t.m:"?")+'\'</span></div>'+
-    '<div class="chat-t">'+escHtml(t.texto||"")+'</div>'+
+    '<div class="chat-t">'+escHtml(comoEscribe(t))+'</div>'+
     (t.sinRedes?'':'<div class="chat-l mini">♡ '+(3+(h%97))+'</div>')+'</div>';
   return d;
 }
@@ -1522,6 +1523,7 @@ function actualizarPartidoVivo(P){
     }
   }
   if(P.modo==="seguir"){ palcoActualizar(P); return; }
+  galeriaActualizar(P);
   if(P.ticker&&P.ticker.length){
     const box=v.querySelector(".chat-vivo");
     const tk=box&&box.querySelector(".chat-lista");
@@ -1603,6 +1605,7 @@ function _pasoTrasTramo(P,ev){
   if(typeof tickerAnalisis==="function") tickerAnalisis(P);   /* 7.9055 · análisis y encuesta a los 30', 60', 80' (antes casi nunca salían) */
   if(typeof tickerAmbiente==="function" && (!ev||ev.tipo==="nada") && Math.random()<0.14) tickerAmbiente(P);   /* 6.36 · tuits del momento */
   else if(typeof tickerCharla==="function" && P.modo!=="simular" && (!ev||ev.tipo==="nada") && ((P.min||0)-(P._ultChat||0)>=4||Math.random()<0.06)) tickerCharla(P);   /* 7.9071 · el chat no se muere */
+  galeriaMinuto(P);
   if(P.modo==="seguir") palcoMinuto(P,ev);   /* 7.9164 · lo que pasa en el club mientras se juega */
   if(ev.tipo==="fin" || ev.tipo==="tandaFin"){ clearInterval(TIMER); pintarPartido(); cerrarPartido(); return; }
   if(ev.tipo==="tanda"){
@@ -1796,7 +1799,7 @@ function modalCambio(){
       P.once.slice().sort((a,b)=>(b.cansancio||0)-(a.cansancio||0)).forEach(j=>{
         const cans=Math.round(j.cansancio||0);
         const b=el("button","align-jug"+(sale===j?" on":"")+(cans>=16?" cans-alto":""));
-        b.innerHTML="<b>"+(sale===j?"✓ ":"")+j.n+"</b><span class='mini'>"+j.pos+" · cansancio "+cans+(cans>=16?" · piernas pesadas":"")+"</span>";
+        b.innerHTML="<b>"+(sale===j?"✓ ":"")+j.n+"</b><span class='mini'>"+j.pos+" · cansancio "+cans+(cans>=16?" · piernas pesadas":"")+"</span>"+galeriaPideDe(P,j.n);
         b.onclick=()=>{ sale=(sale===j?null:j); pintar(); };
         g1.appendChild(b);
       });
@@ -1808,9 +1811,10 @@ function modalCambio(){
         banca.slice().sort((a,b)=>((b.pos===sale.pos)-(a.pos===sale.pos))||(b.nivel-a.nivel)).forEach(j=>{
           const b=el("button","align-jug");
           const mismo=j.pos===sale.pos;
-          b.innerHTML="<b>"+j.n+"</b><span class='mini'>"+j.pos+(mismo?" · mismo puesto":" · recambio")+" · niv "+j.nivel+" · forma "+Math.round(j.forma)+"<br>"+efectoCambio(sale,j)+"</span>";
+          b.innerHTML="<b>"+j.n+"</b><span class='mini'>"+j.pos+(mismo?" · mismo puesto":" · recambio")+" · niv "+j.nivel+" · forma "+Math.round(j.forma)+"<br>"+efectoCambio(sale,j)+"</span>"+galeriaPideDe(P,j.n);
           b.onclick=()=>{
             if(hacerCambio(P,sale,j)){
+              galeriaCaso(P,{sale:sale.n,entra:j.n});
               aviso(j.n+" entra por "+sale.n);
               sale=null;
               if((P.cambios||0)>=maxC){ reanudar(); return; }

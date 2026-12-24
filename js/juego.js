@@ -1,5 +1,5 @@
 "use strict";
-/* Futbolini · 7.9164 · 163 archivos en uno, armado por scripts/juntar.js (mismo código que js/papa-armar.js). NO SE EDITA A MANO: se editan los archivos de js/orden.txt y se corre node scripts/juntar.js */
+/* Futbolini · 7.9166 · 170 archivos en uno, armado por scripts/juntar.js (mismo código que js/papa-armar.js). NO SE EDITA A MANO: se editan los archivos de js/orden.txt y se corre node scripts/juntar.js */
 
 /* ==== js/util.js ==== */
 "use strict";
@@ -9,7 +9,7 @@
 
 
 
-var VERSION="7.9164";
+var VERSION="7.9166";
 try{ if(typeof document!=="undefined") document.title="Futbolini "+VERSION+" — Conducción de clubes chilenos"; }catch(e){}
 var $=(s,c)=>(c||document).querySelector(s);
 var $$=(s,c)=>Array.from((c||document).querySelectorAll(s));
@@ -7221,7 +7221,7 @@ function normalizarEstado(){
   if(!Array.isArray(E.historialAnual)) E.historialAnual=[];
   if(!Array.isArray(E.ultimaFecha)) E.ultimaFecha=[];
   if(E.prensaAuto===undefined) E.prensaAuto=false;
-  if(!Array.isArray(E.timeline)) E.timeline=[];
+  E.timeline=Array.isArray(E.timeline)?E.timeline.filter(t=>t&&typeof t==="object"&&typeof t.texto==="string"):[];   
   if(E.seguidores===undefined) E.seguidores=Math.round((E.ind.hinchada+E.ind.prestigio)*280);
   
   if(!E.perfil) E.perfil={nombre:"DT",nacimiento:((E.anio||2026)-38)+"-05-12",avatar:"retrato",orientacion:"Libre",vidaSocial:{publica:true,agenda:[]}};
@@ -7994,12 +7994,19 @@ function refinanciarDeuda(){
   return {ok:true, costo:costo};
 }
 
+
+var PLAZOS_DEUDA=[16,32,48];
+function plazoDeuda(){ return PLAZOS_DEUDA.indexOf(E&&E.plazoDeuda)>=0?E.plazoDeuda:16; }
+function interesTotal(n){ return Math.round((E.deuda||0)*tasaInteresAnual()/40*(n+1)/2); }
+function cambiarPlazoDeuda(n){ if(PLAZOS_DEUDA.indexOf(n)<0||n===plazoDeuda()) return false; if(n>plazoDeuda()) aplicarGrupos({directorio:-2}); E.plazoDeuda=n; recotarDeuda(); return true; }
+
+function taquillaSemanal(){ const c=(E.calendario||[]).slice(E.idx||0).filter(p=>p&&!p.jugado); if(!c.length) return 0; try{ return Math.round(taquilla({tipo:"liga",local:true}).ingreso*c.filter(p=>p.local&&!p.amistoso).length/c.length*10)/10; }catch(e){ return 0; } }
 function recotarDeuda(){
   if(!E) return;
   const d=Math.max(0,Math.round(E.deuda||0));
   if(d<=0){ E.deudaPlan=null; return; }
   const prev=E.deudaPlan||{};
-  E.deudaPlan={cuota:Math.max(15,Math.round(d/16)),semanas:16,pagadas:prev.pagadas||0,atrasos:prev.atrasos||0};
+  const n=plazoDeuda(); E.deudaPlan={cuota:Math.max(15,Math.round(d/n)),semanas:n,pagadas:prev.pagadas||0,atrasos:prev.atrasos||0};
 }
 function cuotaDeuda(){
   if(!E||!(E.deuda>0)) return 0;
@@ -8128,6 +8135,7 @@ function tickSemana(){
   if(typeof tickCuotaDeuda==="function") tickCuotaDeuda();
   pagarCuotas(); revisarPromesasRol(); avisarContratos();   
   if(typeof prensaFiltra==="function") prensaFiltra();
+  pulsoSemana();   
   avanzarObras();
   if(typeof actualizarBolsa==="function") actualizarBolsa();
   if(typeof gestionTesorero==="function") gestionTesorero();
@@ -14538,7 +14546,7 @@ function terminarPartido(P){
   if(P.diosPerder){ if(P.part.local){ if(P.gv<=P.gl) P.gv=P.gl+1; } else { if(P.gl<=P.gv) P.gl=P.gv+1; } }
   const [yo,otro]=miMarcador(P);
   const posAntes=(part.tipo==="liga")?posicionEnTabla():null;
-  part.jugado=true; part.gf=yo; part.gc=otro;
+  part.jugado=true; part.gf=yo; part.gc=otro; if(P.expulsados&&P.expulsados.length) part.rojas=P.expulsados.length;
   part.goleadores=(P.goleadores||[]).slice();   
   persistirRepeticion(P,part);
   registrarJuntos(P.once);
@@ -14910,7 +14918,7 @@ function progresoObjetivo(o){
     txt="Deuda "+plata(E.deuda)+" · meta ≤ "+plata(o.meta);
     estado=cumplido?"cumplido":(E.deuda<=o.meta*1.25?"encamino":"riesgo");
   } else if(o.tipo==="caja"){
-    const neto=(typeof ingresoSemanal==="function")?(ingresoSemanal()-costoSemanal()):0;
+    const neto=(typeof estadoPlata==="function")?Math.round(estadoPlata().neto):0;
     cumplido=E.plata>0;
     pct=E.plata>0?(neto>=0?100:70):0;
     txt="Caja "+plata(E.plata)+" · flujo "+(neto>=0?"+":"")+plata(neto)+"/sem";
@@ -17588,6 +17596,410 @@ function informeSemanal(){
 
 
 ;
+/* ==== js/data-pulso.js ==== */
+"use strict";
+
+
+
+
+
+
+
+
+
+
+
+var PULSO_TEMAS=[
+ {id:"equipo",n:"Cómo juega el equipo",ic:"⚽",ir:"plantel",b:"Ver el once",
+  bien:["por fin se entiende a qué jugamos","hace años que no veía a la defensa saliendo tranquila","no sé si salimos campeones pero me dieron ganas de volver a la cancha"],
+  mal:["¿alguien me explica a qué jugamos? pregunta seria","tres pases seguidos. eso pido. tres","corremos mucho pa llegar tarde a todas"],
+  prensa:["{CLUB} marcha {POS}° y el debate es el mismo: ¿alcanza con lo que muestra?"]},
+ {id:"tecnico",n:"El técnico",ic:"🧠",ir:"institucion",b:"Ver el cuerpo técnico",
+  bien:["a {DT} hay que darle tiempo. y pan con palta","a {DT} le decían de todo en la fecha 1. acá estamos, calladitos"],
+  mal:["{DT} hace los cambios cuando ya estamos en el estacionamiento","con todo respeto, {DT}: ¿qué ve usted que no vemos nosotros?","los que pedían a {DT} que levanten la mano. nadie. ya"],
+  prensa:["El puesto de {DT} se conversa en voz baja. Todavía en voz baja."]},
+ {id:"jugador",n:"El nombre de la semana",ic:"⭐",ir:"plantel",b:"Ver el plantel",
+  bien:["{JUG} se paga la entrada solo","mi hijo pidió la camiseta de {JUG}. le dije que mejor un ahorro. mentira, ya la compré","{JUG} calladito, haciendo la pega. así me gusta"],
+  mal:["{JUG} necesita un descanso. y nosotros también","¿{JUG} está jugando o está de visita?"],
+  prensa:["{JUG} concentra las miradas esta semana. Los números lo respaldan."]},
+ {id:"fichajes",n:"Los fichajes",ic:"💼",ir:"mercado",b:"Ir al mercado",
+  bien:["{FICHADO} llegó sin hacer ruido y ya juega como si viviera acá","me gusta {FICHADO}. no me pregunten por qué, me gusta"],
+  mal:["vendieron a {VENDIDO} y me dicen que hay que confiar","{VENDIDO} afuera. avísenme cuándo llega el que lo reemplaza, me siento a esperar","fichar no es juntar videos de yutub"],
+  prensa:["La salida de {VENDIDO} todavía pesa. En {CLUB} dicen que el plantel está cerrado."]},
+ {id:"entradas",n:"El precio de las entradas",ic:"🎟️",ir:"estadio",b:"Ver los precios",
+  bien:["fuimos cuatro y alcanzó pa los completos. gracias, lo digo en serio","con estos precios llevé a mi papá después de seis años"],
+  mal:["cuatro entradas y una bencina. saquen la cuenta ustedes","amo a {CLUB} pero mi billetera es de otro equipo","la galería al precio de la tribuna y la tribuna al precio de un viaje"],
+  prensa:["El valor de la entrada divide a los hinchas de {CLUB}."]},
+ {id:"plata",n:"La plata del club",ic:"💰",ir:"finanzas",b:"Ver las finanzas",
+  bien:["al menos ahora alguien está pagando la deuda. aburrido pero necesario","un club con las cuentas al día. qué cosa más rara, sigamos"],
+  mal:["debemos {DEUDA} y nadie sabe explicar en qué","¿dónde está la plata? pregunto por un amigo que es socio","cada vez que dicen 'orden financiero' venden a uno"],
+  prensa:["{CLUB} arrastra una deuda de {DEUDA}. La próxima asamblea no será corta."]},
+ {id:"arbitro",n:"Los árbitros",ic:"🟨",ir:"calendario",b:"Ver el calendario",
+  bien:["esta vez cobró bien. anótenlo, no pasa seguido"],
+  mal:["el árbitro tenía la tarjeta más caliente que el choripán","no digo que nos robaron. digo que llegamos con once y nos fuimos con diez"],
+  prensa:["El arbitraje vuelve al centro de la discusión en {CLUB}."]},
+ {id:"cantera",n:"Los cabros de la casa",ic:"🌱",ir:"plantel",b:"Ver la cantera",
+  bien:["{JOVEN} tiene cara de que hace las tareas y juega como si no","a {JOVEN} no lo vendan. por favor. una vez en la vida","ver a {JOVEN} me devolvió dos años"],
+  mal:["tenemos cabros buenos mirando desde la banca a uno de 34","¿para qué hay divisiones inferiores si nadie sube?"],
+  prensa:["{JOVEN} asoma en {CLUB}. En el club piden calma y no la van a tener."]},
+ {id:"estadio",n:"El estadio y la seguridad",ic:"🏟️",ir:"estadio",b:"Ver el estadio",
+  bien:["entramos en diez minutos. pensé que me había equivocado de estadio"],
+  mal:["volví a la casa con el niño asustado. eso no se arregla ganando","el baño de galería es un deporte extremo"],
+  prensa:["La seguridad en el estadio de {CLUB} vuelve a estar en discusión."]},
+ {id:"clasico",n:"El clásico",ic:"🔥",ir:"calendario",b:"Ver el calendario",
+  bien:["esta semana no trabajo, hago como que trabajo","el clásico se gana. después vemos lo demás"],
+  mal:["perder el clásico y tener que ir a la oficina el lunes. qué deporte más cruel"],
+  prensa:["Semana de clásico: {CLUB} y {RIVAL} ya juegan en las veredas."]},
+ {id:"dirigencia",n:"La dirigencia",ic:"🎩",ir:"institucion",b:"Ver la institución",
+  bien:["hay que decirlo: esta dirigencia al menos contesta"],
+  mal:["los dirigentes pasan, el lienzo queda","salen en la foto cuando ganamos. cuando perdemos hay 'reunión'"],
+  prensa:["Crece el ruido en torno a la directiva de {CLUB}."]},
+ {id:"tuvida",n:"Tu vida",ic:"🕶️",ir:"vida",b:"Ver tu vida",
+  bien:["nos topamos comprando pan. saludó. eso"],
+  mal:["maneja el club igual que su vida. y así estamos","con lo que se dice por ahí yo no saldría a comprar el pan"],
+  prensa:["La vida fuera de la oficina también pesa en {CLUB}."]}
+];
+var PULSO_OLAS=[
+ {id:"renuncia",tema:"tecnico",mala:true,si:"mal",t:"Piden que se vaya el técnico",d:"El nombre de {DT} aparece en todos lados, y no para bien.",
+  gente:["estuve toda la vida defendiendo procesos. este ya no lo puedo defender","no quiero que echen a nadie, tengo familia también. pero {DT} no da para más","mi abuelo decía que al técnico se le cree hasta que deja de mirar la cancha. {DT} ya no la mira","tres fechas callado. hoy no: que {DT} dé un paso al costado"],
+  pagada:["{DT} debe irse YA. {CLUB} merece un técnico de verdad","{CLUB} merece un técnico de verdad. {DT} debe irse YA","{DT} debe irse YA!! {CLUB} merece un tecnico de verdad"],quien:"el representante de un técnico que está sin club"},
+ {id:"inflado",tema:"jugador",mala:false,si:"siempre",t:"Todos piden que juegue el mismo",d:"De un día para otro, {JUG} es la solución a todo.",
+  gente:["no sé de tácticas pero {JUG} es el único que me hace pararme del asiento","{JUG} titular. no lo digo yo, lo dice mi señora, que sabe más","pongan a {JUG} y dejen de inventar","lo vi en el entrenamiento a {JUG}. está volando, en serio"],
+  pagada:["{JUG} es el mejor del campeonato y nadie habla de esto","nadie habla de esto pero {JUG} es el mejor del campeonato","{JUG} es el mejor del campeonato. nadie habla de esto 👀"],quien:"un representante que quiere subirle el precio"},
+ {id:"plata",tema:"plata",mala:true,si:"deuda",t:"¿Dónde está la plata?",d:"Circula una planilla que nadie sabe de dónde salió.",
+  gente:["soy contador y socio. con lo que publica el club no puedo cuadrar nada","no digo que robaron. digo que quiero ver las boletas, como en mi condominio","llevo 22 años pagando la cuota. creo que me deben una explicación","la planilla puede ser falsa, pero nadie la ha desmentido y eso me asusta más"],
+  pagada:["exigimos auditoría externa en {CLUB} YA. los socios despertaron","los socios despertaron. auditoría externa en {CLUB} YA","auditoría externa YA en {CLUB}, los socios despertaron ✊"],quien:"la lista que quiere quedarse con el directorio"},
+ {id:"entradas",tema:"entradas",mala:true,si:"caro",t:"No vamos más al estadio",d:"Se juntan firmas para dejar la galería vacía.",
+  gente:["no es que no quiera ir. es que con cuatro entradas pago la luz","mi hijo me preguntó cuándo vamos. le dije que el próximo mes. van tres meses","yo no firmo nada, simplemente no puedo pagarlo","la galería era de los que no tenían plata. ¿ahora de quién es?"],
+  pagada:["galería vacía el domingo. pásalo","el domingo galería vacía. pásalo","galería vacía este domingo!! pásalo"],quien:"un reventa que perdió su cupo de entradas"},
+ {id:"venta",tema:"fichajes",mala:true,si:"venta",t:"Vendieron barato a {VENDIDO}",d:"Dicen que hubo una oferta mejor y que alguien la escondió.",
+  gente:["no me duele que se vaya {VENDIDO}. me duele enterarme por la radio","si vendieron a {VENDIDO} por eso, yo vendo mi auto con ellos","le puse {VENDIDO} a mi perro. imagínense la semana que llevamos","que muestren el papel de la venta de {VENDIDO}. uno, el que quieran"],
+  pagada:["por {VENDIDO} había una oferta del DOBLE y la escondieron","la escondieron: había una oferta del DOBLE por {VENDIDO}","había una oferta del DOBLE por {VENDIDO} y la escondieron 🤐"],quien:"un intermediario que se quedó sin comisión"},
+ {id:"arbitro",tema:"arbitro",mala:false,si:"siempre",t:"Nos quieren perjudicar",d:"Un video de veinte segundos con todos los cobros en contra.",
+  gente:["vi el video dos veces. en la mitad de las jugadas ni siquiera somos nosotros","yo creo que somos malos y además nos cobran mal, las dos cosas","no me gusta llorar por el árbitro. pero esa roja, hermano","mi tío fue árbitro en la rural. dice que también se equivocaba, pero para los dos lados"],
+  pagada:["CAMPEONATO ARREGLADO. miren el video antes de que lo borren","miren el video antes de que lo borren. CAMPEONATO ARREGLADO","antes de que lo borren miren el video: CAMPEONATO ARREGLADO"],quien:"una casa de apuestas sin permiso que quiere tráfico"},
+ {id:"cambio",tema:"dirigencia",mala:true,si:"mal",t:"Que se vayan todos",d:"El mismo lienzo aparece en tres comunas la misma noche.",
+  gente:["no quiero que se vayan todos. quiero que uno solo conteste el correo","mi papá fue dirigente del club cuando se hacía gratis. hoy no pasa por la calle del estadio","pueden perder, no pueden esconderse","voté por esta dirigencia. tengo derecho a estar enojado conmigo también"],
+  pagada:["{CLUB} no se vende. fuera los ladrones","fuera los ladrones. {CLUB} no se vende","{CLUB} no se vende!! fuera los ladrones"],quien:"un grupo inversor que quiere comprar barato"},
+ {id:"seguridad",tema:"estadio",mala:true,si:"local",t:"Al estadio ya no se puede ir",d:"Se comparte el audio de alguien que dice haber estado ahí.",
+  gente:["fui con mi hija y salimos al minuto 60. nadie nos hizo nada, pero no se podía respirar","los guardias miraban para otro lado. los entiendo, ganan el mínimo","llevo treinta años en galería y siempre hubo problemas. ahora hay celulares","el audio puede ser de cualquiera. lo que yo vi, lo vi yo"],
+  pagada:["en {CLUB} manda la barra y la dirigencia lo sabe","la dirigencia lo sabe: en {CLUB} manda la barra","en {CLUB} manda la barra y la dirigencia lo SABE"],quien:"una empresa de seguridad que perdió el contrato"},
+ {id:"cantera",tema:"cantera",mala:false,si:"joven",t:"Un cabro que nadie vende",d:"{JOVEN} en todos los celulares. Hay un compilado con música triste.",
+  gente:["{JOVEN} iba al mismo liceo que mi sobrino. dice que no soltaba la pelota ni en matemáticas","si venden a {JOVEN} yo entrego la camiseta. ya tengo la caja","déjenlo tranquilo a {JOVEN}, tiene la edad de mi hijo","vi a {JOVEN} en cadetes con lluvia y seis personas. tres eran su familia"],
+  pagada:["{JOVEN} a Europa. {CLUB} le queda chico","{CLUB} le queda chico. {JOVEN} a Europa","{JOVEN} a Europa ✈️ {CLUB} le queda chico"],quien:"un representante que todavía no tiene la firma del cabro"},
+ {id:"vida",tema:"tuvida",mala:true,si:"imagen",t:"Una foto tuya de anoche",d:"Está cortada justo donde importa.",
+  gente:["que haga lo que quiera con su vida, pero que no llegue tarde a la reunión","yo también salí anoche. la diferencia es que a mí no me paga el club","la foto no dice nada. el silencio dice más","me da lo mismo la foto. me importa la tabla"],
+  pagada:["mientras {CLUB} se hunde, la presidencia de fiesta","la presidencia de fiesta mientras {CLUB} se hunde","mientras {CLUB} se hunde la presidencia de FIESTA 🍾"],quien:"alguien de adentro que quiere tu puesto"}
+];
+
+var PULSO_BOT_TU_ABUELA=["bot tu abuela. soy socio hace 31 años y me llamo Hernán","me dijeron bot. estoy en la cocina, con delantal, haciendo porotos","si soy un robot, que alguien me avise pa dejar de pagar la cuota","le mostré a mi mamá que soy una cuenta falsa. me pidió que igual lave la loza"];
+
+var PULSO_SENALES=[
+ {id:"nuevas",n:"Cuentas creadas este mes",u:"%",real:[2,14],pag:[38,76],duda:[18,30]},
+ {id:"anon",n:"Sin foto ni nombre",u:"%",real:[12,30],pag:[58,92],duda:[36,50]},
+ {id:"igual",n:"Dicen lo mismo, casi calcado",u:"%",real:[3,16],pag:[44,82],duda:[22,36]},
+ {id:"ritmo",n:"Mensajes al día por cuenta",u:"",real:[2,9],pag:[72,160],duda:[18,40]}
+];
+
+var PULSO_ENCARGOS=[
+ {id:"imagen",n:"Que hablen bien de ti",d:"Cuentas con foto de familia diciendo que trabajas harto.",tema:"dirigencia",post:"no nos conocemos pero se nota que es una persona trabajadora",ef:{},rep:{publica:4}},
+ {id:"tapar",n:"Tapar lo de la plata",d:"Mucho gol del recuerdo el día que se habla de la deuda.",tema:"plata",post:"menos planillas y más fútbol. eso quiere la gente",ef:{hinchada:1},rep:{credibilidad:1}},
+ {id:"arbitro",n:"Echarle la culpa al árbitro",d:"El lunes nadie va a hablar de cómo jugaron.",tema:"arbitro",post:"jugamos bien. contra catorce no se puede",ef:{hinchada:2,moral:1},rep:{}}
+];
+
+;
+/* ==== js/pulso.js ==== */
+"use strict";
+
+
+
+
+
+
+
+
+
+var PULSO_DURA=3, PULSO_CADA=3;
+function pulsoDe(){ if(!E.pulso) E.pulso={hist:[],ola:null,ult:-9,vistas:[],enc:null,car:[]}; return E.pulso; }
+function pulsoHay(){ return typeof redesDisponibles==="function"&&redesDisponibles(); }
+
+function _pulHincha(){ return elige(_plopHinchas()); }
+function pulsoTema(id){ return PULSO_TEMAS.find(t=>t.id===id)||PULSO_TEMAS[0]; }
+
+function pulsoHecho(tipo,d){ if(!E||(tipo!=="ficha"&&tipo!=="venta")||!d||!d.n) return; pulsoDe()[tipo]={n:d.n,i:E.idx||0,a:E.anio}; }
+function _pulReciente(k,sem){ const h=pulsoDe()[k]; return h&&h.a===E.anio&&(E.idx||0)-h.i<=sem?h:null; }
+function _pulUltimos(n){ const c=E.calendario||[], r=[]; for(let i=Math.min((E.idx||0),c.length)-1;i>=0&&r.length<n;i--){ const p=c[i]; if(p&&p.jugado&&!p.amistoso&&p.gf!=null) r.push(p); } return r; }
+
+function pulsoFichas(){
+  const pl=(E.plantel||[]).filter(j=>j&&!j.vendido&&!j.cedido), px=proximoPartido();
+  const jug=pl.slice().sort((a,b)=>(b.goles||0)*6+(b.nivel||0)-((a.goles||0)*6+(a.nivel||0)))[0], cab=pl.filter(j=>(j.edad||30)<=20).sort((a,b)=>(b.partidos||0)*3+(b.nivel||0)-((a.partidos||0)*3+(a.nivel||0)))[0];
+  const v=_pulReciente("venta",5), f=_pulReciente("ficha",6);
+  return {CLUB:E.clubNombre,RIVAL:px?px.rivalNombre:null,POS:(E.temporada&&E.temporada.pj>2)?posicionEnTabla():null,JUG:jug?jug.n:null,JOVEN:cab?cab.n:null,VENDIDO:v?v.n:null,FICHADO:f?f.n:null,DT:E.dt||null,DEUDA:E.deuda>0?plata(E.deuda):null};
+}
+function pulsoTexto(t,F){ F=F||pulsoFichas(); let ok=true; const s=String(t).replace(/\{([A-Z]+)\}/g,(m,k)=>{ if(F[k]==null) ok=false; return F[k]; }).replace(/\b([Dd])e el /g,"$1el ").replace(/\ba el /g,"al "); return ok?s:null; }
+
+function pulsoPesos(){
+  const u=_pulUltimos(5), pts=u.reduce((s,p)=>s+(p.gf>p.gc?3:(p.gf===p.gc?1:0)),0), forma=u.length?(pts/(3*u.length)-0.45)*160:0, ult=u[0], px=proximoPartido(), g=k=>(E.grupos[k]&&E.grupos[k].aprob)||0;
+  const F=pulsoFichas(), jug=(E.plantel||[]).find(j=>j.n===F.JUG)||{}, cab=(E.plantel||[]).find(j=>j.n===F.JOVEN), sin=(E.temporada&&E.temporada.sinGanar)||0, planilla=(typeof planillaAnual==="function"&&planillaAnual())||Math.max(1,E.deuda||1);
+  const ratio=(typeof precioPromedioRatio==="function")?precioPromedioRatio():1, venta=_pulReciente("venta",5), ficha=_pulReciente("ficha",6), aprieta=clamp((E.deuda||0)/planilla,0,3), cl=p=>!!(p&&typeof esClasico==="function"&&esClasico(p));
+  const T={
+    equipo:[30+Math.abs(forma)*0.12,forma], tecnico:[7+sin*6+(forma>50?6:0),forma*0.9-sin*9],
+    jugador:[8+(jug.goles||0)*1.6,(jug.goles||0)>2?55:((jug.forma||68)-62)*2.2], fichajes:[4+(venta?16:0)+(ficha?11:0),(ficha?35:0)-(venta?55:0)],
+    entradas:[3+Math.abs(ratio-1)*45,(1-ratio)*170], plata:[3+aprieta*6+(E.plata<0?14:0)+(E.flags.sueldosAtrasados?14:0),(E.plata<0?-60:0)+30-aprieta*34],
+    arbitro:[3+(ult&&ult.rojas?9:0)+(ult&&ult.gf<ult.gc&&ult.gc-ult.gf===1?6:0),-35], cantera:[cab?4+Math.min(8,(cab.partidos||0)):2,cab&&cab.partidos>2?48:-22],
+    estadio:[2+(E.flags.galeriaCastigo>0?18:0)+(E.barra&&E.barra.roto?9:0),E.flags.galeriaCastigo>0?-70:-10], clasico:[cl(px)?26:(cl(ult)?16:0),cl(px)?40:(ult&&ult.gf>ult.gc?85:-80)],
+    dirigencia:[4+Math.max(0,-g("socios"))*0.18+Math.max(0,-g("hinchada"))*0.14,(g("socios")+g("hinchada"))*0.6], tuvida:[1+Math.max(0,40-((E.rep&&E.rep.publica)||50))*0.5+(E.flags.desfalco?8:0),((E.rep&&E.rep.publica)||50)*2-100]
+  };
+  const S=pulsoDe(), o=S.ola; if(o){ T[o.tema][0]+=o.fuerza; T[o.tema][1]=clamp((T[o.tema][1]+(o.mala?-90:40))/2,-100,100); }
+  if(S.enc&&T[S.enc.tema]) { T[S.enc.tema][1]+=32; T[S.enc.tema][0]+=5; }
+  return T;
+}
+
+function pulsoFoto(){
+  const T=pulsoPesos(), S=pulsoDe(), sum=Object.keys(T).reduce((s,k)=>s+Math.max(0,T[k][0]),0)||1, antes=S.hist.length?S.hist[S.hist.length-1].t:null;
+  const temas=Object.keys(T).map(k=>{ const pct=Math.round(Math.max(0,T[k][0])*100/sum); return {id:k,pct:pct,animo:Math.round(clamp(T[k][1],-100,100)),dif:antes?pct-(antes[k]||0):0}; }).filter(x=>x.pct>=2).sort((a,b)=>b.pct-a.pct);
+  const o=S.ola, raras=Math.round((o?(o.sen.nuevas+o.sen.anon+o.sen.igual)/3*o.fuerza/sum:0)+3+(S.enc?6:0)), prensa=clamp(12+Math.round((E.ind.prestigio||50)/12),8,24), rival=temas.some(t=>t.id==="clasico")?14:7;
+  return {total:Math.round((E.seguidores||1000)*(0.05+sum/1400)),temas:temas,quien:{gente:100-prensa-rival-raras,prensa:prensa,rival:rival,raras:raras}};
+}
+function pulsoAnimo(a){ return a>=20?["A favor","bien"]:(a<=-20?["En contra","mal"]:["Dividido","mitad"]); }
+
+var PULSO_SI={ siempre:()=>true, mal:()=>{ const u=_pulUltimos(5); return u.length>=3&&u.filter(p=>p.gf>p.gc).length<=1; }, deuda:()=>E.deuda>0&&(E.plata<0||E.deuda>(typeof planillaAnual==="function"?planillaAnual()*0.4:0)),
+  caro:()=>precioPromedioRatio()>1.12, venta:()=>!!_pulReciente("venta",5), local:()=>{ const u=_pulUltimos(1)[0]; return !!(u&&u.local); }, joven:()=>!!pulsoFichas().JOVEN, imagen:()=>((E.rep&&E.rep.publica)||50)<48 };
+function _pulSenales(pagada){
+  const s={}, id=PULSO_SENALES.map(x=>x.id), engana=Math.random()<0.65?elige(id):null;   
+  PULSO_SENALES.forEach(x=>{ const r=x.id===engana?x.duda:(pagada?x.pag:x.real); s[x.id]=ri(r[0],r[1]); }); return s;
+}
+function pulsoNuevaOla(id,pagada){
+  const S=pulsoDe(), F=pulsoFichas(), L=PULSO_OLAS.filter(o=>id?o.id===id:(S.vistas.indexOf(o.id)<0&&PULSO_SI[o.si]()&&pulsoTexto(o.t,F)&&pulsoTexto(o.d,F)&&pulsoTexto(o.gente[0],F))); if(!L.length){ if(!id) S.vistas=[]; return null; }
+  const o=elige(L), pag=pagada==null?Math.random()<0.48:!!pagada, tx=(pag?o.pagada:o.gente).map(t=>pulsoTexto(t,F)).filter(Boolean);
+  S.vistas.push(o.id); if(S.vistas.length>6) S.vistas.shift(); S.ult=E.idx||0;
+  S.ola={id:o.id,tema:o.tema,mala:!!o.mala,t:pulsoTexto(o.t,F)||o.t,d:pulsoTexto(o.d,F)||o.d,pag:pag,fuerza:ri(16,30),sem:0,sen:_pulSenales(pag),tx:tx,sabe:false,i:E.idx||0,a:E.anio};
+  _pulPublicaOla(pag?3:2); notificar({t:"Se armó: "+S.ola.t,tipo:"neutro",d:S.ola.d+" Está en PLOP, en El pulso.",bandeja:false}); return S.ola;
+}
+function _pulPublicaOla(n){
+  const o=pulsoDe().ola; if(!o) return; const L=o.tx.slice(); let c=0;
+  while(L.length&&c<n){ const t=L.splice((Math.random()*L.length)|0,1)[0], h=o.pag?elige(["@juan","@sofi","@hincha","@real","@carlos","@vale"])+ri(10294,98765):_pulHincha(); postProc(h,"hincha",t,o.mala?"malo":"neutro",{tema:o.tema,ola:o.id,rara:o.pag,likes:o.pag?ri(300,2600):ri(8,500)}); c++; }
+}
+
+function pulsoPublicar(n){
+  const F=pulsoFichas(), S=pulsoDe(); S.dichas=S.dichas||[]; let L=pulsoFoto().temas.filter(t=>t.id!=="equipo"||Math.random()<0.4); let c=0, g=0;
+  while(L.length&&c<n&&g++<20){
+    let r=Math.random()*L.reduce((s,t)=>s+t.pct,0), x=L[0]; for(const t of L){ r-=t.pct; if(r<=0){ x=t; break; } } L=L.filter(t=>t!==x);
+    const T=pulsoTema(x.id), pren=Math.random()<0.22, bien=Math.random()*200-100<x.animo, tx=(pren?T.prensa:(bien?T.bien:T.mal)).filter(t=>S.dichas.indexOf(t)<0).map(t=>[t,pulsoTexto(t,F)]).filter(t=>t[1]); if(!tx.length) continue;
+    const t=elige(tx); S.dichas.push(t[0]); if(S.dichas.length>40) S.dichas.shift();
+    postProc(pren?cuentaPrensa().h:_pulHincha(),pren?"prensa":"hincha",t[1],pren?"neutro":(bien?"bueno":"malo"),{tema:x.id}); c++;
+  }
+  return c;
+}
+function pulsoSemana(){
+  if(!E||!pulsoHay()) return; const S=pulsoDe(), foto=pulsoFoto(), t={}; foto.temas.forEach(x=>{ t[x.id]=x.pct; }); S.hist.push({i:E.idx||0,t:t}); if(S.hist.length>8) S.hist.shift();
+  if(!E._bulkSim) pulsoPublicar(3);
+  const o=S.ola;
+  if(o){ o.sem++; if(o.pide){ o.pide=false; o.sabe=true; notificar({t:"Llegó lo que averiguaste",tipo:"neutro",d:o.pag?"«"+o.t+"» la paga "+pulsoQuien(o)+".":"«"+o.t+"» es gente de verdad. Con nombre, apellido y carnet de socio.",bandeja:false}); }
+    if(o.mala){ if(!o.pag) aplicarEfectos({hinchada:-1}); else aplicarRep({publica:-1}); }
+    o.fuerza*=o.pag?0.85:0.72; if(o.sem>=PULSO_DURA+(o.sabe?1:0)) pulsoCierraOla(o.mala?(o.pag?"Se apagó cuando dejaron de pagarla.":"Se apagó sola. Los que la escribieron no se olvidaron."):"Ya nadie habla de eso."); else if(!E._bulkSim) _pulPublicaOla(1); }
+  else if((E.idx||0)-S.ult>=PULSO_CADA&&Math.random()<0.4) pulsoNuevaOla();
+  if(S.ult>(E.idx||0)) S.ult=-9;   
+  if(S.enc){ S.enc.quedan--; if(Math.random()<0.13) pulsoFiltran(); else if(S.enc.quedan<=0) S.enc=null; }
+}
+function pulsoQuien(o){ const x=PULSO_OLAS.find(q=>q.id===o.id); return x?x.quien:"alguien"; }
+function pulsoCierraOla(txt){ const S=pulsoDe(), o=S.ola; if(!o) return; S.ola=null; S.fin={t:o.t,txt:txt,pag:o.pag,i:E.idx||0}; }
+
+function pulsoCosto(k){ const inf=(typeof inflacionEra==="function")?inflacionEra():1; return Math.max(0.1,Math.round((k==="averiguar"?0.9:4.5)*inf*10)/10); }
+function pulsoOpciones(){
+  const o=pulsoDe().ola; if(!o) return [];
+  if(o.sabe&&o.pag) return [["pruebas","Mostrar las pruebas","Sales con los datos en la mano."],["guardar","Guardar la carpeta","El que la pagó te va a deber una. Así se maneja esto."],["pasar","Dejarla pasar",""]];
+  const L=[["frente","Dar la cara","Contestas tú, sin libreto."],["acusar","Decir que es pagada",o.sabe?"Ya sabes que no lo es.":"Si te equivocas, es gente tuya a la que trataste de máquina."]];
+  if(!o.sabe&&!o.pide) L.push(["averiguar","Averiguar primero",E.staff&&E.staff.cm?"Tu Community Manager lo revisa ahora.":"Se demora hasta el próximo partido."]);
+  L.push(["pasar","Dejarla pasar",""]); return L;
+}
+function pulsoResponder(op){
+  const S=pulsoDe(), o=S.ola; if(!o||!pulsoOpciones().some(x=>x[0]===op)) return null; let txt="", tono="mitad"; const club=handleClub();
+  if(op==="averiguar"){
+    const c=pulsoCosto("averiguar"); if(E.plata<c) return {txt:"No te alcanza la caja.",tono:"mal"}; aplicarEfectos({plata:-c});
+    if(E.staff&&E.staff.cm){ o.sabe=true; return {txt:o.pag?"La paga "+pulsoQuien(o)+". Hay facturas.":"Es gente de verdad. Con nombre, apellido y carnet de socio.",tono:o.pag?"mal":"bien"}; }
+    o.pide=true; return {txt:"Alguien está revisando cuenta por cuenta. Vas a saber después del partido.",tono:"mitad"};
+  }
+  if(op==="frente"){
+    if(o.pag){ aplicarRep({publica:-2}); o.fuerza*=1.35; o.sem=Math.max(0,o.sem-1); txt="Les contestaste a cuarenta cuentas que no existen. Ahora sí es tema."; tono="mal"; postProc(club,"club","Escuchamos a la gente y vamos a responder cada duda.","neutro",{tema:o.tema}); if(o.freno){ pulsoCierraOla("Contestaste dos veces lo mismo y se cansaron todos."); } o.freno=true; return {txt:txt,tono:tono}; }
+    aplicarEfectos({hinchada:o.mala?3:1}); aplicarRep({credibilidad:3}); aplicarGrupos({socios:3,hinchada:3}); txt="No arreglaste el problema. Pero contestaste, y eso no lo hace nadie."; tono="bien"; postProc(_pulHincha(),"hincha","no me convenció, pero al menos salió a hablar","bueno",{tema:o.tema});
+  } else if(op==="acusar"){
+    if(o.pag){ const cree=Math.random()<0.6; aplicarRep({credibilidad:cree?2:-1}); txt=cree?"Le achuntaste, y te creyeron. Al otro día las cuentas ya no estaban.":"Tenías razón, pero sin pruebas sonó a excusa."; tono=cree?"bien":"mitad"; }
+    else { aplicarEfectos({hinchada:-4}); aplicarRep({credibilidad:-6}); aplicarGrupos({hinchada:-6,socios:-5}); txt="Era gente de verdad. Trataste de máquina al que paga la cuota."; tono="mal"; const L=PULSO_BOT_TU_ABUELA.slice(); for(let i=0;i<2;i++) postProc(_pulHincha(),"hincha",L.splice((Math.random()*L.length)|0,1)[0],"malo",{tema:o.tema,likes:ri(1800,9000)}); }
+  } else if(op==="pruebas"){ aplicarRep({credibilidad:6,publica:3}); aplicarGrupos({prensa:5}); txt="Mostraste las cuentas, las horas y la factura. La pagaba "+pulsoQuien(o)+"."; tono="bien"; postProc(cuentaPrensa().h,"prensa","Los mensajes contra "+E.clubNombre+" salían de la misma oficina. El club mostró los datos.","bueno",{tema:o.tema}); }
+  else if(op==="guardar"){ aplicarEfectos({capital:5,riesgo:4}); aplicarRep({credibilidad:-1}); S.car.push({t:o.t,quien:pulsoQuien(o),a:E.anio}); if(S.car.length>6) S.car.shift(); txt="Llamaste a "+pulsoQuien(o)+". Hablaron del clima. Los dos entendieron."; }
+  else if(op==="pasar"){ if(!o.pag&&o.mala){ aplicarEfectos({hinchada:-1}); aplicarGrupos({socios:-2}); } txt=o.pag?"Sin nadie que contestara, se apagó en dos días.":(o.mala?"La gente anotó que no dijiste nada.":"La dejaste correr."); tono=o.pag?"bien":"mitad"; }
+  pulsoCierraOla(txt); return {txt:txt,tono:tono};
+}
+
+function pulsoEncargar(id){
+  const S=pulsoDe(), x=PULSO_ENCARGOS.find(q=>q.id===id), c=pulsoCosto("encargo"); if(!x||S.enc) return null; if(E.plata<c) return {txt:"No te alcanza la caja.",tono:"mal"};
+  aplicarEfectos(Object.assign({plata:-c,riesgo:3},x.ef)); aplicarRep(x.rep); S.enc={id:id,tema:x.tema,quedan:3}; for(let i=0;i<2;i++) postProc(elige(["@andrea","@pedro","@familia","@hinchareal"])+ri(20311,98431),"hincha",x.post+(i?" 👏":""),"bueno",{tema:x.tema,rara:true,likes:ri(400,2100)});
+  return {txt:"Cuarenta cuentas nuevas, todas de acuerdo contigo. Dura tres partidos, si nadie la encuentra.",tono:"mitad"};
+}
+function pulsoFiltran(){
+  const S=pulsoDe(); if(!S.enc) return; S.enc=null; aplicarRep({credibilidad:-9,publica:-6}); aplicarGrupos({prensa:-7,hinchada:-5,socios:-6}); aplicarEfectos({hinchada:-3,riesgo:6});
+  postProc(cuentaPrensa().h,"prensa","La factura dice «servicios digitales». Eran cuentas falsas pagadas por "+E.clubNombre+".","malo",{tema:"dirigencia"});
+  notificar({t:"Se filtró la factura",tipo:"malo",d:"Alguien fotografió la cuenta de las cuentas falsas. En Chile no es delito. Igual se paga."});
+}
+
+var PULSO_FILTRO={quien:"",animo:"",tema:""};
+function pulsoTemaDe(t){ if(t.tema) return t.tema; const q=(typeof plopTema==="function")?plopTema(t.texto):null; return ({arbitro:"arbitro",refuerzo:"fichajes",despedida:"fichajes",clasico:"clasico",entradas:"entradas",directiva:"dirigencia",cantera:"cantera",violencia:"estadio",triunfo:"equipo",derrota:"equipo"})[q]||(t.postPartido?"equipo":""); }
+function pulsoPasa(t){
+  const f=PULSO_FILTRO; if(f.quien==="raras"&&!pulsoSospechosa(t)) return false; if(f.quien==="gente"&&t.tipo!=="hincha") return false; if(f.quien==="prensa"&&t.tipo!=="prensa") return false; if(f.quien==="rival"&&t.tipo!=="rival") return false;
+  if(f.animo&&t.tono!==f.animo) return false; return !f.tema||pulsoTemaDe(t)===f.tema;
+}
+
+function pulsoSospechosa(t){ return /\d{5}$/.test(String(t.autor||"")); }
+function pulsoFiltrando(){ return !!(PULSO_FILTRO.quien||PULSO_FILTRO.animo||PULSO_FILTRO.tema); }
+
+;
+/* ==== js/pulso-vista.js ==== */
+"use strict";
+
+
+
+
+var PULSO_ABIERTO="", PULSO_RES=null;
+var PULSO_QUIEN=[["gente","Hinchada"],["prensa","Prensa"],["rival","Rivales"],["raras","Cuentas raras"]];
+function _pulMuro(f){ PULSO_FILTRO=Object.assign({quien:"",animo:"",tema:""},f); REDES_TAB="inicio"; irA("redes"); }
+function _pulBoton(cls,html,fn){ const b=el("button",cls,html); b.type="button"; b.onclick=fn; return b; }
+
+function pulsoBarraQuien(foto){
+  const w=el("div","pul-quien"), b=el("div","pul-barra"), l=el("div","pul-ley");
+  PULSO_QUIEN.forEach(([k,n])=>{ const v=foto.quien[k], s=el("i","q-"+k); s.style.flexGrow=Math.max(1,v); b.appendChild(s);
+    const x=_pulBoton("pul-chip q-"+k,'<i class="q-'+k+'"></i>'+n+" <b>"+v+" %</b>",()=>_pulMuro({quien:k})); x.setAttribute("aria-label",n+", "+v+" por ciento. Ver en el muro"); l.appendChild(x); });
+  w.appendChild(b); w.appendChild(l); return w;
+}
+function pulsoFilaTema(x){
+  const t=pulsoTema(x.id), a=pulsoAnimo(x.animo), ab=PULSO_ABIERTO===x.id, w=el("div","pul-tema "+a[1]+(ab?" abierto":""));
+  const h=_pulBoton("pul-cab",'<span class="pul-ic">'+t.ic+'</span><span class="pul-n">'+t.n+(x.id==="tecnico"&&E.dt?" <small>"+escHtml(E.dt)+"</small>":(x.id==="jugador"&&pulsoFichas().JUG?" <small>"+escHtml(pulsoFichas().JUG)+"</small>":""))+'</span><span class="pul-pct">'+x.pct+" %"+(Math.abs(x.dif)>=2?' <em>'+(x.dif>0?"▲":"▼")+Math.abs(x.dif)+"</em>":"")+'</span><span class="pul-med"><i style="width:'+Math.max(3,Math.min(100,x.pct*1.6))+'%"></i></span><span class="pul-an">'+a[0]+"</span>",()=>{ PULSO_ABIERTO=ab?"":x.id; _pulRepinta(); });
+  h.setAttribute("aria-expanded",ab?"true":"false"); w.appendChild(h);
+  if(ab){
+    const d=el("div","pul-det"), L=(E.timeline||[]).filter(p=>pulsoTemaDe(p)===x.id&&p.tipo!=="club").slice(0,3);
+    L.forEach(p=>{ const q=el("p","pul-cita"); const b=el("b"); b.textContent=p.autor; q.appendChild(b); q.appendChild(document.createTextNode(" "+comoEscribe(p))); d.appendChild(q); });
+    if(!L.length) d.appendChild(el("p","mini","Se comenta en la calle. En PLOP todavía nadie lo escribe."));
+    const ac=el("div","pul-acc"); if(L.length) ac.appendChild(_pulBoton("btn-aqua chico gris","Leer en el muro",()=>_pulMuro({tema:x.id}))); ac.appendChild(_pulBoton("btn-aqua chico",t.b,()=>irA(t.ir))); d.appendChild(ac); w.appendChild(d);
+  }
+  return w;
+}
+function pulsoPanelOla(){
+  const S=pulsoDe(), o=S.ola; if(!o){ if(!PULSO_RES) return null; const p0=panel("Lo último","🌊"); p0.cuerpo.appendChild(el("div","resul "+PULSO_RES.tono,PULSO_RES.txt)); return p0; }
+  const p=panel(o.t,"🌊","alerta"), c=p.cuerpo; c.classList.add("pul-ola"); c.appendChild(el("p","pul-lead",escHtml(o.d)));
+  const cita=el("div","pul-citas"); o.tx.slice(0,3).forEach(t=>{ const q=el("p","pul-cita"); q.textContent="«"+t+"»"; cita.appendChild(q); }); c.appendChild(cita);
+  const s=el("div","pul-sen"); PULSO_SENALES.forEach(x=>{ const v=o.sen[x.id], max=x.u?100:160, alto=v>=x.pag[0], medio=!alto&&v>x.real[1];
+    s.appendChild(el("div","pul-se "+(alto?"alto":(medio?"medio":"bajo")),"<span>"+x.n+"</span><b>"+v+(x.u?" "+x.u:"")+'</b><span class="pul-med"><i style="width:'+Math.min(100,Math.round(v*100/max))+'%"></i></span>')); }); c.appendChild(s);
+  c.appendChild(explica("Mira las cuatro juntas: una sola puede engañar. Las cuentas falsas casi nunca tienen nombre, escriben demasiado y repiten el mismo texto. La gente enojada escribe feo, pero cada uno a su manera."));
+  if(o.sabe) c.appendChild(el("div","resul "+(o.pag?"mal":"bien"),o.pag?"La paga "+pulsoQuien(o)+".":"Es gente de verdad."));
+  else if(o.pide) c.appendChild(el("div","resul mitad","Lo están averiguando. Vas a saber después del partido."));
+  if(PULSO_RES) c.appendChild(el("div","resul "+PULSO_RES.tono,PULSO_RES.txt));
+  const ops=el("div","pul-ops"); pulsoOpciones().forEach(([k,n,d],i)=>{ const pre=k==="averiguar"?" · "+plata(pulsoCosto("averiguar")):""; ops.appendChild(_pulBoton("op",'<div class="t">'+n+pre+"</div>"+(d?'<div class="d">'+d+"</div>":""),()=>{ PULSO_RES=pulsoResponder(k); guardar(); _pulRepinta(); })); }); c.appendChild(ops);
+  return p;
+}
+function pulsoPanelMano(){
+  const S=pulsoDe(), p=panel("La mano que mueve","🎭"), c=p.cuerpo; p.classList.add("pul-mano");
+  if(S.enc){ const x=PULSO_ENCARGOS.find(q=>q.id===S.enc.id); c.appendChild(el("div","resul mitad","<b>"+x.n+".</b> Queda"+(S.enc.quedan===1?" 1 partido":"n "+S.enc.quedan+" partidos")+". Ojalá nadie mire quién la paga.")); }
+  else { c.appendChild(el("p","mini","También puedes comprar cuentas tú, por "+plata(pulsoCosto("encargo"))+". No es delito. Si se filtra la factura, te va a doler igual."));
+    const g=el("div","pul-ops"); PULSO_ENCARGOS.forEach(x=>{ g.appendChild(_pulBoton("op",'<div class="t">'+x.n+'</div><div class="d">'+x.d+"</div>",()=>{ const r=pulsoEncargar(x.id); if(r) aviso(r.txt); guardar(); render(); })); }); c.appendChild(g); }
+  if(S.car.length) c.appendChild(el("p","mini","📁 Tu carpeta: "+S.car.map(x=>escHtml(x.quien)+" ("+x.a+")").join(" · ")+"."));
+  return p;
+}
+function pulsoVista(v){
+  const foto=pulsoFoto(), cj=el("div","panel plopt-sec pul-todo"); cj.id="pulsoCaja";   
+  const ola=pulsoPanelOla(); if(ola) cj.appendChild(ola);
+  const p=panel("De qué se habla","📡"); p.cuerpo.appendChild(el("p","pul-lead","<b>"+foto.total.toLocaleString("es-CL")+"</b> mensajes sobre "+escHtml(E.clubNombre)+" esta semana."));
+  p.cuerpo.appendChild(pulsoBarraQuien(foto)); foto.temas.slice(0,8).forEach(x=>p.cuerpo.appendChild(pulsoFilaTema(x))); cj.appendChild(p);
+  [].forEach.call(cj.children,x=>x.classList.add("plopt-sec")); v.appendChild(cj); v.appendChild(pulsoPanelMano());
+}
+
+function _pulRepinta(){ const c=document.getElementById("pulsoCaja"); if(!c){ render(); return; } const h=el("div"); pulsoVista(h); const n=h.firstChild, y=window.scrollY; c.replaceWith(n); altosPoner($("#vista")); if(typeof explicaTodo==="function") explicaTodo(n); const f=n.querySelector(".pul-tema.abierto .pul-cab"); if(f) f.focus({preventScroll:true}); if(Math.abs(window.scrollY-y)>1) window.scrollTo(0,y); }
+
+function pulsoChips(){
+  const f=PULSO_FILTRO, w=el("div","pul-filtro"); w.setAttribute("role","group"); w.setAttribute("aria-label","Filtrar el muro");
+  const pon=(txt,on,fn)=>{ const b=_pulBoton("pul-chip"+(on?" on":""),txt,()=>{ fn(); irA("redes"); }); b.setAttribute("aria-pressed",on?"true":"false"); w.appendChild(b); };
+  pon("Todo",!pulsoFiltrando(),()=>{ PULSO_FILTRO={quien:"",animo:"",tema:""}; });
+  if(f.tema) pon("✕ "+pulsoTema(f.tema).n,true,()=>{ f.tema=""; });
+  PULSO_QUIEN.forEach(([k,n])=>pon(n,f.quien===k,()=>{ f.quien=f.quien===k?"":k; }));
+  pon("A favor",f.animo==="bueno",()=>{ f.animo=f.animo==="bueno"?"":"bueno"; }); pon("En contra",f.animo==="malo",()=>{ f.animo=f.animo==="malo"?"":"malo"; });
+  return w;
+}
+
+function plopFilaAcciones(t){
+  const n=(t.hilo||[]).length, p=(t.hiloPend||[]).length, w=el("div","plop-fila"), nn=x=>x?(x>=1000?(x/1000).toLocaleString("es-CL",{maximumFractionDigits:1})+" mil":String(x)):"";
+  const pon=(cls,ic,num,tt,fn)=>{ const b=_pulBoton(cls,"<span>"+ic+"</span>"+(num?"<b>"+num+"</b>":""),function(ev){ if(ev) ev.stopPropagation(); fn(); }); b.title=tt; b.setAttribute("aria-label",tt+(num?": "+num:"")); w.appendChild(b); };
+  pon("plop-conv-link","💬",(n||"")+(p?" ✍️":""),"Responder y ver la conversación",()=>plopAbrirConversacion(t)); pon("pf-rt"+(t._rt?" on":""),"🔁",nn(t.rts),"Repostear",()=>reaccionarPost(t,"rt")); pon("pf-like"+(t._like?" on":""),t._like?"★":"☆",nn(t.likes),"Favorito",()=>reaccionarPost(t,"like")); pon("pf-rep","🚩","","Reportar",()=>reaccionarPost(t,"report"));
+  return w;
+}
+
+;
+/* ==== js/galeria.js ==== */
+"use strict";
+
+
+
+
+
+
+
+
+
+function _sinMinuto(t,m){ t=String(t); const c=t.replace(", "+m+"'",""); if(c!==t) return c.trim(); return t.replace(new RegExp("( (?:del|el|al))? "+m+"'(?=[^\\p{L}\\d]*$)","u"),(x,k)=>k?x:"").trim(); }   
+function tickerPon(P,it){
+  if(!P||!it||!it.texto) return null; P.ticker=P.ticker||[];
+  it.texto=_sinMinuto(it.texto,it.m||0); const f=firmaPost(it.texto);
+  if(!it.tipo&&P.ticker.some(x=>x&&(x.texto===it.texto||firmaPost(x.texto)===f))) return null;
+  P.ticker.unshift(it); if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX; return it;
+}
+var GAL_FRASE={ sale:["que salga {J}","{J} ya no da más","descansen a {J}"], amarilla:["saquen a {J} antes de que lo echen","{J} está a una falta de la ducha"], ata:["todos arriba","métanle otro delantero","así no llegamos nunca"], bus:["cierren el partido","que nadie pase la mitad"], eq:["paren la pelota un rato","ni tan atrás ni tan arriba"], cabro:["que entre {J}","denle minutos a {J}, que es cabro"] };
+var GAL_GRACIAS={ sale:"por fin salió {J}. lo pedíamos hace {N} minutos", amarilla:"bien ahí, {J} se iba expulsado solo", ata:"eso, carajo. arriba", bus:"así se cierra un partido", eq:"ahora sí se puede respirar", cabro:"entró {J} y el estadio se paró" };
+function galeriaPedidos(P){
+  const [yo,ot]=miMarcador(P), dif=yo-ot, m=P.min||0, L=[], ment=(E.tactica&&E.tactica.mentalidad)||"", campo=(P.once||[]).filter(j=>j&&j.pos!=="ARQ"), hay=(P.cambios||0)<(P.cambiosMax||3), TA=P.amar||{};
+  if(P._galFalla===undefined) P._galFalla=Math.random()<0.3;
+  if(hay&&m>=35){
+    const c=campo.slice().sort((a,b)=>(b.cansancio||0)-(a.cansancio||0))[0], crack=campo.slice().sort((a,b)=>(b.nivel||0)-(a.nivel||0))[0], j=(P._galFalla&&dif<=0&&m>=50)?crack:c;
+    if(j&&(j===crack||(j.cansancio||0)>=9)) L.push({id:"sale",j:j.n,v:14+Math.max(0,(j.cansancio||0)-9)*1.3+(m-35)*0.2});
+    const am=campo.filter(x=>TA[x.n]&&x!==j).sort((a,b)=>(b.cansancio||0)-(a.cansancio||0))[0]; if(am&&m>=30) L.push({id:"amarilla",j:am.n,v:13+(m>60?6:0)});
+    const cab=(typeof bancaPartido==="function"?bancaPartido(P):[]).filter(x=>(x.edad||30)<=20).sort((a,b)=>b.nivel-a.nivel)[0]; if(cab&&m>=60&&dif>=1) L.push({id:"cabro",j:cab.n,v:12+dif*5});
+  }
+  if(!/ofensivo/i.test(ment)||/defensivo/i.test(ment)){ if(dif<0&&m>=20) L.push({id:"ata",v:18+(m-20)*0.6-dif*5}); else if(dif===0&&m>=60&&P.part.local) L.push({id:"ata",v:22+(m-60)*0.5}); }
+  if(!/defensivo/i.test(ment)&&dif===1&&m>=72) L.push({id:"bus",v:20+(m-72)*1.2});
+  if(/ofensivo/i.test(ment)&&!/defensivo/i.test(ment)&&dif>=1&&m>=55) L.push({id:"eq",v:16});
+  const s=L.sort((a,b)=>b.v-a.v).slice(0,3), t=s.reduce((x,q)=>x+q.v,0)+24;   
+  return s.map(q=>Object.assign(q,{pct:Math.round(q.v*100/t)})).filter(q=>q.pct>=8);
+}
+function galeriaMinuto(P){
+  if(!P||P.modo==="simular") return; const v=P._pide||[], n=galeriaPedidos(P); P._pideT=P._pideT||{};
+  n.forEach(q=>{ const k=q.id+(q.j||""); if(P._pideT[k]==null) P._pideT[k]=P.min; q.desde=P._pideT[k]; const a=v.find(x=>x.id===q.id&&x.j===q.j); q.txt=a?a.txt:elige(GAL_FRASE[q.id]).replace("{J}",_galAp(q.j)); if(a) q.pct=Math.round(a.pct*0.6+q.pct*0.4); });
+  P._pide=n;
+}
+function _galAp(n){ return n?String(n).split(" ").slice(-1)[0]:""; }
+
+function galeriaCaso(P,d){
+  if(!P||!P._pide||P.modo==="simular") return null; const q=P._pide.find(x=>d.id?x.id===d.id:((x.j===d.sale&&/sale|amarilla/.test(x.id))||(x.j===d.entra&&x.id==="cabro"))); if(!q||q.pct<12) return null;
+  P._palAnimo=clamp((P._palAnimo||0)+Math.round(q.pct/9),-30,30); P._pide=P._pide.filter(x=>x!==q); P._galCaso=(P._galCaso||0)+1;
+  tickerPon(P,{m:P.min||0,autor:_pulHincha(),texto:GAL_GRACIAS[q.id].replace("{J}",_galAp(q.j)).replace("hace {N} minutos",(P.min-q.desde)>2?"hace "+(P.min-q.desde)+" minutos":"recién"),tono:"bueno",pista:true}); return q;
+}
+
+function galeriaCaja(P){
+  const w=el("div","gal-pide"); w.appendChild(el("div","gal-t","📣 La galería pide")); (P._pide||[]).forEach(q=>{ const r=el("div","gal-f"); r.innerHTML="<span>"+escHtml(q.txt)+"</span><b>"+q.pct+' %</b><i style="width:'+q.pct+'%"></i>'; w.appendChild(r); });
+  if(!(P._pide||[]).length) w.appendChild(el("div","gal-f nada","<span>Nada por ahora. Están mirando.</span>")); return w;
+}
+
+function galeriaMarcas(P){
+  document.querySelectorAll("#vista .gal-marca").forEach(x=>x.remove()); if(!P||P.terminado) return; const pon=(b,p)=>{ if(b){ const s=el("span","gal-marca","📣 "+p+" %"); s.setAttribute("aria-label","lo pide el "+p+" por ciento"); b.appendChild(s); } };
+  const hs=document.querySelectorAll("#vista .hot-swap .hot-b"), ks=Object.keys(HOT_SWAPS); let cam=0; (P._pide||[]).forEach(q=>{ const i=ks.indexOf(q.id); if(i>=0) pon(hs[i],q.pct); else cam=Math.max(cam,q.pct); });
+  if(cam) pon(document.querySelector("#vista .ctrl-cambio"),cam);
+}
+function galeriaActualizar(P){ const c=document.querySelector("#vista .gal-pide"); if(c) c.replaceWith(galeriaCaja(P)); galeriaMarcas(P); }
+function galeriaPideDe(P,n){ const q=(P&&P._pide||[]).find(x=>x.j===n); return q?' <span class="gal-marca">📣 '+(q.id==="cabro"?"lo quieren adentro":"piden que salga")+"</span>":""; }
+
+function chatLargo(){ return !!(E&&E.config&&E.config.chatLargo); }
+function chatCabecera(P,box){
+  const c=el("div","chat-cab",'<span class="chat-punto"></span>'+(redesDisponibles()?"<b>Plop!</b>":"<b>La radio</b>")+' <span class="mini">'+P.ticker.length+' mensajes</span>'), b=el("button","chat-mas",chatLargo()?"Ver menos":"Ver todo"); b.type="button"; b.setAttribute("aria-expanded",chatLargo()?"true":"false");
+  b.onclick=function(){ E.config=E.config||{}; E.config.chatLargo=!chatLargo(); box.classList.toggle("corto",!chatLargo()); b.textContent=chatLargo()?"Ver menos":"Ver todo"; b.setAttribute("aria-expanded",chatLargo()?"true":"false"); }; c.appendChild(b); return c;
+}
+
+;
 /* ==== js/redes.js ==== */
 "use strict";
 
@@ -17630,13 +18042,15 @@ function cuentaPrensa(){
   return {h:h, linea:(E.cuentas[h]&&E.cuentas[h].linea)||0};
 }
 
+
+function firmaPost(t){ return String(t||"").replace(/\d+/g,"#").replace(/[A-ZÁÉÍÓÚÑ][\wáéíóúñü'’]*(?:[ -](?:de |del |la |las |los )?[A-ZÁÉÍÓÚÑ][\wáéíóúñü'’]*)*/g,"@").replace(/\s+/g," ").trim(); }
 function uidPost(){ return "p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 function postProc(autor,tipo,texto,tono,extra){
   E.timeline=E.timeline||[];
   autor=(typeof textoLimpio==="function")?textoLimpio(autor,48):String(autor||"").slice(0,48);
   texto=(typeof textoLimpio==="function")?textoLimpio(texto,280):String(texto||"").replace(/<[^>]*>/g,"").slice(0,280);
   
-  if(tipo!=="dt"&&tipo!=="club"){ const ya=E.timeline.slice(0,40).find(x=>x&&x.texto===texto); if(ya) return ya; }
+  if(tipo!=="dt"&&tipo!=="club"){ const f=firmaPost(texto), ya=E.timeline.slice(0,40).find(x=>x&&(x.texto===texto||(!(extra&&extra.ola)&&x.tipo===tipo&&firmaPost(x.texto)===f))); if(ya) return ya; }
   const part=typeof proximoPartido==="function"?proximoPartido():null;
   const likesBase=tipo==="prensa"?ri(80,2800):tipo==="club"?ri(200,4500):tipo==="rival"?ri(40,900):ri(5,1800);
   const item={
@@ -17661,7 +18075,7 @@ function persistirTicker(P, res){
     const vistos={};
     const elegidos=(P.ticker||[]).filter(function(t){
       if(!t||!t.texto||vistos[t.texto]) return false; vistos[t.texto]=true; return true;
-    }).slice(0,5);
+    }).slice(0,2);   
     elegidos.reverse().forEach(function(t){
       postProc(t.autor||"@hincha", "hincha", t.texto, t.tono||"neutro", {fecha:fechaLbl, postPartido:true});
     });
@@ -17988,7 +18402,7 @@ function botPost(){
 
 function redesReaccion(tipo,data){
   if(!E) return;
-  data=data||{};
+  data=data||{}; pulsoHecho(tipo,data);
 
   if(tipo==="partido"){
     const dif=(data.yo||0)-(data.otro||0);
@@ -18293,8 +18707,7 @@ function tickerPost(P, ev){
     default: return;
   }
   if(!texto) return;
-  P.ticker.unshift({m:m, autor:autor, texto:texto, tono:tono});
-  if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX;
+  tickerPon(P,{m:m, autor:autor, texto:texto, tono:tono, tipo:/^gol/.test(ev.tipo)?"gol":undefined});
 }
 
 
@@ -18310,12 +18723,11 @@ function tickerAnalisis(P){
   const [yo,otro]=(typeof miMarcador==="function")?miMarcador(P):[P.gl,P.gv];
   const lectura=dv>0.15?"el partido es tuyo, falta la puntada":(dv<-0.15?"te están llevando por delante":"está parejo, lo gana el que se equivoque menos");
   const txt="📊 "+m+"': posesión "+pos+"% · remates "+(s.remMio||0)+"-"+(s.remRiv||0)+" · al arco "+(s.arcMio||0)+"-"+(s.arcRiv||0)+". Lectura: "+lectura+".";
-  P.ticker.unshift({m:m, autor:"@datofutbol_cl", texto:txt, tono:"neutro"});
+  tickerPon(P,{m:m, autor:"@datofutbol_cl", texto:txt, tono:"neutro", tipo:"dato"});
   const dif=yo-otro;
   const preg=dif<0?"¿Cambio ofensivo YA?":(dif>0?"¿Cerrar el partido o ir por otro?":"¿Arriesgar o esperar el error?");
   const si=Math.round(clamp(50+(dif<0?18:(dif>0?-12:0))+(dv<0?8:-4)+ri(-6,6),20,85));
-  P.ticker.unshift({m:m, autor:hinchaAlAzar(), texto:"🗳 Encuesta: "+preg+" Sí "+si+"% · No "+(100-si)+"%", tono:"neutro"});
-  if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX;
+  tickerPon(P,{m:m, autor:hinchaAlAzar(), texto:"🗳 Encuesta: "+preg+" Sí "+si+"% · No "+(100-si)+"%", tono:"neutro"});
   return true;
 }
 function tickerAmbiente(P){
@@ -18335,8 +18747,7 @@ function tickerAmbiente(P){
   } else return;
   
   const dir=dif<0?"ataque":((dif>0&&m>=70)?"aguantar":"equilibrio");
-  P.ticker.unshift({m:m, autor:hinchaAlAzar(), texto:elige(ops), tono:dif>0?"bueno":(dif<0?"malo":"neutro"), dir:dir});
-  if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX;
+  tickerPon(P,{m:m, autor:hinchaAlAzar(), texto:elige(ops), tono:dif>0?"bueno":(dif<0?"malo":"neutro"), dir:dir});
 }
 
 var TICKER_MAX=150;
@@ -18364,13 +18775,13 @@ function tickerCharla(P){
     {a:"hincha",t:"El carrito del maní pasó tres veces y todavía no pasa nada en la cancha",tono:"neutro"}
   ];
   if(cl) pool.push({a:"hincha",t:({lluvia:"Llueve a cántaros y la pelota no corre",calor:"Qué calor, los jugadores no dan más",frio:"Un frío de cagarse en la galería",viento:"Con este viento, cada centro es una lotería",despejado:"Tarde linda para ganar"})[P.part.clima]||"",tono:"neutro"});
+  const ch=tocaChilensis()?fraseChilensis(yo>otro?["cancha","cancha+"]:(yo<otro?["cancha","cancha-"]:"cancha")):null; if(ch){ const it={m:m,autor:hinchaChilensis(),texto:ch,tono:yo>otro?"bueno":(yo<otro?"malo":"neutro"),chil:true}; tickerPon(P,it); P._ultChat=m; return it; }   
   const usados=P.ticker.slice(0,20).map(x=>x.texto);
   const libres=pool.filter(x=>x.t&&usados.indexOf(x.t)<0);
   const x=elige(libres.length?libres:pool);
   const autor=x.a==="prensa"?elige(HANDLES_PRENSA):(x.a==="rival"?cuentaRival(P.part)||"@hincha_"+String(riv).toLowerCase().replace(/[^a-z]/g,"").slice(0,10)+"_"+(10+(m%80)):hinchaAlAzar());
   const it={m:m, autor:autor, texto:x.t, tono:x.tono, rival:x.a==="rival"};
-  P.ticker.unshift(it);
-  if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX;
+  tickerPon(P,it);
   P._ultChat=m;
   return it;
 }
@@ -18388,9 +18799,9 @@ function tickerPista(P,dir){
   const pool=PISTAS_CHAT[dir]||PISTAS_CHAT.equilibrio;
   const usados=P.ticker.map(x=>x.texto);
   const libres=pool.filter(t=>usados.every(u=>u.indexOf(t)<0));
-  const it={m:P.min||0, autor:hinchaAlAzar(), texto:elige(libres.length?libres:pool)+", "+(P.min||0)+"'", tono:"neutro", dir:dir};
-  P.ticker.unshift(it);
-  if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX;
+  const tarde=(P.min||0)>60, cabe=libres.filter(t=>!(tarde&&/reci[eé]n empieza|todav[ií]a/i.test(t)));   
+  const it={m:P.min||0, autor:hinchaAlAzar(), texto:elige(cabe.length?cabe:(libres.length?libres:pool)), tono:"neutro", dir:dir};
+  tickerPon(P,it);
   return it;
 }
 
@@ -18720,6 +19131,7 @@ function fraseGente(que,id,d){
 }
 
 function publicarGente(que,d,tono,respaldo,extra){
+  const c=tocaChilensis()?fraseChilensis(que,d):null; if(c) return postProc(hinchaChilensis(),"hincha",c,tono,extra);   
   const f=(Math.random()<0.75||!respaldo)?fraseGente(que,E.club,d):null;
   if(f) return postProc(f.h,"hincha",f.txt,tono,extra);
   return respaldo?postProc(hinchaAlAzar(),"hincha",respaldo,tono,extra):null;
@@ -18729,6 +19141,132 @@ function publicarRival(respaldo){
   const p=(typeof proximoPartido==="function")?proximoPartido():null, f=p&&p.rivalId?fraseGente("pique",p.rivalId,{local:p.local,rival:E.clubNombre}):null;
   return f?postProc(f.h,"rival",f.txt,"malo",{club:p.rivalId}):postProc(cuentaRival(p)||"@hincha_rival","rival",respaldo,"malo");
 }
+
+;
+/* ==== js/data-chilensis.js ==== */
+"use strict";
+
+
+
+
+
+
+
+
+
+
+var CHILENSIS_FRASES=[
+ 
+ {c:"gana",t:"meo corte el segundo tiempo. así sí po"},
+ {c:"gana",e:"2014 hoy",t:"yiaaaaa loco qué manera de jugar"},
+ {c:"gana",t:"hrmno vi el gol de {GOL} como catorce veces y sigo sin creerlo"},
+ {c:"gana",t:"{GOL} es calado. lo dije en el verano y me trataron de loco"},
+ {c:"gana",e:"flog 2014",t:"wena cabros!! {MARC} y a la casa"},
+ {c:"gana",e:"flog",t:"ganamoos!! firmen todos que hoy firmo de vuelta. f/f"},
+ {c:"gana",e:"flog",t:"{MARC}. dejo foto con la camiseta, no me retoquen"},
+ {c:"gana",t:"compa hoy no me hablen de la pega. {MARC}"},
+ {c:"gana",e:"hoy",t:"dale tu caca {CLUB} que este año se puede"},
+ {c:"gana",f:true,t:"GANAMOS LA CTM. {MARC}. mañana no voy a trabajar kl"},
+ {c:"gana",f:true,t:"qué partidazo más ql wn. {MARC} y toi sin voz"},
+ 
+ {c:"pierde",t:"oe pónganse vio, que el lunes hay que ir a la pega igual"},
+ {c:"pierde",t:"toi chato. todos los domingos la misma película"},
+ {c:"pierde",t:"{MARC} y más encima se me cortó la luz. día redondo"},
+ {c:"pierde",e:"flog",t:"perdimos. no kiero ir al colegio mañana, van a estar todos los de {RIVAL}"},
+ {c:"pierde",e:"flog",t:"sin palabras. posteen algo bonito porfa"},
+ {c:"pierde",e:"2014 hoy",t:"el grupo de la familia en silencio desde el {MARC}. ni un sticker"},
+ {c:"pierde",t:"hrmno yo sé que hay cosas más importantes. ahora no me acuerdo de ninguna"},
+ {c:"pierde",f:true,t:"{MARC}. qué wea más triste kl"},
+ {c:"pierde",f:true,t:"me gasté la entrada, la micro y el completo pa ver esta wea wn"},
+ 
+ {c:"empata",t:"{MARC}. un punto es un punto hrmno, eso me dijo mi mamá y ella no ve fútbol"},
+ {c:"empata",t:"empate fome. ni pa enojarse da"},
+ {c:"empata",e:"flog 2014",t:"{MARC}. plop"},
+ {c:"empata",t:"ni pa sufrir bien sirven wn. {MARC}"},
+ 
+ {c:"semana+",t:"wena presi, la firme es que no le tenía fe"},
+ {c:"semana",t:"oe presi ponte vio con las entradas, somos cuatro en la casa"},
+ {c:"semana",t:"si es calado dale tu caca y fíchenlo al tiro. después lloramos"},
+ {c:"semana+",t:"vamos {POS}° hrmno. {POS}°. lo escribo de nuevo pa creerlo"},
+ {c:"semana",e:"flog",t:"ke pasa cabros, kién va a la cancha el domingo? pasen x mi flog"},
+ {c:"semana",e:"2014",t:"compa se armó piño pa ir contra {RIVAL}. rt y te guardo puesto"},
+ {c:"semana",e:"hoy",t:"qué pasa hrmno, alguien vende dos entradas pa {RIVAL}? sin estafas porfa, ya caí una vez"},
+ {c:"semana",t:"mi compa dice que {J} es calado y mi compa nunca le ha achuntado a nada. toi preocupado"},
+ {c:"semana-",f:true,t:"presi kl te pasaste por el pico lo que dijo el que ve las cuentas. después no llore"},
+ {c:"semana-",f:true,t:"oe presi, menos fotos y más pega. toi hablando en serio kl"},
+ {c:"semana-",t:"hrmno llevamos puro sufrir. {POS}°. dale tu caca igual cabros"},
+ {c:"semana-",t:"oe presi, qué pasa? pregunto en buena"},
+ 
+ {c:"cancha",e:"2014 hoy",t:"oe se me pegó la transmisión, en qué minuto van?"},
+ {c:"cancha",t:"compa guárdame un completo que voy llegando"},
+ {c:"cancha",t:"lo toi viendo por la radio. sí, viendo"},
+ {c:"cancha",t:"wn llegué recién, qué me perdí"},
+ {c:"cancha",t:"anda vio {J} hoy ah"},
+ {c:"cancha+",t:"meo corte ese pase de {J}"},
+ {c:"cancha+",e:"2014 hoy",t:"yiaaaaaa"},
+ {c:"cancha+",t:"{J} es calado y el que diga otra cosa no ve fútbol"},
+ {c:"cancha-",t:"pónganse vio poooo, que esto no es entrenamiento"},
+ {c:"cancha-",t:"toi viendo el partido con la mano en la cara"},
+ {c:"cancha-",t:"dale tu caca cabros, falta caleta todavía"},
+ {c:"cancha-",f:true,t:"qué hago yo un domingo viendo esta wea kl"}
+];
+
+;
+/* ==== js/chilensis.js ==== */
+"use strict";
+
+
+
+
+
+
+
+
+
+var CH_ORDENADOS=/^@?(don|doña|dona|profe|tata|abuel|señor|senor|viejo|socio|tia|tio|mama|papa|jubila)/i;
+var CH_NO_GENTE=/radio|deport|cr[oó]nica|futbol|f[uú]tbol|balon|dato|noticia|prensa|diario|oficial|_tv|golpe|pelotaal|laroja/i;
+
+var CH_CORTO={ que:"q", "qué":"q", porque:"pq", "también":"tmb", para:"pa", estoy:"toi", hermano:"hrmno", "huevón":"wn", "weón":"wn", weon:"wn", hueon:"wn", culiao:"ql", verdad:"vdd", "después":"dsps", tranquilo:"tranqui", mensaje:"msj", nada:"na", todo:"to" };
+var CH_FOTOLOG={ que:"ke", "qué":"ke", porque:"xq", por:"x", "también":"tb", quiero:"kiero", quiere:"kiere", quieren:"kieren", "quién":"kien", quien:"kien", "aquí":"aki", "acá":"aka", mucho:"muxo", mucha:"muxa", noche:"noxe", "más":"+", muy:"mui", estoy:"toi", hermano:"hrmno", amigo:"amigi", casa:"kasa", cancha:"kancha", "corazón":"korazon", nunca:"nunk", siempre:"siempree" };
+var CH_COLAS={ fotolog:{bueno:[" xD"," ^^"," !!"," (Y)"," wiii"],malo:[" ¬¬"," :("," T_T"," ..."],neutro:[" xD"," jiji"," =P"]}, y2014:{bueno:[" jajaja"," :D"," vamooo"],malo:[" :("," fome"," plop"],neutro:[" jaja"," xd"]} };
+function _chH(s){ let h=2166136261; s=String(s); for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } h^=h>>>13; h=Math.imul(h,0x5bd1e995); return (h^(h>>>15))>>>0; }
+
+function comoEscribeCuenta(autor,anio){
+  const a=String(autor||""); if(!a||CH_NO_GENTE.test(a)||(typeof HANDLES_PRENSA!=="undefined"&&HANDLES_PRENSA.indexOf(a)>=0)) return null;
+  if(CH_ORDENADOS.test(a)) return "ordenado"; const n=_chH(a)%100;
+  if(anio<=2011) return n<7?"ordenado":(n<34?"flojo":(n<56?"corto":"fotolog")); return n<9?"ordenado":(n<56?"flojo":"corto");
+}
+function _chSinTilde(s){ return s.normalize("NFD").replace(/[\u0300\u0301\u0302\u0308]/g,"").normalize("NFC"); }
+
+function _chOrdenado(t){ const s=t.replace(/(^[\s"'«¿¡]*|[.!?]\s+[¿¡"'«]*)(\p{Ll})/gu,(m,a,b)=>a+b.toUpperCase()); return /[\p{L}\d]$/u.test(s)&&!/(@[\w.]+|#[\p{L}\d_]+|https?:\S+)$/u.test(s)?s+".":s; }
+function chilensis(autor,texto,anio,tono){
+  const t=String(texto||""), e=comoEscribeCuenta(autor,anio); if(!e||!t) return t; if(e==="ordenado") return _chOrdenado(t); const cl=typeof E==="undefined"||!E||typeof BARRIO==="undefined"||!!BARRIO[idGente(E.club,E.anio)], dic=!cl?null:(e==="fotolog"?CH_FOTOLOG:(e==="corto"?CH_CORTO:null));   
+  
+  let s=t.split(/(@[\w.]+|#[\p{L}\d_]+|https?:\S+)/u).map((x,i)=>i%2?x:x.replace(/[\p{L}]+/gu,w=>{ if(w.length>1&&w===w.toUpperCase()) return _chSinTilde(w); const l=w.toLowerCase(), c=dic&&Object.prototype.hasOwnProperty.call(dic,l)&&_chH(autor+l)%100<72?dic[l]:null; return c||_chSinTilde(l); })).join("");
+  s=s.replace(/[¿¡]/g,"").replace(/([^.])\.$/,"$1");
+  const cola=e==="fotolog"?CH_COLAS.fotolog:(anio>=2012&&anio<=2017?CH_COLAS.y2014:null); if(cola&&_chH(autor+t)%100<(e==="fotolog"?38:20)&&/[\p{L}\d]$/u.test(s)){ const l=cola[tono==="bueno"||tono==="malo"?tono:"neutro"]; s+=l[_chH(t)%l.length]; }
+  return s;
+}
+
+function comoEscribe(t){
+  if(!t||!t.texto) return ""; const a=t.anio||(E&&E.anio)||2026; if(a<2008||t.rara||t.sinRedes||(t.tipo&&/^(prensa|club|dt|oficial|dato)$/.test(t.tipo))) return t.texto; return chilensis(t.autor,t.texto,a,t.tono);
+}
+
+function epocaChil(anio){ return anio<=2011?"flog":(anio<=2018?"2014":"hoy"); }
+function modoChilensis(){ return typeof IDIOMA!=="undefined"&&IDIOMA==="cl"; }
+
+function fraseChilensis(cual,d){
+  if(!E||(E.anio||2026)<2008||typeof BARRIO==="undefined"||!BARRIO[idGente(E.club,E.anio)]) return null;   
+  cual=[].concat(cual); if(cual[0]==="semana"){ const u=(typeof _pulUltimos==="function")?_pulUltimos(4):[], g=u.filter(p=>p.gf>p.gc).length, x=u.filter(p=>p.gf<p.gc).length; if(u.length>1&&g>x) cual.push("semana+"); if(u.length>1&&x>g) cual.push("semana-"); }
+  const ep=epocaChil(E.anio), cl=modoChilensis(), once=(E.plantel||[]).filter(j=>j&&j.n), H=Object.assign(_hechosPartido(d),{CLUB:E.clubNombre,J:once.length?elige(once).n.split(" ").slice(-1)[0]:null}); if(!Array.isArray(E.plopDichas)) E.plopDichas=[];
+  const L=CHILENSIS_FRASES.filter(x=>cual.indexOf(x.c)>=0&&(!x.e||x.e.split(" ").indexOf(ep)>=0)&&(cl||!x.f)&&E.plopDichas.indexOf(semilla(x.t))<0&&(x.t.match(/\{(\w+)\}/g)||[]).every(k=>H[k.slice(1,-1)]!=null)); if(!L.length) return null;
+  const x=elige(L); E.plopDichas.push(semilla(x.t)); if(E.plopDichas.length>160) E.plopDichas.splice(0,E.plopDichas.length-160); return x.t.replace(/\{(\w+)\}/g,(m,k)=>H[k]);
+}
+
+function tocaChilensis(){ return Math.random()<(modoChilensis()?0.5:0.2); }
+
+var _chUlt=[];
+function hinchaChilensis(){ const a=(E&&E.anio)||2026, L=HANDLES_HINCHA.concat(cuentasDe(E.club,a)||[]).filter(h=>{ const e=comoEscribeCuenta(h,a); return e&&e!=="ordenado"; }), N=L.filter(h=>_chUlt.indexOf(h)<0), h=elige(N.length?N:L)||"@hincha_de_ley"; _chUlt=[h].concat(_chUlt).slice(0,3); return h; }
 
 ;
 /* ==== js/reputacion.js ==== */
@@ -21498,7 +22036,7 @@ function _palMensajeNuevo(P){
   const quiero=Math.random()<0.36?["critica","tesoro"]:["spam","troll","insulto","racismo","amenaza"], p2=pool.filter(x=>quiero.indexOf(x.tipo)>=0), x=elige(p2.length?p2:pool);
   let h=x.h; for(let n=0;n<6&&(!h||ch.ban.indexOf(h)>=0);n++) h=x.rival?((typeof cuentaRival==="function"&&cuentaRival(P.part))||"@hincha_rival_"+ri(10,99)):(/racismo|amenaza|insulto/.test(x.tipo)?"@sin_nombre_"+ri(100,999):hinchaAlAzar());
   const it={m:P.min||0,autor:h,texto:_palTexto(P,x.t),crudo:x.t,tono:x.tipo==="tesoro"?"bueno":"neutro",rival:!!x.rival,tipo:x.tipo};
-  P.ticker=P.ticker||[]; P.ticker.unshift(it); if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX; return it;
+  return tickerPon(P,it);
 }
 var PALCO_MALOS={spam:3,troll:2,insulto:4,racismo:9,amenaza:9};
 
@@ -21721,7 +22259,7 @@ function aplicarHotSwap(id, Popt){
   E.tactica.bloque=hs.bloque;
   E.tactica.presion=hs.presion;
   if(typeof reaplicarPlan==="function") reaplicarPlan(P);
-  P._hotSwap=id;
+  P._hotSwap=id; galeriaCaso(P,{id:id});
   if(typeof linea==="function") linea(P,P.min,"Cambio en caliente: "+hs.n+". El equipo lo siente YA.","cambio");
   if(typeof guardar==="function") guardar();
   
@@ -22884,7 +23422,7 @@ function controlesPartido(P){
   const camLabel=quedanV!=null
     ?('🔄 <span class="ctrl-full">Cambio </span>'+(P.cambios||0)+"/"+maxC+' <span class="mini">· '+(typeof bancaPartido==="function"?bancaPartido(P).length:0)+' banca</span>')
     :('🔄 <span class="ctrl-full">Cambio (</span>'+(P.cambios||0)+"/"+maxC+'<span class="ctrl-full">)</span>');
-  const bcam=el("button","btn-aqua chico",camLabel);
+  const bcam=el("button","btn-aqua chico ctrl-cambio",camLabel);
   bcam.setAttribute("aria-label","Cambio de jugadores. Quedan "+quedanC);
   bcam.title=quedanV!=null
     ?("IFAB: "+maxC+" cambios en "+maxV+" paradas (el entretiempo no cuenta). Banca de la lista: "+((typeof bancaPartido==="function")?bancaPartido(P).length:0)+". Quedan "+quedanC+" cambios y "+quedanV+" paradas.")
@@ -22931,7 +23469,7 @@ function pintarPartido(){
   const rel0=v0&&v0.querySelector(".relato"), relTop=rel0?rel0.scrollTop:0;
   
   const r0=rel0&&rel0.getBoundingClientRect(), ancla=(r0&&r0.top<innerHeight&&r0.bottom>0)?r0.top:null;
-  try{ _pintarPartidoCuerpo(P); }
+  try{ _pintarPartidoCuerpo(P); galeriaMarcas(P); }
   finally{
     const v=$("#vista"); if(v) v.style.minHeight="";
     if(eraPartido){
@@ -23125,8 +23663,9 @@ function _pintarPartidoCuerpo(P){
   
 
   if(P.modo!=="simular" && !palco && P.ticker && P.ticker.length){
-    const box=el("div","chat-vivo");
-    box.appendChild(el("div","chat-cab",'<span class="chat-punto"></span>'+(redesDisponibles()?"<b>Plop!</b> · chat en vivo":"<b>La radio</b> · lo que se dice del partido")+' <span class="mini">'+P.ticker.length+' mensajes</span>'));
+    const box=el("div","chat-vivo"+(chatLargo()?"":" corto"));
+    if(!P.terminado) box.appendChild(galeriaCaja(P));   
+    box.appendChild(chatCabecera(P,box));
     const tk=el("div","ticker chat-lista");
     P.ticker.forEach(t=>tk.appendChild(burbujaChat(t)));
     box.appendChild(tk);
@@ -23157,7 +23696,7 @@ function burbujaChat(t){
   const d=el("div","tk chat-b "+(t.tono==="bueno"?"bien":(t.tono==="malo"?"mal":""))+(t.pista?" pista":"")+(t.rival?" rival":""));
   d.innerHTML='<span class="chat-av" style="background:'+cols[h%cols.length]+'">'+escHtml(ini)+'</span>'+
     '<div class="chat-c"><div class="chat-h"><b>'+escHtml(t.autor||"")+'</b>'+(prensa?' <span class="chat-v" title="verificado">✔</span>':'')+' <span class="mini">'+(t.m!=null?t.m:"?")+'\'</span></div>'+
-    '<div class="chat-t">'+escHtml(t.texto||"")+'</div>'+
+    '<div class="chat-t">'+escHtml(comoEscribe(t))+'</div>'+
     (t.sinRedes?'':'<div class="chat-l mini">♡ '+(3+(h%97))+'</div>')+'</div>';
   return d;
 }
@@ -23219,6 +23758,7 @@ function actualizarPartidoVivo(P){
     }
   }
   if(P.modo==="seguir"){ palcoActualizar(P); return; }
+  galeriaActualizar(P);
   if(P.ticker&&P.ticker.length){
     const box=v.querySelector(".chat-vivo");
     const tk=box&&box.querySelector(".chat-lista");
@@ -23300,6 +23840,7 @@ function _pasoTrasTramo(P,ev){
   if(typeof tickerAnalisis==="function") tickerAnalisis(P);   
   if(typeof tickerAmbiente==="function" && (!ev||ev.tipo==="nada") && Math.random()<0.14) tickerAmbiente(P);   
   else if(typeof tickerCharla==="function" && P.modo!=="simular" && (!ev||ev.tipo==="nada") && ((P.min||0)-(P._ultChat||0)>=4||Math.random()<0.06)) tickerCharla(P);   
+  galeriaMinuto(P);
   if(P.modo==="seguir") palcoMinuto(P,ev);   
   if(ev.tipo==="fin" || ev.tipo==="tandaFin"){ clearInterval(TIMER); pintarPartido(); cerrarPartido(); return; }
   if(ev.tipo==="tanda"){
@@ -23493,7 +24034,7 @@ function modalCambio(){
       P.once.slice().sort((a,b)=>(b.cansancio||0)-(a.cansancio||0)).forEach(j=>{
         const cans=Math.round(j.cansancio||0);
         const b=el("button","align-jug"+(sale===j?" on":"")+(cans>=16?" cans-alto":""));
-        b.innerHTML="<b>"+(sale===j?"✓ ":"")+j.n+"</b><span class='mini'>"+j.pos+" · cansancio "+cans+(cans>=16?" · piernas pesadas":"")+"</span>";
+        b.innerHTML="<b>"+(sale===j?"✓ ":"")+j.n+"</b><span class='mini'>"+j.pos+" · cansancio "+cans+(cans>=16?" · piernas pesadas":"")+"</span>"+galeriaPideDe(P,j.n);
         b.onclick=()=>{ sale=(sale===j?null:j); pintar(); };
         g1.appendChild(b);
       });
@@ -23505,9 +24046,10 @@ function modalCambio(){
         banca.slice().sort((a,b)=>((b.pos===sale.pos)-(a.pos===sale.pos))||(b.nivel-a.nivel)).forEach(j=>{
           const b=el("button","align-jug");
           const mismo=j.pos===sale.pos;
-          b.innerHTML="<b>"+j.n+"</b><span class='mini'>"+j.pos+(mismo?" · mismo puesto":" · recambio")+" · niv "+j.nivel+" · forma "+Math.round(j.forma)+"<br>"+efectoCambio(sale,j)+"</span>";
+          b.innerHTML="<b>"+j.n+"</b><span class='mini'>"+j.pos+(mismo?" · mismo puesto":" · recambio")+" · niv "+j.nivel+" · forma "+Math.round(j.forma)+"<br>"+efectoCambio(sale,j)+"</span>"+galeriaPideDe(P,j.n);
           b.onclick=()=>{
             if(hacerCambio(P,sale,j)){
+              galeriaCaso(P,{sale:sale.n,entra:j.n});
               aviso(j.n+" entra por "+sale.n);
               sale=null;
               if((P.cambios||0)>=maxC){ reanudar(); return; }
@@ -27274,6 +27816,18 @@ function pintarMenu(){
 
 
 
+
+
+
+var ALTOS_PANEL={}; let _altosRo=null;
+function panelesLivianos(){ return document.body.classList.contains("perf")||document.documentElement.classList.contains("papa"); }
+function altosPoner(v){
+  if(!v||!panelesLivianos()||typeof ResizeObserver!=="function") return;
+  if(!_altosRo) _altosRo=new ResizeObserver(function(es){ es.forEach(function(r){ const h=Math.round(r.contentRect.height); if(h>0&&r.target.isConnected&&r.target._altoK) r.target._altoK.forEach(function(k){ ALTOS_PANEL[k]=h; }); }); });
+  _altosRo.disconnect(); const n={};
+  [].forEach.call(v.querySelectorAll(".panel"),function(p,i){ const c=p.querySelector(":scope > .cab"), t=c?c.textContent.trim():"-"; n[t]=(n[t]||0)+1; p._altoK=[SEC+"|"+t+"#"+n[t],SEC+"@"+i];
+    const h=ALTOS_PANEL[p._altoK[0]]||ALTOS_PANEL[p._altoK[1]]; if(h) p.style.containIntrinsicSize="auto "+h+"px"; _altosRo.observe(p); });
+}
 function render(){
   if(typeof piePintar==="function") piePintar();
   
@@ -27292,6 +27846,7 @@ function render(){
   if(misma&&alto) v.style.minHeight=alto+"px";
   try{ _renderCuerpo(); }
   finally{
+    altosPoner(v);   
     render._sec=E?SEC:null;
     if(yIn>0){
       
@@ -28493,10 +29048,11 @@ function _finFila(etq,lista){
 }
 
 function estadoPlata(){
-  const entra=ingresoSemanal(), sale=costoSemanal(), neto=entra-sale, deuda=E.deuda||0, f=E.flags||{};
+  
+  const r=n=>Math.round(n*10)/10, taq=taquillaSemanal(), cuota=Math.min(cuotaDeuda(),E.deuda||0), entra=r(ingresoSemanal()+taq), sale=r(costoSemanal()+cuota), neto=r(entra-sale), deuda=E.deuda||0, f=E.flags||{};
   const semanas=neto>=0?99:Math.max(0,Math.floor((E.plata||0)/Math.max(1,-neto))), dir=(E.grupos&&E.grupos.directorio&&E.grupos.directorio.aprob)||0;
   const rojo=!!(f.sueldosAtrasados||f.clausura||f.tribunaCerrada||semanas<4||(deuda>4500&&dir<-15));
-  return {entra,sale,neto,semanas,deuda,nivel:rojo?"rojo":((neto<0||deuda>1500||semanas<12)?"amarillo":"verde")};
+  return {entra,sale,neto,semanas,deuda,taq,cuota,nivel:rojo?"rojo":((neto<0||deuda>1500||semanas<12)?"amarillo":"verde")};
 }
 function _finComoEstamos(){
   const x=estadoPlata(), f=E.flags||{}, p=panel("¿Cómo estamos de plata?","💰",x.nivel==="rojo"?"grave":(x.nivel==="amarillo"?"alerta":"agua")), c=p.cuerpo;
@@ -28510,13 +29066,14 @@ function _finComoEstamos(){
   if(f.tribunaCerrada) c.appendChild(el("div","resul mal","<b>Popular cerrada</b> por el clima de la hinchada: baja el aforo hasta que se calme."));
   let base=0; try{ if(typeof ingresosAnuales==="function"){ const ia=ingresosAnuales(); base=(ia.tv||0)+(ia.sponsors||0)+(ia.socios||0); } }catch(e){}
   const pasos=[], paso=(t,bt,fn)=>pasos.push([t,bt,fn]), grave=f.sueldosAtrasados||f.clausura||f.tribunaCerrada;
+  if(x.neto<0&&x.cuota>x.sale*0.3&&plazoDeuda()<48) paso("La cuota de la deuda se lleva "+plata(x.cuota)+" por semana. Puedes <b>estirar el plazo</b>: pagas menos ahora y más intereses en total.","Ver plazo",()=>_irAPanel("Deuda"));
   if(base&&planillaAnual()>base) paso("La <b>planilla</b> ("+plata(planillaAnual())+" al año) sola supera la TV, los sponsors y los socios juntos.","Vender",()=>irA("mercado"));
   else if(grave||E.plata<200&&(x.neto<0||x.deuda>0)) paso("Falta caja: lo más sano es <b>vender o no renovar</b> un sueldo alto. Un crédito te salva hoy, pero sube la deuda 8 %.","Vender",()=>irA("mercado"));
   if(E.plata>=200&&x.deuda>0) paso("La deuda ("+plata(x.deuda)+") cobra intereses todas las semanas: <b>abona</b> y pagas menos.","Abonar",()=>_irAPanel("Deuda"));
   if(x.neto<0) paso("Para que entre más: <b>precio de las entradas</b>, sponsors y redes.","Entradas",()=>irA("estadio"));
   if(!pasos.length) paso(x.nivel==="verde"?"Vas bien: lo que sobre, inviértelo en el club.":"No hay nada urgente.","Ver inversiones",()=>_irAPanel("Inversiones"));
   pasos.slice(0,3).forEach(q=>{ const d=el("div","fin-paso","<p>"+q[0]+"</p>"), b=el("button","btn-aqua chico",q[1]); b.type="button"; b.onclick=q[2]; d.appendChild(b); c.appendChild(d); });
-  c.appendChild(explica("Los partidos de local suman taquilla aparte. Todos los montos están en millones de pesos de la época."));
+  c.appendChild(explica("Las entradas son un promedio: caen de golpe cuando juegas de local. Todos los montos están en millones de pesos de la época."));
   return p;
 }
 function vistaFinanzas(){
@@ -28547,6 +29104,7 @@ function vistaFinanzas(){
   
 
   v.appendChild(_finComoEstamos());
+  v.appendChild(libroPanel());   
 
   
   if(typeof ingresosAnuales==="function" && typeof egresosAnuales==="function"){
@@ -28559,11 +29117,12 @@ function vistaFinanzas(){
     const linea=(n,val,neg)=>{ const tr=el("tr"); tr.innerHTML="<td>"+n+"</td><td class='n' style='color:"+(neg?"#b23":"#178a3a")+"'>"+(neg?"−":"+")+plata(Math.abs(val))+"</td>"; tb.appendChild(tr); };
     if(ia.tv) linea("Derechos de TV",s(ia.tv)); linea("Sponsors",s(ia.sponsors)); linea("Socios/abonos",s(ia.socios));
     if(ia.digital) linea("Digital/redes",s(ia.digital));
-    linea("Planilla (sueldos)",s(ea.planilla),true); linea("Operación/estadio",s(ea.operacion),true); linea("Intereses de deuda",s(ea.intereses),true);
+    const x=estadoPlata(); if(x.taq) linea("Entradas (promedio)",x.taq);
+    linea("Planilla (sueldos)",s(ea.planilla),true); if(x.cuota) linea("Cuota de la deuda",x.cuota,true); linea("Operación/estadio",s(ea.operacion),true); linea("Intereses de deuda",s(ea.intereses),true);
     if(ea.cm) linea(((E.anio||2026)>=2010?"Community Manager":"Comunicaciones")+" (sueldo)",Math.round(ea.cm/40*10)/10,true);
     if(E.flags&&E.flags.feeTesoreroUlt) linea("Comisión del Tesorero",E.flags.feeTesoreroUlt,true);
     t.appendChild(tb); pf.cuerpo.appendChild(t);
-    const neto2=ingresoSemanal()-costoSemanal();
+    const neto2=x.neto;
     pf.cuerpo.appendChild(el("div","resul "+(neto2>=0?"bien":"mal"),"<b>Resultado neto semanal: "+(neto2>=0?"+":"−")+plata(Math.abs(neto2))+"</b>"));
     v.appendChild(pf);
   }
@@ -28658,6 +29217,10 @@ function vistaFinanzas(){
   const tope=Math.max(0,Math.min(E.deuda||0,Math.floor(E.plata||0)));
   const abonar=m=>{ const pagar=Math.min(m,E.deuda); aplicarEfectos({plata:-pagar,deuda:-pagar}); aplicarGrupos({directorio:3}); guardar(); render(); aviso("Abonaste "+plata(pagar)); };
   pd.cuerpo.appendChild(_finFila("Abonar",[200,500,1000].map(m=>({t:plata(m),off:E.plata<m||E.deuda<=0,fn:()=>abonar(m)})).concat({t:"Todo",tit:tope?"Paga "+plata(tope):"No hay caja o no hay deuda",off:tope<=0,fn:()=>{ if(confirm("¿Abonar "+plata(tope)+" a la deuda? Es toda la caja que alcanza.")) abonar(tope); }})));
+  if(E.deuda>0){
+    const q=cuotaDeuda(), quedan=Math.ceil(E.deuda/Math.max(1,q)); pd.cuerpo.appendChild(el("p","fin-cuota","Pagas <b>"+plata(q)+"</b> por semana. Te queda"+(quedan===1?" <b>1</b> cuota":"n <b>"+quedan+"</b> cuotas")+"."));
+    pd.cuerpo.appendChild(_finFila("Plazo",PLAZOS_DEUDA.map(n=>({t:n+" semanas",cls:n===plazoDeuda()?"verde":"",tit:"Cuota de "+plata(Math.max(15,Math.round(E.deuda/n)))+". En total pagas "+plata(interesTotal(n))+" de intereses",fn:()=>{ if(cambiarPlazoDeuda(n)){ guardar(); render(); aviso("Ahora pagas "+plata(cuotaDeuda())+" por semana. En total son "+plata(interesTotal(n))+" de intereses"); } }}))));
+  }
   
   if(typeof tomarPrestamo==="function"){
     pd.cuerpo.appendChild(explica("¿Necesitas caja ya? Pide un crédito: entra plata al toque, pero la deuda sube con recargo (8%) y los intereses corren igual."));
@@ -29806,7 +30369,7 @@ function pestañasRedes(cont){
   cont.appendChild(f);
 }
 var REDES_TAB="inicio";
-var REDES_FILT_TAG="";
+var PLOP_VER=12;
 
 function renderPostEl(t){
   const ic=t.tipo==="prensa"?"🎙️":(t.tipo==="jugador"?"⚽":(t.tipo==="club"?"🏟️":(t.tipo==="dt"?"🧑‍💼":(t.tipo==="rival"?"🆚":"👤"))));
@@ -29821,7 +30384,7 @@ function renderPostEl(t){
   const meta=el("span","mini"); meta.textContent=" · "+(t.fecha||"hoy")+" "+(t.anio||"");
   cab.appendChild(meta);
   d.appendChild(cab);
-  const tx=el("div","plop-txt"); tx.textContent=t.texto||""; d.appendChild(tx);
+  const tx=el("div","plop-txt"); tx.textContent=comoEscribe(t); d.appendChild(tx);   
   const st=el("div","mini"); st.style.opacity=".6"; st.style.marginTop="2px";
   st.textContent="♡ "+(t.likes||0).toLocaleString("es-CL")+(t.rts?" · RT "+t.rts:"")+(t.replies?" · "+t.replies+" resp.":"");
   d.appendChild(st);
@@ -29832,7 +30395,7 @@ function renderPostEl(t){
       const ba=el("b"); ba.textContent=h.autor||"";
       ln.appendChild(document.createTextNode("↳ "));
       ln.appendChild(ba);
-      ln.appendChild(document.createTextNode(" "+(h.texto||"")));
+      ln.appendChild(document.createTextNode(" "+comoEscribe(h)));
       d.appendChild(ln);
     });
     if(t.hilo.length>6){
@@ -30001,10 +30564,10 @@ function vistaRedes(){
   const cab=panel("PLOP! · "+(E.anio||2008),"🐦","agua");
   pestañasRedes(cab.cuerpo);
   const tabs=el("div","fichas");
-  [["inicio","Inicio"],["menciones","Menciones"],["megusta","Me gusta"],["tendencias","Tendencias"]].forEach(([k,n])=>{
+  [["inicio","Inicio"],["menciones","Menciones"],["megusta","Me gusta"],["pulso","El pulso"]].forEach(([k,n])=>{
     const b=el("button","ficha",n);
     b.setAttribute("aria-pressed",REDES_TAB===k?"true":"false");
-    b.onclick=()=>{ REDES_TAB=k; irA("redes"); };
+    b.onclick=()=>{ REDES_TAB=k; PLOP_VER=12; PULSO_RES=null; irA("redes"); };
     tabs.appendChild(b);
   });
   cab.cuerpo.appendChild(tabs);
@@ -30013,6 +30576,7 @@ function vistaRedes(){
     (REDES_PEST==="club"?"cuenta @ oficial del club":"perfil personal del DT")));
   v.appendChild(cab);
 
+  if(REDES_TAB==="pulso"){ pulsoVista(v); return; }   
   const p=panel(REDES_PEST==="club"?"Publicar como club":"Publicar como DT","✍️");
   const ta=el("textarea"); ta.className="entrada"; ta.rows=2; ta.maxLength=140;
   ta.placeholder=REDES_PEST==="club"?"Comunicado oficial… (140)":"Qué estás pensando… (140)";
@@ -30046,8 +30610,6 @@ function vistaRedes(){
         fr.appendChild(b);
       });
       p.cuerpo.appendChild(fr);
-    } else {
-      p.cuerpo.appendChild(el("div","resul mitad","📄 Los <b>comunicados oficiales</b> los redacta un <b>Community Manager</b>. Contrata uno en Finanzas y acá te van a aparecer comunicados largos y bien escritos para la cuenta del club."));
     }
   }
   v.appendChild(p);
@@ -30115,31 +30677,12 @@ function vistaRedes(){
     v.appendChild(pcd);
     return;
   }
-  if(REDES_TAB==="tendencias"){
-    const pt=panel("Tendencias","#️⃣");
-    (typeof tendencias==="function"?tendencias():[]).forEach((x,i)=>{
-      const row=el("button","fila op");
-      row.style.width="100%"; row.style.textAlign="left";
-      row.innerHTML="<span>"+(i+1)+". <b>"+x.tag+"</b></span><b class='mini'>"+x.n.toLocaleString("es-CL")+"</b>";
-      row.onclick=()=>{ REDES_FILT_TAG=x.tag; REDES_TAB="inicio"; irA("redes"); };
-      pt.cuerpo.appendChild(row);
-    });
-    pt.cuerpo.appendChild(explica("Toca un tag para filtrar el feed. Se arma con el próximo rival, el club y el clima del camarín. No es una API real."));
-    v.appendChild(pt);
-    v.appendChild(pcd);
-    return;
-  }
   const yo=String(handleDT()).toLowerCase().replace(/^@/,"");
   const clubH=(typeof handleClub==="function"?handleClub():"@club").toLowerCase().replace(/^@/,"");
   const clubNom=String(E.clubNombre||"").toLowerCase();
   const feed=(E.timeline||[]).filter(t=>{
     if(REDES_TAB!=="menciones"){
-      if(REDES_FILT_TAG){
-        const needle=String(REDES_FILT_TAG).replace(/^#/,"").toLowerCase();
-        const blob=((t.texto||"")+" "+(t.autor||"")).toLowerCase();
-        return blob.indexOf(needle)>=0 || blob.indexOf("#"+needle)>=0;
-      }
-      return true;
+      return pulsoPasa(t);
     }
     
     const tx=(t.texto||"").toLowerCase();
@@ -30149,19 +30692,15 @@ function vistaRedes(){
     if(clubNom && clubNom.length>4 && tx.indexOf(clubNom)>=0) return true;
     return false;
   });
-  const pt=panel(REDES_TAB==="menciones"?"Menciones y prensa":(REDES_FILT_TAG?("Inicio · "+REDES_FILT_TAG):"Inicio"),"🐦");
+  const pt=panel(REDES_TAB==="menciones"?"Menciones y prensa":"Inicio","🐦");
   if(REDES_TAB==="inicio"){
-    if(REDES_FILT_TAG){
-      const limpia=el("button","btn-aqua chico gris","Quitar filtro "+REDES_FILT_TAG);
-      limpia.onclick=()=>{ REDES_FILT_TAG=""; irA("redes"); };
-      pt.cuerpo.appendChild(limpia);
-    }
-    pt.cuerpo.appendChild(el("div","","<span class='envivo'>EN VIVO</span> <span class='mini'>· la gente postea en tiempo real. El feed está acá abajo.</span>"));
+    pt.cuerpo.appendChild(pulsoChips());
   }
   const feedBox=el("div"); feedBox.id="plopFeed";
-  if(!feed.length) feedBox.appendChild(el("p","mini","El feed está quieto. Juega un partido o publica algo."));
-  feed.slice(0,40).forEach(t=>feedBox.appendChild(renderPostEl(t)));
+  if(!feed.length) feedBox.appendChild(el("p","mini",pulsoFiltrando()&&REDES_TAB==="inicio"?"Con ese filtro no hay nada esta semana.":"El feed está quieto. Juega un partido o publica algo."));
+  feed.slice(0,PLOP_VER).forEach(t=>feedBox.appendChild(renderPostEl(t)));
   pt.cuerpo.appendChild(feedBox);
+  if(feed.length>PLOP_VER){ const mas=el("button","btn-aqua chico gris plop-mas","Ver más"); mas.onclick=()=>{ feed.slice(PLOP_VER,PLOP_VER+15).forEach(t=>feedBox.appendChild(renderPostEl(t))); PLOP_VER+=15; if(feed.length<=PLOP_VER) mas.remove(); }; pt.cuerpo.appendChild(mas); }
   v.appendChild(pt);
   if(REDES_TAB==="inicio") v.appendChild(pcd);
   else if(REDES_TAB==="menciones") v.appendChild(pcd);
@@ -33446,9 +33985,7 @@ function ctxDeEvento(P, ev){
 }
 function empujarTicker(P, autor, texto, tono, m){
   if(!P) return;
-  P.ticker=P.ticker||[];
-  P.ticker.unshift({m:m||P.min||0, autor:autor, texto:texto, tono:tono||"neutro"});
-  if(P.ticker.length>TICKER_MAX) P.ticker.length=TICKER_MAX;
+  tickerPon(P,{m:m||P.min||0, autor:autor, texto:texto, tono:tono||"neutro"});
 }
 
 
@@ -58125,7 +58662,7 @@ function chatMostrarPistas(){
 
 
 
-var PLOPT_LADO=/Comunidad digital|Tendencias|Promesas en juego|Tus Me gusta/i;
+var PLOPT_LADO=/Comunidad digital|La mano que mueve|Promesas en juego|Tus Me gusta/i;
 function _plopAvatar(txt){
   const h=(typeof _arcoHash==="function")?_arcoHash(txt||"x"):7, cols=["#2f7fd6","#d6452f","#2f9d57","#8a4fd6","#d68a2f","#2fa6b8","#b8412f","#4a5a70"];
   const ini=String(txt||"@?").replace(/[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ]/g,"").slice(0,2).toUpperCase()||"?";
@@ -62416,7 +62953,7 @@ var PLOP_CONV={t:null, lista:null, esc:null};
 function _plopFilaRespuesta(h,nueva){
   const f=el("div","plop-conv-fila"+(nueva?" nueva":"")+(h.mia?" mia":""));
   f.innerHTML=(typeof _plopAvatar==="function"?_plopAvatar(String(h.autor||"").replace(/^@/,"")):"")+
-    '<div class="plop-conv-c"><b>'+escHtml(h.autor||"")+'</b> <span class="mini">· '+escHtml(h.fecha||"ahora")+'</span><div>'+escHtml(h.texto||"")+'</div></div>';
+    '<div class="plop-conv-c"><b>'+escHtml(h.autor||"")+'</b> <span class="mini">· '+escHtml(h.fecha||"ahora")+'</span><div>'+escHtml(comoEscribe(h))+'</div></div>';
   return f;
 }
 function _plopConvAgregar(h,nueva){ if(!PLOP_CONV.lista||!PLOP_CONV.lista.isConnected) return; PLOP_CONV.lista.appendChild(_plopFilaRespuesta(h,nueva)); PLOP_CONV.lista.scrollTop=PLOP_CONV.lista.scrollHeight; }
@@ -62429,7 +62966,7 @@ function plopAbrirConversacion(t){
       :(function(){ box.appendChild(el("div","cab",'<span class="ic">💬</span><span>Conversación</span>')); const c=el("div","cuerpo"); box.appendChild(c); return c; })();
     cu.classList.add("plop-conv");
     const o=el("div","plop-conv-orig");
-    o.innerHTML=(typeof _plopAvatar==="function"?_plopAvatar(String(t.autor||"").replace(/^@/,"")):"")+'<div><b>'+escHtml(t.autor||"")+'</b><div class="plop-conv-txt">'+escHtml(t.texto||"")+
+    o.innerHTML=(typeof _plopAvatar==="function"?_plopAvatar(String(t.autor||"").replace(/^@/,"")):"")+'<div><b>'+escHtml(t.autor||"")+'</b><div class="plop-conv-txt">'+escHtml(comoEscribe(t))+
       '</div><div class="mini">'+escHtml((t.fecha||"hoy")+" "+(t.anio||""))+" · ♡ "+(t.likes||0).toLocaleString("es-CL")+(t.rts?" · RT "+t.rts:"")+"</div></div>";
     cu.appendChild(o);
     const lista=el("div","plop-conv-lista"); (t.hilo||[]).forEach(h=>lista.appendChild(_plopFilaRespuesta(h,false)));
@@ -62488,11 +63025,10 @@ function plopAbrirConversacion(t){
         if(typeof SEC!=="undefined"&&SEC==="redes"){
           d.querySelectorAll(".hilo-linea").forEach(x=>x.remove());
           [].slice.call(d.querySelectorAll("button")).forEach(b=>{ if(/^(Ver hilo|Cerrar hilo)/.test(b.textContent)) b.remove(); });
-          const n=(t.hilo||[]).length, p=(t.hiloPend||[]).length;
-          const c=el("button","plop-conv-link",(n?"💬 "+n+" respuesta"+(n>1?"s":""):"💬 Responder")+(p?" · ✍️ escribiendo…":"")+" · ver conversación");
-          c.type="button"; c.onclick=function(ev){ if(ev) ev.stopPropagation(); plopAbrirConversacion(t); };
+          
           const acc=[].slice.call(d.children).find(x=>x.tagName==="DIV"&&x.querySelector(":scope > .btn-aqua")&&!x.classList.contains("plop-cab"));
-          d.insertBefore(c,acc||null);
+          const num=[].slice.call(d.children).find(x=>x.classList.contains("mini")&&/^♡/.test(x.textContent)); if(num) num.remove();
+          const fila=plopFilaAcciones(t); if(acc) acc.replaceWith(fila); else d.appendChild(fila);
           if(typeof plopCardAntiguo==="function") plopCardAntiguo(d);
         }
       }catch(e){}
@@ -62510,7 +63046,7 @@ function plopAbrirConversacion(t){
         if(!E||SEC!=="redes"||REDES_TAB!=="inicio"){ detenerPlopBots(); return; }
         const capa=$("#capa-modal"); if(capa&&capa.children.length) return;
         if(typeof botPost!=="function") return;
-        const item=botPost(); if(!item) return;
+        const item=botPost(); if(!item||(item._nodo&&item._nodo.isConnected)||PLOP_COLA.indexOf(item)>=0||!pulsoPasa(item)) return;
         PLOP_COLA.push(item); plopBarraNuevos();
       },5000);
     };
@@ -68038,6 +68574,69 @@ function plegarVista(){
 })();
 
 ;
+/* ==== js/libro-caja.js ==== */
+"use strict";
+
+
+
+
+
+
+
+
+var LIBRO_CAT={ partidos:["🎟️","Entradas y partidos"], fijo:["📺","TV, sponsors y socios"], sueldos:["👥","Sueldos y operación"], ventas:["💼","Ventas de jugadores"], fichajes:["🧳","Fichajes"], premios:["🏆","Copas y premios"],
+  decisiones:["🗂️","Tus decisiones"], deuda:["🏦","Cuotas de la deuda"], obras:["🏗️","Obras e inversiones"], redes:["📱","Redes"], eventos:["🎲","Imprevistos"], otros:["📎","Lo demás"] };
+var LIBRO_DE={ terminarPartido:"partidos", palcoCierre:"partidos", tickSemana:"semana", tickCuotaDeuda:"deuda", cobrarVenta:"ventas", cerrarFichaje:"fichajes", ficharLibre:"fichajes", pedirPrestamo:"fichajes", pagarCuotas:"cuotas", resolverDecision:"decisiones", tirarEvento:"eventos",
+  resolverCopa:"premios", resolverCopaChile32:"premios", resolverCopaArgentina:"premios", resolverCopaContinental33:"premios", resolverCopaLiga:"premios", resolverCopaDomestica:"premios", finDeTemporada:"premios", iniciarObra:"obras", pulsoResponder:"redes", pulsoEncargar:"redes" };
+var LIBRO_ANIOS=6;
+var _libPila=[];
+function libroNuevo(ini){ return {a:E.anio,club:E.club,ini:ini==null?E.plata:ini,c:{},parcial:false}; }
+
+function _libSano(L){
+  if(!L||typeof L!=="object"||!isFinite(L.a)||typeof L.a!=="number"||typeof L.ini!=="number"||!isFinite(L.ini)) return null;
+  if(!L.c||typeof L.c!=="object"||Array.isArray(L.c)) L.c={}; Object.keys(L.c).forEach(k=>{ if(!Object.prototype.hasOwnProperty.call(LIBRO_CAT,k)||typeof L.c[k]!=="number"||!isFinite(L.c[k])) delete L.c[k]; });
+  if(L.fin!=null&&(typeof L.fin!=="number"||!isFinite(L.fin))) return null; if(L.hist!=null) L.hist=Array.isArray(L.hist)?L.hist.filter(h=>h&&typeof h==="object"&&h.fin!=null&&_libSano(h)).slice(0,LIBRO_ANIOS):[]; return L;
+}
+var _libVisto=null;
+function libroDe(){ let L=E.libro; if(L&&L!==_libVisto){ L=_libSano(L); if(!L) E.libro=null; } _libVisto=L; if(!L||!L.c||L.a!==E.anio||L.club!==E.club){ E.libro=Object.assign(libroNuevo(),{hist:(L&&L.club===E.club&&L.hist)||[],parcial:(E.idx||0)>0}); _libVisto=E.libro; } return E.libro; }
+function _libSuma(k,d){ if(!d||!isFinite(d)) return; const c=libroDe().c; c[k]=(c[k]||0)+d; }
+function _libMide(cat,fn){
+  if(!E||typeof E.plata!=="number") return fn(); const yo=E, a=E.anio, club=E.club, p0=E.plata, fijo=cat==="semana"?ingresoSemanal():0; libroDe(); _libPila.push(0); let r;
+  try{ r=fn(); }
+  finally{ const hijos=_libPila.pop();
+    if(E===yo&&E.anio===a&&E.club===club){ const d=E.plata-p0, propio=d-hijos;
+      if(cat==="semana"){ _libSuma("fijo",fijo); _libSuma("sueldos",propio-fijo); } else if(cat==="cuotas") _libSuma(propio>0?"ventas":"fichajes",propio); else _libSuma(cat,propio);
+      if(_libPila.length) _libPila[_libPila.length-1]+=d; } }
+  return r;
+}
+
+function libroFilas(L){
+  L=L||libroDe(); const fin=L.fin==null?E.plata:L.fin, f=Object.keys(L.c).map(k=>({k:k,v:L.c[k]})), s=f.reduce((x,q)=>x+q.v,0), otros=(fin-L.ini)-s; if(Math.abs(otros)>=0.05) f.push({k:"otros",v:otros});
+  return f.filter(q=>Math.abs(q.v)>=0.05).map(q=>({k:q.k,ic:LIBRO_CAT[q.k][0],n:LIBRO_CAT[q.k][1],v:Math.round(q.v*10)/10})).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v));
+}
+function libroVentas(){ const L=libroDe(); return [L].concat(L.hist||[]).slice(0,3).reduce((s,x)=>s+Math.max(0,x.c.ventas||0),0); }
+
+var LIBRO_VER=0;
+function libroPanel(){
+  const L=libroDe(), H=[L].concat(L.hist||[]), i=Math.min(LIBRO_VER,H.length-1), x=H[i], fin=x.fin==null?E.plata:x.fin, F=libroFilas(x), tope=Math.max(1,...F.map(q=>Math.abs(q.v))), dif=fin-x.ini, p=panel("El año en plata","📒","agua"), c=p.cuerpo; p.classList.add("lib-panel");
+  if(H.length>1){ const g=el("div","lib-anios"); H.forEach((q,k)=>{ const b=el("button","ficha",String(q.a)); b.type="button"; b.setAttribute("aria-pressed",k===i?"true":"false"); b.onclick=()=>{ LIBRO_VER=k; p.replaceWith(libroPanel()); }; g.appendChild(b); }); c.appendChild(g); }
+  c.appendChild(el("p","lib-lead",(x.parcial?"Desde que se lleva este libro partiste":"Partiste "+x.a)+" con <b>"+plata(x.ini)+"</b> y "+(x.fin==null?"vas en":"cerraste en")+" <b>"+plata(fin)+"</b>."));
+  if(!F.length){ c.appendChild(el("p","mini","Todavía no se mueve un peso.")); return p; }
+  const t=el("div","lib-filas"); F.forEach(q=>{ t.appendChild(el("div","lib-f "+(q.v<0?"menos":"mas"),'<span class="lib-n">'+q.ic+" "+q.n+'</span><strong>'+(q.v<0?"−":"+")+plata(Math.abs(q.v))+'</strong><i><b style="width:'+Math.max(1.5,Math.abs(q.v)/tope*100).toFixed(1)+'%"></b></i>')); }); c.appendChild(t);
+  c.appendChild(el("div","fin-neto "+(dif<0?"menos":"mas"),"<span>"+(dif<0?"Perdiste":"Ganaste")+" en el año</span><strong>"+(dif<0?"−":"+")+plata(Math.abs(dif))+"</strong>"));
+  const v=x.c.ventas||0; if(v>0&&dif>0&&v>dif) c.appendChild(el("p","mini","Sin vender jugadores habrías perdido "+plata(v-dif)+"."));
+  return p;
+}
+(function(){
+  Object.keys(LIBRO_DE).forEach(nom=>{ const o=window[nom]; if(typeof o!=="function"||o._libro) return; const cat=LIBRO_DE[nom], w=function(){ const yo=this, ar=arguments; return _libMide(cat,()=>o.apply(yo,ar)); };
+    Object.keys(o).forEach(k=>{ try{ w[k]=o[k]; }catch(e){} }); w._libro=true; w._orig=o; window[nom]=w; });
+  
+  const o=window.nuevoAnio; if(typeof o==="function"&&!o._libro){ const w=function(){ const L=(E&&E.plantel)?libroDe():null, fin=E?E.plata:0, club=E&&E.club, r=o.apply(this,arguments);
+      if(L&&E&&E.club===club&&E.anio!==L.a){ const cerrado={a:L.a,ini:L.ini,fin:fin,c:L.c,parcial:L.parcial}, hist=[cerrado].concat(L.hist||[]).slice(0,LIBRO_ANIOS); E.libro=Object.assign(libroNuevo(fin),{hist:hist}); }
+      return r; }; Object.keys(o).forEach(k=>{ try{ w[k]=o[k]; }catch(e){} }); w._libro=true; w._orig=o; window.nuevoAnio=w; }
+})();
+
+;
 /* ==== js/taller.js ==== */
 "use strict";
 
@@ -68074,4 +68673,4 @@ if(typeof document!=="undefined"&&typeof navigator!=="undefined"&&document.ready
 
 ;
 ;self.__papaOK=1;
-self.JUEGO_ARCHIVOS=["js/util.js","js/iconos8.js","js/fondo8.js","js/explica.js","js/donar.js","js/idiomas.js","js/data-liga.js","js/data-escudos.js","js/data-plantel.js","js/data-grok.js","js/data-historia.js","js/data-periodistas.js","js/data-grupos.js","js/data-storylines.js","js/data-decisiones.js","js/data-decisiones-plus.js","js/data-eventos.js","js/data-proc.js","js/motor.js","js/partidas.js","js/data-estadios.js","js/data-clubes2026.js","js/data-grok-plus.js","js/data-b2026.js","js/data-segunda2026.js","js/temporadas.js","js/temporada-2027.js","js/data-clubes-meta.js","js/liga-registrar.js","js/data-argentina2026.js","js/data-2006.js","js/data-1925.js","js/data-1991-plus.js","js/partido.js","js/carrera.js","js/cambio-club.js","js/mercado.js","js/negociacion.js","js/data-dorsales.js","js/camisetas.js","js/ia.js","js/data-copas2026.js","js/redes.js","js/data-gente.js","js/gente.js","js/reputacion.js","js/retrato.js","js/casino.js","js/bolsa.js","js/memoria.js","js/barra.js","js/logros.js","js/storylines.js","js/nube.js","js/servidor.js","js/data-palco.js","js/palco.js","js/palco-vista.js","js/ui-partido.js","js/data-kits.js","js/cancha.js","js/pelota-parada.js","js/gritos.js","js/momentos.js","js/data-proximamente.js","js/ui.js","js/ventanas.js","js/multi.js","js/data-voz.js","js/data-tuits.js","js/data-tuits-76.js","js/plop-motor.js","js/data-grok-beta.js","js/data-32.js","js/data-35.js","js/data-36.js","js/data-historico.js","js/data-superprompt-83.js","js/data-formato2026.js","js/mundo.js","js/pulido.js","js/data-voz-76.js","js/data-epocas-78.js","js/federacion.js","js/federacion-poder.js","js/epoca-intro.js","js/data-tarea-e.js","js/data-huecos-87.js","js/data-planteles.js","js/data-caza-97.js","js/data-caza-98.js","js/data-plop-equipo.js","js/data-planteles-epoca.js","js/data-rigor-801.js","js/data-cacique.js","js/data-996.js","js/data-998.js","js/data-999.js","js/data-fixture2026.js","js/data-afa-rigor.js","js/data-alma-9012.js","js/data-alma-9013.js","js/data-alma-9014.js","js/ui-jornada.js","js/data-preguntas-92.js","js/mundo-vivo.js","js/data-alma-arg.js","js/data-epocas-alma.js","js/copas-vivas.js","js/copas-epocas.js","js/mundo-epoca.js","js/offline.js","js/papa-armar.js","js/papa.js","js/vida-ui.js","js/calendario-real.js","js/noticias-relevantes.js","js/estadio-dibujo.js","js/plop-mejoras.js","js/economia-real.js","js/caja-anual.js","js/vida-real.js","js/amistosos.js","js/conmebol-ko.js","js/calendario-sofa.js","js/data-respuestas.js","js/prensa-real.js","js/historia-carrera.js","js/ajustes-real.js","js/arco3d.js","js/interfaz-aero.js","js/data-alma-9077.js","js/data-nuevos-2027.js","js/data-historia-clubes.js","js/poder-sombra.js","js/vida-hoy.js","js/metas-real.js","js/temporadas-archivo.js","js/data-ranuras.js","js/aero7.js","js/plop-perfil.js","js/data-plop-banco.js","js/plop-vivo.js","js/pizarra-auto.js","js/arco-realismo.js","js/arco-gl.js","js/red3d.js","js/cancha3d.js","js/entrada3d.js","js/data-estadios3d.js","js/estadio3d.js","js/modelo3d.js","js/bp3d.js","js/arranque-justo.js","js/extranjeros.js","js/rendimiento.js","js/ayudante.js","js/estrellas.js","js/sonido.js","js/correo.js","js/escritorio-vista.js","js/plegar.js","js/taller.js"];
+self.JUEGO_ARCHIVOS=["js/util.js","js/iconos8.js","js/fondo8.js","js/explica.js","js/donar.js","js/idiomas.js","js/data-liga.js","js/data-escudos.js","js/data-plantel.js","js/data-grok.js","js/data-historia.js","js/data-periodistas.js","js/data-grupos.js","js/data-storylines.js","js/data-decisiones.js","js/data-decisiones-plus.js","js/data-eventos.js","js/data-proc.js","js/motor.js","js/partidas.js","js/data-estadios.js","js/data-clubes2026.js","js/data-grok-plus.js","js/data-b2026.js","js/data-segunda2026.js","js/temporadas.js","js/temporada-2027.js","js/data-clubes-meta.js","js/liga-registrar.js","js/data-argentina2026.js","js/data-2006.js","js/data-1925.js","js/data-1991-plus.js","js/partido.js","js/carrera.js","js/cambio-club.js","js/mercado.js","js/negociacion.js","js/data-dorsales.js","js/camisetas.js","js/ia.js","js/data-copas2026.js","js/data-pulso.js","js/pulso.js","js/pulso-vista.js","js/galeria.js","js/redes.js","js/data-gente.js","js/gente.js","js/data-chilensis.js","js/chilensis.js","js/reputacion.js","js/retrato.js","js/casino.js","js/bolsa.js","js/memoria.js","js/barra.js","js/logros.js","js/storylines.js","js/nube.js","js/servidor.js","js/data-palco.js","js/palco.js","js/palco-vista.js","js/ui-partido.js","js/data-kits.js","js/cancha.js","js/pelota-parada.js","js/gritos.js","js/momentos.js","js/data-proximamente.js","js/ui.js","js/ventanas.js","js/multi.js","js/data-voz.js","js/data-tuits.js","js/data-tuits-76.js","js/plop-motor.js","js/data-grok-beta.js","js/data-32.js","js/data-35.js","js/data-36.js","js/data-historico.js","js/data-superprompt-83.js","js/data-formato2026.js","js/mundo.js","js/pulido.js","js/data-voz-76.js","js/data-epocas-78.js","js/federacion.js","js/federacion-poder.js","js/epoca-intro.js","js/data-tarea-e.js","js/data-huecos-87.js","js/data-planteles.js","js/data-caza-97.js","js/data-caza-98.js","js/data-plop-equipo.js","js/data-planteles-epoca.js","js/data-rigor-801.js","js/data-cacique.js","js/data-996.js","js/data-998.js","js/data-999.js","js/data-fixture2026.js","js/data-afa-rigor.js","js/data-alma-9012.js","js/data-alma-9013.js","js/data-alma-9014.js","js/ui-jornada.js","js/data-preguntas-92.js","js/mundo-vivo.js","js/data-alma-arg.js","js/data-epocas-alma.js","js/copas-vivas.js","js/copas-epocas.js","js/mundo-epoca.js","js/offline.js","js/papa-armar.js","js/papa.js","js/vida-ui.js","js/calendario-real.js","js/noticias-relevantes.js","js/estadio-dibujo.js","js/plop-mejoras.js","js/economia-real.js","js/caja-anual.js","js/vida-real.js","js/amistosos.js","js/conmebol-ko.js","js/calendario-sofa.js","js/data-respuestas.js","js/prensa-real.js","js/historia-carrera.js","js/ajustes-real.js","js/arco3d.js","js/interfaz-aero.js","js/data-alma-9077.js","js/data-nuevos-2027.js","js/data-historia-clubes.js","js/poder-sombra.js","js/vida-hoy.js","js/metas-real.js","js/temporadas-archivo.js","js/data-ranuras.js","js/aero7.js","js/plop-perfil.js","js/data-plop-banco.js","js/plop-vivo.js","js/pizarra-auto.js","js/arco-realismo.js","js/arco-gl.js","js/red3d.js","js/cancha3d.js","js/entrada3d.js","js/data-estadios3d.js","js/estadio3d.js","js/modelo3d.js","js/bp3d.js","js/arranque-justo.js","js/extranjeros.js","js/rendimiento.js","js/ayudante.js","js/estrellas.js","js/sonido.js","js/correo.js","js/escritorio-vista.js","js/plegar.js","js/libro-caja.js","js/taller.js"];

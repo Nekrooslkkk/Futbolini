@@ -70,7 +70,7 @@ function chatMostrarPistas(){
    "¿Qué está pasando?" y la línea de tiempo (avatar cuadrado, nombre en negrita, "hace x · desde web"),
    y barra lateral celeste con tu perfil, la comunidad y las tendencias. La lógica no se toca.
    ============================================================ */
-const PLOPT_LADO=/Comunidad digital|Tendencias|Promesas en juego|Tus Me gusta/i;
+const PLOPT_LADO=/Comunidad digital|La mano que mueve|Promesas en juego|Tus Me gusta/i;
 function _plopAvatar(txt){
   const h=(typeof _arcoHash==="function")?_arcoHash(txt||"x"):7, cols=["#2f7fd6","#d6452f","#2f9d57","#8a4fd6","#d68a2f","#2fa6b8","#b8412f","#4a5a70"];
   const ini=String(txt||"@?").replace(/[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ]/g,"").slice(0,2).toUpperCase()||"?";

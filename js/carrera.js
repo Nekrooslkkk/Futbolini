@@ -91,7 +91,7 @@ function progresoObjetivo(o){
     txt="Deuda "+plata(E.deuda)+" · meta ≤ "+plata(o.meta);
     estado=cumplido?"cumplido":(E.deuda<=o.meta*1.25?"encamino":"riesgo");
   } else if(o.tipo==="caja"){
-    const neto=(typeof ingresoSemanal==="function")?(ingresoSemanal()-costoSemanal()):0;
+    const neto=(typeof estadoPlata==="function")?Math.round(estadoPlata().neto):0;
     cumplido=E.plata>0;
     pct=E.plata>0?(neto>=0?100:70):0;
     txt="Caja "+plata(E.plata)+" · flujo "+(neto>=0?"+":"")+plata(neto)+"/sem";

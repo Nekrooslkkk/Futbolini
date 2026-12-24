@@ -204,6 +204,18 @@ function pintarMenu(){
    vaciarla la página se achicaba un instante y el navegador llevaba el scroll a 0. Si la sección
    es la misma, se sostiene el alto mientras se repinta y se vuelve a donde estabas. Cambiar de
    sección sí empieza arriba (irA). */
+/* 7.9165 · En Modo liviano los paneles que no se ven no se calculan (content-visibility) y el navegador les supone 320 px. Al repintar,
+   los paneles son nuevos y se olvidaba su alto: la página se corría hasta 1.400 px con cada botón. Ahora cada panel nuevo nace con el alto
+   que tenía el anterior. Los altos los avisa un ResizeObserver, sin forzar otro layout. */
+const ALTOS_PANEL={}; let _altosRo=null;
+function panelesLivianos(){ return document.body.classList.contains("perf")||document.documentElement.classList.contains("papa"); }
+function altosPoner(v){
+  if(!v||!panelesLivianos()||typeof ResizeObserver!=="function") return;
+  if(!_altosRo) _altosRo=new ResizeObserver(function(es){ es.forEach(function(r){ const h=Math.round(r.contentRect.height); if(h>0&&r.target.isConnected&&r.target._altoK) r.target._altoK.forEach(function(k){ ALTOS_PANEL[k]=h; }); }); });
+  _altosRo.disconnect(); const n={};
+  [].forEach.call(v.querySelectorAll(".panel"),function(p,i){ const c=p.querySelector(":scope > .cab"), t=c?c.textContent.trim():"-"; n[t]=(n[t]||0)+1; p._altoK=[SEC+"|"+t+"#"+n[t],SEC+"@"+i];
+    const h=ALTOS_PANEL[p._altoK[0]]||ALTOS_PANEL[p._altoK[1]]; if(h) p.style.containIntrinsicSize="auto "+h+"px"; _altosRo.observe(p); });
+}
 function render(){
   if(typeof piePintar==="function") piePintar();
   /* 7.9093 · el alto se mide solo si hace falta (misma sección): medirlo siempre forzaba un layout extra */
@@ -222,6 +234,7 @@ function render(){
   if(misma&&alto) v.style.minHeight=alto+"px";
   try{ _renderCuerpo(); }
   finally{
+    altosPoner(v);   /* antes de que alguien mida: después de la primera medición el navegador ya no hace caso */
     render._sec=E?SEC:null;
     if(yIn>0){
       /* los envoltorios de render (ventana Aero, etc.) corren después y recrean el contenedor: se devuelve el scroll
@@ -1423,10 +1436,11 @@ function _finFila(etq,lista){
 }
 /* el estado de la plata en datos: lo pinta Finanzas y lo revisa el doctor (un solo lugar decide si estás sano o en rojo) */
 function estadoPlata(){
-  const entra=ingresoSemanal(), sale=costoSemanal(), neto=entra-sale, deuda=E.deuda||0, f=E.flags||{};
+  /* 7.9165 · el ritmo de verdad: faltaban las entradas y la cuota de la deuda. Decía −73 M por semana y era otra cosa */
+  const r=n=>Math.round(n*10)/10, taq=taquillaSemanal(), cuota=Math.min(cuotaDeuda(),E.deuda||0), entra=r(ingresoSemanal()+taq), sale=r(costoSemanal()+cuota), neto=r(entra-sale), deuda=E.deuda||0, f=E.flags||{};
   const semanas=neto>=0?99:Math.max(0,Math.floor((E.plata||0)/Math.max(1,-neto))), dir=(E.grupos&&E.grupos.directorio&&E.grupos.directorio.aprob)||0;
   const rojo=!!(f.sueldosAtrasados||f.clausura||f.tribunaCerrada||semanas<4||(deuda>4500&&dir<-15));
-  return {entra,sale,neto,semanas,deuda,nivel:rojo?"rojo":((neto<0||deuda>1500||semanas<12)?"amarillo":"verde")};
+  return {entra,sale,neto,semanas,deuda,taq,cuota,nivel:rojo?"rojo":((neto<0||deuda>1500||semanas<12)?"amarillo":"verde")};
 }
 function _finComoEstamos(){
   const x=estadoPlata(), f=E.flags||{}, p=panel("¿Cómo estamos de plata?","💰",x.nivel==="rojo"?"grave":(x.nivel==="amarillo"?"alerta":"agua")), c=p.cuerpo;
@@ -1440,13 +1454,14 @@ function _finComoEstamos(){
   if(f.tribunaCerrada) c.appendChild(el("div","resul mal","<b>Popular cerrada</b> por el clima de la hinchada: baja el aforo hasta que se calme."));
   let base=0; try{ if(typeof ingresosAnuales==="function"){ const ia=ingresosAnuales(); base=(ia.tv||0)+(ia.sponsors||0)+(ia.socios||0); } }catch(e){}
   const pasos=[], paso=(t,bt,fn)=>pasos.push([t,bt,fn]), grave=f.sueldosAtrasados||f.clausura||f.tribunaCerrada;
+  if(x.neto<0&&x.cuota>x.sale*0.3&&plazoDeuda()<48) paso("La cuota de la deuda se lleva "+plata(x.cuota)+" por semana. Puedes <b>estirar el plazo</b>: pagas menos ahora y más intereses en total.","Ver plazo",()=>_irAPanel("Deuda"));
   if(base&&planillaAnual()>base) paso("La <b>planilla</b> ("+plata(planillaAnual())+" al año) sola supera la TV, los sponsors y los socios juntos.","Vender",()=>irA("mercado"));
   else if(grave||E.plata<200&&(x.neto<0||x.deuda>0)) paso("Falta caja: lo más sano es <b>vender o no renovar</b> un sueldo alto. Un crédito te salva hoy, pero sube la deuda 8 %.","Vender",()=>irA("mercado"));
   if(E.plata>=200&&x.deuda>0) paso("La deuda ("+plata(x.deuda)+") cobra intereses todas las semanas: <b>abona</b> y pagas menos.","Abonar",()=>_irAPanel("Deuda"));
   if(x.neto<0) paso("Para que entre más: <b>precio de las entradas</b>, sponsors y redes.","Entradas",()=>irA("estadio"));
   if(!pasos.length) paso(x.nivel==="verde"?"Vas bien: lo que sobre, inviértelo en el club.":"No hay nada urgente.","Ver inversiones",()=>_irAPanel("Inversiones"));
   pasos.slice(0,3).forEach(q=>{ const d=el("div","fin-paso","<p>"+q[0]+"</p>"), b=el("button","btn-aqua chico",q[1]); b.type="button"; b.onclick=q[2]; d.appendChild(b); c.appendChild(d); });
-  c.appendChild(explica("Los partidos de local suman taquilla aparte. Todos los montos están en millones de pesos de la época."));
+  c.appendChild(explica("Las entradas son un promedio: caen de golpe cuando juegas de local. Todos los montos están en millones de pesos de la época."));
   return p;
 }
 function vistaFinanzas(){
@@ -1477,6 +1492,7 @@ function vistaFinanzas(){
   /* 7.9155 · un solo panel responde "¿cómo estamos?": antes el banco, el explicador y el flujo repetían caja, deuda, resultado
      semanal y los avisos rojos. Cada paso trae el botón que te lleva a hacerlo. */
   v.appendChild(_finComoEstamos());
+  v.appendChild(libroPanel());   /* 7.9165 · de dónde salió la plata del año (js/libro-caja.js) */
 
   /* --- flujo de caja semanal itemizado --- */
   if(typeof ingresosAnuales==="function" && typeof egresosAnuales==="function"){
@@ -1489,11 +1505,12 @@ function vistaFinanzas(){
     const linea=(n,val,neg)=>{ const tr=el("tr"); tr.innerHTML="<td>"+n+"</td><td class='n' style='color:"+(neg?"#b23":"#178a3a")+"'>"+(neg?"−":"+")+plata(Math.abs(val))+"</td>"; tb.appendChild(tr); };
     if(ia.tv) linea("Derechos de TV",s(ia.tv)); linea("Sponsors",s(ia.sponsors)); linea("Socios/abonos",s(ia.socios));
     if(ia.digital) linea("Digital/redes",s(ia.digital));
-    linea("Planilla (sueldos)",s(ea.planilla),true); linea("Operación/estadio",s(ea.operacion),true); linea("Intereses de deuda",s(ea.intereses),true);
+    const x=estadoPlata(); if(x.taq) linea("Entradas (promedio)",x.taq);
+    linea("Planilla (sueldos)",s(ea.planilla),true); if(x.cuota) linea("Cuota de la deuda",x.cuota,true); linea("Operación/estadio",s(ea.operacion),true); linea("Intereses de deuda",s(ea.intereses),true);
     if(ea.cm) linea(((E.anio||2026)>=2010?"Community Manager":"Comunicaciones")+" (sueldo)",Math.round(ea.cm/40*10)/10,true);
     if(E.flags&&E.flags.feeTesoreroUlt) linea("Comisión del Tesorero",E.flags.feeTesoreroUlt,true);
     t.appendChild(tb); pf.cuerpo.appendChild(t);
-    const neto2=ingresoSemanal()-costoSemanal();
+    const neto2=x.neto;
     pf.cuerpo.appendChild(el("div","resul "+(neto2>=0?"bien":"mal"),"<b>Resultado neto semanal: "+(neto2>=0?"+":"−")+plata(Math.abs(neto2))+"</b>"));
     v.appendChild(pf);
   }
@@ -1588,6 +1605,10 @@ function vistaFinanzas(){
   const tope=Math.max(0,Math.min(E.deuda||0,Math.floor(E.plata||0)));
   const abonar=m=>{ const pagar=Math.min(m,E.deuda); aplicarEfectos({plata:-pagar,deuda:-pagar}); aplicarGrupos({directorio:3}); guardar(); render(); aviso("Abonaste "+plata(pagar)); };
   pd.cuerpo.appendChild(_finFila("Abonar",[200,500,1000].map(m=>({t:plata(m),off:E.plata<m||E.deuda<=0,fn:()=>abonar(m)})).concat({t:"Todo",tit:tope?"Paga "+plata(tope):"No hay caja o no hay deuda",off:tope<=0,fn:()=>{ if(confirm("¿Abonar "+plata(tope)+" a la deuda? Es toda la caja que alcanza.")) abonar(tope); }})));
+  if(E.deuda>0){
+    const q=cuotaDeuda(), quedan=Math.ceil(E.deuda/Math.max(1,q)); pd.cuerpo.appendChild(el("p","fin-cuota","Pagas <b>"+plata(q)+"</b> por semana. Te queda"+(quedan===1?" <b>1</b> cuota":"n <b>"+quedan+"</b> cuotas")+"."));
+    pd.cuerpo.appendChild(_finFila("Plazo",PLAZOS_DEUDA.map(n=>({t:n+" semanas",cls:n===plazoDeuda()?"verde":"",tit:"Cuota de "+plata(Math.max(15,Math.round(E.deuda/n)))+". En total pagas "+plata(interesTotal(n))+" de intereses",fn:()=>{ if(cambiarPlazoDeuda(n)){ guardar(); render(); aviso("Ahora pagas "+plata(cuotaDeuda())+" por semana. En total son "+plata(interesTotal(n))+" de intereses"); } }}))));
+  }
   /* préstamo estructurado: caja ahora a cambio de más deuda */
   if(typeof tomarPrestamo==="function"){
     pd.cuerpo.appendChild(explica("¿Necesitas caja ya? Pide un crédito: entra plata al toque, pero la deuda sube con recargo (8%) y los intereses corren igual."));
@@ -2736,7 +2757,7 @@ function pestañasRedes(cont){
   cont.appendChild(f);
 }
 let REDES_TAB="inicio";
-let REDES_FILT_TAG="";
+let PLOP_VER=12;
 /* 6.3 · render de un post (reutilizable por el feed y por los bots que entran solos) */
 function renderPostEl(t){
   const ic=t.tipo==="prensa"?"🎙️":(t.tipo==="jugador"?"⚽":(t.tipo==="club"?"🏟️":(t.tipo==="dt"?"🧑‍💼":(t.tipo==="rival"?"🆚":"👤"))));
@@ -2751,7 +2772,7 @@ function renderPostEl(t){
   const meta=el("span","mini"); meta.textContent=" · "+(t.fecha||"hoy")+" "+(t.anio||"");
   cab.appendChild(meta);
   d.appendChild(cab);
-  const tx=el("div","plop-txt"); tx.textContent=t.texto||""; d.appendChild(tx);
+  const tx=el("div","plop-txt"); tx.textContent=comoEscribe(t); d.appendChild(tx);   /* 7.9166 · cada cuenta a su manera (js/chilensis.js) */
   const st=el("div","mini"); st.style.opacity=".6"; st.style.marginTop="2px";
   st.textContent="♡ "+(t.likes||0).toLocaleString("es-CL")+(t.rts?" · RT "+t.rts:"")+(t.replies?" · "+t.replies+" resp.":"");
   d.appendChild(st);
@@ -2762,7 +2783,7 @@ function renderPostEl(t){
       const ba=el("b"); ba.textContent=h.autor||"";
       ln.appendChild(document.createTextNode("↳ "));
       ln.appendChild(ba);
-      ln.appendChild(document.createTextNode(" "+(h.texto||"")));
+      ln.appendChild(document.createTextNode(" "+comoEscribe(h)));
       d.appendChild(ln);
     });
     if(t.hilo.length>6){
@@ -2931,10 +2952,10 @@ function vistaRedes(){
   const cab=panel("PLOP! · "+(E.anio||2008),"🐦","agua");
   pestañasRedes(cab.cuerpo);
   const tabs=el("div","fichas");
-  [["inicio","Inicio"],["menciones","Menciones"],["megusta","Me gusta"],["tendencias","Tendencias"]].forEach(([k,n])=>{
+  [["inicio","Inicio"],["menciones","Menciones"],["megusta","Me gusta"],["pulso","El pulso"]].forEach(([k,n])=>{
     const b=el("button","ficha",n);
     b.setAttribute("aria-pressed",REDES_TAB===k?"true":"false");
-    b.onclick=()=>{ REDES_TAB=k; irA("redes"); };
+    b.onclick=()=>{ REDES_TAB=k; PLOP_VER=12; PULSO_RES=null; irA("redes"); };
     tabs.appendChild(b);
   });
   cab.cuerpo.appendChild(tabs);
@@ -2943,6 +2964,7 @@ function vistaRedes(){
     (REDES_PEST==="club"?"cuenta @ oficial del club":"perfil personal del DT")));
   v.appendChild(cab);
 
+  if(REDES_TAB==="pulso"){ pulsoVista(v); return; }   /* 7.9165 · antes «Tendencias»: hashtags con números al azar */
   const p=panel(REDES_PEST==="club"?"Publicar como club":"Publicar como DT","✍️");
   const ta=el("textarea"); ta.className="entrada"; ta.rows=2; ta.maxLength=140;
   ta.placeholder=REDES_PEST==="club"?"Comunicado oficial… (140)":"Qué estás pensando… (140)";
@@ -2976,8 +2998,6 @@ function vistaRedes(){
         fr.appendChild(b);
       });
       p.cuerpo.appendChild(fr);
-    } else {
-      p.cuerpo.appendChild(el("div","resul mitad","📄 Los <b>comunicados oficiales</b> los redacta un <b>Community Manager</b>. Contrata uno en Finanzas y acá te van a aparecer comunicados largos y bien escritos para la cuenta del club."));
     }
   }
   v.appendChild(p);
@@ -3045,31 +3065,12 @@ function vistaRedes(){
     v.appendChild(pcd);
     return;
   }
-  if(REDES_TAB==="tendencias"){
-    const pt=panel("Tendencias","#️⃣");
-    (typeof tendencias==="function"?tendencias():[]).forEach((x,i)=>{
-      const row=el("button","fila op");
-      row.style.width="100%"; row.style.textAlign="left";
-      row.innerHTML="<span>"+(i+1)+". <b>"+x.tag+"</b></span><b class='mini'>"+x.n.toLocaleString("es-CL")+"</b>";
-      row.onclick=()=>{ REDES_FILT_TAG=x.tag; REDES_TAB="inicio"; irA("redes"); };
-      pt.cuerpo.appendChild(row);
-    });
-    pt.cuerpo.appendChild(explica("Toca un tag para filtrar el feed. Se arma con el próximo rival, el club y el clima del camarín. No es una API real."));
-    v.appendChild(pt);
-    v.appendChild(pcd);
-    return;
-  }
   const yo=String(handleDT()).toLowerCase().replace(/^@/,"");
   const clubH=(typeof handleClub==="function"?handleClub():"@club").toLowerCase().replace(/^@/,"");
   const clubNom=String(E.clubNombre||"").toLowerCase();
   const feed=(E.timeline||[]).filter(t=>{
     if(REDES_TAB!=="menciones"){
-      if(REDES_FILT_TAG){
-        const needle=String(REDES_FILT_TAG).replace(/^#/,"").toLowerCase();
-        const blob=((t.texto||"")+" "+(t.autor||"")).toLowerCase();
-        return blob.indexOf(needle)>=0 || blob.indexOf("#"+needle)>=0;
-      }
-      return true;
+      return pulsoPasa(t);
     }
     /* 7.9012 · menciones = te nombraron. Ya no se vuelca toda la prensa. */
     const tx=(t.texto||"").toLowerCase();
@@ -3079,19 +3080,15 @@ function vistaRedes(){
     if(clubNom && clubNom.length>4 && tx.indexOf(clubNom)>=0) return true;
     return false;
   });
-  const pt=panel(REDES_TAB==="menciones"?"Menciones y prensa":(REDES_FILT_TAG?("Inicio · "+REDES_FILT_TAG):"Inicio"),"🐦");
+  const pt=panel(REDES_TAB==="menciones"?"Menciones y prensa":"Inicio","🐦");
   if(REDES_TAB==="inicio"){
-    if(REDES_FILT_TAG){
-      const limpia=el("button","btn-aqua chico gris","Quitar filtro "+REDES_FILT_TAG);
-      limpia.onclick=()=>{ REDES_FILT_TAG=""; irA("redes"); };
-      pt.cuerpo.appendChild(limpia);
-    }
-    pt.cuerpo.appendChild(el("div","","<span class='envivo'>EN VIVO</span> <span class='mini'>· la gente postea en tiempo real. El feed está acá abajo.</span>"));
+    pt.cuerpo.appendChild(pulsoChips());
   }
   const feedBox=el("div"); feedBox.id="plopFeed";
-  if(!feed.length) feedBox.appendChild(el("p","mini","El feed está quieto. Juega un partido o publica algo."));
-  feed.slice(0,40).forEach(t=>feedBox.appendChild(renderPostEl(t)));
+  if(!feed.length) feedBox.appendChild(el("p","mini",pulsoFiltrando()&&REDES_TAB==="inicio"?"Con ese filtro no hay nada esta semana.":"El feed está quieto. Juega un partido o publica algo."));
+  feed.slice(0,PLOP_VER).forEach(t=>feedBox.appendChild(renderPostEl(t)));
   pt.cuerpo.appendChild(feedBox);
+  if(feed.length>PLOP_VER){ const mas=el("button","btn-aqua chico gris plop-mas","Ver más"); mas.onclick=()=>{ feed.slice(PLOP_VER,PLOP_VER+15).forEach(t=>feedBox.appendChild(renderPostEl(t))); PLOP_VER+=15; if(feed.length<=PLOP_VER) mas.remove(); }; pt.cuerpo.appendChild(mas); }
   v.appendChild(pt);
   if(REDES_TAB==="inicio") v.appendChild(pcd);
   else if(REDES_TAB==="menciones") v.appendChild(pcd);
